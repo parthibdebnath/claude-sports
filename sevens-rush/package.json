@@ -1,0 +1,16 @@
+{
+  "name": "sevens-rush",
+  "private": true,
+  "description": "Seven-a-side arcade football for the browser (local multiplayer).",
+  "scripts": {
+    "build": "node build.js",
+    "build:web": "node build-web.js",
+    "test:flows": "node tests/flows.js /tmp",
+    "test:soak": "node tests/soak.js",
+    "test:stats": "node tests/stats.js 8"
+  },
+  "devDependencies": {
+    "clean-css": "^5.3.3",
+    "terser": "^5.36.0"
+  }
+}
