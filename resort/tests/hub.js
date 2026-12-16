@@ -1,0 +1,99 @@
+// resort/tests/hub.js: the built site end to end, served over HTTP like the real host
+// Checks the hub loads no game code, keyboard picking, both games open with their way back, coming-soon cards,
+// a phone layout and the "Play again" memory. Run from the repo root after node resort/build.js:
+//   node resort/tests/hub.js OUTDIR    expect "hub ok", then look at the screenshots
+const fs = require('fs'), path = require('path');
+const { chromium, checker, wait } = require('../../shared/tests/pw');
+const serve = require('../../shared/tests/serve');
+const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
+(async () => {
+  const { srv, url } = await serve(path.resolve(__dirname, '../../site'));
+  const br = await chromium.launch(), ok = checker(), errs = [];
+  const pg = await br.newPage({ viewport: { width: 1280, height: 800 } });
+  const reqs = [];
+  pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errs.push(m.text()); });
+  pg.on('request', r => reqs.push(r.url()));
+  await pg.goto(url); await pg.waitForFunction(() => window.__resort);
+  await wait(300); await pg.screenshot({ path: `${out}/hub_01_desktop.png`, fullPage: true });
+  const info = await pg.evaluate(() => ({ open: document.querySelectorAll('#open .card').length, soon: document.querySelectorAll('#soon .card').length, blank: [...document.querySelectorAll('.card canvas')].filter(c => !c.width).length }));
+  ok(info.open === 2 && info.soon >= 8, `two open games and the coming-soon list: ${info.open} + ${info.soon}`);
+  ok(info.blank === 0, 'every card has its art drawn');
+  // the night sky sits behind the page, so nothing in front of it may paint a background
+  ok(await pg.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgba(0, 0, 0, 0)' && document.getElementById('sky').width > 0), 'the sky canvas is drawn and not covered');
+  ok(!reqs.some(u => /sevens-rush|bowling/.test(u)), 'the hub loads no game files');
+
+  // coming soon: a note, no navigation
+  await pg.click('[data-soon=Tennis]'); await wait(250);
+  ok(await pg.evaluate(() => document.getElementById('toast').classList.contains('on') && /Tennis/.test(document.getElementById('toast').textContent)), 'a coming-soon card says so');
+  ok(pg.url() === url, 'a coming-soon card does not navigate');
+
+  // keyboard from a fresh load: the first press picks the first game, then arrows move by position
+  await pg.reload(); await pg.waitForFunction(() => window.__resort);
+  await pg.keyboard.press('ArrowRight'); await wait(50);
+  const first = await pg.evaluate(() => document.querySelector('.card.sel') && document.querySelector('.card.sel').dataset.id);
+  ok(first === 'sevens-rush', 'the first arrow press selects the first game, got ' + first);
+  await pg.keyboard.press('ArrowRight'); await wait(50);
+  await pg.keyboard.press('ArrowDown'); await wait(50);
+  const down = await pg.evaluate(() => document.querySelector('.card.sel').dataset.soon || '');
+  ok(!!down, 'Down from the games reaches the coming-soon row, got ' + down);
+  await pg.keyboard.press('ArrowUp'); await wait(50);
+  ok(await pg.evaluate(() => document.querySelector('.card.sel').dataset.id) === 'bowling', 'Up comes back to Starlight Lanes');
+  await pg.keyboard.press('Enter');
+  await pg.waitForURL(/bowling\/index\.html\?from=resort/); await pg.waitForFunction(() => window.__bowl);
+  await wait(300);
+  ok(!!(await pg.$('.toresort')), 'Starlight Lanes shows "Resort" on its title screen');
+  await pg.screenshot({ path: `${out}/hub_02a_bowling_title.png` });
+  await pg.keyboard.press('Enter'); await wait(200);
+  ok(!!(await pg.$('.list [data-act=resort]')), 'Starlight Lanes offers the way back in its main menu');
+  await pg.screenshot({ path: `${out}/hub_02_bowling_menu.png` });
+  await pg.click('.list [data-act=resort]');
+  await pg.waitForFunction(() => window.__resort);
+  ok(pg.url() === url + 'index.html', 'Back to the resort lands on the hub, at ' + pg.url());
+  ok(await pg.evaluate(() => document.querySelector('[data-id=bowling]').classList.contains('last')), 'the hub remembers the last game');
+  await pg.screenshot({ path: `${out}/hub_03_back.png` });
+
+  // the football game, by mouse
+  await pg.click('[data-id=sevens-rush]');
+  await pg.waitForURL(/sevens-rush\/index\.html\?from=resort/); await pg.waitForFunction(() => window.__game);
+  await wait(300);
+  ok(!!(await pg.$('.toresort')), 'Sevens Rush shows "Resort" on its title screen');
+  await pg.screenshot({ path: `${out}/hub_04a_sevens_title.png` });
+  // Sevens Rush reads held keys once per frame, so click Play rather than send an instant key tap
+  // the Play button pulses, so it is never "stable" for Playwright: force the click
+  await pg.click('[data-act=start]', { force: true }); await pg.waitForSelector('.list [data-act=resort]', { timeout: 5000 }).catch(() => { });
+  ok(!!(await pg.$('.list [data-act=resort]')), 'Sevens Rush offers the way back in its main menu');
+  await pg.screenshot({ path: `${out}/hub_04_sevens_menu.png` });
+  await pg.click('.list [data-act=resort]');
+  await pg.waitForFunction(() => window.__resort);
+  ok(pg.url() === url + 'index.html', 'Sevens Rush returns to the hub');
+
+  // the site opened from disk (file://): folder links do not resolve there, so every link names index.html
+  const fp = await br.newPage({ viewport: { width: 1280, height: 800 } });
+  fp.on('pageerror', e => errs.push('file: ' + e.message));
+  await fp.goto('file:///' + path.resolve(__dirname, '../../site/index.html').replace(/\\/g, '/')); await fp.waitForFunction(() => window.__resort);
+  for (const [id, hook] of [['sevens-rush', '__game'], ['bowling', '__bowl']]) {
+    await fp.click(`[data-id=${id}]`);
+    const loaded = await fp.waitForFunction(h => !!window[h], hook, { timeout: 8000 }).then(() => true, () => false);
+    ok(loaded, `from disk, the ${id} card opens the game`);
+    if (!loaded) continue;
+    await wait(300); await fp.click('.toresort');
+    ok(await fp.waitForFunction(() => !!window.__resort, null, { timeout: 8000 }).then(() => true, () => false), `from disk, ${id}'s "Resort" button returns to the hub`);
+  }
+
+  // phone, portrait and landscape
+  const ph = await br.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  ph.on('pageerror', e => errs.push('phone: ' + e.message));
+  await ph.goto(url); await ph.waitForFunction(() => window.__resort); await wait(300);
+  const over = await ph.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+  ok(!over, 'no sideways scrolling on a phone');
+  await ph.screenshot({ path: `${out}/hub_05_phone.png`, fullPage: true });
+  await ph.setViewportSize({ width: 844, height: 390 }); await wait(300);
+  await ph.screenshot({ path: `${out}/hub_06_phone_landscape.png` });
+  await ph.tap('[data-id=bowling]');
+  await ph.waitForFunction(() => window.__bowl);
+  ok(/bowling/.test(ph.url()), 'a tap opens a game on a phone');
+
+  ok(!errs.length, 'no page errors ' + JSON.stringify(errs));
+  console.log(ok.fails.length ? `hub FAILED (${ok.fails.length})` : 'hub ok');
+  await br.close(); srv.close(); process.exit(ok.fails.length ? 1 : 0);
+})().catch(e => { console.log('hub FAILED', e.message); process.exit(1); });

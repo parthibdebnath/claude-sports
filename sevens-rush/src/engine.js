@@ -28,7 +28,7 @@ const AIR_K = 0.12;               // linear horizontal air drag
 
 // ---------- settings ----------
 const SETTINGS = {
-  minutes: 4, difficulty: 1, speed: 1, assist: 1, autoSwitch: 1, sound: 1, camera: 0, radar: 1, replays: 1, weather: 0, helpSeen: 0,
+  minutes: 4, difficulty: 1, speed: 1, assist: 1, autoSwitch: 1, sound: 1, camera: 0, radar: 1, replays: 1, weather: 0, helpSeen: 0, offside: 1,
 };
 const DIFFS = ['Sunday league', 'Semi-pro', 'Professional', 'World class'];
 const SPEEDS = [['Steady', 0.9], ['Normal', 1], ['Turbo', 1.15]];
@@ -110,12 +110,15 @@ function saveKeys() { try { localStorage.setItem('sevensrush.keys', JSON.stringi
 const KEY_NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'Alt', AltRight: 'R-Alt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Enter: 'Enter', Tab: 'Tab', CapsLock: 'Caps', NumpadEnter: 'Num Enter', NumpadAdd: 'Num +', NumpadSubtract: 'Num -', NumpadMultiply: 'Num *', NumpadDivide: 'Num /', NumpadDecimal: 'Num .' };
 function keyLabel(c) { if (!c) return '—'; if (KEY_NAMES[c]) return KEY_NAMES[c]; if (c.startsWith('Key')) return c.slice(3); if (c.startsWith('Digit')) return c.slice(5); if (c.startsWith('Numpad')) return 'Num ' + c.slice(6); return c; }
 const PAD_NAMES = { pass: 'A', shoot: 'B', lob: 'X', thru: 'Y', sprint: 'RB', swit: 'LB', up: 'up', down: 'down', left: 'left', right: 'right' };
-const TOUCH_NAMES = { pass: 'Pass', shoot: 'Shoot', lob: 'Lob', thru: '—', sprint: 'Sprint', swit: 'Switch', up: 'up', down: 'down', left: 'left', right: 'right' };
+// a guest's controller seen from the host (online play): its own bindings are not known here
+const NET_NAMES = { pass: 'Pass', shoot: 'Shoot', lob: 'Lob', thru: 'Through', sprint: 'Sprint', swit: 'Switch', up: 'up', down: 'down', left: 'left', right: 'right' };
+const TOUCH_NAMES ={ pass: 'Pass', shoot: 'Shoot', lob: 'Lob', thru: '—', sprint: 'Sprint', swit: 'Switch', up: 'up', down: 'down', left: 'left', right: 'right' };
 function keyFor(dev, a, all) {
   if (dev.type === 'kbA' || dev.type === 'kbB') { const l = KEYMAPS[dev.type][a] || []; return l.length ? (all ? l.map(keyLabel).join(' or ') : keyLabel(l[0])) : '—'; }
-  return (dev.type === 'pad' ? PAD_NAMES : TOUCH_NAMES)[a] || '';
+  return (dev.type === 'pad' ? PAD_NAMES : dev.type === 'net' ? NET_NAMES : TOUCH_NAMES)[a] || '';
 }
 function moveLabel(dev) {
+  if (dev.type === 'net') return 'Move';
   if (dev.type !== 'kbA' && dev.type !== 'kbB') return 'Stick';
   const m = KEYMAPS[dev.type], f = a => keyLabel((m[a] || [])[0]);
   const s = [f('up'), f('left'), f('down'), f('right')];
@@ -123,9 +126,13 @@ function moveLabel(dev) {
 }
 const GAME_CODES = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote', 'Tab']);
 const isGameCode = c => GAME_CODES.has(c) || ['kbA', 'kbB'].some(d => Object.values(KEYMAPS[d]).some(l => l.includes(c)));
+const NET_BTN = ['pass', 'shoot', 'lob', 'thru', 'sprint', 'swit'];
 const BTN = ['pass', 'shoot', 'lob', 'thru', 'sprint', 'swit', 'start', 'back', 'ok'];
 let lastInputAt = 0;
+// typing in a text box (the online lobby's code boxes) must not drive the game
+const isTyping = e => { const t = e.target; return !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)); };
 addEventListener('keydown', e => {
+  if (isTyping(e)) return;
   if (isGameCode(e.code) && !(e.target && e.target.closest && e.target.closest('button') && (e.code === 'Space' || e.code === 'Enter'))) e.preventDefault();
   if (e.repeat) return;
   KB.add(e.code); lastInputAt = performance.now(); Sfx.unlock();
@@ -140,6 +147,7 @@ class Device {
     this.s = { x: 0, y: 0 }; this.p = { x: 0, y: 0 }; this.hold = {};
     for (const b of BTN) { this.s[b] = 0; this.p[b] = 0; this.hold[b] = 0; }
     this.connected = true; this.navT = 0; this.navDir = '';
+    if (type === 'net') { this.remote = { x: 0, y: 0, b: 0, c: [0, 0, 0, 0, 0, 0] }; this.seen = [0, 0, 0, 0, 0, 0]; this.seq = -1; }
   }
   poll(pads, dt) {
     const s = this.s, p = this.p;
@@ -171,6 +179,18 @@ class Device {
     } else if (this.type === 'touch') {
       x = Touch.x; y = Touch.y;
       s.pass = Touch.b.pass; s.shoot = Touch.b.shoot; s.lob = Touch.b.lob; s.sprint = Touch.b.sprint; s.thru = 0; s.swit = Touch.b.swit; s.start = 0; s.ok = 0; s.back = 0;
+    } else if (this.type === 'net') {
+      // an online guest, on the host: remote holds the guest's latest input (see online.js)
+      // a press counter that went up forces one step down, so a tap between two packets still counts
+      const r = this.remote;
+      x = r.x; y = r.y;
+      NET_BTN.forEach((b, i) => {
+        const c = r.c[i] | 0, fresh = c > this.seen[i];
+        if (fresh) this.seen[i] = c;
+        s[b] = (r.b >> i & 1) || fresh ? 1 : 0;
+        if (fresh) p[b] = 0;
+      });
+      s.start = 0; s.ok = 0; s.back = 0;
     }
     s.x = x; s.y = y;
     for (const b of BTN) this.hold[b] = s[b] ? this.hold[b] + dt : 0;

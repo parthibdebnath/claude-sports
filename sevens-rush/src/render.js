@@ -245,11 +245,10 @@ function drawWorld(m, alpha, dt) {
     ctx.fillStyle = c.col; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(PX, PY); ctx.closePath(); ctx.fill();
   }
   // set piece aim arrow
-  if (m.phase === 'set' && m.set && m.set.ready && m.set.taker.ctrl && m.set.type !== 'pen') {
-    const tk = m.set.taker, fx = Math.cos(tk.face), fy = Math.sin(tk.face);
-    ctx.strokeStyle = tk.ctrl.col; ctx.lineWidth = Math.max(2, PK * 0.1); ctx.setLineDash([PK * 0.4, PK * 0.3]);
-    ctx.beginPath(); proj(b.x, b.y, 0.05); ctx.moveTo(PX, PY); proj(b.x + fx * 7, b.y + fy * 7, 0.05); ctx.lineTo(PX, PY); ctx.stroke(); ctx.setLineDash([]);
-  }
+  // it previews m.setPlan, the same plan takeSet executes, so what you see is what you get
+  const sc = m.phase === 'set' && m.set && m.set.ready && m.set.type !== 'pen' ? m.setCtrl() : null;
+  if (sc) drawSetAim(ctx, m, sc);
+  if (m.offLine && (m.phase === 'stop' || m.phase === 'set')) drawOffLine(ctx, m);
   for (const e of ents) {
     if (e === b) drawBall(ctx, b, m);
     else if (e === r) drawRef(ctx, r, m);
@@ -497,6 +496,66 @@ function drawPlayer(ctx, p, m) {
   };
   figure(ctx, p.rx, p.ry, p.z, p.face, Math.hypot(p.vx, p.vy), p.anim, p.state, p.st, p.kickT, p.diveDir, look, p.num, m.ball.held === p || p.state === 'throw', null, m.phase === 'goal' || m.phase === 'replay' ? p.pose : null);
   if (p.yellow && !p.off) { proj(p.rx, p.ry, 2.05 + p.z); }
+  // cartoon stars circling a player who is down injured
+  if (p.hurtT > 0) {
+    const t = m.time * 4, k = PK;
+    ctx.fillStyle = '#ffd23f';
+    for (let i = 0; i < 3; i++) {
+      const a = t + i * TAU / 3;
+      proj(p.rx + Math.cos(a) * 0.45, p.ry + Math.sin(a) * 0.45, 0.75);
+      star(ctx, PX, PY, k * 0.13, a);
+    }
+  }
+}
+function star(ctx, x, y, r, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5, rr_ = i % 2 ? r * 0.45 : r; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr_, y + Math.sin(a) * rr_); }
+  ctx.closePath(); ctx.fill();
+}
+// set-piece aim: a dashed flight path from the ball to the planned target, with
+// an arc for lofted balls and a ring on the landing spot or the receiver
+function drawSetAim(ctx, m, c) {
+  const tk = m.set.taker, b = m.ball, V = View;
+  const kind = tk.chargeK || 'pass', pw = tk.chargeK ? tk.charge : 0.5;
+  const pl = m.setPlan(kind, Math.cos(tk.face), Math.sin(tk.face), pw);
+  const d = dist(b.x, b.y, pl.tx, pl.ty);
+  const z0 = pl.mode === 'throw' ? 2.05 : 0.05;
+  const h = pl.mode === 'lob' ? clamp(d * 0.16, 1.5, 6) : pl.mode === 'drive' ? clamp(d * 0.05, 0.6, 1.6) : pl.mode === 'throw' ? 0.6 : 0;
+  const pulse = 0.75 + 0.25 * Math.sin(m.time * 7);
+  ctx.strokeStyle = c.col; ctx.lineWidth = Math.max(2, PK * 0.09); ctx.setLineDash([PK * 0.4, PK * 0.3]);
+  ctx.lineDashOffset = -m.time * PK * 1.6;
+  ctx.globalAlpha = 0.9;
+  ctx.beginPath();
+  const n = h > 0 ? 18 : 1;
+  for (let i = 0; i <= n; i++) {
+    const s = i / n, z = lerp(z0, 0.05, s) + 4 * h * s * (1 - s);
+    proj(lerp(b.x, pl.tx, s), lerp(b.y, pl.ty, s), z);
+    if (i) ctx.lineTo(PX, PY); else ctx.moveTo(PX, PY);
+  }
+  ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  // end marker: receiver ring for passes, landing ring for everything else
+  const ex = pl.q && pl.mode === 'pass' ? pl.q.rx : pl.tx, ey = pl.q && pl.mode === 'pass' ? pl.q.ry : pl.ty;
+  proj(ex, ey, 0);
+  const r = PK * (pl.mode === 'shot' ? 0.35 : 0.6) * pulse;
+  ctx.lineWidth = Math.max(2, PK * 0.07);
+  ctx.beginPath(); ctx.ellipse(PX, PY, r, r * V.sinT, 0, 0, TAU); ctx.stroke();
+  if (pl.mode !== 'pass') { ctx.fillStyle = c.col; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.ellipse(PX, PY, r, r * V.sinT, 0, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+// the offside line at the moment of the pass, with a marker where the offending player stood
+function drawOffLine(ctx, m) {
+  const o = m.offLine, a = clamp(1.6 - o.t * 0.45, 0, 1); if (a <= 0) return;
+  ctx.globalAlpha = a * 0.85; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = Math.max(2, PK * 0.08);
+  ctx.setLineDash([PK * 0.6, PK * 0.35]);
+  ctx.beginPath(); proj(o.x, -P.HW, 0.02); ctx.moveTo(PX, PY); proj(o.x, P.HW, 0.02); ctx.lineTo(PX, PY); ctx.stroke();
+  ctx.setLineDash([]);
+  // a red cross on the spot, joined to the line so the gap reads at a glance
+  proj(o.x, o.py, 0.02); const lx = PX, ly = PY;
+  proj(o.px, o.py, 0.02); const cx = PX, cy = PY, s = PK * 0.45;
+  ctx.strokeStyle = '#ff5a4e'; ctx.setLineDash([PK * 0.25, PK * 0.2]); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
+  ctx.lineWidth = Math.max(3, PK * 0.12);
+  ctx.beginPath(); ctx.moveTo(cx - s, cy - s * View.sinT); ctx.lineTo(cx + s, cy + s * View.sinT); ctx.moveTo(cx + s, cy - s * View.sinT); ctx.lineTo(cx - s, cy + s * View.sinT); ctx.stroke();
+  ctx.globalAlpha = 1;
 }
 function drawRef(ctx, r, m) {
   const look = { shirt: '#14181c', second: '#e8ff3a', shorts: '#14181c', socks: '#14181c', num: '#e8ff3a', pat: 'sleeves', skin: '#c68a5e', hair: '#1f1611', hs: 1 };
@@ -648,6 +707,13 @@ function drawHUD(m, dt) {
   chip(x + 10 * u + nameW * 2 + scoreW - 10 * u, c);
   ctx.textAlign = 'center'; ctx.fillStyle = '#cfd8df'; ctx.font = `700 ${16 * u}px Rubik, system-ui, sans-serif`;
   ctx.fillText(m.clockText(), x + tw - timeW / 2 - 4 * u, y + h / 2 + 1);
+  // fourth official's board, for the rest of the half once added time is shown
+  if (m.addedMin && !m.so && m.phase !== 'half' && m.phase !== 'end') {
+    const bx = x + tw + 6 * u, bw = 40 * u;
+    ctx.fillStyle = 'rgba(12,16,20,0.82)'; rr(ctx, bx, y, bw, h, 8 * u); ctx.fill();
+    ctx.fillStyle = '#8dff5a'; ctx.font = `900 ${18 * u}px Rubik, system-ui, sans-serif`;
+    ctx.fillText('+' + m.addedMin, bx + bw / 2, y + h / 2 + 1);
+  }
   if (m.so) {
     // shootout tally
     for (let s = 0; s < 2; s++) {
@@ -689,10 +755,11 @@ function drawHUD(m, dt) {
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx(m.ball.x), my(m.ball.y), 2.5 * u, 0, TAU); ctx.fill();
   }
   // first-match controls card
-  if (m.helpCard > 0 && m.ctrls.length) {
+  // online: each screen explains only its own controllers (net devices belong to someone else)
+  if (m.helpCard > 0 && m.ctrls.some(c => c.dev.type !== 'net')) {
     m.helpCard -= dt; if (m.phase === 'play' && m.pt > 4 && m.helpCard > 1.5) m.helpCard = 1.5;
     const al = clamp(m.helpCard / 0.6, 0, 1);
-    const rows = m.ctrls.map(c => {
+    const rows = m.ctrls.filter(c => c.dev.type !== 'net').map(c => {
       const t = c.dev.type;
       if (t === 'touch') return [c, 'Stick to move · tap Pass · hold Shoot for power · Lob to cross · hold Pass to chase'];
       const dv = c.dev, k = [moveLabel(dv), keyFor(dv, 'pass'), keyFor(dv, 'shoot'), keyFor(dv, 'lob'), keyFor(dv, 'thru'), keyFor(dv, 'sprint'), keyFor(dv, 'swit')];
@@ -744,7 +811,7 @@ function drawHUD(m, dt) {
   }
   // keeper holding for a human team
   const hk = m.ball.held;
-  if (hk && hk.gk && hk.team.humans.length && m.phase === 'play' && hk.state === 'hold') {
+  if (hk && hk.gk && hk.team.humans.length && hk.team.humans[0].dev.type !== 'net' && m.phase === 'play' && hk.state === 'hold') {
     const dv = hk.team.humans[0].dev;
     const k = [keyFor(dv, 'pass'), keyFor(dv, 'lob')];
     const hint = `Keeper has it · ${k[0]} throw it out · ${k[1]} kick it long`;
@@ -754,7 +821,7 @@ function drawHUD(m, dt) {
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(hint, W / 2, hy + 15 * u + 1);
   }
   // penalty: hint for a human defending
-  if (m.phase === 'set' && m.set && m.set.ready && m.set.type === 'pen' && m.set.team.opp.humans.length) {
+  if (m.phase === 'set' && m.set && m.set.ready && m.set.type === 'pen' && m.set.team.opp.humans.length && m.set.team.opp.humans[0].dev.type !== 'net') {
     const dv = m.set.team.opp.humans[0].dev;
     const k = [keyFor(dv, 'up'), keyFor(dv, 'down'), keyFor(dv, 'lob')];
     const hint = `Keeper: hold ${k[0]} or ${k[1]} as the kick is taken to dive · hold ${k[2]} to go high`;
@@ -764,11 +831,12 @@ function drawHUD(m, dt) {
     ctx.fillStyle = m.set.team.opp.humans[0].col; ctx.textAlign = 'center'; ctx.fillText(hint, W / 2, hy + 15 * u + 1);
   }
   // set piece hint for human taker
-  if (m.phase === 'set' && m.set && m.set.ready && m.set.taker.ctrl) {
-    const tp = m.set.type, dv = m.set.taker.ctrl.dev;
+  const hc = m.phase === 'set' && m.set && m.set.ready ? m.setCtrl() : null;
+  if (hc && hc.dev.type !== 'net') {
+    const tp = m.set.type, dv = hc.dev;
     const keys = [keyFor(dv, 'pass'), keyFor(dv, 'shoot'), keyFor(dv, 'lob')];
     const tch = dv.type === 'touch';
-    const hint = tch ? (tp === 'pen' ? 'Aim with the stick · hold Shoot for power, release to shoot' : tp === 'throw' ? 'Pass: short throw · Lob: long throw' : 'Pass · Lob (hold for power) · Shoot (hold for power)') : tp === 'pen' ? `Aim with ${keyFor(dv, 'up')}/${keyFor(dv, 'down')} · hold ${keys[1]} for power, release to shoot` : tp === 'throw' ? `${keys[0]} short throw · ${keys[2]} long throw` : tp === 'corner' ? `${keys[2]} cross (hold for power, steer after to curl) · ${keys[0]} short` : `${keys[0]} pass · ${keys[2]} lob · ${keys[1]} shoot (hold for power)`;
+    const hint = tch ? (tp === 'pen' ? 'Aim with the stick · hold Shoot for power, release to shoot' : tp === 'throw' ? 'Aim with the stick · Pass: short throw · Lob: long throw' : tp === 'goalkick' ? 'Aim with the stick · Pass: short · Lob (hold): long ball' : 'Aim with the stick · Pass · Lob (hold for power) · Shoot (hold for power)') : tp === 'pen' ? `Aim with ${keyFor(dv, 'up')}/${keyFor(dv, 'down')} · hold ${keys[1]} for power, release to shoot` : tp === 'throw' ? `Aim ${moveLabel(dv)} · ${keys[0]} short throw · ${keys[2]} long throw` : tp === 'goalkick' ? `Aim ${moveLabel(dv)} · ${keys[0]} short · ${keys[2]} long ball (hold for distance)` : tp === 'corner' ? `Aim ${moveLabel(dv)} · ${keys[2]} cross (hold for distance) · ${keys[1]} driven · ${keys[0]} short` : `Aim ${moveLabel(dv)} · ${keys[0]} pass · ${keys[2]} lob · ${keys[1]} shoot (hold for power)`;
     ctx.font = `700 ${14 * u}px Rubik, system-ui, sans-serif`; const w = ctx.measureText(hint).width + 28 * u;
     const hy = H - (SETTINGS.radar ? 100 : 30) * u - 50 * u;
     ctx.fillStyle = 'rgba(12,16,20,0.75)'; rr(ctx, W / 2 - w / 2, hy, w, 30 * u, 15 * u); ctx.fill();
@@ -783,5 +851,5 @@ function drawReplayBars(m, ctx, W, H, u) {
   ctx.fillStyle = '#fff'; ctx.font = `900 italic ${24 * u}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.fillText('REPLAY', 46 * u, bh / 2 + 1);
   const g = m.goals[m.goals.length - 1];
   if (g) { ctx.textAlign = 'center'; ctx.font = `700 ${16 * u}px Rubik, system-ui, sans-serif`; ctx.fillStyle = '#ffd23f'; ctx.fillText(g.name + '  ' + g.min + "'", W / 2, bh / 2 + 1); }
-  ctx.font = `600 ${13 * u}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText('Press pass to skip', W / 2, H - bh / 2);
+  ctx.font = `600 ${13 * u}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText(m.mirror ? 'The host can skip the replay' : 'Press pass to skip', W / 2, H - bh / 2);
 }

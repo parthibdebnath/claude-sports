@@ -25,9 +25,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .logo.small{font-size:clamp(44px,6vw,72px);margin-bottom:24px}
 .tag{font-size:clamp(17px,2vw,22px);color:#dfe7ec;margin:18px 0 28px;max-width:34ch}
 .hint{color:var(--mut);font-size:14px;margin:12px 0 0}
+.toresort{margin-left:14px;padding:12px 18px;border-radius:999px;background:rgba(0,0,0,.35);font-weight:700;font-size:16px}
+.toresort:hover,.toresort.on,.toresort:focus-visible{background:rgba(0,0,0,.55);outline:none}
 .press{display:inline-block;min-width:180px;background:var(--acc);color:#14181c;font-weight:800;font-size:19px;padding:14px 26px;border-radius:999px;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.05)}}
-.side{width:min(460px,100%);display:flex;flex-direction:column;justify-content:center;padding:2vh 2vw}
+.side{width:min(460px,100%);display:flex;flex-direction:column;padding:2vh 2vw}
+.side>:first-child{margin-top:auto}.side>:last-child{margin-bottom:auto}
 .side.wide{width:min(560px,100%)}
 .center{margin:auto;width:min(1080px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
 .hd{margin:0 0 6px;font-weight:900;font-style:italic;font-size:clamp(30px,4vw,46px);line-height:1.05;text-transform:uppercase}
@@ -129,6 +132,24 @@ kbd{font:700 14px Rubik,system-ui;background:rgba(255,255,255,.1);border-radius:
 #rotate{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--panel);padding:18px 22px;border-radius:14px;text-align:center;display:flex;flex-direction:column;gap:4px;pointer-events:none;border-top:4px solid var(--acc)}
 #rotate span{color:var(--mut);font-size:14px}
 #msg{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel);padding:10px 18px;border-radius:999px;font-weight:700}
+.menu.host,.menu.join{background:rgba(6,10,13,.82);justify-content:center}
+.net{width:min(640px,100%);display:flex;flex-direction:column;gap:8px}
+.net label{font-weight:700;font-size:15px;margin-top:4px}
+.net textarea,.net input{width:100%;color:var(--ink);background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;-webkit-user-select:text;user-select:text;touch-action:auto}
+.net textarea{font:500 12px/1.35 ui-monospace,Menlo,Consolas,monospace;height:4.4em;resize:none;word-break:break-all}
+.net input{font:700 16px Rubik,system-ui,sans-serif;max-width:260px}
+.net textarea:focus,.net input:focus{outline:none;border-color:var(--acc)}
+.cbox{display:flex;gap:8px;align-items:stretch}
+.cbox textarea{flex:1}
+.cbox button,.gl button{padding:8px 16px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:800;border:2px solid transparent;flex:none}
+.cbox button.on,.gl button.on{border-color:var(--acc);color:var(--acc)}
+.gl{display:flex;flex-direction:column;gap:6px}
+.gl>div{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;border-radius:10px;background:rgba(255,255,255,.05);border-left:4px solid var(--acc)}
+.gl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl small{color:var(--mut)}
+.nstat{color:var(--acc);font-weight:700;margin:0;min-height:1.5em}
+.nstat.err{color:var(--hot)}
+#netbar{position:fixed;left:50%;top:max(64px,env(safe-area-inset-top));transform:translateX(-50%);background:var(--panel);padding:8px 20px;border-radius:999px;font-weight:800;border-bottom:3px solid var(--acc);pointer-events:none}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (max-width:700px){.side{padding:0}.logo.small{font-size:44px}.final{gap:8px}.final b{font-size:16px}.br{grid-template-columns:1fr}.cols span{font-size:13px}}
 @media (max-height:520px){.hd{font-size:26px;margin:0}.center{gap:8px}.slot{height:40px}.assign{gap:5px}.sub,.foot{font-size:13px;margin:0}.row-btns{margin-top:2px}.row-btns button{min-height:44px;padding:8px 20px}.list>button{padding:8px 14px}.list>button b{font-size:18px}.logo.small{margin-bottom:8px}.tcard{padding:8px}.kit{width:72px;height:90px}.bar{font-size:12px}.trow{padding:4px}}
@@ -141,6 +162,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <button id="pausebtn" hidden aria-label="Pause">II</button>
 <div id="rotate" hidden><b>Turn your phone sideways</b><span>Sevens Rush plays best in landscape</span></div>
 <div id="msg" hidden role="status"></div>
+<div id="netbar" hidden role="status"></div>
 <div id="touch" hidden>
   <div id="stick"><div id="knob"></div></div>
   <button class="tb" data-b="shoot">Shoot</button>
@@ -150,6 +172,190 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   <button class="tb" data-b="swit">Switch</button>
 </div>
 <script>
+// net.js: device-to-device play over WebRTC for the resort games
+// One player's device is the host and runs the game. Up to 3 guests connect straight to it (a star)
+// Each link has two data channels: 'r' is reliable and ordered (events, lobby, results), 'u' is unreliable and unordered (inputs, snapshots)
+// The handshake (signalling) is pluggable. The built-in one is manual: the host makes an invite code, the guest pastes it and gets a reply code, the host pastes that back
+// Defines one global, Net. Messages are plain objects with a type field t. Types starting with _ are internal
+const Net = (() => {
+  const cfg = {
+    // STUN finds each device's public address. Tests set ice to [] so nothing leaves the machine
+    ice: [{ urls: 'stun:stun.l.google.com:19302' }],
+    gatherMs: 4000,   // longest wait for address gathering before a code is made anyway
+    timeoutMs: 8000,  // a link with no message for this long is dropped
+    pingMs: 1000,
+    maxGuests: 3,
+  };
+  const peers = new Map(); // id -> {id, pc, r, u, open, last, rtt, name}
+  const pending = new Map(); // host side: invite id -> peer, waiting for the reply code
+  const handlers = {};
+  let role = null, myId = '', hostPeer = null, pingTimer = 0, nextId = 1, joining = null, myName = '';
+
+  const emit = (ev, ...a) => { for (const f of handlers[ev] || []) { try { f(...a); } catch (e) { console.error(e); } } };
+  const supported = () => typeof RTCPeerConnection === 'function';
+  const rid = () => Math.random().toString(36).slice(2, 8);
+
+  // ---------- handshake codes: JSON, deflated when the browser can, then base64url
+  async function pack(obj) {
+    const txt = JSON.stringify(obj);
+    let bytes = new TextEncoder().encode(txt), tag = 'j';
+    if (typeof CompressionStream === 'function') {
+      try {
+        const s = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+        bytes = new Uint8Array(await new Response(s).arrayBuffer()); tag = 'z';
+      } catch (e) { bytes = new TextEncoder().encode(txt); tag = 'j'; }
+    }
+    let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return tag + btoa(bin).replace(/[+]/g, '-').replace(/[/]/g, '_').replace(/=+$/, '');
+  }
+  async function unpack(code) {
+    code = String(code || '').replace(/\s+/g, '');
+    const tag = code[0], b64 = code.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+    let bin; try { bin = atob(b64 + '==='.slice((b64.length + 3) % 4)); } catch (e) { throw new Error('That code is not complete. Copy all of it and try again') }
+    let bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (tag === 'z') {
+      if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot read that code. Try a newer browser');
+      try { const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')); bytes = new Uint8Array(await new Response(s).arrayBuffer()); }
+      catch (e) { throw new Error('That code is not complete. Copy all of it and try again'); }
+    } else if (tag !== 'j') throw new Error('That is not a game code');
+    try { return JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error('That is not a game code'); }
+  }
+  // wait until the browser has found its addresses (no trickle: the code must hold everything)
+  function gathered(pc) {
+    return new Promise(res => {
+      if (pc.iceGatheringState === 'complete') return res();
+      const t = setTimeout(res, cfg.gatherMs);
+      pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+    });
+  }
+
+  // ---------- one link
+  function makePeer(id) {
+    const pc = new RTCPeerConnection({ iceServers: cfg.ice });
+    const p = { id, pc, r: null, u: null, open: false, last: performance.now(), rtt: 0, name: '' };
+    pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') drop(p, 'lost'); });
+    return p;
+  }
+  function wire(p, ch) {
+    ch.binaryType = 'arraybuffer';
+    if (ch.label === 'r') p.r = ch; else p.u = ch;
+    ch.onmessage = e => recv(p, e.data);
+    ch.onopen = () => checkOpen(p);
+    ch.onclose = () => drop(p, 'closed');
+    if (ch.readyState === 'open') checkOpen(p);
+  }
+  function checkOpen(p) {
+    if (p.open || !p.r || !p.u || p.r.readyState !== 'open' || p.u.readyState !== 'open') return;
+    p.open = true; p.last = performance.now();
+    if (role === 'host') { pending.delete(p.id); peers.set(p.id, p); raw(p, { t: '_hi', id: p.id }); }
+    else { hostPeer = p; raw(p, { t: '_name', name: myName }); }
+    startPing();
+  }
+  function recv(p, data) {
+    let m; try { m = JSON.parse(data); } catch (e) { return; }
+    p.last = performance.now();
+    switch (m.t) {
+      case '_ping': raw(p, { t: '_pong', s: m.s }); return;
+      case '_pong': p.rtt = performance.now() - m.s; return;
+      case '_hi': myId = m.id; emit('open', m.id); return;
+      case '_name': p.name = String(m.name || '').slice(0, 16); emit('peer', p.id, p.name); return;
+      case '_bye': drop(p, 'left'); return;
+    }
+    emit('msg', m, p.id);
+  }
+  function raw(p, m, fast) {
+    const ch = fast ? p.u : p.r;
+    if (!ch || ch.readyState !== 'open') return false;
+    // a congested unreliable channel would only delay newer snapshots: skip instead
+    if (fast && ch.bufferedAmount > 64 * 1024) return false;
+    try { ch.send(JSON.stringify(m)); return true; } catch (e) { return false; }
+  }
+  function drop(p, why) {
+    if (p.dead) return; p.dead = true;
+    try { p.pc.close(); } catch (e) { }
+    pending.delete(p.id);
+    const was = peers.delete(p.id) || p === hostPeer;
+    if (p === hostPeer) hostPeer = null;
+    if (was && p.open) emit('leave', p.id, why);
+    else if (!p.open && why === 'lost') emit('fail', p.id);
+  }
+  function startPing() {
+    if (pingTimer) return;
+    pingTimer = setInterval(() => {
+      const now = performance.now();
+      for (const p of all()) { if (now - p.last > cfg.timeoutMs) { drop(p, 'timeout'); continue; } raw(p, { t: '_ping', s: now }); }
+    }, cfg.pingMs);
+  }
+  const all = () => role === 'host' ? [...peers.values()] : hostPeer ? [hostPeer] : [];
+
+  return {
+    cfg, supported, pack, unpack,
+    get role() { return role; },
+    get id() { return myId; },
+    get count() { return peers.size; },
+    peers: () => [...peers.values()].map(p => ({ id: p.id, name: p.name, rtt: Math.round(p.rtt) })),
+    rtt(id) { const p = role === 'host' ? peers.get(id) : hostPeer; return p ? p.rtt : 0; },
+    on(ev, f) { (handlers[ev] = handlers[ev] || []).push(f); return () => this.off(ev, f); },
+    off(ev, f) { handlers[ev] = (handlers[ev] || []).filter(g => g !== f); },
+    // ---------- host
+    host() { this.close(); role = 'host'; myId = 'h'; },
+    // make an invite code for one more guest
+    async invite() {
+      if (role !== 'host') throw new Error('Not hosting');
+      if (peers.size + pending.size >= cfg.maxGuests) throw new Error('The game is full');
+      const id = 'g' + (nextId++) + rid();
+      const p = makePeer(id); pending.set(id, p);
+      wire(p, p.pc.createDataChannel('r', { ordered: true }));
+      wire(p, p.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 }));
+      await p.pc.setLocalDescription(await p.pc.createOffer());
+      await gathered(p.pc);
+      return { id, code: await pack({ v: 1, k: 'o', id, sdp: p.pc.localDescription.sdp }) };
+    },
+    // the guest's reply code completes the link. Resolves with the invite id
+    async accept(code) {
+      const m = await unpack(code);
+      if (m.k !== 'a') throw new Error(m.k === 'o' ? 'That is an invite code. Paste the reply code from your friend' : 'That is not a game code');
+      const p = pending.get(m.id);
+      if (!p) throw new Error('That reply is for an old or used invite. Make a new invite');
+      await p.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp });
+      return m.id;
+    },
+    cancelInvite(id) { const p = pending.get(id); if (p) drop(p, 'cancel'); },
+    kick(id) { const p = peers.get(id); if (p) { raw(p, { t: '_bye' }); setTimeout(() => drop(p, 'kicked'), 100); } },
+    // ---------- guest
+    async join(code, name) {
+      this.close(); role = 'guest'; myName = name || '';
+      const m = await unpack(code);
+      if (m.k !== 'o') { role = null; throw new Error(m.k === 'a' ? 'That is a reply code. Paste the invite code from the host' : 'That is not a game code'); }
+      const p = makePeer('h'); hostPeer = null;
+      p.pc.addEventListener('datachannel', e => wire(p, e.channel));
+      await p.pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+      await p.pc.setLocalDescription(await p.pc.createAnswer());
+      await gathered(p.pc);
+      // keep the link reachable for drop() before it opens
+      joining = p;
+      return await pack({ v: 1, k: 'a', id: m.id, sdp: p.pc.localDescription.sdp });
+    },
+    // ---------- both
+    // guests always send to the host. The host sends to one guest (to) or all of them
+    send(m, opts) {
+      const fast = opts && opts.fast, to = opts && opts.to;
+      if (role === 'guest') return hostPeer ? raw(hostPeer, m, fast) : false;
+      if (role !== 'host') return false;
+      if (to) { const p = peers.get(to); return p ? raw(p, m, fast) : false; }
+      for (const p of peers.values()) raw(p, m, fast);
+      return true;
+    },
+    close() {
+      for (const p of all()) { raw(p, { t: '_bye' }); }
+      const list = [...all(), ...pending.values()]; if (joining) list.push(joining);
+      setTimeout(() => { for (const p of list) drop(p, 'closed'); }, 50);
+      peers.clear(); pending.clear(); hostPeer = null; joining = null; role = null; myId = '';
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = 0; }
+    },
+  };
+})();
+
 'use strict';
 // ============================================================
 //  SEVENS RUSH — engine: utils, constants, data, input, audio
@@ -180,7 +386,7 @@ const AIR_K = 0.12;               // linear horizontal air drag
 
 // ---------- settings ----------
 const SETTINGS = {
-  minutes: 4, difficulty: 1, speed: 1, assist: 1, autoSwitch: 1, sound: 1, camera: 0, radar: 1, replays: 1, weather: 0, helpSeen: 0,
+  minutes: 4, difficulty: 1, speed: 1, assist: 1, autoSwitch: 1, sound: 1, camera: 0, radar: 1, replays: 1, weather: 0, helpSeen: 0, offside: 1,
 };
 const DIFFS = ['Sunday league', 'Semi-pro', 'Professional', 'World class'];
 const SPEEDS = [['Steady', 0.9], ['Normal', 1], ['Turbo', 1.15]];
@@ -262,12 +468,15 @@ function saveKeys() { try { localStorage.setItem('sevensrush.keys', JSON.stringi
 const KEY_NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'Alt', AltRight: 'R-Alt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Enter: 'Enter', Tab: 'Tab', CapsLock: 'Caps', NumpadEnter: 'Num Enter', NumpadAdd: 'Num +', NumpadSubtract: 'Num -', NumpadMultiply: 'Num *', NumpadDivide: 'Num /', NumpadDecimal: 'Num .' };
 function keyLabel(c) { if (!c) return '—'; if (KEY_NAMES[c]) return KEY_NAMES[c]; if (c.startsWith('Key')) return c.slice(3); if (c.startsWith('Digit')) return c.slice(5); if (c.startsWith('Numpad')) return 'Num ' + c.slice(6); return c; }
 const PAD_NAMES = { pass: 'A', shoot: 'B', lob: 'X', thru: 'Y', sprint: 'RB', swit: 'LB', up: 'up', down: 'down', left: 'left', right: 'right' };
-const TOUCH_NAMES = { pass: 'Pass', shoot: 'Shoot', lob: 'Lob', thru: '—', sprint: 'Sprint', swit: 'Switch', up: 'up', down: 'down', left: 'left', right: 'right' };
+// a guest's controller seen from the host (online play): its own bindings are not known here
+const NET_NAMES = { pass: 'Pass', shoot: 'Shoot', lob: 'Lob', thru: 'Through', sprint: 'Sprint', swit: 'Switch', up: 'up', down: 'down', left: 'left', right: 'right' };
+const TOUCH_NAMES ={ pass: 'Pass', shoot: 'Shoot', lob: 'Lob', thru: '—', sprint: 'Sprint', swit: 'Switch', up: 'up', down: 'down', left: 'left', right: 'right' };
 function keyFor(dev, a, all) {
   if (dev.type === 'kbA' || dev.type === 'kbB') { const l = KEYMAPS[dev.type][a] || []; return l.length ? (all ? l.map(keyLabel).join(' or ') : keyLabel(l[0])) : '—'; }
-  return (dev.type === 'pad' ? PAD_NAMES : TOUCH_NAMES)[a] || '';
+  return (dev.type === 'pad' ? PAD_NAMES : dev.type === 'net' ? NET_NAMES : TOUCH_NAMES)[a] || '';
 }
 function moveLabel(dev) {
+  if (dev.type === 'net') return 'Move';
   if (dev.type !== 'kbA' && dev.type !== 'kbB') return 'Stick';
   const m = KEYMAPS[dev.type], f = a => keyLabel((m[a] || [])[0]);
   const s = [f('up'), f('left'), f('down'), f('right')];
@@ -275,9 +484,13 @@ function moveLabel(dev) {
 }
 const GAME_CODES = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Quote', 'Tab']);
 const isGameCode = c => GAME_CODES.has(c) || ['kbA', 'kbB'].some(d => Object.values(KEYMAPS[d]).some(l => l.includes(c)));
+const NET_BTN = ['pass', 'shoot', 'lob', 'thru', 'sprint', 'swit'];
 const BTN = ['pass', 'shoot', 'lob', 'thru', 'sprint', 'swit', 'start', 'back', 'ok'];
 let lastInputAt = 0;
+// typing in a text box (the online lobby's code boxes) must not drive the game
+const isTyping = e => { const t = e.target; return !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)); };
 addEventListener('keydown', e => {
+  if (isTyping(e)) return;
   if (isGameCode(e.code) && !(e.target && e.target.closest && e.target.closest('button') && (e.code === 'Space' || e.code === 'Enter'))) e.preventDefault();
   if (e.repeat) return;
   KB.add(e.code); lastInputAt = performance.now(); Sfx.unlock();
@@ -292,6 +505,7 @@ class Device {
     this.s = { x: 0, y: 0 }; this.p = { x: 0, y: 0 }; this.hold = {};
     for (const b of BTN) { this.s[b] = 0; this.p[b] = 0; this.hold[b] = 0; }
     this.connected = true; this.navT = 0; this.navDir = '';
+    if (type === 'net') { this.remote = { x: 0, y: 0, b: 0, c: [0, 0, 0, 0, 0, 0] }; this.seen = [0, 0, 0, 0, 0, 0]; this.seq = -1; }
   }
   poll(pads, dt) {
     const s = this.s, p = this.p;
@@ -323,6 +537,18 @@ class Device {
     } else if (this.type === 'touch') {
       x = Touch.x; y = Touch.y;
       s.pass = Touch.b.pass; s.shoot = Touch.b.shoot; s.lob = Touch.b.lob; s.sprint = Touch.b.sprint; s.thru = 0; s.swit = Touch.b.swit; s.start = 0; s.ok = 0; s.back = 0;
+    } else if (this.type === 'net') {
+      // an online guest, on the host: remote holds the guest's latest input (see online.js)
+      // a press counter that went up forces one step down, so a tap between two packets still counts
+      const r = this.remote;
+      x = r.x; y = r.y;
+      NET_BTN.forEach((b, i) => {
+        const c = r.c[i] | 0, fresh = c > this.seen[i];
+        if (fresh) this.seen[i] = c;
+        s[b] = (r.b >> i & 1) || fresh ? 1 : 0;
+        if (fresh) p[b] = 0;
+      });
+      s.start = 0; s.ok = 0; s.back = 0;
     }
     s.x = x; s.y = y;
     for (const b of BTN) this.hold[b] = s[b] ? this.hold[b] + dt : 0;
@@ -458,6 +684,10 @@ const DIFF = {
   react: [0.1, 0.05, 0.02, 0],
   vision: [0.35, 0.6, 0.85, 1],
 };
+// game seconds of added time per stoppage. Real referees add roughly 30 s per
+// substitution or booking and about a minute per goal or treated injury
+const ADD_T = { base: 25, foul: 15, yellow: 25, red: 45, pen: 40, goal: 45, offside: 8, injury: [55, 95] };
+const OFF_TOL = 0.3; // metres past the line before a player counts as offside
 const ST_CODE = { run: 0, slide: 1, getup: 2, fallen: 3, stumble: 4, tackle: 5, dive: 6, down: 7, hold: 8, celebrate: 9, gone: 10, throw: 11, walk: 12, bicycle: 13 };
 const ST_NAME = Object.keys(ST_CODE);
 
@@ -541,15 +771,26 @@ class Match {
       const ctl = { dev: c.dev, team: t, player: null, col: cols[i % 4], label: 'P' + (i + 1), after: null, swT: 0, idle: 0 };
       t.humans.push(ctl); this.ctrls.push(ctl);
     });
+    // online guests' controllers live outside Devices, so menus never read them: the match polls them itself
+    this.ndevs = this.ctrls.map(c => c.dev).filter(d => d.type === 'net');
     this.ref = { x: 0, y: -8, px: 0, py: -8, vx: 0, vy: 0, face: 0, anim: 0, card: null, cardT: 0 };
     this.halfLen = (o.minutes || SETTINGS.minutes) * 30;
     this.clock = 0; this.half = 1; this.time = 0; this.pt = 0; this.phase = 'set';
+    // added time, in game seconds, for the current half: a small base plus every stoppage
+    // addedMin is what the board shows once regulation time is up (0 = not shown yet)
+    this.added = ADD_T.base; this.addedMin = 0;
+    // offside: offs lists the players caught offside by the last kick, until a new
+    // phase of play. restart marks the first kick of a set piece (some are exempt)
+    this.offOn = this.mode !== 'training' && this.mode !== 'shootout' && (o.offside != null ? !!o.offside : !!SETTINGS.offside);
+    this.offs = null; this.restart = null; this.offLine = null;
     this.banner = null; this.toast = null; this.shake = 0; this.flash = 0;
     this.nets = [{ a: 0, v: 0, y: 0, z: 1 }, { a: 0, v: 0, y: 0, z: 1 }];
     this.parts = []; for (let i = 0; i < 260; i++) this.parts.push({ life: 0 });
     this.weather = o.weather || (SETTINGS.weather ? WX[SETTINGS.weather - 1] : WX[Math.floor(Math.random() * 4)]);
     this.fa = FRIC_A * (this.weather === 'rain' ? 0.72 : this.weather === 'snow' ? 1.45 : 1); this.fb = FRIC_B * (this.weather === 'rain' ? 0.8 : this.weather === 'snow' ? 1.25 : 1);
     this.rest = this.weather === 'snow' ? 0.34 : this.weather === 'rain' ? 0.44 : 0.52;
+    // footing: players speed up, stop and turn less sharply on a wet or snowy pitch
+    this.grip = this.weather === 'snow' ? 0.72 : this.weather === 'rain' ? 0.84 : 1;
     this.goals = []; this.strict = rnd(0.7, 1.1); this.possTeam = t0; this.tick_ = 0;
     this.path = new Float32Array(41 * 3); this.excite = 0; this.crowdT = 0;
     this.rec = new ReplayBuf(this.players.length);
@@ -599,8 +840,9 @@ class Match {
     const b = this.ball;
     b.place(x, y, type === 'throw' ? 2.05 : 0);
     this.set = { type, team, x, y, taker: null, ready: false, t: 0, aiT: rnd(0.45, 0.85), aimX: 0, aimY: 0, idle: 0 };
+    this.offs = null; this.restart = type;
     this.phase = 'set'; this.pt = 0;
-    for (const p of this.players) { if (p.off) continue; if (p.state !== 'run') { p.state = 'run'; p.z = 0; } p.buf = null; p.charge = 0; p.sprinting = false; }
+    for (const p of this.players) { if (p.off) continue; if (p.state !== 'run') { p.state = 'run'; p.z = 0; } p.buf = null; p.charge = 0; p.sprinting = false; p.hurtT = 0; }
     const outfield = team.players.filter(p => !p.gk && !p.off);
     let taker;
     if (type === 'goalkick') taker = team.gkp;
@@ -672,6 +914,13 @@ class Match {
         const ws = D.players.filter(p => !p.gk && !p.off).sort((a, c) => dist(a.tx, a.ty, b.x, b.y) - dist(c.tx, c.ty, b.x, b.y)).slice(0, n);
         ws.forEach((p, i) => { const o = (i - (n - 1) / 2) * 0.72 + 0.35; p.tx = b.x + ux * 8.2 - uy * o; p.ty = b.y + uy * 8.2 + ux * o; p.wall = true; });
       }
+      // attackers line up onside, level with the second-last defender
+      if (this.offOn) {
+        const d = T.dir; let l1 = -1e9, l2 = -1e9;
+        for (const q of T.opp.players) { if (q.off) continue; const v = q.tx * d; if (v > l1) { l2 = l1; l1 = v; } else if (v > l2) l2 = v; }
+        const lim = Math.max(l2, 0, b.x * d) - 0.8;
+        for (const q of T.players) if (!q.off && !q.gk && q.tx * d > lim) q.tx = lim * d;
+      }
     }
     const tk = s.taker;
     if (s.type === 'throw') { tk.tx = b.x; tk.ty = b.y - Math.sign(b.y) * 0.25; }
@@ -709,11 +958,13 @@ class Match {
       return;
     }
     // ready: taker stands at ball, others free
-    tk.x = tk.tx; tk.y = tk.ty; tk.vx = tk.vy = 0;
+    tk.x = tk.tx; tk.y = tk.ty; tk.vx = tk.vy = 0; tk.dvx = tk.dvy = 0;
     if (b.held !== tk) { b.x = s.x; b.y = s.y; b.z = 0; b.vx = b.vy = b.vz = 0; }
+    const c = this.setCtrl();
     for (const p of this.players) {
       if (p.off || p === tk) continue;
-      if (p.ctrl) this.humanMove(p, p.ctrl, dt, true);
+      if (p.ctrl && !(p.ctrl === c && c.player !== tk)) this.humanMove(p, p.ctrl, dt, true);
+      else if (p.ctrl) { this.seek(p, p.tx, p.ty, 0.7); p.lookX = b.x; p.lookY = b.y; }
       else if (p.gk && s.type === 'pen' && p.team !== s.team) { p.vx = p.vy = 0; p.face = p.team.dir > 0 ? 0 : Math.PI; }
       else { const d = dist(p.x, p.y, p.tx, p.ty); this.seek(p, p.tx, p.ty, 0.7); p.lookX = b.x; p.lookY = b.y; }
       // keep distance
@@ -725,19 +976,14 @@ class Match {
       if (s.type === 'kickoff') { const d = p.team.dir; if (d * p.x > -0.3) p.x = -d * 0.3; if (p.team !== s.team && dist(p.x, p.y, 0, 0) < P.CR) { const a = Math.atan2(p.y, p.x); p.x = Math.cos(a) * P.CR; p.y = Math.sin(a) * P.CR; } }
       if (s.type === 'pen' && !p.gk && !(this.so)) { const lineX = s.team.dir * (P.HL - P.BOXD - 1); if (s.team.dir * (p.x - lineX) > 0) p.x = lineX; }
     }
-    // taker
-    if (tk.gk && s.type === 'goalkick') {
-      for (const h of tk.team.humans) {
-        const d = h.dev, m = Math.hypot(d.s.x, d.s.y);
-        const ax = m > 0.2 ? d.s.x / m : tk.team.dir, ay = m > 0.2 ? d.s.y / m : 0;
-        if (d.pr('pass') || d.pr('lob') || d.pr('shoot')) { this.phase = 'play'; tk.state = 'run'; this.keeperDistribute(tk, !d.pr('pass'), ax, ay); return; }
-      }
-    }
-    const c = tk.ctrl;
+    // taker: the aim lives in tk.face, and tk.want pins it. Without that, move()
+    // turned the standing taker back to its stale seek direction every tick, which
+    // locked the arrow, the aim and the kick to one line (the "static arrow" bug)
     if (c) {
       const d = c.dev;
-      if (Math.abs(d.s.x) + Math.abs(d.s.y) > 0.3) { const want = Math.atan2(d.s.y, d.s.x); tk.face = angNorm(tk.face + clamp(angNorm(want - tk.face), -6 * dt, 6 * dt)); s.idle = 0; }
+      if (Math.abs(d.s.x) + Math.abs(d.s.y) > 0.3) { const want = Math.atan2(d.s.y, d.s.x); tk.face = angNorm(tk.face + clamp(angNorm(want - tk.face), -3.2 * dt, 3.2 * dt)); s.idle = 0; }
       else s.idle += dt;
+      tk.want = tk.face;
       const ax = Math.cos(tk.face), ay = Math.sin(tk.face);
       if (s.type === 'pen') { this.penHuman(tk, c, dt); return; }
       if (d.pr('pass')) return this.takeSet('pass', ax, ay, 0.5);
@@ -751,39 +997,80 @@ class Match {
       }
       if (s.idle > 9 && !d.s.shoot && !d.s.lob) this.aiTakeSet();
     } else {
+      tk.want = tk.face;
       s.aiT -= dt;
       if (s.aiT <= 0) this.aiTakeSet();
     }
   }
-  takeSet(kind, ax, ay, pw, low) {
-    const s = this.set, tk = s.taker, b = this.ball;
-    this.phase = 'play'; this.pt = 0;
-    for (const p of this.players) p.wall = false;
-    tk.state = 'run';
+  // the human who aims this set piece: the taker's controller, or for a goal kick
+  // (keepers are never human-controlled) the team's first human
+  setCtrl() {
+    const s = this.set;
+    if (!s || !s.taker) return null;
+    if (s.taker.ctrl) return s.taker.ctrl;
+    if (s.type === 'goalkick' && s.taker.gk && s.team.humans.length) return s.team.humans[0];
+    return null;
+  }
+  // deterministic plan for a set piece (where the ball goes and to whom). takeSet
+  // executes it and the renderer previews it, so the arrow shows the real target
+  // modes: pass, lob, drive, shot, throw
+  setPlan(kind, ax, ay, pw) {
+    const s = this.set, tk = s.taker, b = this.ball, T = s.team, gx = T.dir * P.HL;
+    const inPitch = (x, y) => [clamp(x, -P.HL + 0.6, P.HL - 0.6), clamp(y, -P.HW + 0.6, P.HW - 0.6)];
+    const mate = (x, y, r) => { let q = null, bd = r; for (const p of T.players) { if (p === tk || p.off || p.gk) continue; const d = dist(p.x, p.y, x, y); if (d < bd) { bd = d; q = p; } } return q; };
     if (s.type === 'throw') {
-      b.held = null; b.z = 2.05;
       const long = kind === 'lob' || kind === 'shoot';
       const q = this.pickReceiver(tk, ax, ay, long ? 'lob' : 'ground');
       let tx, ty;
       if (q) { tx = q.x + q.vx * 0.6; ty = q.y + q.vy * 0.6; } else { const d = long ? 12 + pw * 12 : 8; tx = b.x + ax * d; ty = b.y + ay * d; }
-      let d = dist(b.x, b.y, tx, ty); const md = long ? 24 : 15; if (d > md) { tx = b.x + (tx - b.x) * md / d; ty = b.y + (ty - b.y) * md / d; d = md; }
-      const vz = long ? 3.6 : 2.2, T = (vz + Math.sqrt(vz * vz + 2 * GRAV * (2.05 - 0.3))) / GRAV;
-      const vh = d * AIR_K / (1 - Math.exp(-AIR_K * T));
-      const a = Math.atan2(ty - b.y, tx - b.x) + gauss() * 0.03;
-      this.kick(tk, Math.cos(a) * vh, Math.sin(a) * vh, vz, { kind: 'throw', target: q, pw: 0.3 });
-      return;
+      const d = dist(b.x, b.y, tx, ty), md = long ? 24 : 15;
+      if (d > md) { tx = b.x + (tx - b.x) * md / d; ty = b.y + (ty - b.y) * md / d; }
+      return { mode: 'throw', long, tx, ty, q };
     }
-    if (s.type === 'pen') return;
     if (kind === 'pass' || kind === 'thru') {
       let q = this.pickReceiver(tk, ax, ay, 'ground');
-      if (!q) { let bs = 1e9; for (const r of tk.team.players) { if (r === tk || r.off || r.gk) continue; const dx = r.x - tk.x, dy = r.y - tk.y, d = Math.hypot(dx, dy); const sc = d - (dx * ax + dy * ay) / (d || 1) * 8; if (sc < bs) { bs = sc; q = r; } } }
-      if (q) this.doPassTo(tk, q, kind === 'thru' ? 'through' : 'ground'); else this.doPass(tk, ax, ay, 'ground');
+      if (!q) { let bs = 1e9; for (const r of T.players) { if (r === tk || r.off || r.gk) continue; const dx = r.x - tk.x, dy = r.y - tk.y, d = Math.hypot(dx, dy); const sc = d - (dx * ax + dy * ay) / (d || 1) * 8; if (sc < bs) { bs = sc; q = r; } } }
+      if (q) return { mode: 'pass', tx: q.x, ty: q.y, q };
+      const [tx, ty] = inPitch(b.x + ax * 12, b.y + ay * 12);
+      return { mode: 'pass', tx, ty, q: null };
     }
-    else if (kind === 'lob') this.doLob(tk, ax, ay, pw, { low });
-    else if (kind === 'shoot') {
-      if (s.type === 'corner') this.doLob(tk, ax, ay, pw, { low: true });
-      else this.doShot(tk, ax, ay, pw, { low, set: true });
+    // a shot from a free kick or kick-off: aim where the arrow crosses the goal line
+    if (kind === 'shoot' && (s.type === 'free' || s.type === 'kickoff') && ax * T.dir > 0.15) {
+      const yAt = b.y + ay / ax * (gx - b.x);
+      return { mode: 'shot', tx: gx, ty: clamp(yAt, -P.HW, P.HW) };
     }
+    // lofted or driven ball: the landing spot is along the arrow, further with power
+    const drive = kind === 'shoot';
+    const reach = s.type === 'goalkick' ? 14 + pw * 34 : drive ? 10 + pw * 22 : 8 + pw * 26;
+    const [tx, ty] = inPitch(b.x + ax * reach, b.y + ay * reach);
+    return { mode: drive ? 'drive' : 'lob', tx, ty, q: mate(tx, ty, 5) };
+  }
+  takeSet(kind, ax, ay, pw, low) {
+    const s = this.set, tk = s.taker, b = this.ball;
+    if (s.type === 'pen') return;
+    const c = this.setCtrl();
+    const pl = this.setPlan(kind, ax, ay, pw);
+    this.phase = 'play'; this.pt = 0;
+    for (const p of this.players) p.wall = false;
+    tk.state = 'run'; tk.want = null;
+    if (s.type === 'goalkick') { this.ballSrc = 'keeper'; tk.noTouch = 0.5; }
+    if (pl.mode === 'throw') {
+      b.held = null; b.z = 2.05;
+      const d = dist(b.x, b.y, pl.tx, pl.ty);
+      const vz = pl.long ? 3.6 : 2.2, T = (vz + Math.sqrt(vz * vz + 2 * GRAV * (2.05 - 0.3))) / GRAV;
+      const vh = d * AIR_K / (1 - Math.exp(-AIR_K * T));
+      const a = Math.atan2(pl.ty - b.y, pl.tx - b.x) + gauss() * 0.03;
+      this.kick(tk, Math.cos(a) * vh, Math.sin(a) * vh, vz, { kind: 'throw', target: pl.q, pw: 0.3 });
+    }
+    else if (pl.mode === 'pass') { if (pl.q) this.doPassTo(tk, pl.q, kind === 'thru' ? 'through' : 'ground'); else this.doPass(tk, ax, ay, 'ground'); }
+    else if (pl.mode === 'shot') this.doShot(tk, ax, ay, pw, { low, set: true, aimY: pl.ty });
+    else {
+      const d = dist(b.x, b.y, pl.tx, pl.ty);
+      const vz = pl.mode === 'drive' ? clamp(2.6 + d * 0.06, 3, 4.6) : clamp(4.8 + d * 0.15, 5, 11.5) * (low ? 0.6 : 1);
+      this.lobTo(tk, pl.tx, pl.ty, vz, pl.q, 0);
+    }
+    // a keeper's kick has no controller of its own: hand the human the receiver
+    if (c && !tk.ctrl && pl.q && !pl.q.gk) this.switchTo(c, pl.q);
   }
   aiTakeSet() {
     const s = this.set, tk = s.taker, b = this.ball, T = s.team, gx = T.dir * P.HL, lvl = T.level;
@@ -883,6 +1170,10 @@ class Match {
   // ---------------------------------------------------------- kicks
   kick(p, vx, vy, vz, o) {
     const b = this.ball;
+    // offside is judged at the moment a team-mate plays the ball. Throw-ins, goal kicks
+    // and corners are exempt
+    const rs = this.restart; this.restart = null;
+    this.offs = this.offOn && !this.so && rs !== 'throw' && rs !== 'goalkick' && rs !== 'corner' ? this.offsideSnap(p) : null;
     b.owner = null; b.held = null; b.vx = vx; b.vy = vy; b.vz = vz; b.spin = o.spin || 0;
     b.last = p; b.lastTeam = p.team; b.passTarget = o.target || null; b.kind = o.kind; b.kickT = 0; b.kicker = p;
     b.hot = (o.kind === 'shot' || o.kind === 'header') && (o.pw || 0) > 0.82;
@@ -1063,7 +1354,8 @@ class Match {
       const l = Math.hypot(ax, ay); ax /= l; ay /= l;
       this.kick(p, ax * 11, ay * 11, 2.5, { kind: 'header', pw: 0.4 }); return;
     }
-    if (X < -6) { this.kick(p, T.dir * 11, Math.sign(p.y || 1) * 7, 5, { kind: 'header', pw: 0.5 }); return; }
+    // defensive header: flatter and longer, toward the wing, so it does not hang up for another header
+    if (X < -6) { this.kick(p, T.dir * 12.5, Math.sign(p.y || 1) * 7.5, 3.4, { kind: 'header', pw: 0.5 }); return; }
     const opt = this.bestPass(p, false);
     if (opt.q && dist(p.x, p.y, opt.q.x, opt.q.y) < 18) { const a = Math.atan2(opt.q.y - b.y, opt.q.x - b.x); const dd = dist(b.x, b.y, opt.q.x, opt.q.y); this.kick(p, Math.cos(a) * (4 + dd * 0.55), Math.sin(a) * (4 + dd * 0.55), 1.0, { kind: 'header', target: opt.q, pw: 0.4 }); }
     else this.kick(p, T.dir * 9, -p.y * 0.1, 1.5, { kind: 'header', pw: 0.4 });
@@ -1221,7 +1513,7 @@ class Match {
     const b = this.ball;
     for (const t of this.teams) {
       let c1 = null, c2 = null;
-      for (const p of t.players) { if (p.gk || p.off) continue; if (!c1 || p.icpt < c1.icpt) { c2 = c1; c1 = p; } else if (!c2 || p.icpt < c2.icpt) c2 = p; }
+      for (const p of t.players) { if (p.gk || p.off || (!p.ctrl && this.isOffside(p))) continue; if (!c1 || p.icpt < c1.icpt) { c2 = c1; c1 = p; } else if (!c2 || p.icpt < c2.icpt) c2 = p; }
       t.chaser = c1; t.chaser2 = c2;
       t.presser = null; t.cover = null;
       if (b.owner && b.owner.team !== t) {
@@ -1301,6 +1593,8 @@ class Match {
       if (b.z > 0.5 && Math.abs(p.x - d * P.HL) < 16 && Math.abs(p.y) < 11 && !p.buf) p.buf = { k: 'shoot', t: 1.2, ai: true };
       return;
     }
+    // caught offside: step back onside and leave the ball to a team-mate
+    if (!b.owner && this.isOffside(p)) { this.seek(p, (this.offsideLine(t) - 1.5) * d, p.y, 0.7); return; }
     if (!b.owner) {
       const myT = p.icpt, oppC = t.opp.chaser ? t.opp.chaser.icpt : 9;
       const hum = t.chaser && t.chaser.ctrl;
@@ -1380,14 +1674,17 @@ class Match {
         sp = [p.supX, p.supY];
       }
     }
+    // hold the run on the last defender until the ball is played
+    if (this.offOn && b.owner && b.owner.team === t) { const lim = Math.max(this.offsideLine(t), BX) - 0.2; if (sp[0] * d > lim) sp = [lim * d, sp[1]]; }
     this.seek(p, sp[0], sp[1], 0.95);
     p.sprinting = dist(p.x, p.y, sp[0], sp[1]) > 8 && p.stamina > 0.5;
   }
   bestPass(p, setPiece) {
     const b = this.ball, t = p.team, d = t.dir, X = p.x * d, lvl = t.level;
     let bestQ = null, bestV = -1e9, bestKind = 'ground';
+    const offX = this.offOn ? Math.max(this.offsideLine(t), b.x * d) + OFF_TOL : 1e9;
     for (const q of t.players) {
-      if (q === p || q.off) continue;
+      if (q === p || q.off || q.x * d > offX) continue;
       const qd = dist(p.x, p.y, q.x, q.y);
       if (qd < 4 || qd > 38) continue;
       if (q.gk && (qd > 22 || X > -10)) continue;
@@ -1473,7 +1770,8 @@ class Match {
       if (pass.kind === 'lob') this.lobTo(p, pass.q.x + pass.q.vx * 1.1, pass.q.y + pass.q.vy * 1.1, null, pass.q);
       else this.doPassTo(p, pass.q, pass.kind);
     } else if (ch === 'cross') {
-      let q = null, bd = 99; for (const r of t.players) { if (r === p || r.off || r.gk) continue; const dd = dist(r.x, r.y, gx - d * 6, 0); if (dd < bd && Math.abs(r.x - gx) < 14) { bd = dd; q = r; } }
+      const offX = this.offOn ? Math.max(this.offsideLine(t), b.x * d) + OFF_TOL : 1e9;
+      let q = null, bd = 99; for (const r of t.players) { if (r === p || r.off || r.gk || r.x * d > offX) continue; const dd = dist(r.x, r.y, gx - d * 6, 0); if (dd < bd && Math.abs(r.x - gx) < 14) { bd = dd; q = r; } }
       const tx = q ? q.x + q.vx * 0.9 : gx - d * rnd(5, 8), ty = q ? q.y + q.vy * 0.9 : rnd(-3, 3);
       const low = Math.random() < 0.3;
       this.lobTo(p, tx, ty, low ? 3 : rnd(6, 8), q, (Math.random() - 0.5) * 1.2);
@@ -1625,7 +1923,7 @@ class Match {
   grab(k) {
     const b = this.ball;
     if (this.lastPass) { this.dbg.gk = (this.dbg.gk || 0) + 1; this.lastPass = null; }
-    b.held = k; b.owner = null; b.passTarget = null; b.last = k; b.lastTeam = k.team; b.kind = ''; b.spin = 0;
+    b.held = k; b.owner = null; b.passTarget = null; b.last = k; b.lastTeam = k.team; b.kind = ''; b.spin = 0; this.offs = null;
     k.state = k.state === 'dive' ? 'dive' : 'hold'; k.holdT = rnd(1.0, 1.8); k.grabbed = true;
     if (k.state === 'dive') { k.holdAfter = true; }
     Sfx.catch_();
@@ -1646,6 +1944,13 @@ class Match {
     if (card === 'yellow') { p.yellow++; t.stats.yel++; if (p.yellow >= 2) card = 'red2'; }
     if (card === 'red' || card === 'red2') { t.stats.red++; }
     const inBox = this.inBox(q.x, q.y, gx);
+    this.addTime(ADD_T.foul + (card === 'yellow' ? ADD_T.yellow : card ? ADD_T.red : 0) + (inBox ? ADD_T.pen : 0));
+    // a hard or late challenge can leave the fouled player down for treatment
+    if ((card || kind === 'slide') && !q.off && Math.random() < (card ? 0.45 : 0.2)) {
+      q.state = 'fallen'; q.st = 0; q.vx *= 0.3; q.vy *= 0.3; q.hurtT = rnd(2.2, 3.4);
+      this.addTime(rnd(ADD_T.injury[0], ADD_T.injury[1]));
+      this.toast = { text: 'Injury', sub: q.name + ' is down', t: 0, dur: 2.2, col: q.team.kit[0] };
+    }
     Sfx.whistle(1);
     this.phase = 'stop'; this.pt = 0;
     const fx = clamp(q.x, -P.HL + 1, P.HL - 1), fy = clamp(q.y, -P.HW + 1, P.HW - 1);
@@ -1663,7 +1968,8 @@ class Match {
   tick() {
     const dt = STEP, b = this.ball;
     this.time += dt; this.pt += dt; this.tick_++;
-    if (this.polls) for (const d of Devices) d.poll(PADS, dt);
+    if (this.offLine && (this.offLine.t += dt) > 4) this.offLine = null;
+    if (this.polls) { for (const d of Devices) d.poll(PADS, dt); for (const d of this.ndevs) d.poll(PADS, dt); }
     if (this.polls && Devices.some(d => d.pr('start'))) this.wantPause = true;
     if (this.phase === 'replay') return;
     for (const p of this.players) { p.px = p.x; p.py = p.y; }
@@ -1692,7 +1998,7 @@ class Match {
         const sp = this.shapePos(p, this.possTeam === p.team, b.x, b.y);
         this.seek(p, sp[0], sp[1], 0.45); p.sprinting = false; p.lookX = b.x; p.lookY = b.y;
       }
-      if (ph === 'stop' && this.pt > 0.8 && this.pending) { const q = this.pending; this.pending = null; this.startSet(q.type, q.team, q.x, q.y); }
+      if (ph === 'stop' && this.pt > 0.8 && this.pending && (this.pt > 6 || !this.players.some(p => p.hurtT > 0))) { const q = this.pending; this.pending = null; this.startSet(q.type, q.team, q.x, q.y); }
       if (ph === 'half' && this.pt > 3.2) this.secondHalf();
       if (ph === 'end' && this.pt > 3.0 && !this.result) this.finish();
       if (ph === 'so') this.soUpdate(dt);
@@ -1718,13 +2024,14 @@ class Match {
     if (p.noTouch > 0) p.noTouch -= dt;
     if (p.tackleCD > 0) p.tackleCD -= dt;
     if (p.kickT > 0) p.kickT -= dt;
+    if (p.hurtT > 0) p.hurtT -= dt;
     if (p.buf) { p.buf.t -= dt; if (p.buf.t <= 0) { p.buf = null; if (p.chargeK && this.ball.owner !== p) { p.chargeK = ''; p.charge = 0; } } }
     p.st += dt;
     const s = p.state;
     if (s === 'run' || s === 'throw') {
       if (s === 'throw') { p.vx = p.vy = 0; return; }
       const ax = p.dvx - p.vx, ay = p.dvy - p.vy, al = Math.hypot(ax, ay);
-      const acc = (p.ctrl ? 34 : 26) * dt;
+      const acc = (p.ctrl ? 34 : 26) * this.grip * dt;
       if (al > acc) { p.vx += ax / al * acc; p.vy += ay / al * acc; } else { p.vx = p.dvx; p.vy = p.dvy; }
       const sp = Math.hypot(p.vx, p.vy);
       // facing
@@ -1763,7 +2070,7 @@ class Match {
       }
       if (p.z > 0 || p.vz > 0) { p.vz -= GRAV * dt; p.z += p.vz * dt; if (p.z <= 0) { p.z = 0; p.vz = 0; } }
       const dur = { getup: 0.5, fallen: 1.2, stumble: 0.38, down: 0.55 }[s];
-      if (dur && p.st > dur) {
+      if (dur && p.st > dur && !(p.hurtT > 0)) {
         if (s === 'down' && this.ball.held === p) { p.state = 'hold'; p.st = 0; }
         else { p.state = 'run'; p.st = 0; }
       }
@@ -1779,6 +2086,7 @@ class Match {
       const o = b.owner;
       if (!(o && o.team === p.team)) {
         const ok = !o || Math.random() < 0.7 + (p.defS - o.ctrlS) * 0.5;
+        if (ok && !o && this.offsideTouch(p)) return;
         if (ok) {
           p.slideBall = true; if (o) p.pts += 0.6;
           const T = p.team, gx = T.dir * P.HL;
@@ -1969,10 +2277,11 @@ class Match {
       if (p.gk && this.inBox(b.x, b.y, this.ownGoalX(p.team)) && this.inBox(p.x, p.y, this.ownGoalX(p.team))) continue;
       const rvx = b.vx - p.vx, rvy = b.vy - p.vy, rel = Math.hypot(rvx, rvy);
       if (!p.canAct) {
-        if (p._d < 0.35 + BALL_R && b.z < 1.0) this.deflect(p, 0.35);
+        if (p._d < 0.35 + BALL_R && b.z < 1.0) { if (this.offsideTouch(p)) return; this.deflect(p, 0.35); }
         continue;
       }
       if (b.z < 0.75 && p._d < 0.62) {
+        if (this.offsideTouch(p)) return;
         if (p.buf) { const k = p.buf.k, ch = p.charge || 0.5; p.buf = null; p.chargeK = ''; this.firstTime(p, k, ch); return; }
         const cmax = 12 + p.ctrlS * 10 + (b.passTarget === p ? 4 : 0) + (p.gk ? 2 : 0);
         if (rel < cmax) { this.gain(p); return; }
@@ -1980,12 +2289,17 @@ class Match {
       }
       if (b.z >= 0.75 && b.z < 2.6 && p._d < 0.8) {
         const jump = b.z > 1.85;
-        if (p.buf) { if (jump) p.vz = 3.2; const k = p.buf.k, ch = p.charge || 0.6; p.buf = null; p.chargeK = ''; this.firstTime(p, k, ch); return; }
-        if (b.z < 1.95 && rel < 15.5 && b.vz < 4 && !(p.ctrl === null && b.lastTeam !== p.team && this.inBox(b.x, b.y, this.ownGoalX(p.team)) && Math.random() < 0.5)) { this.gain(p); b.z = 0.45; b.vz = 0; b.vx = p.vx + (b.vx - p.vx) * 0.15; b.vy = p.vy + (b.vy - p.vy) * 0.15; return; }
+        if (p.buf) {
+          if (this.offsideTouch(p)) return; if (jump) p.vz = 3.2; const k = p.buf.k, ch = p.charge || 0.6; p.buf = null; p.chargeK = ''; this.firstTime(p, k, ch); return; }
+        // chest control. A dropping ball from a team-mate (a throw, a lofted pass) is easier to bring down
+        const take = b.z < (b.lastTeam === p.team && b.vz < 0 && !p.ctrl ? 2.15 : 1.95) && rel < 15.5 && b.vz < 4 && !(p.ctrl === null && b.lastTeam !== p.team && this.inBox(b.x, b.y, this.ownGoalX(p.team)) && Math.random() < 0.5);
+        if (take) { if (this.offsideTouch(p)) return; this.gain(p); b.z = 0.45; b.vz = 0; b.vx = p.vx + (b.vx - p.vx) * 0.15; b.vy = p.vy + (b.vy - p.vy) * 0.15; return; }
         if (b.z > 1.25 && b.z < 2.5) {
           if (!p.ctrl && b.lastTeam === p.team && b.vz < 0 && !this.inBox(b.x, b.y, p.team.dir * P.HL)) continue; // let a team-mate's ball drop
+          if (this.offsideTouch(p)) return;
           if (jump) p.vz = 3.2; this.autoHeader(p); return;
         }
+        if (this.offsideTouch(p)) return;
         this.deflect(p, 0.4); return;
       }
     }
@@ -1994,7 +2308,7 @@ class Match {
     const b = this.ball;
     const prevTeam = b.lastTeam;
     if (this.lastPass) { if (this.lastPass === p.team) { this.dbg.passOk++; if (this.lastPasser) this.lastPasser.pts += 0.15; } else this.dbg.lost = (this.dbg.lost || 0) + 1; this.lastPass = null; }
-    b.owner = p; b.last = p; b.lastTeam = p.team; b.passTarget = null; b.kind = ''; b.spin = 0; b.hot = false;
+    b.owner = p; b.last = p; b.lastTeam = p.team; b.passTarget = null; b.kind = ''; b.spin = 0; b.hot = false; this.offs = null;
     p.dec = rnd(0.12, 0.35) + (p.ctrl ? 0 : DIFF.dec[p.team.level] * 0.5);
     if (prevTeam && prevTeam !== p.team) this.excite = Math.max(this.excite, 0.25);
     Sfx.kick(0.12);
@@ -2007,7 +2321,44 @@ class Match {
     if (vn < 0) { b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny; }
     b.vx = b.vx * 0.6 + gauss() * 1.2; b.vy = b.vy * 0.6 + gauss() * 1.2; b.vz = Math.abs(b.vz) * 0.4 + rnd(0, 1.5);
     b.last = p; b.lastTeam = p.team; b.passTarget = null; b.kind = 'deflect'; b.spin = 0;
+    // a touch by an onside team-mate starts a new phase. An opponent's deflection does not
+    if (this.offs && this.offs.team === p.team) this.offs = this.offsideSnap(p);
     p.noTouch = 0.18; Sfx.kick(0.25);
+  }
+
+  // ---------------------------------------------------------- offside
+  // the line, in attacking units (x * dir), that team T's players must not be past
+  // when a team-mate plays the ball: the second-last opponent, never inside T's half
+  offsideLine(T) {
+    const d = T.dir; let l1 = -1e9, l2 = -1e9;
+    for (const r of T.opp.players) { if (r.off) continue; const v = r.x * d; if (v > l1) { l2 = l1; l1 = v; } else if (v > l2) l2 = v; }
+    return Math.max(l2, 0);
+  }
+  // who is offside as p plays the ball. Level counts as onside, and OFF_TOL gives the
+  // attacker the benefit of the doubt
+  offsideSnap(p) {
+    const T = p.team, d = T.dir, line = Math.max(this.offsideLine(T), this.ball.x * d);
+    let list = null;
+    let at = null;
+    for (const r of T.players) { if (r === p || r.off || r.gk || r.x * d <= line + OFF_TOL) continue; (list || (list = [])).push(r); (at || (at = [])).push([r.x, r.y]); }
+    return list ? { team: T, list, at, x: line * d } : null;
+  }
+  isOffside(p) { return !!this.offs && this.offs.team === p.team && this.offs.list.includes(p); }
+  // p is about to touch the ball: if p was offside when it was played, blow up
+  offsideTouch(p) {
+    if (!this.isOffside(p) || this.phase !== 'play') return false;
+    const T = p.team, b = this.ball;
+    T.stats.offs = (T.stats.offs || 0) + 1;
+    Sfx.whistle(1);
+    this.phase = 'stop'; this.pt = 0; b.owner = null; b.passTarget = null;
+    this.pending = { type: 'free', team: T.opp, x: clamp(p.x, -P.HL + 1, P.HL - 1), y: clamp(p.y, -P.HW + 1, P.HW - 1) };
+    this.say('Offside', p.name, '#ffd23f', 1.4);
+    const at = this.offs.at[this.offs.list.indexOf(p)];
+    this.offLine = { x: this.offs.x, px: at[0], py: at[1], t: 0 };
+    this.offs = null;
+    this.addTime(ADD_T.offside);
+    for (const c of this.ctrls) c.after = null;
+    return true;
   }
 
   // ---------------------------------------------------------- rules
@@ -2050,6 +2401,7 @@ class Match {
     const sc = b.last && b.last.team === t ? b.last : null;
     const og = !sc && b.last;
     const minute = this.minute();
+    this.addTime(ADD_T.goal);
     this.slowmo = 0.9;
     this.goals.push({ side: t.side, name: sc ? sc.name : (og ? og.name + ' (og)' : '—'), min: minute });
     this.phase = 'goal'; this.pt = 0; this.scorer = sc; this.scoringTeam = t;
@@ -2113,33 +2465,48 @@ class Match {
     this.phase = 'set';
     for (const p of this.players) { p.state = 'run'; p.z = 0; p.vz = 0; }
     this.ball.held = null;
-    if (this.half === 2 && this.clock >= this.halfLen * 2) { this.whistleEnd(); return; }
-    if (this.half === 1 && this.clock >= this.halfLen) { this.whistleEnd(); return; }
+    if (this.timed() && this.clock >= this.halfEnd()) { this.whistleEnd(); return; }
     if (this.mode === 'training') return this.trainRestart();
     this.startSet('kickoff', this.scoringTeam.opp, 0, 0);
   }
+  // ---------------------------------------------------------- clock and added time
+  // the clock runs in real seconds: halfLen of them make 45 game minutes
+  timed() { return !this.so && this.mode !== 'shootout' && this.mode !== 'training'; }
+  gameSec(c) { return c / this.halfLen * 2700; }
+  addTime(sec) { if (this.timed() && this.phase !== 'half' && this.phase !== 'end') this.added += sec; }
+  halfEnd() { return this.halfLen * this.half + Math.max(this.addedMin * 60, this.added, 60) * this.halfLen / 2700; }
+  // minute label for goals: 1..45, then 45+1.., 46..90, then 90+1..
   minute() {
-    const m = Math.floor(this.clock / (this.halfLen * 2) * 90) + 1;
-    if (this.half === 1 && m > 45) return 45; if (m > 90) return 90; return Math.max(1, m);
+    const lim = this.halfLen * this.half, base = this.half === 1 ? 45 : 90;
+    if (this.clock >= lim) return base + '+' + (Math.floor(this.gameSec(this.clock - lim) / 60) + 1);
+    return Math.max(1, Math.min(base, Math.floor(this.gameSec(this.clock) / 60) + 1));
   }
   trainRestart() { const t = this.teams[0]; this.startSet('free', t, t.dir * (P.HL - rnd(17, 26)), rnd(-12, 12)); }
   clockText() {
     if (this.mode === 'training') return 'TRAINING';
     if (this.so) return 'PENS';
-    const m = Math.floor(this.clock / (this.halfLen * 2) * 90);
-    if (this.half === 1 && m >= 45) return "45+'";
-    if (m >= 90) return "90+'";
-    const s = Math.floor((this.clock / (this.halfLen * 2) * 90 - m) * 60);
+    const lim = this.halfLen * this.half, over = this.clock >= lim;
+    const g = this.gameSec(over ? this.clock - lim : this.clock), m = Math.floor(g / 60), s = Math.floor(g % 60);
+    if (over) return (this.half === 1 ? 45 : 90) + '+' + m + ':' + String(s).padStart(2, '0');
     return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   }
   clockUpdate(dt) {
-    if (this.so || this.mode === 'shootout' || this.mode === 'training') return;
+    if (!this.timed()) return;
     const ph = this.phase;
     if (ph === 'play' || ph === 'stop' || (ph === 'set' && this.set && this.set.type !== 'kickoff')) this.clock += dt;
     const lim = this.halfLen * this.half;
-    if (this.clock >= lim) {
+    if (this.clock < lim) return;
+    // regulation is up: the fourth official shows the board once
+    if (!this.addedMin && (ph === 'play' || ph === 'stop' || ph === 'set')) {
+      this.addedMin = clamp(Math.round(this.added / 60), 1, 9);
+      this.toast = { text: '+' + this.addedMin, sub: 'Added time', t: 0, dur: 2.4, col: '#8dff5a' };
+      this.excite = Math.max(this.excite, 0.3);
+    }
+    const end = this.halfEnd();
+    if (this.clock >= end) {
       if (ph === 'play') {
-        const b = this.ball, danger = (Math.abs(b.x) > P.HL - 20) && this.clock < lim + 7;
+        // let a live attack finish, briefly
+        const b = this.ball, danger = (Math.abs(b.x) > P.HL - 20) && this.clock < end + 7;
         if (danger) return;
         this.whistleEnd();
       } else if (ph === 'set' && this.set && this.set.type !== 'pen' && !this.set.ready) { this.whistleEnd(); }
@@ -2153,7 +2520,7 @@ class Match {
     for (const c of this.ctrls) c.after = null;
   }
   secondHalf() {
-    this.half = 2; this.clock = this.halfLen;
+    this.half = 2; this.clock = this.halfLen; this.added = ADD_T.base; this.addedMin = 0;
     for (const t of this.teams) t.dir *= -1;
     for (const p of this.players) { if (p.off) continue; p.state = 'run'; const sp = this.shapePos(p, false, 0, 0); p.x = p.px = sp[0] * 0.6; p.y = p.py = sp[1]; }
     this.startSet('kickoff', this.teams[1 - this.firstKick], 0, 0);
@@ -2495,11 +2862,10 @@ function drawWorld(m, alpha, dt) {
     ctx.fillStyle = c.col; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(PX, PY); ctx.closePath(); ctx.fill();
   }
   // set piece aim arrow
-  if (m.phase === 'set' && m.set && m.set.ready && m.set.taker.ctrl && m.set.type !== 'pen') {
-    const tk = m.set.taker, fx = Math.cos(tk.face), fy = Math.sin(tk.face);
-    ctx.strokeStyle = tk.ctrl.col; ctx.lineWidth = Math.max(2, PK * 0.1); ctx.setLineDash([PK * 0.4, PK * 0.3]);
-    ctx.beginPath(); proj(b.x, b.y, 0.05); ctx.moveTo(PX, PY); proj(b.x + fx * 7, b.y + fy * 7, 0.05); ctx.lineTo(PX, PY); ctx.stroke(); ctx.setLineDash([]);
-  }
+  // it previews m.setPlan, the same plan takeSet executes, so what you see is what you get
+  const sc = m.phase === 'set' && m.set && m.set.ready && m.set.type !== 'pen' ? m.setCtrl() : null;
+  if (sc) drawSetAim(ctx, m, sc);
+  if (m.offLine && (m.phase === 'stop' || m.phase === 'set')) drawOffLine(ctx, m);
   for (const e of ents) {
     if (e === b) drawBall(ctx, b, m);
     else if (e === r) drawRef(ctx, r, m);
@@ -2747,6 +3113,66 @@ function drawPlayer(ctx, p, m) {
   };
   figure(ctx, p.rx, p.ry, p.z, p.face, Math.hypot(p.vx, p.vy), p.anim, p.state, p.st, p.kickT, p.diveDir, look, p.num, m.ball.held === p || p.state === 'throw', null, m.phase === 'goal' || m.phase === 'replay' ? p.pose : null);
   if (p.yellow && !p.off) { proj(p.rx, p.ry, 2.05 + p.z); }
+  // cartoon stars circling a player who is down injured
+  if (p.hurtT > 0) {
+    const t = m.time * 4, k = PK;
+    ctx.fillStyle = '#ffd23f';
+    for (let i = 0; i < 3; i++) {
+      const a = t + i * TAU / 3;
+      proj(p.rx + Math.cos(a) * 0.45, p.ry + Math.sin(a) * 0.45, 0.75);
+      star(ctx, PX, PY, k * 0.13, a);
+    }
+  }
+}
+function star(ctx, x, y, r, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5, rr_ = i % 2 ? r * 0.45 : r; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr_, y + Math.sin(a) * rr_); }
+  ctx.closePath(); ctx.fill();
+}
+// set-piece aim: a dashed flight path from the ball to the planned target, with
+// an arc for lofted balls and a ring on the landing spot or the receiver
+function drawSetAim(ctx, m, c) {
+  const tk = m.set.taker, b = m.ball, V = View;
+  const kind = tk.chargeK || 'pass', pw = tk.chargeK ? tk.charge : 0.5;
+  const pl = m.setPlan(kind, Math.cos(tk.face), Math.sin(tk.face), pw);
+  const d = dist(b.x, b.y, pl.tx, pl.ty);
+  const z0 = pl.mode === 'throw' ? 2.05 : 0.05;
+  const h = pl.mode === 'lob' ? clamp(d * 0.16, 1.5, 6) : pl.mode === 'drive' ? clamp(d * 0.05, 0.6, 1.6) : pl.mode === 'throw' ? 0.6 : 0;
+  const pulse = 0.75 + 0.25 * Math.sin(m.time * 7);
+  ctx.strokeStyle = c.col; ctx.lineWidth = Math.max(2, PK * 0.09); ctx.setLineDash([PK * 0.4, PK * 0.3]);
+  ctx.lineDashOffset = -m.time * PK * 1.6;
+  ctx.globalAlpha = 0.9;
+  ctx.beginPath();
+  const n = h > 0 ? 18 : 1;
+  for (let i = 0; i <= n; i++) {
+    const s = i / n, z = lerp(z0, 0.05, s) + 4 * h * s * (1 - s);
+    proj(lerp(b.x, pl.tx, s), lerp(b.y, pl.ty, s), z);
+    if (i) ctx.lineTo(PX, PY); else ctx.moveTo(PX, PY);
+  }
+  ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  // end marker: receiver ring for passes, landing ring for everything else
+  const ex = pl.q && pl.mode === 'pass' ? pl.q.rx : pl.tx, ey = pl.q && pl.mode === 'pass' ? pl.q.ry : pl.ty;
+  proj(ex, ey, 0);
+  const r = PK * (pl.mode === 'shot' ? 0.35 : 0.6) * pulse;
+  ctx.lineWidth = Math.max(2, PK * 0.07);
+  ctx.beginPath(); ctx.ellipse(PX, PY, r, r * V.sinT, 0, 0, TAU); ctx.stroke();
+  if (pl.mode !== 'pass') { ctx.fillStyle = c.col; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.ellipse(PX, PY, r, r * V.sinT, 0, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+// the offside line at the moment of the pass, with a marker where the offending player stood
+function drawOffLine(ctx, m) {
+  const o = m.offLine, a = clamp(1.6 - o.t * 0.45, 0, 1); if (a <= 0) return;
+  ctx.globalAlpha = a * 0.85; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = Math.max(2, PK * 0.08);
+  ctx.setLineDash([PK * 0.6, PK * 0.35]);
+  ctx.beginPath(); proj(o.x, -P.HW, 0.02); ctx.moveTo(PX, PY); proj(o.x, P.HW, 0.02); ctx.lineTo(PX, PY); ctx.stroke();
+  ctx.setLineDash([]);
+  // a red cross on the spot, joined to the line so the gap reads at a glance
+  proj(o.x, o.py, 0.02); const lx = PX, ly = PY;
+  proj(o.px, o.py, 0.02); const cx = PX, cy = PY, s = PK * 0.45;
+  ctx.strokeStyle = '#ff5a4e'; ctx.setLineDash([PK * 0.25, PK * 0.2]); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
+  ctx.lineWidth = Math.max(3, PK * 0.12);
+  ctx.beginPath(); ctx.moveTo(cx - s, cy - s * View.sinT); ctx.lineTo(cx + s, cy + s * View.sinT); ctx.moveTo(cx + s, cy - s * View.sinT); ctx.lineTo(cx - s, cy + s * View.sinT); ctx.stroke();
+  ctx.globalAlpha = 1;
 }
 function drawRef(ctx, r, m) {
   const look = { shirt: '#14181c', second: '#e8ff3a', shorts: '#14181c', socks: '#14181c', num: '#e8ff3a', pat: 'sleeves', skin: '#c68a5e', hair: '#1f1611', hs: 1 };
@@ -2898,6 +3324,13 @@ function drawHUD(m, dt) {
   chip(x + 10 * u + nameW * 2 + scoreW - 10 * u, c);
   ctx.textAlign = 'center'; ctx.fillStyle = '#cfd8df'; ctx.font = `700 ${16 * u}px Rubik, system-ui, sans-serif`;
   ctx.fillText(m.clockText(), x + tw - timeW / 2 - 4 * u, y + h / 2 + 1);
+  // fourth official's board, for the rest of the half once added time is shown
+  if (m.addedMin && !m.so && m.phase !== 'half' && m.phase !== 'end') {
+    const bx = x + tw + 6 * u, bw = 40 * u;
+    ctx.fillStyle = 'rgba(12,16,20,0.82)'; rr(ctx, bx, y, bw, h, 8 * u); ctx.fill();
+    ctx.fillStyle = '#8dff5a'; ctx.font = `900 ${18 * u}px Rubik, system-ui, sans-serif`;
+    ctx.fillText('+' + m.addedMin, bx + bw / 2, y + h / 2 + 1);
+  }
   if (m.so) {
     // shootout tally
     for (let s = 0; s < 2; s++) {
@@ -2939,10 +3372,11 @@ function drawHUD(m, dt) {
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx(m.ball.x), my(m.ball.y), 2.5 * u, 0, TAU); ctx.fill();
   }
   // first-match controls card
-  if (m.helpCard > 0 && m.ctrls.length) {
+  // online: each screen explains only its own controllers (net devices belong to someone else)
+  if (m.helpCard > 0 && m.ctrls.some(c => c.dev.type !== 'net')) {
     m.helpCard -= dt; if (m.phase === 'play' && m.pt > 4 && m.helpCard > 1.5) m.helpCard = 1.5;
     const al = clamp(m.helpCard / 0.6, 0, 1);
-    const rows = m.ctrls.map(c => {
+    const rows = m.ctrls.filter(c => c.dev.type !== 'net').map(c => {
       const t = c.dev.type;
       if (t === 'touch') return [c, 'Stick to move · tap Pass · hold Shoot for power · Lob to cross · hold Pass to chase'];
       const dv = c.dev, k = [moveLabel(dv), keyFor(dv, 'pass'), keyFor(dv, 'shoot'), keyFor(dv, 'lob'), keyFor(dv, 'thru'), keyFor(dv, 'sprint'), keyFor(dv, 'swit')];
@@ -2994,7 +3428,7 @@ function drawHUD(m, dt) {
   }
   // keeper holding for a human team
   const hk = m.ball.held;
-  if (hk && hk.gk && hk.team.humans.length && m.phase === 'play' && hk.state === 'hold') {
+  if (hk && hk.gk && hk.team.humans.length && hk.team.humans[0].dev.type !== 'net' && m.phase === 'play' && hk.state === 'hold') {
     const dv = hk.team.humans[0].dev;
     const k = [keyFor(dv, 'pass'), keyFor(dv, 'lob')];
     const hint = `Keeper has it · ${k[0]} throw it out · ${k[1]} kick it long`;
@@ -3004,7 +3438,7 @@ function drawHUD(m, dt) {
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(hint, W / 2, hy + 15 * u + 1);
   }
   // penalty: hint for a human defending
-  if (m.phase === 'set' && m.set && m.set.ready && m.set.type === 'pen' && m.set.team.opp.humans.length) {
+  if (m.phase === 'set' && m.set && m.set.ready && m.set.type === 'pen' && m.set.team.opp.humans.length && m.set.team.opp.humans[0].dev.type !== 'net') {
     const dv = m.set.team.opp.humans[0].dev;
     const k = [keyFor(dv, 'up'), keyFor(dv, 'down'), keyFor(dv, 'lob')];
     const hint = `Keeper: hold ${k[0]} or ${k[1]} as the kick is taken to dive · hold ${k[2]} to go high`;
@@ -3014,11 +3448,12 @@ function drawHUD(m, dt) {
     ctx.fillStyle = m.set.team.opp.humans[0].col; ctx.textAlign = 'center'; ctx.fillText(hint, W / 2, hy + 15 * u + 1);
   }
   // set piece hint for human taker
-  if (m.phase === 'set' && m.set && m.set.ready && m.set.taker.ctrl) {
-    const tp = m.set.type, dv = m.set.taker.ctrl.dev;
+  const hc = m.phase === 'set' && m.set && m.set.ready ? m.setCtrl() : null;
+  if (hc && hc.dev.type !== 'net') {
+    const tp = m.set.type, dv = hc.dev;
     const keys = [keyFor(dv, 'pass'), keyFor(dv, 'shoot'), keyFor(dv, 'lob')];
     const tch = dv.type === 'touch';
-    const hint = tch ? (tp === 'pen' ? 'Aim with the stick · hold Shoot for power, release to shoot' : tp === 'throw' ? 'Pass: short throw · Lob: long throw' : 'Pass · Lob (hold for power) · Shoot (hold for power)') : tp === 'pen' ? `Aim with ${keyFor(dv, 'up')}/${keyFor(dv, 'down')} · hold ${keys[1]} for power, release to shoot` : tp === 'throw' ? `${keys[0]} short throw · ${keys[2]} long throw` : tp === 'corner' ? `${keys[2]} cross (hold for power, steer after to curl) · ${keys[0]} short` : `${keys[0]} pass · ${keys[2]} lob · ${keys[1]} shoot (hold for power)`;
+    const hint = tch ? (tp === 'pen' ? 'Aim with the stick · hold Shoot for power, release to shoot' : tp === 'throw' ? 'Aim with the stick · Pass: short throw · Lob: long throw' : tp === 'goalkick' ? 'Aim with the stick · Pass: short · Lob (hold): long ball' : 'Aim with the stick · Pass · Lob (hold for power) · Shoot (hold for power)') : tp === 'pen' ? `Aim with ${keyFor(dv, 'up')}/${keyFor(dv, 'down')} · hold ${keys[1]} for power, release to shoot` : tp === 'throw' ? `Aim ${moveLabel(dv)} · ${keys[0]} short throw · ${keys[2]} long throw` : tp === 'goalkick' ? `Aim ${moveLabel(dv)} · ${keys[0]} short · ${keys[2]} long ball (hold for distance)` : tp === 'corner' ? `Aim ${moveLabel(dv)} · ${keys[2]} cross (hold for distance) · ${keys[1]} driven · ${keys[0]} short` : `Aim ${moveLabel(dv)} · ${keys[0]} pass · ${keys[2]} lob · ${keys[1]} shoot (hold for power)`;
     ctx.font = `700 ${14 * u}px Rubik, system-ui, sans-serif`; const w = ctx.measureText(hint).width + 28 * u;
     const hy = H - (SETTINGS.radar ? 100 : 30) * u - 50 * u;
     ctx.fillStyle = 'rgba(12,16,20,0.75)'; rr(ctx, W / 2 - w / 2, hy, w, 30 * u, 15 * u); ctx.fill();
@@ -3033,7 +3468,376 @@ function drawReplayBars(m, ctx, W, H, u) {
   ctx.fillStyle = '#fff'; ctx.font = `900 italic ${24 * u}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.fillText('REPLAY', 46 * u, bh / 2 + 1);
   const g = m.goals[m.goals.length - 1];
   if (g) { ctx.textAlign = 'center'; ctx.font = `700 ${16 * u}px Rubik, system-ui, sans-serif`; ctx.fillStyle = '#ffd23f'; ctx.fillText(g.name + '  ' + g.min + "'", W / 2, bh / 2 + 1); }
-  ctx.font = `600 ${13 * u}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText('Press pass to skip', W / 2, H - bh / 2);
+  ctx.font = `600 ${13 * u}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText(m.mirror ? 'The host can skip the replay' : 'Press pass to skip', W / 2, H - bh / 2);
+}
+
+// ============================================================
+//  SEVENS RUSH: online play over shared/net.js (host-authoritative)
+// ============================================================
+// The host runs the real Match. Each guest sends its controller state and draws a mirror Match
+// that is never ticked: host snapshots (about 30 a second) overwrite it, drawn BUF_MS behind with
+// interpolation. One-off things (sounds, banners, particles, goals) travel as timed events
+// Message types (t): in (guest input), s (snapshot), fx (events), start, end, quit. See handoff.md
+const SNAP_HZ = 30, IN_HZ = 60, BUF_MS = 100, PN = 15;
+const SET_TYPES = ['kickoff', 'throw', 'corner', 'goalkick', 'free', 'pen'];
+const POSES = [null, 'plane', 'knee'];
+// sounds and match effects a guest replays. Crowd and chants are not here: guests make their own
+const FX_SFX = ['kick', 'thud', 'bounce', 'post', 'catch_', 'whistle', 'card', 'roar', 'ooh', 'silence'];
+const FX_M = ['burst', 'confetti', 'netHit'];
+const r2 = v => Math.round((+v || 0) * 100) / 100;
+
+const Online = {
+  role: null,           // null, 'host' or 'guest'
+  guests: new Map(),    // host: id -> { id, name, dev }
+  inv: null,            // host: the invite on screen { id, code } or { busy } or { err }
+  j: null,              // guest: lobby state { busy, reply, open, err, msg }
+  mid: 0,               // match number: snapshots and events of an older match are ignored
+  name: 'Player',
+  ok() { return typeof Net === 'object' && Net.supported(); },
+  get cap() { return this.role === 'host' && !!M && !!M.online; },
+
+  // ---------------------------------------------------------- host
+  startHosting() { Net.host(); this.role = 'host'; this.guests.clear(); this.inv = null; this.sent = []; },
+  stopHosting() { if (this.role) Net.close(); this.role = null; this.guests.clear(); this.inv = null; },
+  devs() { return this.role === 'host' ? [...this.guests.values()].map(g => g.dev) : []; },
+  async invite() {
+    if (this.inv && this.inv.id) Net.cancelInvite(this.inv.id);
+    this.inv = { busy: true }; this.rerender('invite');
+    try { const r = await Net.invite(); if (this.role === 'host') this.inv = { id: r.id, code: r.code }; else Net.cancelInvite(r.id); }
+    catch (e) { this.inv = { err: e.message || 'Could not make an invite' }; }
+    this.rerender('copy');
+  },
+  async accept() {
+    const el = $('#rcode'), code = el ? el.value.trim() : '';
+    if (!this.inv || !this.inv.code) return;
+    if (!code) { this.status('Paste the reply code first', true); return; }
+    this.status('Connecting…');
+    try { await Net.accept(code); this.inv.msg = 'Connecting…'; }
+    catch (e) { this.status(e.message || 'That code did not work', true); }
+  },
+  // a new match on the host: tell every guest what to build
+  broadcastStart(m) {
+    this.mid++; m.online = true; m.mid = this.mid; this.sacc = 1; this.fx = []; this.lastB = null; this.lastT = null; this.ng = 0; this.sent = [];
+    m.ctrls.forEach((c, i) => { c.nid = i; if (c.dev.type === 'net') c.dev.seen = c.dev.remote.c.slice(); });
+    const o = { home: m.teams[0].ti, away: m.teams[1].ti, forms: m.teams.map(t => FORMATIONS.indexOf(t.form)), minutes: m.halfLen / 30, offside: m.offOn, weather: m.weather, ctrls: m.ctrls.map(c => ({ side: c.team.side, who: c.dev.type === 'net' ? c.dev.gid : 'h' })) };
+    Net.send({ t: 'start', mid: this.mid, o });
+  },
+  // called every frame while the host's online match exists, paused or not
+  hostStep(m, dt) {
+    if (m.result && !m.endSent) {
+      m.endSent = true; const P = m.players;
+      Net.send({ t: 'end', mid: m.mid, r: { score: m.result.score, pens: m.result.pens, winner: m.result.winner, potm: P.indexOf(m.result.potm) }, st: m.teams.map(t => t.stats), g: m.goals });
+    }
+    this.sacc += dt;
+    if (this.sacc < 1 / SNAP_HZ) return;
+    this.sacc = Math.min(this.sacc - 1 / SNAP_HZ, 1 / SNAP_HZ);
+    const s = this.snap(m);
+    // banners, toasts and goals are spotted by change, so every source in sim.js is covered
+    if (m.banner !== this.lastB) { const b = m.banner; this.fx.push(b ? ['say', b.text, b.sub, b.col, b.dur, b.big, r2(b.t)] : ['say0']); this.lastB = b; }
+    if (m.toast !== this.lastT) { const t = m.toast; this.fx.push(t ? ['toast', t.text, t.sub, t.col, t.dur, r2(t.t)] : ['toast0']); this.lastT = t; }
+    while (this.ng < m.goals.length) this.fx.push(['goal', m.goals[this.ng++]]);
+    if (this.fx.length) { Net.send({ t: 'fx', mid: m.mid, k: s.k, e: this.fx }); this.fx = []; }
+    Net.send(s, { fast: true });
+    this.sent.push(s); if (this.sent.length > 90) this.sent.shift();
+  },
+  snap(m) {
+    const P = m.players, ix = p => p ? P.indexOf(p) : -1, b = m.ball, r = m.ref, st = m.set, pl = [];
+    for (const p of P) pl.push(r2(p.x), r2(p.y), r2(p.z), r2(p.face), p.gone ? 10 : ST_CODE[p.state] || 0, r2(p.anim), r2(p.diveDir), r2(p.kickT),
+      (p.off ? 1 : 0) | (p.gone ? 2 : 0) | (p.rgone ? 4 : 0) | (p.yellow ? 8 : 0), r2(p.st), Math.round((p.hurtT || 0) * 10) / 10, r2(p.charge), p.chargeK || '', Math.max(0, POSES.indexOf(p.pose || null)), r2(p.stamina));
+    return {
+      t: 's', mid: m.mid, k: Math.round(performance.now()), ph: m.phase, pt: r2(m.pt), c: r2(m.clock), h: m.half, am: m.addedMin, sc: [m.teams[0].score, m.teams[1].score],
+      pz: UI.paused ? 1 : 0, ex: r2(m.excite), sh: r2(m.shake), fl: r2(m.flash), sco: ix(m.scorer),
+      b: [r2(b.x), r2(b.y), r2(b.z), r2(b.rot), r2(b.vx), r2(b.vy), b.hot ? 1 : 0, ix(b.owner), ix(b.held)],
+      r: [r2(r.x), r2(r.y), r2(r.anim), r2(r.face), r.card === 'Y' ? 1 : r.card === 'R' ? 2 : 0],
+      st: st ? [SET_TYPES.indexOf(st.type), st.team.side, st.ready ? 1 : 0, ix(st.taker)] : 0,
+      so: m.so ? [m.so.k, m.so.turn] : 0,
+      ol: m.offLine ? [r2(m.offLine.x), r2(m.offLine.px), r2(m.offLine.py), r2(m.offLine.t)] : 0,
+      cp: m.ctrls.map(c => [c.nid, ix(c.player)]), p: pl,
+    };
+  },
+  // a guest's controller goes back to the CPU (guest left, or the host's match dropped it)
+  dropCtrl(m, dev) {
+    const c = m.ctrls.find(c => c.dev === dev); if (!c) return null;
+    if (c.player && c.player.ctrl === c) c.player.ctrl = null;
+    m.ctrls.splice(m.ctrls.indexOf(c), 1);
+    const h = c.team.humans; if (h.indexOf(c) >= 0) h.splice(h.indexOf(c), 1);
+    m.ndevs = m.ndevs.filter(d => d !== dev);
+    return c;
+  },
+  guestJoined(id, name) {
+    const nm = String(name || '').trim() || 'Guest ' + (this.guests.size + 1);
+    const dev = new Device('net-' + id, 'net', nm); dev.gid = id;
+    this.guests.set(id, { id, name: nm, dev });
+    if (this.inv && this.inv.id === id) this.inv = null;
+    UI.toastMsg(nm + ' joined');
+    this.rerender('invite');
+  },
+  guestLeft(id) {
+    const g = this.guests.get(id); if (!g) return;
+    this.guests.delete(id); g.dev.gone = true;
+    if (M && M.online && this.dropCtrl(M, g.dev)) M.toast = { text: g.name + ' left', sub: 'the CPU takes over', t: 0, dur: 3, col: '#ff5a4e' };
+    UI.toastMsg(g.name + ' left' + (M && M.online ? ' · the CPU takes over' : ''));
+    this.rerender();
+  },
+  hostIn(m, from) {
+    const g = this.guests.get(from); if (!g || !(m.s > g.dev.seq)) return;
+    const r = g.dev.remote; g.dev.seq = m.s;
+    r.x = clamp(+m.x || 0, -1, 1); r.y = clamp(+m.y || 0, -1, 1); r.b = m.b | 0;
+    if (Array.isArray(m.c)) r.c = m.c.slice(0, 6).map(v => v | 0);
+  },
+
+  // ---------------------------------------------------------- guest
+  async join() {
+    const code = ($('#jcode') || {}).value || '', nm = (($('#gname') || {}).value || '').trim().slice(0, 12);
+    if (!code.trim()) { this.j = { err: 'Paste the invite code from the host first' }; return this.rerender('jreply'); }
+    if (nm) { this.name = nm; try { localStorage.setItem('sevensrush.name', nm); } catch (e) { } }
+    this.j = { busy: true }; this.rerender('jreply');
+    try { const reply = await Net.join(code, this.name); this.role = 'guest'; this.j = { reply }; }
+    catch (e) { this.role = null; this.j = { err: e.message || 'That code did not work' }; }
+    this.rerender('copy');
+  },
+  leave() { if (this.role) Net.close(); this.role = null; this.j = null; this.bar(''); },
+  me() {
+    if (!this.mdev) { this.mdev = new Device('me', isTouch ? 'touch' : 'kbA', 'You'); this.cnt = [0, 0, 0, 0, 0, 0]; this.seq = 0; this.iacc = 0; }
+    return this.mdev;
+  },
+  buildMirror(o, mid) {
+    const me = this.me(); if (isTouch) touchDevice();
+    const ctrls = o.ctrls.map((c, i) => ({ side: c.side, dev: c.who === Net.id ? me : new Device('ghost' + i, 'net', '') }));
+    DEMO = null; Sfx.quiet = false;
+    M = new Match({ home: o.home, away: o.away, forms: o.forms, minutes: o.minutes, offside: o.offside, weather: o.weather, ctrls, mode: 'exhibition', polls: false });
+    M.mirror = true; M.mid = mid; M.banner = null; M.toast = null; M.ctrls.forEach((c, i) => c.nid = i);
+    if (M.ctrls.some(c => c.dev === me) && SETTINGS.helpSeen < 3) { M.helpCard = 9; SETTINGS.helpSeen++; saveSettings(); }
+    this.mid = mid; this.buf = []; this.fxq = []; this.off = null; this.lastAt = performance.now(); this.pz = 0;
+    View.snap = true; UI.paused = false; UI.fromPause = false; UI.hide();
+  },
+  // merge every local controller into one: any keyboard, pad or the touch screen drives the guest's player
+  pollMe(dt) {
+    const me = this.me(), s = me.s, p = me.p;
+    for (const b of BTN) { p[b] = s[b]; s[b] = 0; } p.x = s.x; p.y = s.y;
+    let x = 0, y = 0, best = 0;
+    for (const d of Devices) {
+      d.poll(PADS, dt);
+      if (d.type === 'pad' && !d.connected) continue;
+      const l = Math.hypot(d.s.x, d.s.y); let any = l > 0;
+      for (const b of NET_BTN) if (d.s[b]) { s[b] = 1; any = true; }
+      if (l > best) { best = l; x = d.s.x; y = d.s.y; }
+      // on-screen key hints follow whichever controller was used last
+      if (any && me.type !== d.type) { me.type = d.type; me.pad = d.pad; }
+    }
+    s.x = x; s.y = y;
+    for (const b of BTN) me.hold[b] = s[b] ? me.hold[b] + dt : 0;
+    NET_BTN.forEach((b, i) => { if (me.pr(b)) this.cnt[i]++; });
+  },
+  sendIn(live) {
+    const s = this.me().s; let b = 0;
+    if (live) NET_BTN.forEach((k, i) => { if (s[k]) b |= 1 << i; });
+    Net.send({ t: 'in', s: ++this.seq, x: live ? r2(s.x) : 0, y: live ? r2(s.y) : 0, b, c: this.cnt }, { fast: true });
+  },
+  guestSnap(s) {
+    if (!M || !M.mirror || s.mid !== this.mid || !Array.isArray(s.p) || s.p.length !== M.players.length * PN) return;
+    const now = performance.now(), o = now - s.k;
+    // clock offset: the lowest delay seen, allowed to creep up slowly so drift cannot strand it
+    this.off = this.off == null || o < this.off ? o : this.off + (o - this.off) * 0.01;
+    const B = this.buf; if (B.length && s.k <= B[B.length - 1].k) return;
+    B.push(s); if (B.length > 40) B.shift();
+    this.lastAt = now; this.pz = s.pz;
+  },
+  // per frame on a guest: send input, then pose the mirror from the snapshots around the render time
+  guestStep(m, dt) {
+    const now = performance.now();
+    if (!UI.screen) { this.pollMe(dt); if (Devices.some(d => d.pr('start'))) UI.pause(); }
+    this.iacc += dt; if (this.iacc >= 1 / IN_HZ) { this.iacc = Math.min(this.iacc - 1 / IN_HZ, 1 / IN_HZ); this.sendIn(!UI.screen); }
+    m.time += dt; m.fxUpdate(dt);
+    const B = this.buf;
+    if (B.length) {
+      const rt = now - this.off - BUF_MS; this.rt = rt;
+      while (this.fxq.length && this.fxq[0].k <= rt) this.applyFx(m, this.fxq.shift().e);
+      let j = -1; for (let i = B.length - 1; i >= 0; i--) if (B[i].k <= rt) { j = i; break; }
+      let A, C, a = 0;
+      if (j < 0) A = C = B[0]; else if (j === B.length - 1) A = C = B[j]; else { A = B[j]; C = B[j + 1]; a = clamp((rt - A.k) / (C.k - A.k), 0, 1); }
+      if (j > 2) B.splice(0, j - 2);
+      // held: the render time ran past the newest snapshot (late packets), so the picture stands still
+      this.held = A === C; if (this.held) this.nheld = (this.nheld || 0) + 1;
+      this.pair = [A.k, C.k, a];
+      this.applySnap(m, A, C, a);
+    }
+    this.bar(UI.screen ? '' : this.pz ? 'Host paused' : now - this.lastAt > 1500 ? 'Waiting for the host…' : '');
+    return 1;
+  },
+  applySnap(m, A, C, a) {
+    const D = a < 0.5 ? A : C, L = (u, v) => u + (v - u) * a, P = m.players, dts = Math.max(0.001, (C.k - A.k) / 1000), pa = A.p, pc = C.p, pd = D.p;
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i], o = i * PN, jump = Math.abs(pc[o] - pa[o]) + Math.abs(pc[o + 1] - pa[o + 1]) > 4;
+      p.x = p.px = jump ? pd[o] : L(pa[o], pc[o]); p.y = p.py = jump ? pd[o + 1] : L(pa[o + 1], pc[o + 1]); p.z = L(pa[o + 2], pc[o + 2]);
+      p.face = pa[o + 3] + angNorm(pc[o + 3] - pa[o + 3]) * a;
+      p.state = ST_NAME[pd[o + 4]] || 'run';
+      p.anim = Math.abs(pc[o + 5] - pa[o + 5]) < 6 ? L(pa[o + 5], pc[o + 5]) : pd[o + 5];
+      p.diveDir = pd[o + 6]; p.kickT = L(pa[o + 7], pc[o + 7]);
+      const f = pd[o + 8]; p.off = !!(f & 1); p.gone = !!(f & 2); p.rgone = !!(f & 4); p.yellow = f & 8 ? 1 : 0;
+      p.st = pa[o + 4] === pc[o + 4] ? L(pa[o + 9], pc[o + 9]) : pd[o + 9];
+      p.hurtT = pd[o + 10]; p.charge = L(pa[o + 11], pc[o + 11]); p.chargeK = pd[o + 12] || ''; p.pose = POSES[pd[o + 13]] || null; p.stamina = pd[o + 14];
+      if (A !== C && !jump) { p.vx = (pc[o] - pa[o]) / dts; p.vy = (pc[o + 1] - pa[o + 1]) / dts; }
+    }
+    const b = m.ball, ba = A.b, bc = C.b, bd = D.b, bj = Math.abs(bc[0] - ba[0]) + Math.abs(bc[1] - ba[1]) > 6;
+    b.x = b.px = bj ? bd[0] : L(ba[0], bc[0]); b.y = b.py = bj ? bd[1] : L(ba[1], bc[1]); b.z = b.pz = bj ? bd[2] : L(ba[2], bc[2]);
+    b.rot = bd[3]; b.vx = bd[4]; b.vy = bd[5]; b.hot = !!bd[6]; b.owner = P[bd[7]] || null; b.held = P[bd[8]] || null;
+    const r = m.ref, ra = A.r, rc = C.r;
+    r.x = r.px = L(ra[0], rc[0]); r.y = r.py = L(ra[1], rc[1]); r.anim = Math.abs(rc[2] - ra[2]) < 6 ? L(ra[2], rc[2]) : rc[2];
+    r.face = D.r[3]; r.card = D.r[4] === 1 ? 'Y' : D.r[4] === 2 ? 'R' : null;
+    if (A !== C) { r.vx = (rc[0] - ra[0]) / dts; r.vy = (rc[1] - ra[1]) / dts; }
+    m.phase = D.ph; m.pt = L(A.pt, C.pt); m.clock = L(A.c, C.c); m.half = D.h; m.addedMin = D.am;
+    m.teams[0].score = D.sc[0]; m.teams[1].score = D.sc[1];
+    m.excite = D.ex; m.shake = D.sh; m.flash = D.fl; m.scorer = P[D.sco] || null;
+    if (D.st) { const s = m.set || (m.set = {}); s.type = SET_TYPES[D.st[0]]; s.team = m.teams[D.st[1]]; s.ready = !!D.st[2]; s.taker = P[D.st[3]] || null; s.x = b.x; s.y = b.y; if (!s.taker) m.set = null; } else m.set = null;
+    if (D.so) { const s = m.so || (m.so = { n: [0, 0] }); s.k = D.so[0]; s.turn = D.so[1]; } else m.so = null;
+    m.offLine = D.ol ? { x: D.ol[0], px: D.ol[1], py: D.ol[2], t: D.ol[3] } : null;
+    for (const p of P) p.ctrl = null;
+    for (const c of m.ctrls.slice()) {
+      const e = D.cp.find(e => e[0] === c.nid);
+      if (!e) { this.dropCtrl(m, c.dev); continue; }
+      c.player = P[e[1]] || null; if (c.player) c.player.ctrl = c;
+    }
+  },
+  // only whitelisted effects run: a peer must not be able to call arbitrary methods
+  applyFx(m, list) {
+    this.nfx = (this.nfx || 0) + list.length;
+    for (const e of list) {
+      if (!Array.isArray(e)) continue;
+      const k = e[0];
+      if (k === 's' && FX_SFX.includes(e[1])) Sfx[e[1]](...e.slice(2));
+      else if (k === 'm' && FX_M.includes(e[1])) m[e[1]](...e.slice(2));
+      else if (k === 'say') { m.say(String(e[1]), e[2] ? String(e[2]) : '', e[3], +e[4] || 1.6, !!e[5]); m.banner.t = +e[6] || 0; }
+      else if (k === 'say0') m.banner = null;
+      else if (k === 'toast') m.toast = { text: String(e[1]), sub: e[2] ? String(e[2]) : '', col: e[3], dur: +e[4] || 1.6, t: +e[5] || 0 };
+      else if (k === 'toast0') m.toast = null;
+      else if (k === 'goal' && e[1]) m.goals.push({ side: e[1].side, name: String(e[1].name), min: e[1].min });
+    }
+  },
+  guestEnd(msg) {
+    const m = M; if (!m || !m.mirror || msg.mid !== this.mid) return;
+    const r = msg.r || {};
+    m.result = { score: r.score || [0, 0], pens: r.pens || null, winner: r.winner, potm: m.players[r.potm] || null };
+    (msg.st || []).forEach((s, i) => { if (m.teams[i]) Object.assign(m.teams[i].stats, s); });
+    if (Array.isArray(msg.g)) m.goals = msg.g.map(g => ({ side: g.side, name: String(g.name), min: g.min }));
+    setTimeout(() => { if (M === m) { UI.lastMatch = m; UI.paused = true; m.banner = null; m.toast = null; this.bar(''); UI.show('result'); } }, 600);
+  },
+  // the host ended the match but is still hosting
+  guestQuit() {
+    if (M && M.mirror) { M = null; UI.paused = false; UI.ensureDemo(); }
+    this.bar(''); this.j = { open: true, msg: 'The host ended the match. Waiting for the next one' }; UI.show('join');
+  },
+  hostGone(why) {
+    const was = this.role === 'guest' && this.j && this.j.open;
+    this.leave();
+    if (M && M.mirror) { M = null; UI.paused = false; UI.fromPause = false; }
+    UI.ensureDemo(); UI.show('online');
+    UI.toastMsg(was ? 'The host left' : why);
+  },
+  bar(t) {
+    const el = $('#netbar'); if (!el || this.barT === t) return; this.barT = t;
+    el.textContent = t; el.hidden = !t;
+  },
+
+  // ---------------------------------------------------------- lobby screens
+  status(t, err) { const el = $('#nstat'); if (el) { el.textContent = t; el.classList.toggle('err', !!err); } },
+  // redraw the lobby without losing what the player typed or pasted
+  rerender(act) {
+    const sc = UI.screen; if (sc !== 'host' && sc !== 'join' && sc !== 'ctrl') return;
+    const keep = {}; document.querySelectorAll('#menu textarea:not([readonly]), #menu input').forEach(e => { keep[e.id] = e.value; });
+    const cur = UI.items[UI.focus], a = act || (cur && cur.dataset.act);
+    UI.show(sc);
+    for (const id in keep) { const e = document.getElementById(id); if (e) e.value = keep[id]; }
+    const i = UI.items.findIndex(el => el.dataset.act === a); if (i >= 0) { UI.focus = i; UI.paint(true); }
+  },
+  pingT: 0,
+  hostTick(dt) {
+    if ((this.pingT -= dt) > 0 || UI.screen !== 'host') return;
+    this.pingT = 1;
+    for (const p of Net.peers()) { const el = document.getElementById('ping-' + p.id); if (el) el.textContent = p.rtt ? p.rtt + ' ms' : '…'; }
+  },
+  copy(id) {
+    const el = document.getElementById(id); if (!el) return;
+    const sel = () => { el.focus(); el.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } UI.toastMsg(ok ? 'Copied' : (isTouch ? 'Selected: copy it from the menu' : 'Selected: press Ctrl+C to copy')); };
+    try { navigator.clipboard.writeText(el.value).then(() => UI.toastMsg('Copied'), sel); } catch (e) { sel(); }
+  },
+  // merged into UI (ui.js) before boot: these run with this = UI
+  ui: {
+    render_online() {
+      const ok = Online.ok();
+      return `<div class="side"><h2 class="hd">Online</h2><nav class="list">
+        ${ok ? `<button data-i data-act="host"><b>Host a game</b><small>Your device runs the match · up to 3 friends join</small></button>
+        <button data-i data-act="join"><b>Join a game</b><small>Paste an invite code from the host</small></button>` : ''}
+        <button data-i data-act="tomain"><b>Back</b></button></nav>
+        <p class="foot">${ok ? 'Everyone plays on their own device. Swap two codes through any chat app, then the devices talk directly. Works best on the same Wi-Fi or a good connection.' : 'This browser cannot make direct connections, so online play is not available here.'}</p></div>`;
+    },
+    act_online() { this.show('online'); },
+    act_host() { Online.startHosting(); this.sel.mode = 'online'; this.show('host'); },
+    act_join() { Online.leave(); Online.j = null; this.show('join'); },
+    render_host() {
+      const gs = [...Online.guests.values()], inv = Online.inv, full = gs.length >= Net.cfg.maxGuests, ms = id => { const r = Math.round(Net.rtt(id)); return r ? r + ' ms' : '…'; };
+      const gl = gs.length ? gs.map(g => `<div><b>${esc(g.name)}</b><small id="ping-${esc(g.id)}">${ms(g.id)}</small><button data-i data-act="kick" data-id="${esc(g.id)}">Remove</button></div>`).join('') : '<p class="sub">No one has joined yet.</p>';
+      let iv = '';
+      if (inv && inv.busy) iv = '<p class="nstat">Making an invite code…</p>';
+      else if (inv && inv.code) iv = `<label for="icode">1. Send this invite code to your friend</label>
+        <div class="cbox"><textarea id="icode" readonly spellcheck="false">${esc(inv.code)}</textarea><button data-i data-act="copy" data-copy="icode">Copy</button></div>
+        <label for="rcode">2. Paste the reply code they send back</label>
+        <div class="cbox"><textarea id="rcode" placeholder="Reply code" spellcheck="false" autocomplete="off"></textarea><button data-i data-act="accept">Connect</button></div>`;
+      const st = inv && (inv.err || inv.msg) || '';
+      return `<div class="center"><h2 class="hd">Host a game</h2>
+        <p class="sub">Your device runs the match. Up to ${Net.cfg.maxGuests} friends join from their own devices, one invite each. The codes are long: copy and paste the whole thing.</p>
+        <div class="net"><div class="gl">${gl}</div>${iv}<p class="nstat${inv && inv.err ? ' err' : ''}" id="nstat">${esc(st)}</p></div>
+        <div class="row-btns">${full ? '' : `<button data-i data-act="invite">${inv && inv.code ? 'New invite' : 'Invite a player'}</button>`}<button data-i data-act="hteams" class="go">Choose teams</button><button data-i data-act="hstop">Stop hosting</button></div></div>`;
+    },
+    act_invite() { Online.invite(); },
+    act_accept() { Online.accept(); },
+    act_copy(el) { Online.copy(el.dataset.copy); },
+    act_kick(el) { Net.kick(el.dataset.id); },
+    act_hteams() { this.sel.mode = 'online'; this.show('teams'); },
+    act_hstop() { Online.stopHosting(); this.sel.mode = 'exhibition'; this.show('online'); },
+    render_join() {
+      const j = Online.j || {};
+      const st = j.err || j.msg || (j.busy ? 'Reading the invite…' : j.open ? 'Connected. Waiting for the host to start the match' : j.reply ? 'Send the reply code to the host, then wait here' : '');
+      const form = j.open ? '' : `<label for="gname">Your name</label><input id="gname" maxlength="12" value="${esc(Online.name)}" autocomplete="off" spellcheck="false">
+        <label for="jcode">1. Paste the invite code from the host</label>
+        <div class="cbox"><textarea id="jcode" placeholder="Invite code" spellcheck="false" autocomplete="off"></textarea><button data-i data-act="jreply">Make reply</button></div>
+        ${j.reply ? `<label for="rcode">2. Send this reply code back to the host</label><div class="cbox"><textarea id="rcode" readonly spellcheck="false">${esc(j.reply)}</textarea><button data-i data-act="copy" data-copy="rcode">Copy</button></div>` : ''}`;
+      return `<div class="center"><h2 class="hd">Join a game</h2>
+        <div class="net">${form}<p class="nstat${j.err ? ' err' : ''}" id="nstat">${esc(st)}</p></div>
+        <div class="row-btns"><button data-i data-act="jleave">${j.open ? 'Leave' : 'Back'}</button></div></div>`;
+    },
+    act_jreply() { Online.join(); },
+    act_jleave() { Online.leave(); this.show('online'); },
+    act_gleave() { Online.leave(); M = null; this.paused = false; this.fromPause = false; this.ensureDemo(); this.show('online'); },
+  },
+};
+
+// the host forwards sounds and match effects to guests: wrap them once, record only during its online match
+for (const n of FX_SFX) { const f = Sfx[n]; Sfx[n] = function (...a) { if (Online.cap && Online.fx) Online.fx.push(['s', n, ...a]); return f.apply(this, a); }; }
+for (const n of FX_M) { const f = Match.prototype[n]; Match.prototype[n] = function (...a) { if (this === M && Online.cap && Online.fx) Online.fx.push(['m', n, ...a]); return f.apply(this, a); }; }
+try { Online.name = (localStorage.getItem('sevensrush.name') || '').slice(0, 12) || 'Player'; } catch (e) { }
+
+if (typeof Net === 'object') {
+  Net.on('peer', (id, name) => { if (Online.role === 'host') Online.guestJoined(id, name); });
+  Net.on('open', () => { if (Online.role === 'guest') { Online.j = { open: true }; Online.rerender(); } });
+  Net.on('fail', id => {
+    if (Online.role === 'host' && Online.inv && Online.inv.id === id) { Online.inv = { err: 'That link failed. Make a new invite and try again' }; Online.rerender('invite'); }
+    if (Online.role === 'guest') { Online.leave(); Online.j = { err: 'Could not connect. Ask the host for a new invite' }; Online.rerender(); }
+  });
+  Net.on('leave', (id, why) => {
+    if (Online.role === 'host') Online.guestLeft(id);
+    else if (Online.role === 'guest') Online.hostGone(why === 'timeout' ? 'Lost the connection to the host' : 'The host left');
+  });
+  Net.on('msg', (m, from) => {
+    if (!m || typeof m !== 'object') return;
+    if (Online.role === 'host') { if (m.t === 'in') Online.hostIn(m, from); return; }
+    if (Online.role !== 'guest') return;
+    if (m.t === 's') Online.guestSnap(m);
+    else if (m.t === 'fx' && M && M.mirror && m.mid === Online.mid && Array.isArray(m.e)) Online.fxq.push(m);
+    else if (m.t === 'start' && m.o) Online.buildMirror(m.o, m.mid);
+    else if (m.t === 'end') Online.guestEnd(m);
+    else if (m.t === 'quit') Online.guestQuit();
+  });
 }
 
 // ============================================================
@@ -3042,6 +3846,7 @@ function drawReplayBars(m, ctx, W, H, u) {
 let M = null, DEMO = null, acc = 0, last = performance.now();
 const TROPHY_SVG = `<svg viewBox="0 0 120 150" width="120" height="150" role="img" aria-label="Cup trophy"><defs><linearGradient id="gd" x1="0" x2="1"><stop offset="0" stop-color="#b8860b"/><stop offset=".45" stop-color="#ffe27a"/><stop offset="1" stop-color="#c8961c"/></linearGradient></defs><path d="M24 14h72v20c0 26-16 44-36 44S24 60 24 34z" fill="url(#gd)"/><path d="M24 22H8c0 22 10 32 22 34M96 22h16c0 22-10 32-22 34" fill="none" stroke="url(#gd)" stroke-width="7" stroke-linecap="round"/><rect x="53" y="77" width="14" height="22" fill="url(#gd)"/><path d="M36 99h48l6 16H30z" fill="url(#gd)"/><rect x="24" y="115" width="72" height="20" rx="3" fill="#3a2a10"/><rect x="40" y="120" width="40" height="10" rx="2" fill="url(#gd)"/><path d="M40 22c0 18 6 32 14 40" stroke="#fff6c8" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round"/></svg>`;
 const $ = s => document.querySelector(s);
+const FROM_RESORT = /[?&]from=resort\b/.test(location.search);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTouch = matchMedia('(pointer: coarse)').matches;
 
@@ -3095,21 +3900,28 @@ const UI = {
     const s = this.screen;
     if (s === 'pause') return this.act_resume();
     if (s === 'keys') { if (this.capture) { this.capture = null; return this.show('keys', { focus: this.focus }); } return this.act_keydone(); }
+    if (s === 'online') return this.show('main');
+    // leaving the lobby ends the online game, so it takes the on-screen button once friends are connected
+    if (s === 'host') { if (Online.guests.size) return this.toastMsg('Choose Stop hosting to end the game'); return this.act_hstop(); }
+    if (s === 'join') { if (Online.j && Online.j.open) return this.toastMsg('Choose Leave to leave the game'); return this.act_jleave(); }
+    if (s === 'teams' && this.sel.mode === 'online' && Online.role === 'host') return this.show('host');
     if (s === 'teams' || s === 'help' || s === 'settings' || s === 'cupteam') { if (this.fromPause) { this.fromPause = false; return this.show('pause'); } return this.show('main'); }
     if (s === 'ctrl') return this.show(this.sel.mode === 'cup' ? 'bracket' : this.sel.mode === 'training' ? 'cupteam' : 'teams');
     if (s === 'main') return this.show('title');
   },
 
   // ---------------- title
+  // opened from the resort hub (it links here with ?from=resort): offer the way back on the title and main menu
   render_title() {
     return `<div class="title-wrap"><h1 class="logo"><span>Sevens</span><span>Rush</span></h1>
       <p class="tag">Seven-a-side arcade football for up to four players on one screen</p>
-      <button class="press" data-i data-act="start">${isTouch ? 'Tap to play' : 'Play'}</button><p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
+      <button class="press" data-i data-act="start">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}<p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
   },
   act_start() { Sfx.unlock(); this.show('main'); },
   // ---------------- main
   render_main() {
-    const it = [['quick', 'Quick match', 'Friendly against the CPU or a friend'], ['cup', 'Cup', 'Eight clubs, three rounds, one trophy'], ['shoot', 'Penalty shoot-out', 'Straight to the spot'], ['train', 'Training', 'Practise finishing against a keeper'], ['help', 'How to play', 'Controls and tricks'], ['settings', 'Settings', 'Match length, difficulty, weather…'], ['full', 'Full screen', 'Fill the whole display']];
+    const it = [['quick', 'Quick match', 'Friendly against the CPU or a friend'], ['cup', 'Cup', 'Eight clubs, three rounds, one trophy'], ['shoot', 'Penalty shoot-out', 'Straight to the spot'], ['train', 'Training', 'Practise finishing against a keeper'], ['online', 'Online', 'Play together on different devices'], ['help', 'How to play', 'Controls and tricks'], ['settings', 'Settings', 'Match length, difficulty, weather…'], ['full', 'Full screen', 'Fill the whole display']];
+    if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     return `<div class="side"><h1 class="logo small"><span>Sevens</span><span>Rush</span></h1>
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
       <p class="foot">${Devices.filter(d => d.type === 'pad').length} gamepad(s) connected · keyboard ready${isTouch ? ' · touch ready' : ''}</p></div>`;
@@ -3119,6 +3931,8 @@ const UI = {
   act_cup() { this.sel.mode = 'cup'; this.show('cupteam'); },
   act_train() { this.sel.mode = 'training'; this.show('cupteam'); },
   act_help() { this.show('help'); },
+  // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
+  act_resort() { Sfx.silence(); location.href = '../index.html'; },
   act_full() {
     const d = document, el = d.documentElement;
     try {
@@ -3140,7 +3954,7 @@ const UI = {
   },
   render_teams() {
     const s = this.sel, so = s.mode === 'shootout';
-    return `<div class="center"><h2 class="hd">${so ? 'Penalty shoot-out' : 'Quick match'} · choose teams</h2>
+    return `<div class="center"><h2 class="hd">${so ? 'Penalty shoot-out' : s.mode === 'online' ? 'Online match' : 'Quick match'} · choose teams</h2>
       <div class="teams">
         <div class="trow" data-i data-ch="home"><button class="arr" data-lr="-1" aria-label="Previous team">‹</button>${this.teamCard('Home', s.home)}<button class="arr" data-lr="1" aria-label="Next team">›</button></div>
         <div class="vs">vs</div>
@@ -3156,22 +3970,24 @@ const UI = {
   ch_cupteam(el, d) { this.sel.home = (this.sel.home + d + TEAMS.length) % TEAMS.length; this.refreshTeams(); },
   refreshTeams() { const f = this.focus; this.show(this.screen, { focus: f }); },
   act_toctrl() { this.show('ctrl'); },
-  act_tomain() { this.show('main'); },
+  act_tomain() { this.show(this.sel.mode === 'online' && Online.role === 'host' ? 'host' : 'main'); },
   // ---------------- controller assignment
+  // local controllers, plus each connected guest when hosting online (guests are moved by clicking)
+  ctrlDevs() { return [...Devices.filter(d => d.type !== 'pad' || d.connected), ...(this.sel.mode === 'online' ? Online.devs() : [])]; },
   render_ctrl() {
-    const cup = this.sel.mode === 'cup' || this.sel.mode === 'training';
+    const cup = this.sel.mode === 'cup' || this.sel.mode === 'training', online = this.sel.mode === 'online';
     const home = TEAMS[this.sel.home], away = cup ? null : TEAMS[this.sel.away];
     if (isTouch) touchDevice();
-    const devs = Devices.filter(d => d.type !== 'pad' || d.connected);
-    for (const d of devs) if (this.assign[d.id] == null) this.assign[d.id] = ((d.id === 'kbA' && !isTouch) || d.type === 'touch') ? 0 : 1;
+    const devs = this.ctrlDevs();
+    for (const d of devs) if (this.assign[d.id] == null) this.assign[d.id] = d.type === 'net' ? 2 : ((d.id === 'kbA' && !isTouch) || d.type === 'touch') ? 0 : 1;
     if (cup) for (const d of devs) if (this.assign[d.id] === 2) this.assign[d.id] = 1;
     return `<div class="center"><h2 class="hd">Who's playing?</h2>
-      <p class="sub">Each player moves their own controller left or right. Two players on one side play as a team.</p>
+      <p class="sub">${online ? 'Move each player, on this device or online, to a team. Anyone left in the middle watches.' : 'Each player moves their own controller left or right. Two players on one side play as a team.'}</p>
       <div class="assign">
-        <div class="cols"><span style="--k:${home.kit[0]}">${esc(home.name)}</span><span>CPU</span>${cup ? '' : `<span style="--k:${away.kit[0]}">${esc(away.name)}</span>`}</div>
-        ${devs.map(d => `<div class="dev" data-dev="${d.id}"><div class="slots ${cup ? 'two' : ''}">${[0, 1, 2].slice(0, cup ? 2 : 3).map(s => `<button class="slot ${this.assign[d.id] === s ? 'here' : ''}" data-slot="${s}">${this.assign[d.id] === s ? `<span class="tok">${esc(d.label)}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
+        <div class="cols"><span style="--k:${home.kit[0]}">${esc(home.name)}</span><span>${online ? 'CPU · watch' : 'CPU'}</span>${cup ? '' : `<span style="--k:${away.kit[0]}">${esc(away.name)}</span>`}</div>
+        ${devs.map(d => `<div class="dev" data-dev="${esc(d.id)}"><div class="slots ${cup ? 'two' : ''}">${[0, 1, 2].slice(0, cup ? 2 : 3).map(s => `<button class="slot ${this.assign[d.id] === s ? 'here' : ''}" data-slot="${s}">${this.assign[d.id] === s ? `<span class="tok">${esc(d.label)}${d.type === 'net' ? ' · online' : ''}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
       </div>
-      <p class="foot">Plug in or press a button on a gamepad to add it · press Enter, Space or A to kick off · Esc to go back</p>
+      <p class="foot">${online ? 'Click a slot to move an online player · ' : ''}Plug in or press a button on a gamepad to add it · press Enter, Space or A to kick off · Esc to go back</p>
       <div class="row-btns"><button class="go" data-go>Kick off</button><button data-bk>Back</button></div></div>`;
   },
   ctrlInput(dt) {
@@ -3189,14 +4005,16 @@ const UI = {
       if (d.pr('ok')) { this.kickoff(); return; }
       if (d.pr('back')) { this.back(); return; }
     }
-    if (changed || document.querySelectorAll('#menu .dev').length !== Devices.filter(d => d.type !== 'pad' || d.connected).length) { this.show('ctrl'); }
+    if (changed || document.querySelectorAll('#menu .dev').length !== this.ctrlDevs().length) { this.show('ctrl'); }
   },
   kickoff() {
     Sfx.ui(1); Sfx.unlock();
-    try { localStorage.setItem('sevensrush.sel', JSON.stringify({ home: this.sel.home, away: this.sel.away, assign: this.assign, forms: this.sel.forms })); } catch (e) { }
+    const keep = {}; for (const k in this.assign) if (!k.startsWith('net-')) keep[k] = this.assign[k];
+    try { localStorage.setItem('sevensrush.sel', JSON.stringify({ home: this.sel.home, away: this.sel.away, assign: keep, forms: this.sel.forms })); } catch (e) { }
     const cup = this.sel.mode === 'cup' || this.sel.mode === 'training';
     const ctrls = [];
-    for (const d of Devices) { const a = this.assign[d.id]; if (d.type === 'pad' && !d.connected) continue; if (a === 0) ctrls.push({ side: 0, dev: d }); else if (a === 2 && !cup) ctrls.push({ side: 1, dev: d }); }
+    for (const d of this.ctrlDevs()) { const a = this.assign[d.id]; if (a === 0) ctrls.push({ side: 0, dev: d }); else if (a === 2 && !cup) ctrls.push({ side: 1, dev: d }); }
+    if (this.sel.mode === 'online') return this.startMatch({ home: this.sel.home, away: this.sel.away, ctrls, mode: 'exhibition', online: true, needWinner: false, forms: [this.formOf(this.sel.home), this.formOf(this.sel.away)] });
     if (this.sel.mode === 'training') return this.startMatch({ home: this.sel.home, away: (this.sel.home + 1) % TEAMS.length, ctrls: ctrls.length ? ctrls : [{ side: 0, dev: isTouch ? touchDevice() : Devices[0] }], mode: 'training', minutes: 99, forms: [this.formOf(this.sel.home), null] });
     if (cup) return this.cupPlay(ctrls);
     this.startMatch({ home: this.sel.home, away: this.sel.away, ctrls, mode: this.sel.mode, needWinner: false, forms: [this.formOf(this.sel.home), this.formOf(this.sel.away)] });
@@ -3206,7 +4024,7 @@ const UI = {
     const rows = [
       ['minutes', 'Match length', SETTINGS.minutes + ' minutes'], ['difficulty', 'CPU difficulty', DIFFS[SETTINGS.difficulty]], ['speed', 'Game speed', SPEEDS[SETTINGS.speed][0]],
       ['assist', 'Movement assist', ASSISTS[SETTINGS.assist]], ['autoSwitch', 'Auto switch player', SETTINGS.autoSwitch ? 'On' : 'Off'], ['camera', 'Camera', CAMERAS[SETTINGS.camera]], ['weather', 'Pitch & weather', WEATHERS[SETTINGS.weather]],
-      ['radar', 'Radar', SETTINGS.radar ? 'On' : 'Off'], ['replays', 'Goal replays', SETTINGS.replays ? 'On' : 'Off'], ['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'],
+      ['offside', 'Offside', SETTINGS.offside ? 'On' : 'Off'], ['radar', 'Radar', SETTINGS.radar ? 'On' : 'Off'], ['replays', 'Goal replays', SETTINGS.replays ? 'On' : 'Off'], ['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'],
     ];
     return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-ch="set" data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Decrease">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Increase">›</button></span></div>`).join('')}
       <button data-i data-act="keys"><b>Keyboard controls</b></button>
@@ -3221,7 +4039,10 @@ const UI = {
     else if (k === 'assist') S.assist = cyc(S.assist, 3);
     else if (k === 'camera') { S.camera = cyc(S.camera, 3); setCamera(); }
     else if (k === 'weather') S.weather = cyc(S.weather, 5);
-    else { S[k] = S[k] ? 0 : 1; if (k === 'sound') Sfx.setOn(S.sound); }
+    else {
+      S[k] = S[k] ? 0 : 1; if (k === 'sound') Sfx.setOn(S.sound);
+      if (k === 'offside' && M && M.mode !== 'training' && M.mode !== 'shootout') { M.offOn = !!S.offside; M.offs = null; }
+    }
     saveSettings(); this.refreshTeams();
   },
   act_setback() { this.back(); },
@@ -3264,6 +4085,12 @@ const UI = {
   },
   // ---------------- pause
   render_pause() {
+    // an online guest cannot stop the match: this menu sits over the game, which keeps going
+    if (M && M.mirror) return `<div class="side"><h2 class="hd">Menu</h2><nav class="list">
+      <button data-i data-act="resume"><b>Back to the match</b><small>The match carries on while this is open</small></button>
+      <button data-i data-act="phelp"><b>Controls</b></button>
+      <button data-i data-act="full"><b>Full screen</b></button>
+      <button data-i data-act="gleave"><b>Leave the game</b></button></nav></div>`;
     return `<div class="side"><h2 class="hd">Paused</h2><nav class="list">
       <button data-i data-act="resume"><b>Resume</b></button>
       <button data-i data-act="watch"><b>Watch replay</b><small>The last few seconds again</small></button>
@@ -3271,7 +4098,7 @@ const UI = {
       <button data-i data-act="phelp"><b>Controls</b></button>
       <button data-i data-act="psettings"><b>Settings</b></button>
       <button data-i data-act="full"><b>Full screen</b></button>
-      <button data-i data-act="quit"><b>Quit to menu</b></button></nav></div>`;
+      <button data-i data-act="quit"><b>${M && M.online ? 'End match' : 'Quit to menu'}</b>${M && M.online ? '<small>Everyone goes back to the lobby</small>' : ''}</button></nav></div>`;
   },
   pause() { if (!M || this.screen) return; this.paused = true; Sfx.silence(); this.show('pause'); },
   act_resume() { this.paused = false; this.fromPause = false; this.hide(); for (const d of Devices) { d.poll(PADS, 0); d.poll(PADS, 0); } },
@@ -3279,12 +4106,12 @@ const UI = {
   act_restart() { const o = M.opts; this.paused = false; this.fromPause = false; this.startMatch(o); },
   act_phelp() { this.fromPause = true; this.show('help'); },
   act_psettings() { this.fromPause = true; this.show('settings'); },
-  act_quit() { this.paused = false; this.fromPause = false; M = null; this.cup = null; Sfx.silence(); this.ensureDemo(); this.show('main'); },
+  act_quit() { const on = M && M.online; this.paused = false; this.fromPause = false; M = null; this.cup = null; Sfx.silence(); this.ensureDemo(); if (on) { Net.send({ t: 'quit' }); return this.show('host'); } this.show('main'); },
   // ---------------- result
   render_result() {
     const m = this.lastMatch, r = m.result, [a, c] = m.teams;
     const tot = a.stats.poss + c.stats.poss || 1;
-    const st = [['Possession', Math.round(a.stats.poss / tot * 100) + '%', Math.round(c.stats.poss / tot * 100) + '%'], ['Shots', a.stats.shots, c.stats.shots], ['On target', a.stats.onT, c.stats.onT], ['Saves', a.stats.saves, c.stats.saves], ['Corners', a.stats.corners, c.stats.corners], ['Fouls', a.stats.fouls, c.stats.fouls], ['Cards', a.stats.yel + a.stats.red, c.stats.yel + c.stats.red]];
+    const st = [['Possession', Math.round(a.stats.poss / tot * 100) + '%', Math.round(c.stats.poss / tot * 100) + '%'], ['Shots', a.stats.shots, c.stats.shots], ['On target', a.stats.onT, c.stats.onT], ['Saves', a.stats.saves, c.stats.saves], ['Corners', a.stats.corners, c.stats.corners], ['Fouls', a.stats.fouls, c.stats.fouls], ...(m.offOn ? [['Offside', a.stats.offs || 0, c.stats.offs || 0]] : []), ['Cards', a.stats.yel + a.stats.red, c.stats.yel + c.stats.red]];
     const sc = s => m.goals.filter(g => g.side === s).map(g => `${esc(g.name)} ${g.min}'`).join('<br>') || '&nbsp;';
     const cup = this.sel.mode === 'cup' && this.cup;
     const head = r.winner < 0 ? 'Draw' : `${esc(m.teams[r.winner].def.name)} win`;
@@ -3293,10 +4120,10 @@ const UI = {
       <div class="final"><div style="--k:${a.kit[0]}"><b>${esc(a.def.name)}</b><span class="sc">${sc(0)}</span></div><div class="big">${r.score[0]} – ${r.score[1]}${r.pens ? `<small>${r.pens[0]} – ${r.pens[1]} on penalties</small>` : ''}</div><div style="--k:${c.kit[0]}"><b>${esc(c.def.name)}</b><span class="sc">${sc(1)}</span></div></div>
       ${potm}
       ${m.mode === 'shootout' ? '' : `<div class="stats">${st.map(([n, x, y]) => `<div class="st"><b>${x}</b><span>${n}</span><b>${y}</b></div>`).join('')}</div>`}
-      <div class="row-btns">${cup ? `<button data-i data-act="cupnext" class="go">Continue</button>` : `<button data-i data-act="rematch" class="go">Rematch</button><button data-i data-act="tomenu">Main menu</button>`}</div></div>`;
+      <div class="row-btns">${m.mirror ? `<p class="sub">Waiting for the host to choose what is next</p><button data-i data-act="gleave">Leave the game</button>` : cup ? `<button data-i data-act="cupnext" class="go">Continue</button>` : `<button data-i data-act="rematch" class="go">Rematch</button><button data-i data-act="tomenu">${m.online ? 'Back to the lobby' : 'Main menu'}</button>`}</div></div>`;
   },
   act_rematch() { const m = this.lastMatch; this.startMatch(m.opts); },
-  act_tomenu() { M = null; this.ensureDemo(); this.show('main'); },
+  act_tomenu() { const on = M && M.online; M = null; this.ensureDemo(); if (on && Online.role === 'host') { Net.send({ t: 'quit' }); return this.show('host'); } this.show('main'); },
   // ---------------- cup
   render_cupteam() {
     return `<div class="center"><h2 class="hd">${this.sel.mode === 'training' ? 'Training' : 'Cup'} · choose your club</h2><div class="teams one"><div class="trow" data-i data-ch="cupteam"><button class="arr" data-lr="-1" aria-label="Previous team">‹</button>${this.teamCard('Your club', this.sel.home)}<button class="arr" data-lr="1" aria-label="Next team">›</button></div></div>
@@ -3344,10 +4171,13 @@ const UI = {
 
   // ---------------- match control
   startMatch(opts) {
+    // online: guests who have left since the last match are dropped, so the CPU plays for them
+    if (opts.online) opts = Object.assign({}, opts, { ctrls: opts.ctrls.filter(c => !c.dev.gone) });
     DEMO = null; Sfx.quiet = false;
     M = new Match(Object.assign({ minutes: SETTINGS.minutes, onEnd: (res, m) => { setTimeout(() => { if (M === m) { this.lastMatch = m; this.paused = true; m.banner = null; m.toast = null; Sfx.silence(); this.show('result'); } }, 600); } }, opts));
     M.opts = opts; View.snap = true; acc = 0; this.paused = false;
-    if (M.ctrls.length && SETTINGS.helpSeen < 3) { M.helpCard = 9; SETTINGS.helpSeen++; saveSettings(); }
+    if (M.ctrls.some(c => c.dev.type !== 'net') && SETTINGS.helpSeen < 3) { M.helpCard = 9; SETTINGS.helpSeen++; saveSettings(); }
+    if (opts.online && Online.role === 'host') Online.broadcastStart(M);
     this.hide();
   },
   ensureDemo() {
@@ -3407,7 +4237,9 @@ function frame(now) {
   let alpha = 1;
   if (g) {
     const run = g === DEMO || !UI.paused;
-    if (run) {
+    // an online guest never ticks its match: the host's snapshots pose it (online.js)
+    if (g.mirror) { Sfx.quiet = false; alpha = Online.guestStep(g, dt); }
+    else if (run) {
       Sfx.quiet = g === DEMO;
       if (g.phase === 'replay') g.replayStep(dt);
       else {
@@ -3420,6 +4252,7 @@ function frame(now) {
       }
       if (g === DEMO && (g.phase === 'end' || g.result)) { DEMO = null; UI.ensureDemo(); }
     }
+    if (g === M && g.online) Online.hostStep(g, dt);
     updateCamera(g, dt, alpha);
     drawWorld(g, alpha, dt);
     if (g === M) drawHUD(g, dt);
@@ -3427,6 +4260,7 @@ function frame(now) {
     if (g === M) { const pb = $('#pausebtn'); const hideP = g.phase === 'replay' || !!UI.screen; if (pb.hidden !== hideP) pb.hidden = hideP; }
     if (g === M && g.wantPause) { g.wantPause = false; UI.pause(); }
   }
+  if (Online.role === 'host') Online.hostTick(dt);
   UI.update(dt);
   if (UI.screen && document.querySelector('canvas.kit:not([data-drawn])')) { drawKits(); document.querySelectorAll('canvas.kit').forEach(c => c.dataset.drawn = 1); }
   // adaptive resolution
@@ -3442,6 +4276,7 @@ window.addEventListener('gamepadconnected', () => { pollPads(); if (UI.screen ==
 document.addEventListener('visibilitychange', () => { if (document.hidden && M && !UI.screen) UI.pause(); });
 
 addEventListener('keydown', e => { if (UI.capture && !e.repeat) UI.onCapture(e); }, true);
+Object.assign(UI, Online.ui);
 function boot() {
   try { const s = JSON.parse(localStorage.getItem('sevensrush.sel') || 'null'); if (s && TEAMS[s.home] && TEAMS[s.away] && s.home !== s.away) { UI.sel.home = s.home; UI.sel.away = s.away; Object.assign(UI.assign, s.assign || {}); if (s.forms) UI.sel.forms = s.forms; } } catch (e) { }
   initView($('#game'));
@@ -3450,7 +4285,7 @@ function boot() {
   UI.show('title');
   $('#menu').addEventListener('pointerdown', () => Sfx.unlock());
   requestAnimationFrame(frame);
-  window.__game = { get M() { return M; }, get DEMO() { return DEMO; }, UI, View, SETTINGS };
+  window.__game = { get M() { return M; }, get DEMO() { return DEMO; }, UI, View, SETTINGS, Online, Net: typeof Net === 'object' ? Net : null };
 }
 boot();
 

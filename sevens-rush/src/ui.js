@@ -4,6 +4,7 @@
 let M = null, DEMO = null, acc = 0, last = performance.now();
 const TROPHY_SVG = `<svg viewBox="0 0 120 150" width="120" height="150" role="img" aria-label="Cup trophy"><defs><linearGradient id="gd" x1="0" x2="1"><stop offset="0" stop-color="#b8860b"/><stop offset=".45" stop-color="#ffe27a"/><stop offset="1" stop-color="#c8961c"/></linearGradient></defs><path d="M24 14h72v20c0 26-16 44-36 44S24 60 24 34z" fill="url(#gd)"/><path d="M24 22H8c0 22 10 32 22 34M96 22h16c0 22-10 32-22 34" fill="none" stroke="url(#gd)" stroke-width="7" stroke-linecap="round"/><rect x="53" y="77" width="14" height="22" fill="url(#gd)"/><path d="M36 99h48l6 16H30z" fill="url(#gd)"/><rect x="24" y="115" width="72" height="20" rx="3" fill="#3a2a10"/><rect x="40" y="120" width="40" height="10" rx="2" fill="url(#gd)"/><path d="M40 22c0 18 6 32 14 40" stroke="#fff6c8" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round"/></svg>`;
 const $ = s => document.querySelector(s);
+const FROM_RESORT = /[?&]from=resort\b/.test(location.search);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTouch = matchMedia('(pointer: coarse)').matches;
 
@@ -57,21 +58,28 @@ const UI = {
     const s = this.screen;
     if (s === 'pause') return this.act_resume();
     if (s === 'keys') { if (this.capture) { this.capture = null; return this.show('keys', { focus: this.focus }); } return this.act_keydone(); }
+    if (s === 'online') return this.show('main');
+    // leaving the lobby ends the online game, so it takes the on-screen button once friends are connected
+    if (s === 'host') { if (Online.guests.size) return this.toastMsg('Choose Stop hosting to end the game'); return this.act_hstop(); }
+    if (s === 'join') { if (Online.j && Online.j.open) return this.toastMsg('Choose Leave to leave the game'); return this.act_jleave(); }
+    if (s === 'teams' && this.sel.mode === 'online' && Online.role === 'host') return this.show('host');
     if (s === 'teams' || s === 'help' || s === 'settings' || s === 'cupteam') { if (this.fromPause) { this.fromPause = false; return this.show('pause'); } return this.show('main'); }
     if (s === 'ctrl') return this.show(this.sel.mode === 'cup' ? 'bracket' : this.sel.mode === 'training' ? 'cupteam' : 'teams');
     if (s === 'main') return this.show('title');
   },
 
   // ---------------- title
+  // opened from the resort hub (it links here with ?from=resort): offer the way back on the title and main menu
   render_title() {
     return `<div class="title-wrap"><h1 class="logo"><span>Sevens</span><span>Rush</span></h1>
       <p class="tag">Seven-a-side arcade football for up to four players on one screen</p>
-      <button class="press" data-i data-act="start">${isTouch ? 'Tap to play' : 'Play'}</button><p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
+      <button class="press" data-i data-act="start">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}<p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
   },
   act_start() { Sfx.unlock(); this.show('main'); },
   // ---------------- main
   render_main() {
-    const it = [['quick', 'Quick match', 'Friendly against the CPU or a friend'], ['cup', 'Cup', 'Eight clubs, three rounds, one trophy'], ['shoot', 'Penalty shoot-out', 'Straight to the spot'], ['train', 'Training', 'Practise finishing against a keeper'], ['help', 'How to play', 'Controls and tricks'], ['settings', 'Settings', 'Match length, difficulty, weather…'], ['full', 'Full screen', 'Fill the whole display']];
+    const it = [['quick', 'Quick match', 'Friendly against the CPU or a friend'], ['cup', 'Cup', 'Eight clubs, three rounds, one trophy'], ['shoot', 'Penalty shoot-out', 'Straight to the spot'], ['train', 'Training', 'Practise finishing against a keeper'], ['online', 'Online', 'Play together on different devices'], ['help', 'How to play', 'Controls and tricks'], ['settings', 'Settings', 'Match length, difficulty, weather…'], ['full', 'Full screen', 'Fill the whole display']];
+    if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     return `<div class="side"><h1 class="logo small"><span>Sevens</span><span>Rush</span></h1>
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
       <p class="foot">${Devices.filter(d => d.type === 'pad').length} gamepad(s) connected · keyboard ready${isTouch ? ' · touch ready' : ''}</p></div>`;
@@ -81,6 +89,8 @@ const UI = {
   act_cup() { this.sel.mode = 'cup'; this.show('cupteam'); },
   act_train() { this.sel.mode = 'training'; this.show('cupteam'); },
   act_help() { this.show('help'); },
+  // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
+  act_resort() { Sfx.silence(); location.href = '../index.html'; },
   act_full() {
     const d = document, el = d.documentElement;
     try {
@@ -102,7 +112,7 @@ const UI = {
   },
   render_teams() {
     const s = this.sel, so = s.mode === 'shootout';
-    return `<div class="center"><h2 class="hd">${so ? 'Penalty shoot-out' : 'Quick match'} · choose teams</h2>
+    return `<div class="center"><h2 class="hd">${so ? 'Penalty shoot-out' : s.mode === 'online' ? 'Online match' : 'Quick match'} · choose teams</h2>
       <div class="teams">
         <div class="trow" data-i data-ch="home"><button class="arr" data-lr="-1" aria-label="Previous team">‹</button>${this.teamCard('Home', s.home)}<button class="arr" data-lr="1" aria-label="Next team">›</button></div>
         <div class="vs">vs</div>
@@ -118,22 +128,24 @@ const UI = {
   ch_cupteam(el, d) { this.sel.home = (this.sel.home + d + TEAMS.length) % TEAMS.length; this.refreshTeams(); },
   refreshTeams() { const f = this.focus; this.show(this.screen, { focus: f }); },
   act_toctrl() { this.show('ctrl'); },
-  act_tomain() { this.show('main'); },
+  act_tomain() { this.show(this.sel.mode === 'online' && Online.role === 'host' ? 'host' : 'main'); },
   // ---------------- controller assignment
+  // local controllers, plus each connected guest when hosting online (guests are moved by clicking)
+  ctrlDevs() { return [...Devices.filter(d => d.type !== 'pad' || d.connected), ...(this.sel.mode === 'online' ? Online.devs() : [])]; },
   render_ctrl() {
-    const cup = this.sel.mode === 'cup' || this.sel.mode === 'training';
+    const cup = this.sel.mode === 'cup' || this.sel.mode === 'training', online = this.sel.mode === 'online';
     const home = TEAMS[this.sel.home], away = cup ? null : TEAMS[this.sel.away];
     if (isTouch) touchDevice();
-    const devs = Devices.filter(d => d.type !== 'pad' || d.connected);
-    for (const d of devs) if (this.assign[d.id] == null) this.assign[d.id] = ((d.id === 'kbA' && !isTouch) || d.type === 'touch') ? 0 : 1;
+    const devs = this.ctrlDevs();
+    for (const d of devs) if (this.assign[d.id] == null) this.assign[d.id] = d.type === 'net' ? 2 : ((d.id === 'kbA' && !isTouch) || d.type === 'touch') ? 0 : 1;
     if (cup) for (const d of devs) if (this.assign[d.id] === 2) this.assign[d.id] = 1;
     return `<div class="center"><h2 class="hd">Who's playing?</h2>
-      <p class="sub">Each player moves their own controller left or right. Two players on one side play as a team.</p>
+      <p class="sub">${online ? 'Move each player, on this device or online, to a team. Anyone left in the middle watches.' : 'Each player moves their own controller left or right. Two players on one side play as a team.'}</p>
       <div class="assign">
-        <div class="cols"><span style="--k:${home.kit[0]}">${esc(home.name)}</span><span>CPU</span>${cup ? '' : `<span style="--k:${away.kit[0]}">${esc(away.name)}</span>`}</div>
-        ${devs.map(d => `<div class="dev" data-dev="${d.id}"><div class="slots ${cup ? 'two' : ''}">${[0, 1, 2].slice(0, cup ? 2 : 3).map(s => `<button class="slot ${this.assign[d.id] === s ? 'here' : ''}" data-slot="${s}">${this.assign[d.id] === s ? `<span class="tok">${esc(d.label)}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
+        <div class="cols"><span style="--k:${home.kit[0]}">${esc(home.name)}</span><span>${online ? 'CPU · watch' : 'CPU'}</span>${cup ? '' : `<span style="--k:${away.kit[0]}">${esc(away.name)}</span>`}</div>
+        ${devs.map(d => `<div class="dev" data-dev="${esc(d.id)}"><div class="slots ${cup ? 'two' : ''}">${[0, 1, 2].slice(0, cup ? 2 : 3).map(s => `<button class="slot ${this.assign[d.id] === s ? 'here' : ''}" data-slot="${s}">${this.assign[d.id] === s ? `<span class="tok">${esc(d.label)}${d.type === 'net' ? ' · online' : ''}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
       </div>
-      <p class="foot">Plug in or press a button on a gamepad to add it · press Enter, Space or A to kick off · Esc to go back</p>
+      <p class="foot">${online ? 'Click a slot to move an online player · ' : ''}Plug in or press a button on a gamepad to add it · press Enter, Space or A to kick off · Esc to go back</p>
       <div class="row-btns"><button class="go" data-go>Kick off</button><button data-bk>Back</button></div></div>`;
   },
   ctrlInput(dt) {
@@ -151,14 +163,16 @@ const UI = {
       if (d.pr('ok')) { this.kickoff(); return; }
       if (d.pr('back')) { this.back(); return; }
     }
-    if (changed || document.querySelectorAll('#menu .dev').length !== Devices.filter(d => d.type !== 'pad' || d.connected).length) { this.show('ctrl'); }
+    if (changed || document.querySelectorAll('#menu .dev').length !== this.ctrlDevs().length) { this.show('ctrl'); }
   },
   kickoff() {
     Sfx.ui(1); Sfx.unlock();
-    try { localStorage.setItem('sevensrush.sel', JSON.stringify({ home: this.sel.home, away: this.sel.away, assign: this.assign, forms: this.sel.forms })); } catch (e) { }
+    const keep = {}; for (const k in this.assign) if (!k.startsWith('net-')) keep[k] = this.assign[k];
+    try { localStorage.setItem('sevensrush.sel', JSON.stringify({ home: this.sel.home, away: this.sel.away, assign: keep, forms: this.sel.forms })); } catch (e) { }
     const cup = this.sel.mode === 'cup' || this.sel.mode === 'training';
     const ctrls = [];
-    for (const d of Devices) { const a = this.assign[d.id]; if (d.type === 'pad' && !d.connected) continue; if (a === 0) ctrls.push({ side: 0, dev: d }); else if (a === 2 && !cup) ctrls.push({ side: 1, dev: d }); }
+    for (const d of this.ctrlDevs()) { const a = this.assign[d.id]; if (a === 0) ctrls.push({ side: 0, dev: d }); else if (a === 2 && !cup) ctrls.push({ side: 1, dev: d }); }
+    if (this.sel.mode === 'online') return this.startMatch({ home: this.sel.home, away: this.sel.away, ctrls, mode: 'exhibition', online: true, needWinner: false, forms: [this.formOf(this.sel.home), this.formOf(this.sel.away)] });
     if (this.sel.mode === 'training') return this.startMatch({ home: this.sel.home, away: (this.sel.home + 1) % TEAMS.length, ctrls: ctrls.length ? ctrls : [{ side: 0, dev: isTouch ? touchDevice() : Devices[0] }], mode: 'training', minutes: 99, forms: [this.formOf(this.sel.home), null] });
     if (cup) return this.cupPlay(ctrls);
     this.startMatch({ home: this.sel.home, away: this.sel.away, ctrls, mode: this.sel.mode, needWinner: false, forms: [this.formOf(this.sel.home), this.formOf(this.sel.away)] });
@@ -168,7 +182,7 @@ const UI = {
     const rows = [
       ['minutes', 'Match length', SETTINGS.minutes + ' minutes'], ['difficulty', 'CPU difficulty', DIFFS[SETTINGS.difficulty]], ['speed', 'Game speed', SPEEDS[SETTINGS.speed][0]],
       ['assist', 'Movement assist', ASSISTS[SETTINGS.assist]], ['autoSwitch', 'Auto switch player', SETTINGS.autoSwitch ? 'On' : 'Off'], ['camera', 'Camera', CAMERAS[SETTINGS.camera]], ['weather', 'Pitch & weather', WEATHERS[SETTINGS.weather]],
-      ['radar', 'Radar', SETTINGS.radar ? 'On' : 'Off'], ['replays', 'Goal replays', SETTINGS.replays ? 'On' : 'Off'], ['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'],
+      ['offside', 'Offside', SETTINGS.offside ? 'On' : 'Off'], ['radar', 'Radar', SETTINGS.radar ? 'On' : 'Off'], ['replays', 'Goal replays', SETTINGS.replays ? 'On' : 'Off'], ['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'],
     ];
     return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-ch="set" data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Decrease">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Increase">›</button></span></div>`).join('')}
       <button data-i data-act="keys"><b>Keyboard controls</b></button>
@@ -183,7 +197,10 @@ const UI = {
     else if (k === 'assist') S.assist = cyc(S.assist, 3);
     else if (k === 'camera') { S.camera = cyc(S.camera, 3); setCamera(); }
     else if (k === 'weather') S.weather = cyc(S.weather, 5);
-    else { S[k] = S[k] ? 0 : 1; if (k === 'sound') Sfx.setOn(S.sound); }
+    else {
+      S[k] = S[k] ? 0 : 1; if (k === 'sound') Sfx.setOn(S.sound);
+      if (k === 'offside' && M && M.mode !== 'training' && M.mode !== 'shootout') { M.offOn = !!S.offside; M.offs = null; }
+    }
     saveSettings(); this.refreshTeams();
   },
   act_setback() { this.back(); },
@@ -226,6 +243,12 @@ const UI = {
   },
   // ---------------- pause
   render_pause() {
+    // an online guest cannot stop the match: this menu sits over the game, which keeps going
+    if (M && M.mirror) return `<div class="side"><h2 class="hd">Menu</h2><nav class="list">
+      <button data-i data-act="resume"><b>Back to the match</b><small>The match carries on while this is open</small></button>
+      <button data-i data-act="phelp"><b>Controls</b></button>
+      <button data-i data-act="full"><b>Full screen</b></button>
+      <button data-i data-act="gleave"><b>Leave the game</b></button></nav></div>`;
     return `<div class="side"><h2 class="hd">Paused</h2><nav class="list">
       <button data-i data-act="resume"><b>Resume</b></button>
       <button data-i data-act="watch"><b>Watch replay</b><small>The last few seconds again</small></button>
@@ -233,7 +256,7 @@ const UI = {
       <button data-i data-act="phelp"><b>Controls</b></button>
       <button data-i data-act="psettings"><b>Settings</b></button>
       <button data-i data-act="full"><b>Full screen</b></button>
-      <button data-i data-act="quit"><b>Quit to menu</b></button></nav></div>`;
+      <button data-i data-act="quit"><b>${M && M.online ? 'End match' : 'Quit to menu'}</b>${M && M.online ? '<small>Everyone goes back to the lobby</small>' : ''}</button></nav></div>`;
   },
   pause() { if (!M || this.screen) return; this.paused = true; Sfx.silence(); this.show('pause'); },
   act_resume() { this.paused = false; this.fromPause = false; this.hide(); for (const d of Devices) { d.poll(PADS, 0); d.poll(PADS, 0); } },
@@ -241,12 +264,12 @@ const UI = {
   act_restart() { const o = M.opts; this.paused = false; this.fromPause = false; this.startMatch(o); },
   act_phelp() { this.fromPause = true; this.show('help'); },
   act_psettings() { this.fromPause = true; this.show('settings'); },
-  act_quit() { this.paused = false; this.fromPause = false; M = null; this.cup = null; Sfx.silence(); this.ensureDemo(); this.show('main'); },
+  act_quit() { const on = M && M.online; this.paused = false; this.fromPause = false; M = null; this.cup = null; Sfx.silence(); this.ensureDemo(); if (on) { Net.send({ t: 'quit' }); return this.show('host'); } this.show('main'); },
   // ---------------- result
   render_result() {
     const m = this.lastMatch, r = m.result, [a, c] = m.teams;
     const tot = a.stats.poss + c.stats.poss || 1;
-    const st = [['Possession', Math.round(a.stats.poss / tot * 100) + '%', Math.round(c.stats.poss / tot * 100) + '%'], ['Shots', a.stats.shots, c.stats.shots], ['On target', a.stats.onT, c.stats.onT], ['Saves', a.stats.saves, c.stats.saves], ['Corners', a.stats.corners, c.stats.corners], ['Fouls', a.stats.fouls, c.stats.fouls], ['Cards', a.stats.yel + a.stats.red, c.stats.yel + c.stats.red]];
+    const st = [['Possession', Math.round(a.stats.poss / tot * 100) + '%', Math.round(c.stats.poss / tot * 100) + '%'], ['Shots', a.stats.shots, c.stats.shots], ['On target', a.stats.onT, c.stats.onT], ['Saves', a.stats.saves, c.stats.saves], ['Corners', a.stats.corners, c.stats.corners], ['Fouls', a.stats.fouls, c.stats.fouls], ...(m.offOn ? [['Offside', a.stats.offs || 0, c.stats.offs || 0]] : []), ['Cards', a.stats.yel + a.stats.red, c.stats.yel + c.stats.red]];
     const sc = s => m.goals.filter(g => g.side === s).map(g => `${esc(g.name)} ${g.min}'`).join('<br>') || '&nbsp;';
     const cup = this.sel.mode === 'cup' && this.cup;
     const head = r.winner < 0 ? 'Draw' : `${esc(m.teams[r.winner].def.name)} win`;
@@ -255,10 +278,10 @@ const UI = {
       <div class="final"><div style="--k:${a.kit[0]}"><b>${esc(a.def.name)}</b><span class="sc">${sc(0)}</span></div><div class="big">${r.score[0]} – ${r.score[1]}${r.pens ? `<small>${r.pens[0]} – ${r.pens[1]} on penalties</small>` : ''}</div><div style="--k:${c.kit[0]}"><b>${esc(c.def.name)}</b><span class="sc">${sc(1)}</span></div></div>
       ${potm}
       ${m.mode === 'shootout' ? '' : `<div class="stats">${st.map(([n, x, y]) => `<div class="st"><b>${x}</b><span>${n}</span><b>${y}</b></div>`).join('')}</div>`}
-      <div class="row-btns">${cup ? `<button data-i data-act="cupnext" class="go">Continue</button>` : `<button data-i data-act="rematch" class="go">Rematch</button><button data-i data-act="tomenu">Main menu</button>`}</div></div>`;
+      <div class="row-btns">${m.mirror ? `<p class="sub">Waiting for the host to choose what is next</p><button data-i data-act="gleave">Leave the game</button>` : cup ? `<button data-i data-act="cupnext" class="go">Continue</button>` : `<button data-i data-act="rematch" class="go">Rematch</button><button data-i data-act="tomenu">${m.online ? 'Back to the lobby' : 'Main menu'}</button>`}</div></div>`;
   },
   act_rematch() { const m = this.lastMatch; this.startMatch(m.opts); },
-  act_tomenu() { M = null; this.ensureDemo(); this.show('main'); },
+  act_tomenu() { const on = M && M.online; M = null; this.ensureDemo(); if (on && Online.role === 'host') { Net.send({ t: 'quit' }); return this.show('host'); } this.show('main'); },
   // ---------------- cup
   render_cupteam() {
     return `<div class="center"><h2 class="hd">${this.sel.mode === 'training' ? 'Training' : 'Cup'} · choose your club</h2><div class="teams one"><div class="trow" data-i data-ch="cupteam"><button class="arr" data-lr="-1" aria-label="Previous team">‹</button>${this.teamCard('Your club', this.sel.home)}<button class="arr" data-lr="1" aria-label="Next team">›</button></div></div>
@@ -306,10 +329,13 @@ const UI = {
 
   // ---------------- match control
   startMatch(opts) {
+    // online: guests who have left since the last match are dropped, so the CPU plays for them
+    if (opts.online) opts = Object.assign({}, opts, { ctrls: opts.ctrls.filter(c => !c.dev.gone) });
     DEMO = null; Sfx.quiet = false;
     M = new Match(Object.assign({ minutes: SETTINGS.minutes, onEnd: (res, m) => { setTimeout(() => { if (M === m) { this.lastMatch = m; this.paused = true; m.banner = null; m.toast = null; Sfx.silence(); this.show('result'); } }, 600); } }, opts));
     M.opts = opts; View.snap = true; acc = 0; this.paused = false;
-    if (M.ctrls.length && SETTINGS.helpSeen < 3) { M.helpCard = 9; SETTINGS.helpSeen++; saveSettings(); }
+    if (M.ctrls.some(c => c.dev.type !== 'net') && SETTINGS.helpSeen < 3) { M.helpCard = 9; SETTINGS.helpSeen++; saveSettings(); }
+    if (opts.online && Online.role === 'host') Online.broadcastStart(M);
     this.hide();
   },
   ensureDemo() {
@@ -369,7 +395,9 @@ function frame(now) {
   let alpha = 1;
   if (g) {
     const run = g === DEMO || !UI.paused;
-    if (run) {
+    // an online guest never ticks its match: the host's snapshots pose it (online.js)
+    if (g.mirror) { Sfx.quiet = false; alpha = Online.guestStep(g, dt); }
+    else if (run) {
       Sfx.quiet = g === DEMO;
       if (g.phase === 'replay') g.replayStep(dt);
       else {
@@ -382,6 +410,7 @@ function frame(now) {
       }
       if (g === DEMO && (g.phase === 'end' || g.result)) { DEMO = null; UI.ensureDemo(); }
     }
+    if (g === M && g.online) Online.hostStep(g, dt);
     updateCamera(g, dt, alpha);
     drawWorld(g, alpha, dt);
     if (g === M) drawHUD(g, dt);
@@ -389,6 +418,7 @@ function frame(now) {
     if (g === M) { const pb = $('#pausebtn'); const hideP = g.phase === 'replay' || !!UI.screen; if (pb.hidden !== hideP) pb.hidden = hideP; }
     if (g === M && g.wantPause) { g.wantPause = false; UI.pause(); }
   }
+  if (Online.role === 'host') Online.hostTick(dt);
   UI.update(dt);
   if (UI.screen && document.querySelector('canvas.kit:not([data-drawn])')) { drawKits(); document.querySelectorAll('canvas.kit').forEach(c => c.dataset.drawn = 1); }
   // adaptive resolution
@@ -404,6 +434,7 @@ window.addEventListener('gamepadconnected', () => { pollPads(); if (UI.screen ==
 document.addEventListener('visibilitychange', () => { if (document.hidden && M && !UI.screen) UI.pause(); });
 
 addEventListener('keydown', e => { if (UI.capture && !e.repeat) UI.onCapture(e); }, true);
+Object.assign(UI, Online.ui);
 function boot() {
   try { const s = JSON.parse(localStorage.getItem('sevensrush.sel') || 'null'); if (s && TEAMS[s.home] && TEAMS[s.away] && s.home !== s.away) { UI.sel.home = s.home; UI.sel.away = s.away; Object.assign(UI.assign, s.assign || {}); if (s.forms) UI.sel.forms = s.forms; } } catch (e) { }
   initView($('#game'));
@@ -412,6 +443,6 @@ function boot() {
   UI.show('title');
   $('#menu').addEventListener('pointerdown', () => Sfx.unlock());
   requestAnimationFrame(frame);
-  window.__game = { get M() { return M; }, get DEMO() { return DEMO; }, UI, View, SETTINGS };
+  window.__game = { get M() { return M; }, get DEMO() { return DEMO; }, UI, View, SETTINGS, Online, Net: typeof Net === 'object' ? Net : null };
 }
 boot();

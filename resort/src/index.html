@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120d2b">
+<title>Claude Sports Resort</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f4f1ff;--mut:#b7b0d6;--acc:#ffd23f;--card:rgba(24,18,52,.72)}
+*{box-sizing:border-box}
+html{background:#120d2b}
+html,body{margin:0;min-height:100%;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif}
+body{padding:max(20px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 40px max(18px,env(safe-area-inset-left))}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+header{max-width:1180px;margin:0 auto 26px;display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+h1{margin:0;font-weight:900;font-style:italic;text-transform:uppercase;line-height:.88;font-size:clamp(40px,7.5vw,92px);letter-spacing:-.02em}
+h1 span{display:block}
+h1 span:last-child{color:var(--acc);text-shadow:0 0 24px rgba(255,210,63,.35)}
+header p{margin:0 0 6px;color:var(--mut);max-width:34ch;font-size:clamp(15px,1.6vw,18px)}
+h2{max-width:1180px;margin:30px auto 12px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.grid{max-width:1180px;margin:0 auto;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.grid.soon{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{position:relative;display:flex;flex-direction:column;text-align:left;text-decoration:none;color:inherit;font:inherit;background:var(--card);border:2px solid rgba(255,255,255,.08);border-radius:18px;padding:0;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
+.card canvas{display:block;width:100%;aspect-ratio:16/9;background:var(--bg)}
+.card .txt{padding:12px 16px 16px}
+.card b{display:block;font-size:22px;font-weight:800}
+.card small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tags i{font-style:normal;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.1)}
+.tags i.on{background:rgba(125,255,122,.16);color:#a9ffa6}
+.pic{position:relative;display:block}
+.card .go{position:absolute;right:12px;bottom:12px;background:var(--acc);color:#1a1530;font-weight:800;font-size:14px;padding:6px 14px;border-radius:999px;opacity:0;transform:translateY(4px);transition:.15s}
+.card.last .go{opacity:1;transform:none}
+.card:hover,.card:focus-visible,.card.sel{transform:translateY(-3px);border-color:var(--acc);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 4px rgba(255,210,63,.15);outline:none}
+.card:hover .go,.card:focus-visible .go,.card.sel .go{opacity:1;transform:none}
+.soon .card{cursor:default}
+.soon .card canvas{aspect-ratio:2/1;filter:saturate(.55) brightness(.8)}
+.soon .card .txt{padding:8px 12px 12px}
+.soon .card b{font-size:16px}
+.soon .card small{font-size:12px}
+.soon .card:hover,.soon .card:focus-visible,.soon .card.sel{border-color:rgba(255,255,255,.35);box-shadow:none}
+#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#241c4d;border:2px solid var(--acc);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
+@media (max-width:560px){.grid{grid-template-columns:1fr}.grid.soon{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){.card,.card .go,#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header><h1><span>Claude Sports</span><span>Resort</span></h1><p>Pick a game. Each one loads on its own, so the resort stays light on any device.</p></header>
+<h2>Open now</h2>
+<div class="grid" id="open"></div>
+<h2>Coming soon</h2>
+<div class="grid soon" id="soon"></div>
+<footer>Arrow keys or a gamepad move between games, Enter or A opens one. Every game has a way back here from its menu.</footer>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+// ---------- the games. Open ones link to their own folder, so nothing loads until it is picked
+const GAMES = [
+  { id: 'sevens-rush', name: 'Sevens Rush', sub: 'Seven-a-side arcade football', tags: ['1–4 players', 'Online', 'Cup'], bg: '#1f6b3a', art: football },
+  { id: 'bowling', name: 'Starlight Lanes', sub: 'Ten-pin bowling under neon', tags: ['1–4 players', 'Online', 'CPU bowlers'], bg: '#2a1650', art: bowling },
+];
+const SOON = [
+  ['Tennis', 'Rallies on grass and clay', '#2f7d4f', tennis], ['Badminton', 'Fast shuttle duels', '#355a9c', badminton],
+  ['Volleyball', 'Beach two-on-two', '#d39a4a', volleyball], ['Golf', 'Nine holes of trouble', '#3d8a3a', golf],
+  ['Gridiron', 'American football plays', '#4b6b2c', gridiron], ['Ultimate', 'Frisbee end-zone runs', '#2d7f8a', frisbee],
+  ['Hockey', 'Ice, sticks and pucks', '#5d88b8', hockey], ['Racing', 'Laps around the track', '#5a5a66', racing],
+  ['Chess', 'A quiet board in the lounge', '#6b4a2f', chess],
+];
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
+const last = store.get('resort.last');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const open = document.getElementById('open'), soon = document.getElementById('soon');
+open.innerHTML = GAMES.map(g => `<a class="card${g.id === last ? ' last' : ''}" href="${g.id}/index.html?from=resort" data-id="${g.id}" style="--bg:${g.bg}"><span class="pic"><canvas></canvas><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`).join('');
+soon.innerHTML = SOON.map(([n, s, bg]) => `<button class="card" data-soon="${esc(n)}" style="--bg:${bg}"><canvas></canvas><span class="txt"><b>${esc(n)}</b><small>${esc(s)}</small></span></button>`).join('');
+const cards = [...document.querySelectorAll('.card')];
+const arts = [...GAMES.map(g => g.art), ...SOON.map(s => s[3])];
+document.querySelectorAll('a.card').forEach(a => a.addEventListener('click', () => store.set('resort.last', a.dataset.id)));
+let toastT = 0;
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
+document.querySelectorAll('[data-soon]').forEach(b => b.addEventListener('click', () => toast(b.dataset.soon + ' is coming soon')));
+
+// ---------- art: drawn once per resize, nothing animates, so the page idles at zero CPU
+function paint() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cards.forEach((c, i) => {
+    const cv = c.querySelector('canvas'), w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = getComputedStyle(c).getPropertyValue('--bg'); g.fillRect(0, 0, w, h);
+    const sh = g.createRadialGradient(w * .5, h * .35, 0, w * .5, h * .5, w * .7); sh.addColorStop(0, 'rgba(255,255,255,.16)'); sh.addColorStop(1, 'rgba(0,0,0,.3)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    g.save(); arts[i](g, w, h); g.restore();
+  });
+  sky();
+}
+function sky() {
+  const cv = document.getElementById('sky'), w = innerWidth, h = innerHeight, dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0c0822'); gr.addColorStop(.6, '#2a1650'); gr.addColorStop(1, '#5a2a5e');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  // seeded stars, so a resize does not reshuffle them
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 140; i++) { g.globalAlpha = .25 + rnd() * .6; g.fillStyle = '#fff'; g.fillRect(rnd() * w, rnd() * h * .7, 1.5, 1.5); }
+  g.globalAlpha = 1;
+  // moon and the resort skyline: hills, a stadium bowl and floodlights
+  g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(w * .86, h * .14, Math.min(w, h) * .05, 0, 7); g.fill();
+  g.fillStyle = '#1b1238'; g.beginPath(); g.moveTo(0, h);
+  for (let x = 0; x <= w; x += 20) g.lineTo(x, h * .84 - Math.sin(x / w * 5 + 1) * h * .04 - Math.sin(x / w * 13) * h * .015);
+  g.lineTo(w, h); g.fill();
+  const bx = w * .68, by = h * .82, bw = Math.min(260, w * .3);
+  g.fillStyle = '#251a4a'; g.beginPath(); g.ellipse(bx, by, bw / 2, bw * .16, 0, Math.PI, 0); g.fill();
+  for (const fx of [bx - bw * .55, bx + bw * .55]) {
+    g.fillStyle = '#251a4a'; g.fillRect(fx - 2, by - bw * .5, 4, bw * .5);
+    const lg = g.createRadialGradient(fx, by - bw * .5, 0, fx, by - bw * .5, bw * .5); lg.addColorStop(0, 'rgba(255,240,190,.5)'); lg.addColorStop(1, 'rgba(255,240,190,0)');
+    g.fillStyle = lg; g.beginPath(); g.arc(fx, by - bw * .5, bw * .5, 0, 7); g.fill();
+    g.fillStyle = '#fff4c8'; g.fillRect(fx - 7, by - bw * .5 - 4, 14, 6);
+  }
+}
+// small drawing helpers for the card art
+const C = (g, x, y, r, f, s, lw) => { g.beginPath(); g.arc(x, y, r, 0, 7); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = lw || 2; g.stroke(); } };
+const shadow = (g, x, y, rx) => { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y, rx, rx * .28, 0, 0, 7); g.fill(); };
+function stripes(g, w, h, a, b, n) { for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(i * w / n, 0, w / n + 1, h); } }
+function football(g, w, h) {
+  stripes(g, w, h, 'rgba(0,0,0,.08)', 'rgba(255,255,255,.04)', 8);
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.strokeRect(w * .62, h * .2, w * .5, h * .6); g.beginPath(); g.arc(w * .2, h * .5, h * .22, 0, 7); g.stroke();
+  // goal frame and net
+  g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(w * .8, h * .3, w * .12, h * .38);
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(w * .8 + i * w * .02, h * .3); g.lineTo(w * .8 + i * w * .02, h * .68); g.stroke(); }
+  const r = h * .17, x = w * .44, y = h * .52; shadow(g, x + r * .3, y + r * 1.05, r * .9); C(g, x, y, r, '#fff');
+  // a centre pentagon and five half-hidden patches at the rim, clipped to the ball
+  const pent = (cx, cy, s, a0) => { g.beginPath(); for (let i = 0; i < 5; i++) { const a = a0 + i * 1.2566; g.lineTo(cx + Math.cos(a) * s, cy + Math.sin(a) * s); } g.closePath(); g.fill(); };
+  g.save(); C(g, x, y, r); g.clip(); g.fillStyle = '#222'; pent(x, y, r * .3, -1.57);
+  for (let i = 0; i < 5; i++) { const a = i * 1.2566 + 1.57 - 1.2566 * 2; pent(x + Math.cos(a) * r * 1.02, y + Math.sin(a) * r * 1.02, r * .32, a); }
+  g.strokeStyle = '#222'; g.lineWidth = 1.5; for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.57; g.beginPath(); g.moveTo(x + Math.cos(a) * r * .3, y + Math.sin(a) * r * .3); g.lineTo(x + Math.cos(a) * r * .75, y + Math.sin(a) * r * .75); g.stroke(); }
+  g.restore(); C(g, x, y, r, null, '#222', 2);
+  g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 3; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x - r * 1.4 - i * 8, y - r * .5 + i * r * .5); g.lineTo(x - r * 2.6 - i * 8, y - r * .5 + i * r * .5); g.stroke(); }
+}
+function pin(g, x, y, s) {
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - s);
+  g.bezierCurveTo(x + s * .22, y - s, x + s * .22, y - s * .7, x + s * .1, y - s * .55); g.bezierCurveTo(x + s * .38, y - s * .3, x + s * .3, y - s * .05, x + s * .14, y);
+  g.lineTo(x - s * .14, y); g.bezierCurveTo(x - s * .3, y - s * .05, x - s * .38, y - s * .3, x - s * .1, y - s * .55); g.bezierCurveTo(x - s * .22, y - s * .7, x - s * .22, y - s, x, y - s); g.fill();
+  g.fillStyle = '#e53a4a'; g.fillRect(x - s * .1, y - s * .66, s * .2, s * .04); g.fillRect(x - s * .11, y - s * .6, s * .22, s * .04);
+}
+function bowling(g, w, h) {
+  g.fillStyle = '#e2b77c'; g.beginPath(); g.moveTo(w * .38, h * .3); g.lineTo(w * .62, h * .3); g.lineTo(w * .9, h); g.lineTo(w * .1, h); g.fill();
+  g.strokeStyle = 'rgba(120,70,30,.25)'; g.lineWidth = 1; for (let i = 1; i < 10; i++) { g.beginPath(); g.moveTo(w * (.38 + i * .024), h * .3); g.lineTo(w * (.1 + i * .08), h); g.stroke(); }
+  g.fillStyle = '#ff5fa2'; g.font = `900 italic ${h * .1}px Rubik,sans-serif`; g.textAlign = 'center'; g.shadowColor = '#ff5fa2'; g.shadowBlur = 12; g.fillText('STARLIGHT', w * .5, h * .2); g.shadowBlur = 0;
+  const rows = [[0], [-1, 1], [-2, 0, 2], [-3, -1, 1, 3]];
+  // back row first, so nearer pins overlap the ones behind
+  for (let r = 3; r >= 0; r--) for (const c of rows[r]) pin(g, w * .5 + c * w * .026, h * (.46 + (3 - r) * .045), h * (.19 + (3 - r) * .012));
+  const x = w * .5, y = h * .8, rr = h * .12; shadow(g, x, y + rr, rr); C(g, x, y, rr, '#3b82f6'); C(g, x - rr * .3, y - rr * .2, rr * .1, '#1a2a50'); C(g, x, y - rr * .4, rr * .1, '#1a2a50'); C(g, x + rr * .15, y - rr * .05, rr * .1, '#1a2a50');
+}
+function tennis(g, w, h) {
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(w * .1, h * .15, w * .8, h * .7); g.beginPath(); g.moveTo(w * .5, h * .15); g.lineTo(w * .5, h * .85); g.moveTo(w * .1, h * .5); g.lineTo(w * .9, h * .5); g.stroke();
+  g.save(); g.translate(w * .38, h * .5); g.rotate(-.6); g.strokeStyle = '#222'; g.lineWidth = 5; g.beginPath(); g.ellipse(0, -h * .1, h * .17, h * .22, 0, 0, 7); g.stroke(); g.fillStyle = '#222'; g.fillRect(-4, h * .1, 8, h * .26); g.restore();
+  C(g, w * .66, h * .38, h * .1, '#d8f53a', '#fff', 2);
+}
+function badminton(g, w, h) {
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(0, h * .45, w, 3);
+  const x = w * .5, y = h * .58; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - h * .25, y - h * .32); g.lineTo(x + h * .25, y - h * .32); g.lineTo(x + h * .07, y); g.lineTo(x - h * .07, y); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 1; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(x + i * h * .1, y - h * .32); g.lineTo(x + i * h * .025, y); g.stroke(); }
+  C(g, x, y + h * .06, h * .08, '#f2e3c0');
+}
+function volleyball(g, w, h) {
+  g.fillStyle = '#7ec8e3'; g.fillRect(0, 0, w, h * .45); g.fillStyle = '#efd39a'; g.fillRect(0, h * .45, w, h);
+  g.fillStyle = '#333'; g.fillRect(w * .5 - 2, h * .2, 4, h * .6); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(w * .2, h * .22, w * .6, h * .14);
+  const x = w * .62, y = h * .62, r = h * .15; shadow(g, x, y + r * 1.1, r); C(g, x, y, r, '#fff', '#2b5aa0', 2);
+  g.strokeStyle = '#2b5aa0'; g.lineWidth = 2; g.beginPath(); g.arc(x - r, y, r, -.8, .8); g.stroke(); g.beginPath(); g.arc(x + r * .4, y + r, r, -2.6, -1.2); g.stroke();
+}
+function golf(g, w, h) {
+  g.fillStyle = '#5fb35a'; g.beginPath(); g.ellipse(w * .5, h * .7, w * .42, h * .25, 0, 0, 7); g.fill();
+  shadow(g, w * .58, h * .72, h * .08); C(g, w * .58, h * .7, h * .045, '#1d2b1a');
+  g.fillStyle = '#eee'; g.fillRect(w * .58 - 1.5, h * .15, 3, h * .55); g.fillStyle = '#ff4d4d'; g.beginPath(); g.moveTo(w * .58, h * .15); g.lineTo(w * .58 + h * .25, h * .22); g.lineTo(w * .58, h * .3); g.fill();
+  C(g, w * .32, h * .76, h * .05, '#fff', '#ccc', 1);
+}
+function gridiron(g, w, h) {
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(w * i / 8, 0); g.lineTo(w * i / 8, h); g.stroke(); }
+  g.save(); g.translate(w * .5, h * .52); g.rotate(-.5); g.fillStyle = '#8a4a22'; g.beginPath(); g.ellipse(0, 0, h * .3, h * .17, 0, 0, 7); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(-h * .1, 0); g.lineTo(h * .1, 0); g.stroke(); for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * h * .04, -h * .04); g.lineTo(i * h * .04, h * .04); g.stroke(); } g.restore();
+}
+function frisbee(g, w, h) {
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(w * .78, 0, w * .22, h);
+  const x = w * .45, y = h * .45; shadow(g, x + 10, h * .85, h * .2);
+  g.fillStyle = '#ff7a3d'; g.beginPath(); g.ellipse(x, y, h * .3, h * .11, -.2, 0, 7); g.fill(); g.strokeStyle = '#c4501e'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, h * .22, h * .07, -.2, 0, 7); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.6)'; g.setLineDash([6, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(w * .05, h * .7); g.quadraticCurveTo(w * .2, h * .3, x - h * .3, y); g.stroke(); g.setLineDash([]);
+}
+function hockey(g, w, h) {
+  g.fillStyle = '#e6f2fb'; g.fillRect(0, h * .2, w, h * .8); g.fillStyle = '#d84a4a'; g.fillRect(w * .5 - 2, h * .2, 4, h * .8); C(g, w * .5, h * .6, h * .18, null, '#4a7fd8', 2);
+  g.save(); g.translate(w * .4, h * .45); g.rotate(.5); g.fillStyle = '#7a4a2a'; g.fillRect(-3, -h * .4, 6, h * .55); g.fillRect(-3, h * .12, h * .2, 7); g.restore();
+  g.fillStyle = '#111'; g.beginPath(); g.ellipse(w * .62, h * .72, h * .09, h * .035, 0, 0, 7); g.fill(); g.fillRect(w * .62 - h * .09, h * .7, h * .18, h * .03);
+}
+function racing(g, w, h) {
+  g.fillStyle = '#3b3b44'; g.fillRect(0, h * .3, w, h * .5); g.fillStyle = '#fff'; for (let x = 0; x < w; x += 30) g.fillRect(x, h * .54, 16, 3);
+  const s = h * .08; for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(w * .82 + j * s, h * .3 + i * s * 1.05, s, s * 1.05); }
+  const x = w * .4, y = h * .55; g.fillStyle = '#e53a4a'; g.beginPath(); g.moveTo(x - h * .3, y + h * .06); g.lineTo(x - h * .25, y - h * .07); g.lineTo(x + h * .25, y - h * .05); g.lineTo(x + h * .35, y + h * .06); g.fill();
+  C(g, x - h * .18, y + h * .07, h * .06, '#111'); C(g, x + h * .2, y + h * .07, h * .06, '#111'); g.fillStyle = '#9fd3ff'; g.fillRect(x - h * .05, y - h * .1, h * .12, h * .06);
+}
+function chess(g, w, h) {
+  const n = 8, s = h * .9 / n, ox = (w - s * n) / 2, oy = h * .05; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#6b4a2f' : '#e8d2a6'; g.fillRect(ox + i * s, oy + j * s, s, s); }
+  const x = w * .5, y = h * .7, k = h * .5; g.fillStyle = '#fff'; g.strokeStyle = '#222'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(x - k * .3, y); g.lineTo(x + k * .3, y); g.lineTo(x + k * .2, y - k * .15); g.lineTo(x + k * .1, y - k * .5); g.quadraticCurveTo(x + k * .25, y - k * .8, x - k * .05, y - k * .9); g.lineTo(x - k * .25, y - k * .65); g.lineTo(x - k * .1, y - k * .55); g.lineTo(x - k * .2, y - k * .15); g.closePath(); g.fill(); g.stroke();
+}
+let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(paint, 120); });
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(paint); paint();
+
+// ---------- keyboard and gamepad: move to the nearest card in the pressed direction
+let cur = Math.max(0, cards.findIndex(c => c.dataset.id === last));
+function sel(i, scroll) { cards.forEach(c => c.classList.remove('sel')); cur = i; cards[i].classList.add('sel'); cards[i].focus({ preventScroll: !scroll }); if (scroll) cards[i].scrollIntoView({ block: 'nearest' }); }
+function move(dx, dy) {
+  if (!document.querySelector('.card.sel')) return sel(cur, true);
+  const a = cards[cur].getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = -1, bd = 1e9;
+  cards.forEach((c, i) => {
+    if (i === cur) return; const b = c.getBoundingClientRect(), x = b.left + b.width / 2 - ax, y = b.top + b.height / 2 - ay;
+    const along = x * dx + y * dy, side = Math.abs(x * dy) + Math.abs(y * dx); if (along <= 1) return;
+    const d = along + side * 2; if (d < bd) { bd = d; best = i; }
+  });
+  if (best >= 0) sel(best, true);
+}
+addEventListener('keydown', e => {
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (d) { e.preventDefault(); move(d[0], d[1]); }
+  else if ((e.key === 'Enter' || e.key === ' ') && document.querySelector('.card.sel') && document.activeElement !== cards[cur]) { e.preventDefault(); cards[cur].click(); }
+});
+document.addEventListener('focusin', e => { const i = cards.indexOf(e.target); if (i >= 0) { cards.forEach(c => c.classList.remove('sel')); cur = i; cards[i].classList.add('sel'); } });
+document.addEventListener('pointerdown', () => cards.forEach(c => c.classList.remove('sel')));
+// gamepads are only polled while one is connected
+let padOn = false, prev = {};
+function pad() {
+  const ps = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; if (!ps.length) { padOn = false; return; }
+  const now = {};
+  for (const p of ps) { const b = i => p.buttons[i] && p.buttons[i].pressed, ax = p.axes || []; now.l = now.l || b(14) || ax[0] < -.6; now.r = now.r || b(15) || ax[0] > .6; now.u = now.u || b(12) || ax[1] < -.6; now.d = now.d || b(13) || ax[1] > .6; now.a = now.a || b(0); }
+  const tap = k => now[k] && !prev[k];
+  if (tap('l')) move(-1, 0); if (tap('r')) move(1, 0); if (tap('u')) move(0, -1); if (tap('d')) move(0, 1);
+  if (tap('a')) { if (document.querySelector('.card.sel')) cards[cur].click(); else sel(cur, true); }
+  prev = now; requestAnimationFrame(pad);
+}
+addEventListener('gamepadconnected', () => { if (!padOn) { padOn = true; requestAnimationFrame(pad); } });
+// coming back with the browser's back button restores the page from cache: drop any stale highlight
+addEventListener('pageshow', () => cards.forEach(c => c.classList.remove('sel')));
+window.__resort = { GAMES, SOON, cards };
+</script>
+</body>
+</html>

@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Starlight Lanes</title>
+<meta name="description" content="Starlight Lanes is a ten-pin bowling game for the browser. One to four bowlers take turns on a neon-lit lane, with hook and spin, full ten-frame scoring and CPU bowlers at three levels. Plays with keyboard, gamepad or touch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f4f1ff;--mut:#b4abcf;--acc:#ffd23f;--hot:#ff4fd8;--cool:#46e6ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0c0a18;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.menu{position:fixed;inset:0;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,rgba(10,6,24,.93) 0%,rgba(10,6,24,.74) 45%,rgba(10,6,24,.25) 100%)}
+.menu.title{align-items:flex-end;background:linear-gradient(0deg,rgba(10,6,24,.92) 0%,rgba(10,6,24,.4) 55%,rgba(10,6,24,.1) 100%)}
+.menu.setup,.menu.settings{background:linear-gradient(90deg,rgba(10,6,24,.96) 0%,rgba(10,6,24,.88) 48%,rgba(10,6,24,.3) 100%)}
+.menu.result,.menu.help{background:rgba(10,6,24,.84);justify-content:center}
+.title-wrap{padding:0 2vw 6vh;max-width:900px}
+.logo{margin:0;font-weight:900;font-style:italic;line-height:.86;font-size:clamp(58px,12vw,156px);letter-spacing:-.02em;text-transform:uppercase;display:flex;flex-direction:column}
+.logo span:first-child{color:var(--ink);text-shadow:0 0 18px rgba(70,230,255,.45)}
+.logo span:last-child{color:var(--hot);text-shadow:5px 5px 0 #3b1a7a,0 0 26px rgba(255,79,216,.6)}
+.logo.small{font-size:clamp(40px,6vw,68px);margin-bottom:24px}
+.tag{font-size:clamp(17px,2vw,22px);color:#e6e0ff;margin:18px 0 28px;max-width:36ch}
+.hint{color:var(--mut);font-size:14px;margin:12px 0 0}
+.toresort{margin-left:14px;padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:16px}
+.toresort:hover,.toresort:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.toresort.on{outline:3px solid #fff;outline-offset:3px}
+.press{display:inline-block;min-width:180px;background:var(--acc);color:#1a1030;font-weight:800;font-size:19px;padding:14px 26px;border-radius:999px;animation:pulse 1.6s ease-in-out infinite}
+.press.on{outline:3px solid #fff;outline-offset:3px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.side{width:min(460px,100%);display:flex;flex-direction:column;justify-content:center;padding:2vh 2vw}
+.side.wide{width:min(580px,100%)}
+.center{margin:auto;width:min(720px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
+.hd{margin:0 0 8px;font-weight:900;font-style:italic;font-size:clamp(30px,4vw,46px);line-height:1.05;text-transform:uppercase}
+.foot{color:var(--mut);font-size:14px;margin:14px 0 0}
+.list{display:flex;flex-direction:column;gap:8px}
+.list.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.list>button,.srow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent;transition:transform .12s,background .12s}
+.list>button b{font-size:21px;font-weight:800}
+.list>button small{color:var(--mut);font-size:14px}
+.list>button.on,.srow.on{background:rgba(255,210,63,.13);border-color:var(--acc);transform:translateX(8px)}
+.list.row>button.on{transform:translateY(-3px)}
+.list>button.on b{color:var(--acc)}
+.list>button.go{align-items:center;margin-top:6px}
+.list>button.go b,.go{color:#1a1030}
+.go{background:var(--acc)!important;font-weight:800;align-self:flex-start;padding:12px 26px;border-radius:999px;border:2px solid transparent}
+.go.on{outline:3px solid #fff;outline-offset:2px}
+.srow{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px 9px 18px;cursor:pointer}
+.srow>span:first-child{font-weight:700;display:flex;align-items:center;gap:10px}
+.val{display:flex;align-items:center;gap:6px}
+.val b{min-width:8.5em;text-align:center;font-weight:800;color:var(--acc)}
+.arr{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
+.arr:hover{background:rgba(255,255,255,.18)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.help p{margin:0 0 10px;color:#e6e0ff;max-width:62ch}
+.help b{color:var(--acc)}
+.best{margin:0;color:var(--acc);font-weight:800;font-size:20px}
+.table{display:flex;flex-direction:column;gap:6px;width:min(420px,100%)}
+.trow{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:12px;background:rgba(255,255,255,.06);font-size:19px}
+.trow:first-child{background:rgba(255,210,63,.16)}
+.trow .rk{color:var(--mut);font-weight:800;width:1.2em}
+.trow .nm{flex:1;font-weight:700}
+.trow b{font-size:26px;font-weight:900}
+.fld{display:flex;flex-direction:column;gap:4px;margin:0 0 14px;font-weight:700}
+.fld input,.code textarea{font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 12px;-webkit-user-select:text;user-select:text;touch-action:auto}
+.fld input:focus,.code textarea:focus{outline:none;border-color:var(--acc)}
+.code{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.code p{margin:6px 0 0;font-weight:700}
+.code textarea{font:12px/1.35 ui-monospace,Consolas,monospace;resize:vertical;word-break:break-all;width:100%}
+.list>button.small,.code>button.small{align-self:flex-start;padding:9px 18px;border-radius:999px;background:rgba(255,255,255,.1);border:2px solid transparent;font-weight:800}
+.code>button.small.on{border-color:var(--acc)}
+.err{color:#ff8a8a;font-weight:700;margin:8px 0}
+.ok{color:#7dff7a;font-weight:700;margin:12px 0}
+.wait,.ping{color:var(--mut)}
+.ping{font-size:13px;margin-right:6px}
+.flash{background:rgba(255,210,63,.15);border:2px solid var(--acc);border-radius:10px;padding:8px 12px;font-weight:700;margin:0 0 12px}
+#touch{position:fixed;inset:auto 0 0 0;height:40vh;pointer-events:none}
+.tb{position:absolute;pointer-events:auto;width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);font-weight:800;font-size:22px;touch-action:none}
+.tb.down{background:rgba(255,210,63,.5)}
+.tb[data-a=left]{left:max(4vw,env(safe-area-inset-left));bottom:max(4vh,env(safe-area-inset-bottom))}
+.tb[data-a=right]{left:calc(max(4vw,env(safe-area-inset-left)) + 90px);bottom:max(4vh,env(safe-area-inset-bottom))}
+.tb[data-a=act]{right:max(4vw,env(safe-area-inset-right));bottom:max(4vh,env(safe-area-inset-bottom));width:96px;height:96px;font-size:17px;background:rgba(255,79,216,.32)}
+.tb[data-a=back]{right:calc(max(4vw,env(safe-area-inset-right)) + 110px);bottom:max(4vh,env(safe-area-inset-bottom));width:58px;height:58px;font-size:20px}
+#pause{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(14,10,30,.75);font-weight:900;font-size:16px}
+@media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Starlight Lanes bowling lane"></canvas>
+<div id="menu" class="menu" hidden></div>
+<button id="pause" hidden aria-label="Pause">II</button>
+<div id="touch" hidden>
+  <button class="tb" data-a="left" aria-label="Left">◀</button>
+  <button class="tb" data-a="right" aria-label="Right">▶</button>
+  <button class="tb" data-a="back" aria-label="Back">↺</button>
+  <button class="tb" data-a="act">Roll</button>
+</div>
+<script>
+'use strict';
+// Starlight Lanes: ten-pin bowling for the Claude sports resort
+// core.js: helpers, settings, input (keyboard, gamepad, touch) and synthesised audio
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// ---------- persistence (every access guarded: storage can be blocked)
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem('starlight.' + k)); return v == null ? d : v; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem('starlight.' + k, JSON.stringify(v)); } catch (e) { } }
+
+const SETTINGS = Object.assign({ sound: 1, guide: 1 }, load('settings', {}));
+const saveSettings = () => save('settings', SETTINGS);
+
+// ---------- input
+// Bowling is turn based, so every device drives the same set of actions. Poll once per frame
+const ACTIONS = ['left', 'right', 'up', 'down', 'act', 'back', 'pause'];
+const KEYS = {
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
+  Space: 'act', Enter: 'act', NumpadEnter: 'act', KeyJ: 'act', Backspace: 'back', KeyX: 'back', KeyK: 'back', Escape: 'pause', KeyP: 'pause',
+};
+const Input = {
+  // tap latches a press until the next poll, so a key tapped and released between two frames still counts
+  s: {}, p: {}, kb: {}, touch: {}, tap: {}, held: {}, last: 'kb',
+  init() {
+    addEventListener('keydown', e => {
+      const a = KEYS[e.code]; if (!a) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      e.preventDefault(); if (!e.repeat) this.tap[a] = true; this.kb[a] = true; this.last = 'kb';
+    });
+    addEventListener('keyup', e => { const a = KEYS[e.code]; if (a) this.kb[a] = false; });
+    addEventListener('blur', () => { this.kb = {}; this.touch = {}; });
+  },
+  poll(dt) {
+    const pad = {};
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const g of pads) {
+      if (!g || !g.connected) continue;
+      const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+      if (b(14) || ax < -0.45) pad.left = true;
+      if (b(15) || ax > 0.45) pad.right = true;
+      if (b(12) || ay < -0.45) pad.up = true;
+      if (b(13) || ay > 0.45) pad.down = true;
+      if (b(0)) pad.act = true;
+      if (b(1)) pad.back = true;
+      if (b(9)) pad.pause = true;
+      if (Object.keys(pad).length) this.last = 'pad';
+    }
+    for (const a of ACTIONS) {
+      this.p[a] = this.s[a];
+      // a tap seen as released at the last poll forces one up-frame first, so pr() still fires
+      if (this.tap[a] && this.p[a] && !this.kb[a] && !this.touch[a]) this.p[a] = false;
+      this.s[a] = !!(this.kb[a] || this.touch[a] || pad[a] || this.tap[a]);
+      this.held[a] = this.s[a] ? (this.held[a] || 0) + dt : 0;
+    }
+    this.tap = {};
+  },
+  pr(a) { return this.s[a] && !this.p[a]; },
+  rl(a) { return !this.s[a] && this.p[a]; },
+  // a press, then auto-repeat while held (menus and fine adjustment)
+  rep(a) { const h = this.held[a]; return this.pr(a) || (h > 0.35 && Math.floor((h - 0.35) / 0.07) !== Math.floor((h - 0.35 - this.dtLast) / 0.07)); },
+  dtLast: 0,
+  clear() { this.kb = {}; this.touch = {}; this.tap = {}; for (const a of ACTIONS) { this.s[a] = this.p[a] = false; this.held[a] = 0; } },
+};
+
+// ---------- audio (Web Audio, all synthesised)
+const Sfx = (() => {
+  let ac = null, out = null, noiseBuf = null, roll = null;
+  function init() {
+    if (ac) return;
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    const comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = SETTINGS.sound ? 0.7 : 0;
+    comp.connect(out); out.connect(ac.destination); out.c = comp;
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); let b = 0;
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + 0.03 * w) / 1.03; d[i] = b * 3 + w * 0.15; }
+  }
+  const live = () => ac && ac.state === 'running' && SETTINGS.sound;
+  function env(g, t, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+  function noise(t, dur, freq, q, peak, type = 'bandpass') {
+    const s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ac.createGain(); env(g, t, 0.003, peak, dur);
+    s.connect(f); f.connect(g); g.connect(out.c); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  }
+  function tone(t, freq, dur, peak, type = 'sine', slide = 0) {
+    const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+    const g = ac.createGain(); env(g, t, 0.006, peak, dur); o.connect(g); g.connect(out.c); o.start(t); o.stop(t + dur + 0.05);
+  }
+  let lastPin = 0;
+  return {
+    unlock() { init(); if (ac && ac.state === 'suspended') ac.resume(); },
+    setOn(v) { if (out) out.gain.value = v ? 0.7 : 0; },
+    blip(h = 1) { if (!live()) return; tone(ac.currentTime, 520 * h, 0.07, 0.08, 'triangle'); },
+    // the rolling rumble follows the ball's speed. level 0 stops it
+    roll(level, gutter) {
+      if (!live()) { if (roll) { roll.g.gain.value = 0; } return; }
+      if (!roll) {
+        const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+        const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160;
+        const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out.c); s.start();
+        roll = { s, f, g };
+      }
+      const t = ac.currentTime;
+      roll.g.gain.setTargetAtTime(level * 0.55, t, 0.05);
+      roll.f.frequency.setTargetAtTime(gutter ? 420 : 110 + level * 90, t, 0.05);
+    },
+    release() { if (!live()) return; noise(ac.currentTime, 0.12, 180, 0.8, 0.35, 'lowpass'); },
+    pin(v) {
+      if (!live()) return; const t = ac.currentTime; if (t - lastPin < 0.012) return; lastPin = t;
+      const k = clamp(v / 4, 0.1, 1);
+      noise(t, 0.05 + k * 0.08, 2200 + Math.random() * 1600, 1.6, 0.25 * k);
+      tone(t, 900 + Math.random() * 500, 0.05, 0.05 * k, 'square', 0.6);
+    },
+    thud() { if (!live()) return; noise(ac.currentTime, 0.18, 120, 1, 0.3, 'lowpass'); },
+    strike() { if (!live()) return; const t = ac.currentTime; [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.09, f, 0.22, 0.12, 'triangle')); noise(t + 0.1, 1.1, 1400, 0.4, 0.12); },
+    spare() { if (!live()) return; const t = ac.currentTime; [587, 880].forEach((f, i) => tone(t + i * 0.1, f, 0.2, 0.1, 'triangle')); },
+    gutter() { if (!live()) return; const t = ac.currentTime; tone(t, 220, 0.35, 0.09, 'sawtooth', 0.5); },
+    reset() { if (!live()) return; noise(ac.currentTime, 0.25, 700, 0.7, 0.08); },
+    silence() { if (roll) roll.g.gain.value = 0; },
+  };
+})();
+
+// sim.js: lane geometry, ball and pin physics, scoring and the CPU bowler
+// Units are metres and seconds. x runs from the foul line (0) toward the pins, y across the lane (+ is right), z is up
+
+const L = {
+  len: 18.29,    // foul line to the head pin
+  hw: 0.527,     // half the lane width
+  gut: 0.235,    // gutter width
+  oil: 11.5,     // end of the oil pattern: the ball skids before this and hooks after
+  deck: 17.75,   // start of the pin deck
+  pit: 19.45,    // pins and balls past this drop into the pit
+  back: 20.3,    // back wall
+  ballR: 0.108, ballM: 6.5,
+  pinR: 0.06, pinH: 0.381, pinM: 1.55,
+  startX: -0.35, // where the ball is released
+};
+const STEP = 1 / 240;
+const HOOK = 1.05;      // lateral acceleration per unit of spin on the dry back end
+const SPEED = [5.6, 3.6]; // release speed = SPEED[0] + power * SPEED[1]
+
+// pin spots, numbered 1 to 10 as usual: 1 at the front, 7 back left, 10 back right
+const SPOTS = [];
+for (let r = 0; r < 4; r++) for (let k = 0; k <= r; k++) SPOTS.push([L.len + r * 0.2639, (k * 2 - r) * 0.1524]);
+// spots closer than 0.32 m are neighbours (used to call splits)
+const NEAR = SPOTS.map((a, i) => SPOTS.map((b, j) => i !== j && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.32));
+
+function speedFor(power) { return SPEED[0] + clamp(power, 0, 1) * SPEED[1]; }
+function oilF(x) { return x < L.oil - 1 ? 0.12 : x > L.oil + 1 ? 1 : lerp(0.12, 1, (x - L.oil + 1) / 2); }
+
+// ---------- one throw: the ball and the rack
+class Lane {
+  constructor() { this.pins = SPOTS.map((s, i) => ({ i, x: s[0], y: s[1], state: 'up', vx: 0, vy: 0, dx: 1, dy: 0, tilt: 0, tv: 0, om: 0, wob: 0, wobT: 0, fallP: 0, z: 0 })); this.ball = null; this.t = 0; this.events = []; }
+  // standing: array of 10 booleans. Fallen pins are swept away
+  rack(standing) {
+    for (const p of this.pins) {
+      const s = SPOTS[p.i];
+      Object.assign(p, { x: s[0], y: s[1], vx: 0, vy: 0, tilt: 0, tv: 0, om: 0, wob: 0, wobT: 0, fallP: 0, z: 0, state: standing[p.i] ? 'up' : 'gone' });
+    }
+    this.ball = null; this.t = 0; this.settleT = 0;
+  }
+  standing() { return this.pins.map(p => p.state === 'up' || p.state === 'wobble'); }
+  throwBall(y0, ang, spin, power) {
+    const v = speedFor(power);
+    this.ball = { x: L.startX, y: y0, z: L.ballR, vx: v * Math.cos(ang), vy: v * Math.sin(ang), spin, rot: 0, gutter: 0, hit: false, done: false, pz: 0, maxX: L.startX };
+    this.t = 0; this.settleT = 0; this.firstHit = null;
+  }
+  // advance by one STEP. Returns true while anything is still moving
+  step() {
+    const dt = STEP, b = this.ball; this.t += dt;
+    let moving = false;
+    if (b && !b.done) { moving = true; this.ballStep(b, dt); }
+    for (const p of this.pins) if (p.state !== 'up' && p.state !== 'gone') { this.pinStep(p, dt); moving = true; }
+    if (b && !b.done && !b.gutter) for (const p of this.pins) if (p.state !== 'gone') this.ballPin(b, p);
+    for (const a of this.pins) {
+      if (a.state !== 'fall' && a.state !== 'down') continue;
+      if (Math.abs(a.vx) + Math.abs(a.vy) + Math.abs(a.tv) < 0.02) continue;
+      for (const c of this.pins) if (c !== a && c.state !== 'gone') this.pinPin(a, c);
+    }
+    return moving;
+  }
+  ballStep(b, dt) {
+    const sp = Math.hypot(b.vx, b.vy);
+    if (b.gutter) {
+      // in the gutter: roll down the channel, no more pins
+      const gy = b.gutter * (L.hw + L.gut * 0.5);
+      b.y = lerp(b.y, gy, 1 - Math.exp(-dt * 18)); b.vy = 0; b.z = lerp(b.z, L.ballR - 0.07, 1 - Math.exp(-dt * 14));
+      b.vx = Math.max(0, b.vx - 0.2 * dt);
+    } else {
+      const f = oilF(b.x);
+      // the hook: sideways pull from the spin, strongest on the dry back end. Spin wears off after the first pin
+      if (b.x < L.pit) b.vy += HOOK * b.spin * f * dt;
+      const dec = (0.1 + 0.25 * f) * dt;
+      if (sp > dec) { b.vx -= b.vx / sp * dec; b.vy -= b.vy / sp * dec; }
+      if (Math.abs(b.y) > L.hw && b.x < L.pit) { b.gutter = Math.sign(b.y); if (!b.hit) this.events.push({ k: 'gutter' }); }
+    }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.rot += Math.hypot(b.vx, b.vy) * dt / L.ballR;
+    b.maxX = Math.max(b.maxX, b.x);
+    // past the deck the ball drops into the pit
+    if (b.x > L.pit) b.z = Math.max(-0.3, b.z - b.vx * dt * 0.9);
+    if (b.x > L.pit + 0.25 || b.vx < 0.05) { b.done = true; this.events.push({ k: 'pit' }); }
+  }
+  // a toppling pin is a rod pivoting on its base. Lying pins slide, spin and bounce off the kickbacks
+  pinStep(p, dt) {
+    if (p.state === 'wobble') {
+      p.wobT -= dt; p.wob = Math.sin(p.wobT * 26) * 0.09 * Math.min(1, p.wobT * 2.5);
+      if (p.wobT <= 0) { p.wob = 0; if (p.fallP) this.fall(p, p.dx * 0.3, p.dy * 0.3); else p.state = 'up'; }
+      return;
+    }
+    if (p.state === 'fall') {
+      p.tv += 38 * Math.sin(Math.max(p.tilt, 0.05)) * dt; p.tilt += p.tv * dt;
+      if (p.tilt >= Math.PI / 2) { p.tilt = Math.PI / 2; p.state = 'down'; p.tv = 0; this.events.push({ k: 'clack', v: 1 }); }
+    }
+    const sp = Math.hypot(p.vx, p.vy), fr = (p.state === 'down' ? 2.2 : 1.2) * dt;
+    if (sp > fr) { p.vx -= p.vx / sp * fr; p.vy -= p.vy / sp * fr; } else { p.vx = p.vy = 0; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.om) { const a = p.om * dt, c = Math.cos(a), s = Math.sin(a), dx = p.dx * c - p.dy * s; p.dy = p.dx * s + p.dy * c; p.dx = dx; p.om *= 1 - 1.5 * dt; }
+    // kickbacks: the side walls of the pin deck
+    const wall = L.hw + L.gut - 0.02;
+    if (p.x > L.deck - 0.5 && Math.abs(p.y) > wall) { p.y = Math.sign(p.y) * wall; if (p.vy * p.y > 0) { p.vy *= -0.55; this.events.push({ k: 'clack', v: Math.abs(p.vy) }); } }
+    if (p.x > L.pit) { p.state = 'gone'; }
+  }
+  fall(p, vx, vy) {
+    const sp = Math.hypot(vx, vy);
+    p.state = 'fall'; p.vx = vx * 0.9; p.vy = vy * 0.9;
+    if (sp > 0.01) { p.dx = vx / sp; p.dy = vy / sp; } else { const a = rnd(0, TAU); p.dx = Math.cos(a); p.dy = Math.sin(a); }
+    p.tilt = Math.max(p.tilt, 0.08); p.tv = 1.5 + sp * 2.2; p.om = rnd(-4, 4) * Math.min(1, sp);
+  }
+  // a standing pin takes a knock of speed dv: hard knocks topple it, soft ones make it wobble and maybe fall
+  knock(p, dvx, dvy) {
+    const dv = Math.hypot(dvx, dvy);
+    if (p.state === 'wobble') { if (dv > 0.12) { p.fallP = 1; p.dx = dvx / dv; p.dy = dvy / dv; p.wobT = Math.min(p.wobT, 0.12); } return; }
+    if (dv > 0.5) { this.fall(p, dvx, dvy); this.events.push({ k: 'pin', v: dv }); }
+    else if (dv > 0.1) { p.state = 'wobble'; p.wobT = rnd(0.5, 0.95); p.fallP = Math.random() < (dv - 0.1) / 0.4 ? 1 : 0; p.dx = dvx / dv; p.dy = dvy / dv; this.events.push({ k: 'pin', v: dv * 0.5 }); }
+  }
+  // nearest point of a pin's body to (x, y): a circle when standing, a segment once it tips
+  pinPoint(p, x, y) {
+    if (p.state === 'up' || p.state === 'wobble') return [p.x, p.y, 0];
+    const len = L.pinH * Math.sin(p.tilt) * 0.92, ex = p.dx * len, ey = p.dy * len;
+    const t = clamp(((x - p.x) * ex + (y - p.y) * ey) / (len * len || 1), 0, 1);
+    return [p.x + ex * t, p.y + ey * t, t];
+  }
+  ballPin(b, p) {
+    const [cx, cy, t] = this.pinPoint(p, b.x, b.y);
+    const dx = cx - b.x, dy = cy - b.y, d = Math.hypot(dx, dy), R = L.ballR + (p.state === 'up' || p.state === 'wobble' ? L.pinR : 0.045);
+    if (d >= R || d < 1e-6) return;
+    const nx = dx / d, ny = dy / d;
+    const pvx = p.state === 'up' || p.state === 'wobble' ? 0 : p.vx, pvy = p.state === 'up' || p.state === 'wobble' ? 0 : p.vy;
+    const vrel = (pvx - b.vx) * nx + (pvy - b.vy) * ny;
+    if (vrel >= 0) return;
+    const J = -(1 + 0.55) * vrel / (1 / L.ballM + 1 / L.pinM);
+    b.vx -= J / L.ballM * nx; b.vy -= J / L.ballM * ny;
+    if (!b.hit) { b.hit = true; this.firstHit = p.i; b.spin *= 0.5; }
+    // pins fly off a little to the side of the line of centres, which spreads the action
+    const side = (Math.random() - 0.5) * 0.25, kx = nx - ny * side, ky = ny + nx * side;
+    const dvx = J / L.pinM * kx, dvy = J / L.pinM * ky;
+    if (p.state === 'up' || p.state === 'wobble') this.knock(p, dvx, dvy);
+    else { p.vx += dvx * 0.8; p.vy += dvy * 0.8; p.om += (Math.random() - 0.5) * 6; }
+    // separate
+    const push = R - d; b.x -= nx * push * 0.3; b.y -= ny * push * 0.3;
+    if (p.state !== 'up' && p.state !== 'wobble') { p.x += nx * push * 0.7; p.y += ny * push * 0.7; }
+  }
+  // a moving (falling or lying) pin a meets pin c
+  pinPin(a, c) {
+    const cUp = c.state === 'up' || c.state === 'wobble';
+    const [ax, ay, t] = this.pinPoint(a, c.x, c.y);
+    let cx = c.x, cy = c.y;
+    if (!cUp) { const q = this.pinPoint(c, ax, ay); cx = q[0]; cy = q[1]; }
+    const dx = cx - ax, dy = cy - ay, d = Math.hypot(dx, dy), R = cUp ? 0.045 + L.pinR : 0.09;
+    if (d >= R || d < 1e-6) return;
+    const nx = dx / d, ny = dy / d;
+    // speed of the contact point: the base slides and the body sweeps as it topples
+    const sw = a.state === 'fall' ? t * L.pinH * Math.cos(a.tilt) * a.tv : 0;
+    const avx = a.vx + a.dx * sw, avy = a.vy + a.dy * sw;
+    const cvx = cUp ? 0 : c.vx, cvy = cUp ? 0 : c.vy;
+    const vrel = (cvx - avx) * nx + (cvy - avy) * ny;
+    if (vrel >= 0) return;
+    const J = -(1 + 0.5) * vrel / 2;
+    if (cUp) this.knock(c, J * nx * 1.1, J * ny * 1.1);
+    else { c.vx += J * nx; c.vy += J * ny; this.events.push({ k: 'clack', v: J }); }
+    a.vx -= J * nx * 0.7; a.vy -= J * ny * 0.7; if (a.state === 'fall') a.tv *= 0.85;
+    if (!cUp) { const push = (R - d) * 0.5; c.x += nx * push; c.y += ny * push; a.x -= nx * push; a.y -= ny * push; }
+  }
+  // the throw is over when the ball has gone and every pin has stopped
+  settled() {
+    const b = this.ball; if (!b || !b.done) return false;
+    for (const p of this.pins) {
+      if (p.state === 'wobble' || p.state === 'fall') return false;
+      if (p.state === 'down' && Math.hypot(p.vx, p.vy) > 0.03) return false;
+    }
+    return true;
+  }
+  // ball-only flight, for the CPU's aim and the aiming guide. Returns the path as [x, y] pairs
+  static path(y0, ang, spin, power, toX = L.len, every = 24) {
+    const v = speedFor(power); let x = L.startX, y = y0, vx = v * Math.cos(ang), vy = v * Math.sin(ang);
+    const out = [[x, y]]; let i = 0, gut = false;
+    while (x < toX && i < 240 * 8) {
+      const f = oilF(x); vy += HOOK * spin * f * STEP;
+      const sp = Math.hypot(vx, vy), dec = (0.1 + 0.25 * f) * STEP; vx -= vx / sp * dec; vy -= vy / sp * dec;
+      x += vx * STEP; y += vy * STEP; i++;
+      if (Math.abs(y) > L.hw) { gut = true; break; }
+      if (i % every === 0) out.push([x, y]);
+    }
+    out.push([x, y]); out.gutter = gut; out.y = y;
+    return out;
+  }
+}
+
+// ---------- scoring
+// rolls: pins knocked by each ball, in order. Returns per-frame marks and running totals (null until known)
+function scoreCard(rolls) {
+  const frames = []; let i = 0, total = 0;
+  for (let f = 0; f < 10; f++) {
+    const fr = { marks: [], total: null };
+    if (i >= rolls.length) { frames.push(fr); continue; }
+    if (f < 9) {
+      if (rolls[i] === 10) {
+        fr.marks = ['', 'X'];
+        if (rolls.length > i + 2) { total += 10 + rolls[i + 1] + rolls[i + 2]; fr.total = total; }
+        i += 1;
+      } else {
+        const a = rolls[i], b = rolls[i + 1];
+        fr.marks = [a ? String(a) : '-'];
+        if (b != null) {
+          fr.marks.push(a + b === 10 ? '/' : b ? String(b) : '-');
+          if (a + b === 10) { if (rolls.length > i + 2) { total += 10 + rolls[i + 2]; fr.total = total; } }
+          else { total += a + b; fr.total = total; }
+        }
+        i += 2;
+      }
+    } else {
+      const r = rolls.slice(i, i + 3);
+      let prev = null, fresh = true;
+      for (let k = 0; k < r.length; k++) {
+        const v = r[k];
+        if (fresh && v === 10) { fr.marks.push('X'); prev = null; fresh = true; }
+        else if (!fresh && prev + v === 10) { fr.marks.push('/'); prev = null; fresh = true; }
+        else { fr.marks.push(v ? String(v) : '-'); if (fresh) { prev = v; fresh = false; } else { prev = null; fresh = true; } }
+      }
+      const st = frameState(rolls);
+      if (st.done) { total += r.reduce((s, v) => s + v, 0); fr.total = total; }
+      i += r.length;
+    }
+    frames.push(fr);
+  }
+  return { frames, total };
+}
+// where a player is: frame 0-9, ball within the frame, whether the next ball gets a full rack, and done
+function frameState(rolls) {
+  let i = 0;
+  for (let f = 0; f < 9; f++) {
+    if (i >= rolls.length) return { frame: f, ball: 0, fresh: true, done: false };
+    if (rolls[i] === 10) { i += 1; continue; }
+    if (i + 1 >= rolls.length) return { frame: f, ball: 1, fresh: false, done: false };
+    i += 2;
+  }
+  const r = rolls.slice(i);
+  if (r.length === 0) return { frame: 9, ball: 0, fresh: true, done: false };
+  if (r.length === 1) return { frame: 9, ball: 1, fresh: r[0] === 10, done: false };
+  if (r.length === 2) {
+    const bonus = r[0] === 10 || r[0] + r[1] === 10;
+    if (!bonus) return { frame: 9, ball: 2, fresh: false, done: true };
+    const fresh = (r[0] === 10 && r[1] === 10) || (r[0] !== 10 && r[0] + r[1] === 10);
+    return { frame: 9, ball: 2, fresh, done: false };
+  }
+  return { frame: 9, ball: 3, fresh: false, done: true };
+}
+// split: the head pin is down and the standing pins fall into separate groups
+function isSplit(standing) {
+  if (standing[0]) return false;
+  const up = standing.map((s, i) => s ? i : -1).filter(i => i >= 0);
+  if (up.length < 2) return false;
+  const seen = new Set([up[0]]), st = [up[0]];
+  while (st.length) { const a = st.pop(); for (const b of up) if (!seen.has(b) && NEAR[a][b]) { seen.add(b); st.push(b); } }
+  return seen.size < up.length;
+}
+
+// ---------- CPU bowler
+const CPU_LEVELS = [
+  { name: 'Rookie', aim: 0.011, pow: 0.16, spin: 0.25, hook: 0.25 },
+  { name: 'League', aim: 0.0055, pow: 0.09, spin: 0.14, hook: 0.55 },
+  { name: 'Pro', aim: 0.0017, pow: 0.035, spin: 0.05, hook: 0.8 },
+];
+// pick a line for the standing pins. Returns {y0, ang, spin, power} before the human-like error is added
+function cpuPlan(standing, level, hand) {
+  const lv = CPU_LEVELS[level], full = standing.every(Boolean);
+  const spin = full ? lv.hook * hand : lv.hook * hand * 0.4;
+  let ty;
+  if (full) ty = -Math.sign(spin || hand) * 0.065; // the pocket: just off the head pin, on the side the ball curves in from
+  else {
+    // spares: aim through the front-most standing pins, weighted toward the middle of the group
+    let sx = 0, sy = 0, n = 0, front = 99;
+    for (let i = 0; i < 10; i++) if (standing[i]) front = Math.min(front, SPOTS[i][0]);
+    for (let i = 0; i < 10; i++) if (standing[i]) { const w = SPOTS[i][0] - front < 0.3 ? 2 : 1; sy += SPOTS[i][1] * w; n += w; }
+    ty = n ? sy / n : 0;
+  }
+  const power = 0.72;
+  // start across the lane from the target (cross-lane spares), and on the outside of the curve
+  const y0 = clamp(-ty * 0.5 - spin * 0.35, -0.4, 0.4);
+  // solve the angle so the ball arrives at ty: where it ends up (or gutters) grows with the angle, so bisect
+  let lo = -0.09, hi = 0.09;
+  for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2, p = Lane.path(y0, m, spin, power, L.len, 9999); if (p.y > ty) hi = m; else lo = m; }
+  return { y0, ang: (lo + hi) / 2, spin, power };
+}
+function cpuThrow(standing, level, hand) {
+  const lv = CPU_LEVELS[level], pl = cpuPlan(standing, level, hand);
+  return { y0: pl.y0, ang: pl.ang + gauss() * lv.aim, spin: clamp(pl.spin + gauss() * lv.spin * 0.5, -1, 1), power: clamp(pl.power + gauss() * lv.pow, 0.2, 1) };
+}
+
+// render.js: perspective camera, the alley, pins, ball, bowler and HUD. Everything is drawn in code
+
+let cv, ctx, W = 0, H = 0, DPR = 1;
+let PX = 0, PY = 0, PK = 0; // last projection: screen x, y and pixels per metre
+const CAM_Z = 2.3; // camera height while aiming: high enough to see the pins over the bowler's head
+const Cam = { x: -5.4, y: 0, z: CAM_Z, pitch: 0.15, F: 1000, cp: 1, sp: 0 };
+const LANE_GAP = 1.72; // centre-to-centre distance of neighbouring lanes
+const NEON = ['#ff4fd8', '#46e6ff', '#ffd23f', '#7dff7a', '#ff8a3d'];
+
+function initView(c) { cv = c; ctx = cv.getContext('2d'); resize(); addEventListener('resize', resize); }
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1);
+  W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+}
+// camera looks along +x, tilted down by pitch. Returns depth (<= 0 means behind the camera)
+function proj(x, y, z) {
+  const rx = x - Cam.x, ry = y - Cam.y, rz = z - Cam.z;
+  const d = rx * Cam.cp - rz * Cam.sp, up = rx * Cam.sp + rz * Cam.cp;
+  const k = Cam.F / Math.max(d, 0.05);
+  PX = W / 2 + ry * k; PY = H / 2 - up * k; PK = k;
+  return d;
+}
+// frame the lane: on wide screens the height limits the zoom, on tall phones the width does
+function setCam(x, z, lookX) {
+  Cam.F = Math.min(H * 2.35, W * 2.6);
+  Cam.x = x; Cam.z = z;
+  const off = Math.atan(0.2 * H / Cam.F); // the look point sits 20% of the screen above centre
+  Cam.pitch = Math.atan2(z - 0.12, lookX - x) + off;
+  Cam.cp = Math.cos(Cam.pitch); Cam.sp = Math.sin(Cam.pitch);
+}
+function nearX() { return Cam.x + 0.35; }
+// a flat rectangle on the floor (or at height z), clipped at the near plane
+function quad(x0, x1, y0, y1, z, fill) {
+  x0 = Math.max(x0, nearX()); if (x1 <= x0) return;
+  ctx.beginPath();
+  proj(x0, y0, z); ctx.moveTo(PX, PY); proj(x1, y0, z); ctx.lineTo(PX, PY);
+  proj(x1, y1, z); ctx.lineTo(PX, PY); proj(x0, y1, z); ctx.lineTo(PX, PY);
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+// an upright wall across the lane at x, or along it at y
+function wallX(x, y0, y1, z0, z1, fill) {
+  if (x < nearX()) return;
+  ctx.beginPath();
+  proj(x, y0, z0); ctx.moveTo(PX, PY); proj(x, y1, z0); ctx.lineTo(PX, PY);
+  proj(x, y1, z1); ctx.lineTo(PX, PY); proj(x, y0, z1); ctx.lineTo(PX, PY);
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+function wallY(y, x0, x1, z0, z1, fill) {
+  x0 = Math.max(x0, nearX()); if (x1 <= x0) return;
+  ctx.beginPath();
+  proj(x0, y, z0); ctx.moveTo(PX, PY); proj(x1, y, z0); ctx.lineTo(PX, PY);
+  proj(x1, y, z1); ctx.lineTo(PX, PY); proj(x0, y, z1); ctx.lineTo(PX, PY);
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+function line3(x0, y0, x1, y1, z) {
+  x0 = Math.max(x0, nearX()); if (x1 <= x0) return;
+  proj(x0, y0, z); ctx.moveTo(PX, PY); proj(x1, y1, z); ctx.lineTo(PX, PY);
+}
+
+// ---------- the alley
+function drawAlley(t, lane, standing) {
+  // room
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#120b26'); g.addColorStop(0.45, '#1d1240'); g.addColorStop(1, '#0c0a18');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // back wall and ceiling glow
+  wallX(L.back + 0.4, -12, 12, 0, 3.2, '#160f2e');
+  quad(-6, L.back + 0.4, -12, 12, 0, '#1a1233');
+  for (let k = -3; k <= 3; k++) drawLane(k * LANE_GAP, k === 0, t, k, k === 0 ? null : FULL);
+  // ceiling lights: soft spots above the pin decks
+  for (let k = -3; k <= 3; k++) {
+    proj(L.len + 0.5, k * LANE_GAP, 2.3); if (PK <= 0) continue;
+    const r = PK * 1.4, gl = ctx.createRadialGradient(PX, PY, 0, PX, PY, r);
+    gl.addColorStop(0, 'rgba(255,240,210,0.22)'); gl.addColorStop(1, 'rgba(255,240,210,0)');
+    ctx.fillStyle = gl; ctx.fillRect(PX - r, PY - r, r * 2, r * 2);
+  }
+}
+const FULL = Array(10).fill(true);
+function drawLane(oy, main, t, k, rack) {
+  const hw = L.hw, gw = L.gut;
+  // capping between lanes and the approach
+  quad(-6, L.back, oy + hw + gw, oy + LANE_GAP - hw - gw, 0.004, '#2c2147');
+  quad(-6, 0, oy - hw - gw, oy + hw + gw, 0.002, '#c9965a');
+  // gutters
+  for (const s of [-1, 1]) {
+    quad(-0.05, L.back, oy + s * hw, oy + s * (hw + gw), 0.001, '#23232e');
+    quad(-0.05, L.back, oy + s * (hw + gw * 0.42), oy + s * (hw + gw * 0.58), 0.0015, '#30303d');
+  }
+  // lane surface: a warm wood gradient
+  {
+    const x0 = Math.max(0, nearX());
+    proj(x0, oy, 0); const ya = PY; proj(L.pit, oy, 0); const yb = PY;
+    const wg = ctx.createLinearGradient(0, ya, 0, yb);
+    wg.addColorStop(0, main ? '#e2b176' : '#c99a63'); wg.addColorStop(1, main ? '#f0cf9c' : '#d6b081');
+    quad(0, L.pit, oy - hw, oy + hw, 0.003, wg);
+  }
+  quad(L.deck, L.pit, oy - hw, oy + hw, 0.004, main ? 'rgba(255,248,230,0.35)' : 'rgba(255,248,230,0.2)');
+  // boards
+  if (main) {
+    ctx.strokeStyle = 'rgba(120,70,30,0.22)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let b = 1; b < 39; b++) { if (b % 2) continue; const y = oy - hw + b * (2 * hw / 39); line3(-0.02, y, L.pit, y, 0.005); }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,70,30,0.35)'; ctx.beginPath();
+    for (let b = 5; b < 39; b += 5) { const y = oy - hw + b * (2 * hw / 39); line3(-4.5, y, 0, y, 0.004); }
+    ctx.stroke();
+  }
+  // foul line
+  quad(0, 0.025, oy - hw - gw, oy + hw + gw, 0.006, '#7a1e2b');
+  // target arrows (a chevron) and dots
+  ctx.fillStyle = main ? '#8a2a2a' : 'rgba(138,42,42,0.6)';
+  for (let a = 1; a <= 7; a++) {
+    const b = a * 5, y = oy - hw + (b - 0.5) * (2 * hw / 39), x = 4.42 + (4 - Math.abs(a - 4)) * 0.155;
+    if (x < nearX()) continue;
+    ctx.beginPath(); proj(x + 0.16, y, 0.006); ctx.moveTo(PX, PY); proj(x - 0.05, y - 0.016, 0.006); ctx.lineTo(PX, PY); proj(x - 0.05, y + 0.016, 0.006); ctx.lineTo(PX, PY); ctx.fill();
+  }
+  for (const b of [3, 5, 8, 11, 14, 25, 28, 31, 34, 36]) { const y = oy - hw + (b - 0.5) * (2 * hw / 39); dot(2.13, y, 0.012); dot(-4.0, y, 0.016); }
+  // pin spots
+  ctx.fillStyle = 'rgba(90,50,20,0.35)';
+  for (const s of SPOTS) dot(s[0], oy + s[1], 0.03);
+  // pit and curtain
+  quad(L.pit, L.back, oy - hw - gw, oy + hw + gw, 0.002, '#07060c');
+  wallX(L.back, oy - hw - gw, oy + hw + gw, 0, 0.62, '#0a0812');
+  // kickbacks (the deck's side walls)
+  for (const s of [-1, 1]) wallY(oy + s * (hw + gw), L.deck - 0.6, L.back, 0, 0.55, s * oy > 0 || (oy === 0 && s > 0) ? '#241a3a' : '#2e2249');
+  // masking unit above the pins, with the resort's neon
+  drawMask(oy, t, k);
+  if (rack) drawStaticRack(oy, rack);
+}
+function dot(x, y, r) { if (x < nearX()) return; proj(x, y, 0.006); ctx.beginPath(); ctx.ellipse(PX, PY, r * PK, r * PK * 0.35, 0, 0, TAU); ctx.fill(); }
+function drawMask(oy, t, k) {
+  const y0 = oy - L.hw - L.gut - 0.04, y1 = oy + L.hw + L.gut + 0.04, x = L.back - 0.75;
+  wallX(x, y0, y1, 0.62, 1.55, '#140d29');
+  proj(x, oy, 1.085); const cx = PX, cy = PY, s = PK;
+  const col = NEON[(k + 10) % NEON.length], flick = 0.85 + 0.15 * Math.sin(t * 3 + k * 1.7);
+  ctx.save(); ctx.globalAlpha = flick;
+  ctx.shadowColor = col; ctx.shadowBlur = Math.min(24, s * 0.25);
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s * 0.022);
+  // a star and a pin, the resort mark
+  star(cx - s * 0.52, cy, s * 0.13, s * 0.055, t * 0.6 + k);
+  ctx.stroke();
+  ctx.font = `800 ${Math.max(6, s * 0.17)}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = col; ctx.fillText(k === 0 ? 'STARLIGHT' : 'LANE ' + (k + 4), cx + s * 0.12, cy);
+  ctx.restore();
+}
+function star(x, y, r1, r2, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? r2 : r1; i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  ctx.closePath();
+}
+function drawStaticRack(oy, rack) {
+  for (let i = 9; i >= 0; i--) if (rack[i]) { const s = SPOTS[i]; drawPin({ x: s[0], y: oy + s[1], state: 'up', tilt: 0, dx: 1, dy: 0, wob: 0, z: 0 }); }
+}
+
+// ---------- pins
+// profile: [height fraction, radius in metres]
+const PIN_PROF = [[0, 0.026], [0.06, 0.042], [0.16, 0.056], [0.3, 0.0605], [0.42, 0.055], [0.55, 0.038], [0.64, 0.025], [0.72, 0.023], [0.8, 0.027], [0.88, 0.031], [0.95, 0.026], [1, 0.006]];
+function drawPin(p) {
+  if (p.state === 'gone') return;
+  let tilt = p.tilt, dx = p.dx, dy = p.dy;
+  if (p.state === 'wobble') { tilt = Math.abs(p.wob); if (p.wob < 0) { dx = -dx; dy = -dy; } }
+  const z0 = p.z || 0;
+  if (p.x < nearX() + 0.2) return;
+  const sT = Math.sin(tilt), cT = Math.cos(tilt), Hh = L.pinH;
+  // base lifts as a lying pin rests on its belly
+  const lift = 0.055 * sT;
+  proj(p.x, p.y, z0 + lift); const bx = PX, by = PY, bk = PK;
+  proj(p.x + dx * Hh * sT, p.y + dy * Hh * sT, z0 + lift + Hh * cT); const tx = PX, ty = PY, tk = PK;
+  // shadow
+  if (!z0) { proj(p.x + dx * Hh * sT * 0.45, p.y + dy * Hh * sT * 0.45, 0); ctx.fillStyle = 'rgba(40,20,10,0.28)'; ctx.beginPath(); ctx.ellipse(PX + bk * 0.02, PY, bk * (0.07 + 0.12 * sT), bk * 0.03, 0, 0, TAU); ctx.fill(); }
+  let ax = tx - bx, ay = ty - by; const al = Math.hypot(ax, ay) || 1;
+  const nx = -ay / al, ny = ax / al;
+  const pts = [];
+  for (const [f, r] of PIN_PROF) { const k = lerp(bk, tk, f); pts.push([bx + ax * f, by + ay * f, r * k]); }
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) { const q = pts[i]; i ? ctx.lineTo(q[0] + nx * q[2], q[1] + ny * q[2]) : ctx.moveTo(q[0] + nx * q[2], q[1] + ny * q[2]); }
+  for (let i = pts.length - 1; i >= 0; i--) { const q = pts[i]; ctx.lineTo(q[0] - nx * q[2], q[1] - ny * q[2]); }
+  ctx.closePath();
+  const sh = ctx.createLinearGradient(bx + nx * bk * 0.06, by + ny * bk * 0.06, bx - nx * bk * 0.06, by - ny * bk * 0.06);
+  sh.addColorStop(0, '#c9c4cf'); sh.addColorStop(0.45, '#ffffff'); sh.addColorStop(1, '#e9e6ee');
+  ctx.fillStyle = sh; ctx.fill();
+  // neck stripes
+  ctx.strokeStyle = '#d8283b'; ctx.lineWidth = Math.max(1, tk * 0.011);
+  for (const f of [0.645, 0.69]) {
+    const k = lerp(bk, tk, f), r = 0.024 * k, cx = bx + ax * f, cy = by + ay * f;
+    ctx.beginPath(); ctx.moveTo(cx + nx * r, cy + ny * r); ctx.lineTo(cx - nx * r, cy - ny * r); ctx.stroke();
+  }
+}
+
+// ---------- ball
+function drawBall(b, col) {
+  if (b.x < nearX() + 0.15) return;
+  const R = L.ballR;
+  proj(b.x, b.y, 0.002); const sx = PX, sy = PY, sk = PK;
+  ctx.fillStyle = 'rgba(30,15,5,0.35)'; ctx.beginPath(); ctx.ellipse(sx, sy, sk * R * 1.05, sk * R * 0.35, 0, 0, TAU); ctx.fill();
+  proj(b.x, b.y, b.z); const cx = PX, cy = PY, r = R * PK;
+  const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
+  g.addColorStop(0, shade(col, 0.55)); g.addColorStop(0.55, col); g.addColorStop(1, shade(col, -0.55));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
+  // swirl and finger holes turn with the roll
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = r * 0.12;
+  const ph = b.rot;
+  ctx.beginPath(); ctx.ellipse(cx, cy + Math.sin(ph) * r * 0.5, r * 0.95, r * 0.25, 0.3, 0, TAU); ctx.stroke();
+  ctx.fillStyle = 'rgba(10,8,20,0.85)';
+  for (const [a, o] of [[0, -0.22], [0.25, 0.22], [-0.6, 0]]) {
+    const ang = ph + a, vis = Math.cos(ang);
+    if (vis < 0.1) continue;
+    ctx.beginPath(); ctx.ellipse(cx + o * r, cy - Math.sin(ang) * r * 0.75, r * 0.1, r * 0.1 * vis, 0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+// the ball in the bowler's hand, in screen space
+function drawHeldBall(sx, sy, sr, col) {
+  const g = ctx.createRadialGradient(sx - sr * 0.35, sy - sr * 0.4, sr * 0.1, sx, sy, sr);
+  g.addColorStop(0, shade(col, 0.55)); g.addColorStop(0.55, col); g.addColorStop(1, shade(col, -0.55));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
+}
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; }
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+
+// ---------- bowler: a cartoon seen from behind, in the player's colour
+function drawBowler(x, y, col, swing, step) {
+  if (x < nearX() + 0.1) return;
+  proj(x, y, 0); const fx = PX, fy = PY, k = PK;
+  const u = k * 0.0058; // one cartoon centimetre: the bowler is drawn small so the lane stays in view
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(fx, fy, 26 * u, 8 * u, 0, 0, TAU); ctx.fill();
+  // legs
+  ctx.strokeStyle = '#2a2d45'; ctx.lineCap = 'round'; ctx.lineWidth = 11 * u;
+  ctx.beginPath(); ctx.moveTo(fx - 9 * u, fy - 85 * u); ctx.lineTo(fx - 11 * u - step * 6 * u, fy - 4 * u); ctx.moveTo(fx + 9 * u, fy - 85 * u); ctx.lineTo(fx + 11 * u + step * 6 * u, fy - 4 * u - step * 10 * u); ctx.stroke();
+  // shoes
+  ctx.fillStyle = '#f3f0e8'; ctx.beginPath(); ctx.ellipse(fx - 12 * u, fy - 2 * u, 9 * u, 5 * u, 0, 0, TAU); ctx.ellipse(fx + 12 * u, fy - 2 * u - step * 10 * u, 9 * u, 5 * u, 0, 0, TAU); ctx.fill();
+  // body: a bowling shirt with a stripe
+  ctx.fillStyle = col; rr(fx - 22 * u, fy - 150 * u, 44 * u, 70 * u, 14 * u); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(fx - 22 * u, fy - 128 * u, 44 * u, 6 * u);
+  // left arm hangs, right arm carries the ball and swings
+  ctx.strokeStyle = col; ctx.lineWidth = 10 * u;
+  ctx.beginPath(); ctx.moveTo(fx - 20 * u, fy - 142 * u); ctx.lineTo(fx - 34 * u, fy - 98 * u); ctx.stroke();
+  const ang = 0.15 + swing * 2.4, hx = fx + 22 * u + Math.sin(ang) * 6 * u, hy = fy - 142 * u + Math.cos(ang) * 58 * u;
+  ctx.beginPath(); ctx.moveTo(fx + 20 * u, fy - 142 * u); ctx.lineTo(hx, hy); ctx.stroke();
+  // head from behind: ears, neck and a mop of hair
+  ctx.fillStyle = '#c98d63';
+  ctx.fillRect(fx - 6 * u, fy - 156 * u, 12 * u, 8 * u);
+  ctx.beginPath(); ctx.arc(fx - 15 * u, fy - 165 * u, 4 * u, 0, TAU); ctx.arc(fx + 15 * u, fy - 165 * u, 4 * u, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#3a2418'; ctx.beginPath(); ctx.arc(fx, fy - 167 * u, 15.5 * u, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(fx - 5 * u, fy - 174 * u, 6 * u, 0, TAU); ctx.fill();
+  return [hx, hy, u];
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+
+// ---------- aiming guide: dots along the planned line (where the ball goes, before the hook)
+function drawGuide(path, col, upto) {
+  ctx.fillStyle = col;
+  for (let i = 1; i < path.length; i++) {
+    const [x, y] = path[i]; if (x > upto) break; if (x < nearX() + 0.3) continue;
+    proj(x, y, 0.01); const r = Math.max(1.5, PK * 0.018);
+    ctx.globalAlpha = 0.85 - (x / upto) * 0.5; ctx.beginPath(); ctx.ellipse(PX, PY, r, r * 0.45, 0, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- HUD
+function drawScoreboard(G) {
+  const ps = G.players, n = ps.length, small = W < 720;
+  const rowH = small ? 26 : 30, top = 10, nameW = small ? 64 : 110, totW = small ? 40 : 56;
+  // keep clear of the pause button (top right, 44 px plus margins) when the screen is narrow
+  const room = W - 20 - (W < 900 ? 60 : 0);
+  const fw = Math.max(20, Math.min(46, (Math.min(room, 760) - nameW - totW) / 10));
+  const w = nameW + fw * 10 + totW, x0 = W < 900 ? 10 + Math.max(0, (room - w) / 2) : (W - w) / 2;
+  ctx.font = `700 ${small ? 11 : 13}px Rubik, system-ui, sans-serif`; ctx.textBaseline = 'middle';
+  for (let r = 0; r < n; r++) {
+    const p = ps[r], y = top + r * (rowH + 4), cur = r === G.cur && G.phase !== 'over';
+    ctx.fillStyle = cur ? 'rgba(255,210,63,0.95)' : 'rgba(14,10,30,0.82)'; rr(x0 - 2, y - 2, w + 4, rowH + 4, 8); ctx.fill();
+    ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff'; ctx.textAlign = 'left';
+    ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x0 + 10, y + rowH / 2, 5, 0, TAU); ctx.fill();
+    ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff';
+    ctx.fillText(fit(p.name, nameW - 22), x0 + 19, y + rowH / 2);
+    const card = scoreCard(p.rolls), st = frameState(p.rolls);
+    for (let f = 0; f < 10; f++) {
+      const fx = x0 + nameW + f * fw, fr = card.frames[f], live = cur && !st.done && st.frame === f;
+      ctx.fillStyle = live ? 'rgba(255,255,255,0.95)' : cur ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.08)';
+      ctx.fillRect(fx + 1, y + 1, fw - 2, rowH - 2);
+      ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff'; ctx.textAlign = 'center';
+      ctx.font = `700 ${small ? 9 : 11}px Rubik, system-ui, sans-serif`;
+      const slots = f === 9 ? 3 : 2;
+      for (let s = 0; s < slots; s++) { const m = fr.marks[s]; if (m) { ctx.fillStyle = m === 'X' || m === '/' ? (cur ? '#b0122a' : '#ffd23f') : (cur ? '#1a1030' : '#f4f1ff'); ctx.fillText(m, fx + fw * (s + 0.5) / slots, y + rowH * 0.3); } }
+      ctx.font = `800 ${small ? 10 : 12}px Rubik, system-ui, sans-serif`; ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff';
+      if (fr.total != null) ctx.fillText(String(fr.total), fx + fw / 2, y + rowH * 0.74);
+    }
+    ctx.font = `900 ${small ? 13 : 16}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(String(liveTotal(p.rolls)), x0 + nameW + fw * 10 + totW / 2, y + rowH / 2);
+  }
+  return top + n * (rowH + 4);
+}
+// the score so far, counting bonuses only once they are known (what a scoreboard shows)
+function liveTotal(rolls) { const c = scoreCard(rolls); let t = 0; for (const f of c.frames) if (f.total != null) t = f.total; return t; }
+function fit(s, w) { if (ctx.measureText(s).width <= w) return s; while (s.length > 1 && ctx.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+
+// pin diagram: which pins are standing
+function drawRackIcon(x, y, s, standing) {
+  ctx.fillStyle = 'rgba(14,10,30,0.8)'; rr(x - s * 2.6, y - s * 2.2, s * 5.2, s * 4.2, s * 0.6); ctx.fill();
+  for (let i = 0; i < 10; i++) {
+    const [px, py] = SPOTS[i], cx = x + py / 0.1524 * s * 0.55, cy = y + s * 1.3 - (px - L.len) / 0.2639 * s * 0.9;
+    ctx.beginPath(); ctx.arc(cx, cy, s * 0.36, 0, TAU);
+    ctx.fillStyle = standing[i] ? '#ffffff' : 'rgba(255,255,255,0.14)'; ctx.fill();
+    if (standing[i]) { ctx.fillStyle = '#d8283b'; ctx.fillRect(cx - s * 0.2, cy - s * 0.05, s * 0.4, s * 0.1); }
+  }
+}
+function meter(x, y, w, h, v, label, col, mid) {
+  ctx.fillStyle = 'rgba(14,10,30,0.82)'; rr(x - 6, y - 22, w + 12, h + 30, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; rr(x, y, w, h, h / 2); ctx.fill();
+  ctx.fillStyle = col;
+  if (mid) { const c = x + w / 2, e = x + w / 2 + v * w / 2; rr(Math.min(c, e), y, Math.abs(e - c) + 0.01, h, h / 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(c - 1, y - 3, 2, h + 6); }
+  else { rr(x, y, Math.max(h, w * v), h, h / 2); ctx.fill(); }
+  ctx.fillStyle = '#f4f1ff'; ctx.font = '700 12px Rubik, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y - 11);
+}
+function banner(text, sub, t, col) {
+  const a = clamp(t * 4, 0, 1), sc = 1 + Math.max(0, 0.25 - t) * 1.6;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, H * 0.42); ctx.scale(sc, sc);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const fs = Math.min(96, W / Math.max(6, text.length) * 1.5);
+  ctx.font = `italic 900 ${fs}px Rubik, system-ui, sans-serif`;
+  ctx.lineWidth = fs * 0.12; ctx.strokeStyle = '#1a0f33'; ctx.strokeText(text, 0, 0);
+  ctx.shadowColor = col; ctx.shadowBlur = 24; ctx.fillStyle = col; ctx.fillText(text, 0, 0);
+  ctx.shadowBlur = 0;
+  if (sub) { ctx.font = `700 ${Math.max(14, fs * 0.28)}px Rubik, system-ui, sans-serif`; ctx.lineWidth = 5; ctx.strokeText(sub, 0, fs * 0.72); ctx.fillStyle = '#fff'; ctx.fillText(sub, 0, fs * 0.72); }
+  ctx.restore();
+}
+function prompt(text) {
+  ctx.font = `700 ${W < 600 ? 13 : 15}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 28, y = H - (isTouch ? 132 : 34);
+  ctx.fillStyle = 'rgba(14,10,30,0.85)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill();
+  ctx.fillStyle = '#f4f1ff'; ctx.fillText(text, W / 2, y);
+}
+// a short notice in the middle of the screen (online: someone joined, left or paused)
+function notice(text) {
+  ctx.font = `700 ${W < 600 ? 13 : 15}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 28, y = H * 0.3;
+  ctx.fillStyle = 'rgba(255,210,63,0.95)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill();
+  ctx.fillStyle = '#1a1030'; ctx.fillText(text, W / 2, y);
+}
+// confetti for strikes and spares
+const Confetti = {
+  list: [],
+  burst(n, cols) { if (this.list.length > 300) return; for (let i = 0; i < n; i++) this.list.push({ x: W / 2 + rnd(-60, 60), y: H * 0.42, vx: rnd(-420, 420), vy: rnd(-520, -120), r: rnd(3, 7), a: rnd(0, TAU), va: rnd(-8, 8), c: cols[i % cols.length], life: rnd(1.2, 2) }); },
+  draw(dt) {
+    for (const p of this.list) {
+      p.vy += 700 * dt; p.vx *= 1 - 0.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; p.life -= dt;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.globalAlpha = clamp(p.life, 0, 1);
+      star(0, 0, p.r, p.r * 0.45, 0); ctx.fill(); ctx.restore();
+    }
+    this.list = this.list.filter(p => p.life > 0 && p.y < H + 20);
+  },
+};
+
+// net.js: device-to-device play over WebRTC for the resort games
+// One player's device is the host and runs the game. Up to 3 guests connect straight to it (a star)
+// Each link has two data channels: 'r' is reliable and ordered (events, lobby, results), 'u' is unreliable and unordered (inputs, snapshots)
+// The handshake (signalling) is pluggable. The built-in one is manual: the host makes an invite code, the guest pastes it and gets a reply code, the host pastes that back
+// Defines one global, Net. Messages are plain objects with a type field t. Types starting with _ are internal
+const Net = (() => {
+  const cfg = {
+    // STUN finds each device's public address. Tests set ice to [] so nothing leaves the machine
+    ice: [{ urls: 'stun:stun.l.google.com:19302' }],
+    gatherMs: 4000,   // longest wait for address gathering before a code is made anyway
+    timeoutMs: 8000,  // a link with no message for this long is dropped
+    pingMs: 1000,
+    maxGuests: 3,
+  };
+  const peers = new Map(); // id -> {id, pc, r, u, open, last, rtt, name}
+  const pending = new Map(); // host side: invite id -> peer, waiting for the reply code
+  const handlers = {};
+  let role = null, myId = '', hostPeer = null, pingTimer = 0, nextId = 1, joining = null, myName = '';
+
+  const emit = (ev, ...a) => { for (const f of handlers[ev] || []) { try { f(...a); } catch (e) { console.error(e); } } };
+  const supported = () => typeof RTCPeerConnection === 'function';
+  const rid = () => Math.random().toString(36).slice(2, 8);
+
+  // ---------- handshake codes: JSON, deflated when the browser can, then base64url
+  async function pack(obj) {
+    const txt = JSON.stringify(obj);
+    let bytes = new TextEncoder().encode(txt), tag = 'j';
+    if (typeof CompressionStream === 'function') {
+      try {
+        const s = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+        bytes = new Uint8Array(await new Response(s).arrayBuffer()); tag = 'z';
+      } catch (e) { bytes = new TextEncoder().encode(txt); tag = 'j'; }
+    }
+    let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return tag + btoa(bin).replace(/[+]/g, '-').replace(/[/]/g, '_').replace(/=+$/, '');
+  }
+  async function unpack(code) {
+    code = String(code || '').replace(/\s+/g, '');
+    const tag = code[0], b64 = code.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+    let bin; try { bin = atob(b64 + '==='.slice((b64.length + 3) % 4)); } catch (e) { throw new Error('That code is not complete. Copy all of it and try again') }
+    let bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (tag === 'z') {
+      if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot read that code. Try a newer browser');
+      try { const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')); bytes = new Uint8Array(await new Response(s).arrayBuffer()); }
+      catch (e) { throw new Error('That code is not complete. Copy all of it and try again'); }
+    } else if (tag !== 'j') throw new Error('That is not a game code');
+    try { return JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error('That is not a game code'); }
+  }
+  // wait until the browser has found its addresses (no trickle: the code must hold everything)
+  function gathered(pc) {
+    return new Promise(res => {
+      if (pc.iceGatheringState === 'complete') return res();
+      const t = setTimeout(res, cfg.gatherMs);
+      pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+    });
+  }
+
+  // ---------- one link
+  function makePeer(id) {
+    const pc = new RTCPeerConnection({ iceServers: cfg.ice });
+    const p = { id, pc, r: null, u: null, open: false, last: performance.now(), rtt: 0, name: '' };
+    pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') drop(p, 'lost'); });
+    return p;
+  }
+  function wire(p, ch) {
+    ch.binaryType = 'arraybuffer';
+    if (ch.label === 'r') p.r = ch; else p.u = ch;
+    ch.onmessage = e => recv(p, e.data);
+    ch.onopen = () => checkOpen(p);
+    ch.onclose = () => drop(p, 'closed');
+    if (ch.readyState === 'open') checkOpen(p);
+  }
+  function checkOpen(p) {
+    if (p.open || !p.r || !p.u || p.r.readyState !== 'open' || p.u.readyState !== 'open') return;
+    p.open = true; p.last = performance.now();
+    if (role === 'host') { pending.delete(p.id); peers.set(p.id, p); raw(p, { t: '_hi', id: p.id }); }
+    else { hostPeer = p; raw(p, { t: '_name', name: myName }); }
+    startPing();
+  }
+  function recv(p, data) {
+    let m; try { m = JSON.parse(data); } catch (e) { return; }
+    p.last = performance.now();
+    switch (m.t) {
+      case '_ping': raw(p, { t: '_pong', s: m.s }); return;
+      case '_pong': p.rtt = performance.now() - m.s; return;
+      case '_hi': myId = m.id; emit('open', m.id); return;
+      case '_name': p.name = String(m.name || '').slice(0, 16); emit('peer', p.id, p.name); return;
+      case '_bye': drop(p, 'left'); return;
+    }
+    emit('msg', m, p.id);
+  }
+  function raw(p, m, fast) {
+    const ch = fast ? p.u : p.r;
+    if (!ch || ch.readyState !== 'open') return false;
+    // a congested unreliable channel would only delay newer snapshots: skip instead
+    if (fast && ch.bufferedAmount > 64 * 1024) return false;
+    try { ch.send(JSON.stringify(m)); return true; } catch (e) { return false; }
+  }
+  function drop(p, why) {
+    if (p.dead) return; p.dead = true;
+    try { p.pc.close(); } catch (e) { }
+    pending.delete(p.id);
+    const was = peers.delete(p.id) || p === hostPeer;
+    if (p === hostPeer) hostPeer = null;
+    if (was && p.open) emit('leave', p.id, why);
+    else if (!p.open && why === 'lost') emit('fail', p.id);
+  }
+  function startPing() {
+    if (pingTimer) return;
+    pingTimer = setInterval(() => {
+      const now = performance.now();
+      for (const p of all()) { if (now - p.last > cfg.timeoutMs) { drop(p, 'timeout'); continue; } raw(p, { t: '_ping', s: now }); }
+    }, cfg.pingMs);
+  }
+  const all = () => role === 'host' ? [...peers.values()] : hostPeer ? [hostPeer] : [];
+
+  return {
+    cfg, supported, pack, unpack,
+    get role() { return role; },
+    get id() { return myId; },
+    get count() { return peers.size; },
+    peers: () => [...peers.values()].map(p => ({ id: p.id, name: p.name, rtt: Math.round(p.rtt) })),
+    rtt(id) { const p = role === 'host' ? peers.get(id) : hostPeer; return p ? p.rtt : 0; },
+    on(ev, f) { (handlers[ev] = handlers[ev] || []).push(f); return () => this.off(ev, f); },
+    off(ev, f) { handlers[ev] = (handlers[ev] || []).filter(g => g !== f); },
+    // ---------- host
+    host() { this.close(); role = 'host'; myId = 'h'; },
+    // make an invite code for one more guest
+    async invite() {
+      if (role !== 'host') throw new Error('Not hosting');
+      if (peers.size + pending.size >= cfg.maxGuests) throw new Error('The game is full');
+      const id = 'g' + (nextId++) + rid();
+      const p = makePeer(id); pending.set(id, p);
+      wire(p, p.pc.createDataChannel('r', { ordered: true }));
+      wire(p, p.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 }));
+      await p.pc.setLocalDescription(await p.pc.createOffer());
+      await gathered(p.pc);
+      return { id, code: await pack({ v: 1, k: 'o', id, sdp: p.pc.localDescription.sdp }) };
+    },
+    // the guest's reply code completes the link. Resolves with the invite id
+    async accept(code) {
+      const m = await unpack(code);
+      if (m.k !== 'a') throw new Error(m.k === 'o' ? 'That is an invite code. Paste the reply code from your friend' : 'That is not a game code');
+      const p = pending.get(m.id);
+      if (!p) throw new Error('That reply is for an old or used invite. Make a new invite');
+      await p.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp });
+      return m.id;
+    },
+    cancelInvite(id) { const p = pending.get(id); if (p) drop(p, 'cancel'); },
+    kick(id) { const p = peers.get(id); if (p) { raw(p, { t: '_bye' }); setTimeout(() => drop(p, 'kicked'), 100); } },
+    // ---------- guest
+    async join(code, name) {
+      this.close(); role = 'guest'; myName = name || '';
+      const m = await unpack(code);
+      if (m.k !== 'o') { role = null; throw new Error(m.k === 'a' ? 'That is a reply code. Paste the invite code from the host' : 'That is not a game code'); }
+      const p = makePeer('h'); hostPeer = null;
+      p.pc.addEventListener('datachannel', e => wire(p, e.channel));
+      await p.pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+      await p.pc.setLocalDescription(await p.pc.createAnswer());
+      await gathered(p.pc);
+      // keep the link reachable for drop() before it opens
+      joining = p;
+      return await pack({ v: 1, k: 'a', id: m.id, sdp: p.pc.localDescription.sdp });
+    },
+    // ---------- both
+    // guests always send to the host. The host sends to one guest (to) or all of them
+    send(m, opts) {
+      const fast = opts && opts.fast, to = opts && opts.to;
+      if (role === 'guest') return hostPeer ? raw(hostPeer, m, fast) : false;
+      if (role !== 'host') return false;
+      if (to) { const p = peers.get(to); return p ? raw(p, m, fast) : false; }
+      for (const p of peers.values()) raw(p, m, fast);
+      return true;
+    },
+    close() {
+      for (const p of all()) { raw(p, { t: '_bye' }); }
+      const list = [...all(), ...pending.values()]; if (joining) list.push(joining);
+      setTimeout(() => { for (const p of list) drop(p, 'closed'); }, 50);
+      peers.clear(); pending.clear(); hostPeer = null; joining = null; role = null; myId = '';
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = 0; }
+    },
+  };
+})();
+
+// ui.js: the game flow (turns, frames, messages), menus, touch controls, main loop and boot
+
+const COLORS = ['#ff4f8b', '#3fb6ff', '#ffd23f', '#6ee37a'];
+const CPU_NAMES = ['Nova', 'Juniper', 'Orbit', 'Maple'];
+const SLOT_KINDS = ['Human', 'CPU · Rookie', 'CPU · League', 'CPU · Pro', 'Off'];
+const FROM_RESORT = /[?&]from=resort\b/.test(location.search);
+const GUIDES = ['Off', 'Near', 'Full'];
+
+const AIMING = new Set(['pos', 'aim', 'spin', 'power']);
+// is this bowler controlled on this device? (online, the others are CPU or another device)
+const mine = P => !!P && P.cpu < 0 && (P.rid || '') === (Net.role === 'guest' ? Net.id : '');
+
+// ---------- one game of ten frames for 1 to 4 bowlers
+const Game = {
+  players: [], cur: 0, lane: new Lane(), phase: 'idle', pt: 0, t: 0, acc: 0, msg: null, fast: false, meterT: 0, power: 0, before: null, frameBefore: 0,
+  cpuShot: null, drop: 0, camX: -5.4, camZ: 2.3, gid: 0, sent: false, notice: null,
+  // slots: [{k: 0 human, 1-3 CPU level + 1, i: setup slot (fixes the colour and CPU name), rid: online guest id, name}]
+  start(slots) {
+    const humans = slots.filter(s => s.k === 0).length;
+    this.players = slots.map(({ k, i, rid, name }) => ({ name: name || (k === 0 ? (humans > 1 ? 'Player ' + (i + 1) : 'You') : CPU_NAMES[i]), cpu: k === 0 ? -1 : k - 1, rid: rid || '', color: COLORS[i], rolls: [], y0: 0.14, ang: -0.012, spin: -0.45, streak: 0 }));
+    this.cur = 0; this.lane.rack(FULL); this.msg = null; this.camX = -5.4; this.camZ = CAM_Z; this.gid = (this.gid + 1) % 1e6;
+    this.go('intro');
+  },
+  go(ph) { this.phase = ph; this.pt = 0; this.sent = false; if (Net.role === 'host') Online.pushState(); },
+  get P() { return this.players[this.cur]; },
+  beginTurn() {
+    const P = this.P;
+    this.frameBefore = frameState(P.rolls).frame;
+    if (P.cpu >= 0) { this.cpuShot = cpuThrow(this.lane.standing(), P.cpu, -1); this.cpuFrom = { y0: P.y0, ang: P.ang, spin: P.spin }; }
+    this.go(P.cpu >= 0 ? 'cpu' : 'pos');
+  },
+  // the four aiming steps, driven by this device's input
+  aimInput(P, dt) {
+    const ph = this.phase, v = (Input.s.right ? 1 : 0) - (Input.s.left ? 1 : 0), go = p => { if (Net.role === 'guest') { this.phase = p; this.pt = 0; } else this.go(p); };
+    if (this.sent) return;
+    if (ph === 'pos') {
+      P.y0 = clamp(P.y0 + v * dt * (0.35 + Math.min(Input.held.left + Input.held.right, 1) * 0.35), -0.42, 0.42);
+      if (Input.pr('act')) { Sfx.blip(); go('aim'); }
+    } else if (ph === 'aim') {
+      P.ang = clamp(P.ang + v * dt * (0.018 + Math.min(Input.held.left + Input.held.right, 1.2) * 0.03), -0.075, 0.075);
+      if (Input.pr('act')) { Sfx.blip(1.2); go('spin'); }
+      else if (Input.pr('back')) go('pos');
+    } else if (ph === 'spin') {
+      P.spin = clamp(P.spin + v * dt * 1.1, -1, 1);
+      if (Math.abs(P.spin) < 0.04 && !v) P.spin = 0;
+      if (Input.pr('act')) { Sfx.blip(1.4); go('power'); this.meterT = -1; }
+      else if (Input.pr('back')) go('aim');
+    } else if (ph === 'power') {
+      // hold to swing: the meter rises to full and falls back. Let go to bowl
+      if (this.meterT < 0) { if (Input.pr('act')) this.meterT = 0; else if (Input.pr('back')) go('spin'); }
+      else {
+        this.meterT += dt; this.power = (1 - Math.cos(this.meterT * Math.PI / 0.85)) / 2;
+        if (!Input.s.act) {
+          const pw = Math.max(0.05, this.power);
+          if (Net.role === 'guest') { this.sent = true; Online.sendThrow(P, pw); } else this.release(P.y0, P.ang, P.spin, pw);
+        }
+      }
+    }
+  },
+  update(dt) {
+    if (Net.role === 'guest') return Online.guestUpdate(dt);
+    this.t += dt; this.pt += dt;
+    const P = this.P, ph = this.phase;
+    if (ph === 'intro') { if (this.pt > 0.8) this.beginTurn(); }
+    else if (AIMING.has(ph)) { if (mine(P)) this.aimInput(P, dt); }
+    else if (ph === 'cpu') {
+      // the CPU walks to its spot, lines up and swings, so a human can follow what it does
+      const s = this.cpuShot, f = this.cpuFrom, k = clamp(this.pt / 0.9, 0, 1), e = k * k * (3 - 2 * k);
+      P.y0 = lerp(f.y0, s.y0, e); P.ang = lerp(f.ang, s.ang, e); P.spin = lerp(f.spin, s.spin, e);
+      this.power = clamp((this.pt - 1.0) / 0.5, 0, 1) * s.power;
+      if (this.pt > 1.5 || this.fast) { P.y0 = s.y0; P.ang = s.ang; P.spin = s.spin; this.release(s.y0, s.ang, s.spin, s.power); }
+    } else if (ph === 'roll') {
+      this.acc += dt; let n = 0;
+      while ((this.acc >= STEP || this.fast) && n < (this.fast ? 4000 : 48)) {
+        this.lane.step(); this.acc -= STEP; n++;
+        if (this.lane.settled() || this.lane.t > 10) break;
+      }
+      if (this.acc > STEP * 4) this.acc = 0;
+      this.sounds();
+      const b = this.lane.ball;
+      Sfx.roll(b && !b.done ? clamp(Math.hypot(b.vx, b.vy) / 9, 0, 1) : 0, b && b.gutter);
+      if (this.lane.settled() || this.lane.t > 10) { Sfx.roll(0); this.go('settle'); }
+    } else if (ph === 'settle') { if (this.pt > 0.45 || this.fast) this.score(); }
+    else if (ph === 'result') { if (this.pt > (this.msg && this.msg.big ? 2.0 : 1.3) || this.fast) this.next(); }
+    else if (ph === 'sweep') {
+      this.sweep();
+      if (this.pt > 0.55 || this.fast) { for (const p of this.lane.pins) p.z = 0; this.beginTurn(); }
+    }
+    this.camera(dt);
+    if (Net.role === 'host') Online.hostTick(dt);
+  },
+  // the pinsetter lowers a fresh rack
+  sweep() { this.drop = clamp(1 - this.pt / 0.45, 0, 1); for (const p of this.lane.pins) p.z = this.drop * 0.7; },
+  release(y0, ang, spin, power) {
+    this.before = this.lane.standing(); this.power = power;
+    this.lane.throwBall(y0, ang, spin, power); Sfx.release(); this.acc = 0;
+    this.go('roll');
+  },
+  sounds() {
+    for (const e of this.lane.events) { this.sound(e); if (Net.role === 'host') Online.ev.push(e.k === 'gutter' ? ['g', 0] : [e.k === 'pin' ? 'p' : 'c', Math.round(e.v * 100) / 100]); }
+    this.lane.events.length = 0;
+  },
+  sound(e) { if (e.k === 'pin') Sfx.pin(e.v * 3); else if (e.k === 'clack') Sfx.pin(Math.min(2, e.v)); else if (e.k === 'gutter') Sfx.thud(); },
+  // sounds and confetti for a result banner (guests replay these from the host's message)
+  effects(msg) {
+    if (!msg) return;
+    if (msg.fx === 'strike') { Sfx.strike(); if (!this.fast) Confetti.burst(70, ['#ffd23f', '#ff4fd8', '#46e6ff', '#ffffff']); }
+    else if (msg.fx === 'spare') { Sfx.spare(); if (!this.fast) Confetti.burst(36, ['#46e6ff', '#ffffff']); }
+    else if (msg.fx === 'gutter') Sfx.gutter();
+  },
+  score() {
+    const P = this.P, after = this.lane.standing(), before = this.before;
+    // a pin that wobbled and stayed up is still standing: settle() waited for it
+    let knocked = 0; for (let i = 0; i < 10; i++) if (before[i] && !after[i]) knocked++;
+    const fresh = before.every(Boolean), left = after.filter(Boolean).length, b = this.lane.ball;
+    P.rolls.push(knocked);
+    let msg;
+    if (fresh && knocked === 10) {
+      P.streak++;
+      const words = ['STRIKE!', 'DOUBLE!', 'TURKEY!'];
+      msg = { text: words[P.streak - 1] || P.streak + ' IN A ROW!', sub: P.name, col: '#ffd23f', big: true, fx: 'strike' };
+    } else if (!fresh && left === 0 && knocked > 0) {
+      msg = { text: 'SPARE!', sub: P.name, col: '#46e6ff', big: true, fx: 'spare' };
+    } else {
+      if (fresh) P.streak = 0;
+      if (knocked === 0) msg = { text: b && b.gutter ? 'Gutter ball' : 'Missed', sub: '', col: '#ff8a8a', fx: b && b.gutter ? 'gutter' : '' };
+      else if (fresh && isSplit(after)) msg = { text: 'Split!', sub: knocked + ' down', col: '#ff8a3d' };
+      else msg = { text: String(knocked), sub: knocked === 1 ? 'pin' : 'pins', col: '#ffffff' };
+    }
+    if (!fresh && left > 0) P.streak = 0;
+    this.msg = msg; this.effects(msg); this.go('result');
+  },
+  next() {
+    const P = this.P, st = frameState(P.rolls);
+    this.msg = null;
+    if (!st.done && st.frame === this.frameBefore) {
+      // same frame, same bowler: a fresh rack in the tenth after a strike or spare, else the leftovers
+      this.lane.rack(st.fresh ? FULL : this.lane.standing());
+      if (st.fresh) { Sfx.reset(); this.go('sweep'); } else this.beginTurn();
+      return;
+    }
+    // next bowler who still has frames to play
+    const n = this.players.length;
+    for (let k = 1; k <= n; k++) {
+      const j = (this.cur + k) % n;
+      if (!frameState(this.players[j].rolls).done) { this.cur = j; this.lane.rack(FULL); Sfx.reset(); this.go('sweep'); return; }
+    }
+    this.go('over'); UI.gameOver();
+  },
+  camera(dt) {
+    const b = this.lane.ball, ph = this.phase;
+    let tx = -5.4, tz = CAM_Z;
+    if (ph === 'roll' && b) { tx = clamp(b.x - 5.2, -5.4, 11.6); tz = lerp(CAM_Z, 1.3, clamp(b.x / 14, 0, 1)); }
+    else if (ph === 'settle' || ph === 'result') { tx = 11.6; tz = 1.3; }
+    const k = this.fast ? 1 : 1 - Math.exp(-dt * (ph === 'roll' ? 6 : 3));
+    this.camX += (tx - this.camX) * k; this.camZ += (tz - this.camZ) * k;
+  },
+  draw(dt) {
+    setCam(this.camX, this.camZ, 18.6);
+    const lane = this.lane, P = this.P, ph = this.phase;
+    drawAlley(this.t, lane);
+    // pins and ball, far to near
+    const ents = lane.pins.filter(p => p.state !== 'gone');
+    const b = lane.ball;
+    // a ball in the pit is out of sight
+    if (b && b.x < L.pit + 0.2) ents.push({ ball: b, x: b.x });
+    ents.sort((a, c) => c.x - a.x);
+    for (const e of ents) e.ball ? drawBall(e.ball, P ? P.color : '#3fb6ff') : drawPin(e);
+    if (!P) return;
+    const aiming = ph === 'pos' || ph === 'aim' || ph === 'spin' || ph === 'power' || ph === 'cpu' || ph === 'intro' || ph === 'sweep';
+    // the bowler: holding the ball until the release, then following through
+    const swing = ph === 'power' || ph === 'cpu' ? this.power : ph === 'roll' ? -0.35 : 0;
+    const bx = ph === 'roll' || ph === 'settle' || ph === 'result' ? -0.75 : -1.0 + (ph === 'power' && this.meterT > 0 ? Math.min(0.25, this.meterT * 0.3) : 0);
+    if (Cam.x < -2) {
+      const hand = drawBowler(bx, P.y0 - 0.17, P.color, swing, ph === 'roll' ? 1 : 0);
+      if (aiming && hand) { const [hx, hy, u] = hand; drawHeldBall(hx, hy + 4 * u, 10.8 * u, P.color); }
+    }
+    // the guide goes on top: it marks the floor in front of the bowler
+    if (aiming && SETTINGS.guide && ph !== 'intro' && ph !== 'sweep' && (P.cpu < 0 || this.pt > 0.3)) drawGuide(Lane.path(P.y0, P.ang, P.spin, 0.75, L.len, 12), P.color, SETTINGS.guide === 2 ? L.len : 6.2);
+  },
+};
+
+// ---------- menus
+const UI = {
+  screen: 'title', paused: false, el: null, sel: 0,
+  slots: load('setup', [0, 2, 4, 4]),
+  init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },
+  show(name) {
+    this.screen = name; this.sel = 0;
+    if (!name) { this.el.hidden = true; this.el.innerHTML = ''; Touch.show(!!Game.players.length && !this.paused); return; }
+    this.el.hidden = false; this.el.className = 'menu ' + name; this.el.innerHTML = this['render_' + name]();
+    Touch.show(false); this.focus();
+  },
+  items() { return [...this.el.querySelectorAll('[data-i]')]; },
+  focus() { const it = this.items(); it.forEach((e, i) => e.classList.toggle('on', i === this.sel)); },
+  click(e) {
+    Sfx.unlock();
+    const lr = e.target.closest('[data-lr]'), row = e.target.closest('[data-k]'), b = e.target.closest('[data-act]');
+    if (lr && row) { this.ch(row.dataset.k, +lr.dataset.lr); return; }
+    if (row) { this.ch(row.dataset.k, 1); return; }
+    if (b) this['act_' + b.dataset.act](b);
+  },
+  ch(k, d) {
+    Sfx.blip(0.9);
+    if (k.startsWith('slot')) {
+      const i = +k.slice(4), n = SLOT_KINDS.length;
+      let v = (this.slots[i] + d + n) % n; if (i === 0 && v === 4) v = (v + d + n) % n;
+      this.slots[i] = v; save('setup', this.slots);
+    } else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); saveSettings(); }
+    else if (k === 'guide') { SETTINGS.guide = (SETTINGS.guide + d + 3) % 3; saveSettings(); }
+    else if (k.startsWith('cpu')) Online.chCpu(+k.slice(3), d);
+    const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = sel; this.focus();
+  },
+  // menu navigation by keyboard and gamepad (one poll per frame, done in frame())
+  nav() {
+    const it = this.items(); if (!it.length) return;
+    if (Input.rep('down')) { this.sel = (this.sel + 1) % it.length; this.focus(); Sfx.blip(0.8); }
+    if (Input.rep('up')) { this.sel = (this.sel - 1 + it.length) % it.length; this.focus(); Sfx.blip(0.8); }
+    const cur = it[this.sel];
+    if (cur && cur.dataset.k && (Input.pr('left') || Input.pr('right'))) this.ch(cur.dataset.k, Input.pr('left') ? -1 : 1);
+    if (Input.pr('act') && cur) { Sfx.unlock(); if (cur.dataset.k) this.ch(cur.dataset.k, 1); else if (cur.dataset.act) this['act_' + cur.dataset.act](cur); }
+    if ((Input.pr('back') || Input.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
+  },
+  render_title() {
+    return `<div class="title-wrap"><h1 class="logo"><span>Starlight</span><span>Lanes</span></h1>
+      <p class="tag">Ten-pin bowling under the neon. One to four bowlers, any mix of friends and CPU.</p>
+      <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
+      <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
+  },
+  act_play() { Sfx.unlock(); this.show('main'); },
+  render_main() {
+    const it = [['setup', 'New game', 'Up to four bowlers, one lane'], ['online', 'Online', 'Bowl with friends on their own devices'], ['help', 'How to bowl', 'Controls, spin and scoring'], ['settings', 'Settings', 'Sound and aiming guide']];
+    if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
+    const best = load('best', 0);
+    return `<div class="side"><h1 class="logo small"><span>Starlight</span><span>Lanes</span></h1>
+      <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
+      <p class="foot">${best ? 'Best game on this device: ' + best : 'No games bowled yet on this device'}</p></div>`;
+  },
+  back_main() { this.show('title'); },
+  // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
+  act_resort() { Sfx.silence(); location.href = '../index.html'; },
+  act_setup() { this.show('setup'); },
+  act_help() { this.show('help'); },
+  act_settings() { this.show('settings'); },
+  render_setup() {
+    const rows = this.slots.map((v, i) => `<div class="srow" data-i data-k="slot${i}"><span><i class="dot" style="background:${COLORS[i]}"></i>Bowler ${i + 1}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${SLOT_KINDS[v]}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`).join('');
+    return `<div class="side wide"><h2 class="hd">Bowlers</h2><div class="list set">${rows}
+      <button data-i data-act="go" class="go">Start game</button></div>
+      <p class="foot">Bowlers take turns on one lane, a frame each. Humans share the keyboard, gamepads or the screen.</p></div>`;
+  },
+  back_setup() { this.show('main'); },
+  act_go() {
+    const s = this.slots.map((k, i) => ({ k, i })).filter(o => o.k !== 4);
+    Game.fast = false; Game.start(s); this.paused = false; this.show(null);
+  },
+  render_help() {
+    const k = isTouch ? { lr: '◀ ▶', ok: 'Roll', back: '↺' } : { lr: '← →', ok: 'Space', back: 'Backspace' };
+    return `<div class="side wide"><h2 class="hd">How to bowl</h2><div class="help">
+      <p><b>1. Stand.</b> ${k.lr} moves you across the approach. ${k.ok} to set.</p>
+      <p><b>2. Aim.</b> ${k.lr} turns your line. The dots show where the ball starts out. ${k.ok} to set.</p>
+      <p><b>3. Curve.</b> ${k.lr} sets the spin. The ball skids on the oily first part of the lane, then hooks on the dry end. ${k.ok} to set.</p>
+      <p><b>4. Swing.</b> Hold ${k.ok}: the power meter rises and falls. Let go to bowl. Slower balls curve more.</p>
+      <p>${k.back} steps back. ${isTouch ? 'The pause button' : 'Esc'} pauses. A gamepad works too: stick or D-pad, A, B and Start.</p>
+      <p><b>Scoring.</b> Ten frames, two balls each. A strike (all ten with the first ball) scores 10 plus your next two balls. A spare (all ten with two) scores 10 plus your next ball. Strike or spare in the tenth frame and you get bonus balls. A perfect game is 300.</p>
+      <p><b>Tip.</b> Aim for the pocket, just beside the head pin on the side your ball curves in from.</p></div>
+      <button data-i data-act="back" class="go">Got it</button></div>`;
+  },
+  act_back() { this.show(this.paused ? 'pause' : 'main'); },
+  back_help() { this.act_back(); },
+  render_settings() {
+    const rows = [['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'], ['guide', 'Aiming guide', GUIDES[SETTINGS.guide]]];
+    return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Decrease">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Increase">›</button></span></div>`).join('')}
+      <button data-i data-act="back" class="go">Done</button></div><p class="foot">The aiming guide shows the start of your line (Near) or its whole path to the pins (Full).</p></div>`;
+  },
+  back_settings() { this.act_back(); },
+  // a guest's menu does not stop the game: the host keeps it running for everyone
+  pause() {
+    if (this.screen || !Game.players.length || Game.phase === 'over') return;
+    this.paused = Net.role !== 'guest'; Sfx.roll(0); this.show('pause');
+    if (Net.role === 'host') Online.pushState();
+  },
+  render_pause() {
+    const it = Net.role === 'guest' ? [['resume', 'Back to the game'], ['help', 'How to bowl'], ['settings', 'Settings'], ['quit', 'Leave the game']]
+      : [['resume', 'Resume'], ['help', 'How to bowl'], ['settings', 'Settings'], ['restart', 'Restart game'], ['quit', Net.role === 'host' ? 'End the online game' : 'Quit to menu']];
+    return `<div class="side"><h2 class="hd">${Net.role === 'guest' ? 'Menu' : 'Paused'}</h2><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav>
+      ${Net.role === 'host' ? '<p class="foot">Everyone else is paused too.</p>' : ''}</div>`;
+  },
+  back_pause() { this.act_resume(); },
+  act_resume() { this.paused = false; Input.clear(); this.show(null); if (Net.role === 'host') Online.pushState(); },
+  act_restart() { if (Net.role === 'host') Online.restart(); else this.act_go(); },
+  act_quit() { if (Net.role) Online.leave(); this.paused = false; Game.players = []; Game.phase = 'idle'; Game.lane.rack(FULL); Sfx.roll(0); this.show('main'); },
+  gameOver() {
+    const best = load('best', 0), me = Game.players.filter(mine);
+    this.newBest = me.some(p => liveTotal(p.rolls) > best);
+    if (this.newBest) save('best', Math.max(...me.map(p => liveTotal(p.rolls))));
+    setTimeout(() => { if (Game.phase === 'over') this.show('result'); }, Game.fast ? 0 : 900);
+  },
+  render_result() {
+    const ps = Game.players.map(p => ({ p, s: liveTotal(p.rolls) })).sort((a, c) => c.s - a.s);
+    const solo = ps.length === 1, w = ps[0];
+    const head = solo ? `${w.s} points` : (ps[1] && ps[1].s === w.s ? 'A tie!' : w.p.name === 'You' ? 'You win!' : `${w.p.name} wins!`);
+    return `<div class="center"><h2 class="hd">${head}</h2>
+      ${this.newBest ? '<p class="best">New best on this device!</p>' : ''}
+      <div class="table">${ps.map(({ p, s }, i) => `<div class="trow"><span class="rk">${i + 1}</span><i class="dot" style="background:${p.color}"></i><span class="nm">${p.name}</span><b>${s}</b></div>`).join('')}</div>
+      ${Net.role === 'guest' ? `<p class="foot">Waiting for ${Online.hostName()} to start another game</p><nav class="list row"><button data-i data-act="quit"><b>Leave</b></button></nav>`
+      : Net.role === 'host' ? '<nav class="list row"><button data-i data-act="again"><b>Play again</b></button><button data-i data-act="lobby"><b>Change bowlers</b></button><button data-i data-act="quit"><b>End online game</b></button></nav>'
+      : `<nav class="list row"><button data-i data-act="again"><b>Play again</b></button><button data-i data-act="setup"><b>Change bowlers</b></button>${FROM_RESORT ? '<button data-i data-act="resort"><b>Resort</b></button>' : '<button data-i data-act="quit"><b>Menu</b></button>'}</nav>`}</div>`;
+  },
+  act_again() { if (Net.role === 'host') Online.restart(); else this.act_go(); },
+  back_result() { this.act_quit(); },
+};
+
+// ---------- touch controls
+const Touch = {
+  el: null,
+  init() {
+    this.el = document.getElementById('touch');
+    for (const b of this.el.querySelectorAll('[data-a]')) {
+      const a = b.dataset.a;
+      const on = e => { e.preventDefault(); Sfx.unlock(); Input.touch[a] = true; Input.tap[a] = true; Input.last = 'touch'; b.classList.add('down'); try { b.setPointerCapture(e.pointerId); } catch (x) { } };
+      const off = e => { e.preventDefault(); Input.touch[a] = false; b.classList.remove('down'); };
+      b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+    }
+    document.getElementById('pause').addEventListener('click', () => UI.pause());
+  },
+  show(v) { this.el.hidden = !(v && isTouch); document.getElementById('pause').hidden = !v; },
+};
+
+// ---------- main loop
+let lastT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, Math.max(0, (now - (lastT || now)) / 1000)); lastT = now;
+  Input.dtLast = dt; Input.poll(dt);
+  if (UI.screen) UI.nav();
+  else {
+    if (Input.pr('pause')) UI.pause();
+    else if (Game.players.length && !UI.paused) Game.update(dt);
+  }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (Game.players.length) Game.draw(dt);
+  else { Game.t += dt; setCam(-5.4 + Math.sin(Game.t * 0.15) * 0.6, CAM_Z, 18.6); drawAlley(Game.t, Game.lane); for (const p of [...Game.lane.pins].reverse()) drawPin(p); }
+  if (Game.players.length && !UI.screen) hud(dt);
+  Confetti.draw(dt);
+}
+function hud(dt) {
+  const G = Game, P = G.P, ph = G.phase;
+  const bottom = drawScoreboard(G);
+  const s = Math.max(9, Math.min(14, W / 70));
+  drawRackIcon(W - s * 3.4, bottom + s * 3, s, G.lane.standing());
+  if (G.msg && (ph === 'result')) banner(G.msg.text, G.msg.sub, G.pt, G.msg.col);
+  if (G.notice && (G.notice.t -= dt) > 0) notice(G.notice.text);
+  if (!P) return;
+  const dev = Input.last, ok = dev === 'touch' ? 'Roll' : dev === 'pad' ? 'A' : 'Space', lr = dev === 'touch' ? '◀ ▶' : dev === 'pad' ? 'D-pad' : '← →';
+  const mw = Math.min(260, W * 0.5), mx = 18, my = H - (isTouch ? 190 : 92);
+  if (Online.hostPaused) prompt(`${Online.hostName()} paused the game`);
+  else if (P.cpu >= 0 && (ph === 'cpu')) prompt(`${P.name} (CPU ${CPU_LEVELS[P.cpu].name}) is bowling`);
+  else if (AIMING.has(ph) && !mine(P)) prompt(`${P.name} is lining up`);
+  else if (G.sent) prompt('Bowling…');
+  else if (ph === 'pos') prompt(`${P.name}: ${lr} to move · ${ok} to set`);
+  else if (ph === 'aim') prompt(`Aim ${lr} · ${ok} to set`);
+  else if (ph === 'spin') { prompt(`Curve ${lr} · ${ok} to set`); meter(mx, my, mw, 12, P.spin, 'Curve  ◀ left · right ▶', P.color, true); }
+  else if (ph === 'power') { prompt(G.meterT < 0 ? `Hold ${ok} to swing, let go to bowl` : 'Let go to bowl!'); meter(mx, my, mw, 12, G.meterT < 0 ? 0 : G.power, 'Power', P.color, false); }
+  if (AIMING.has(ph) && ph !== 'spin') meter(mx, my - 54, mw, 8, P.spin, 'Curve', 'rgba(255,255,255,0.6)', true);
+}
+
+// boot() runs at the end of online.js, the last script
+function boot() {
+  initView(document.getElementById('game'));
+  Input.init(); Touch.init(); UI.init(); Online.init();
+  Game.lane.rack(FULL);
+  window.__bowl = { Game, UI, Online, Net, Lane, L, scoreCard, frameState, isSplit, cpuThrow, cpuPlan, SETTINGS, Input, SPOTS, mine };
+  requestAnimationFrame(frame);
+}
+
+// online.js: Starlight Lanes between devices. One device hosts and runs the game (physics, scoring, CPU bowlers)
+// Guests mirror it from the host's messages, and aim and bowl their own turns. Transport: Net, from shared/net.js
+// Host to guests: st (state, reliable, on every phase change), aim (the bowler's line, fast, 30 a second), ln (ball and pins, fast, 30 a second while they move), hello, lobby
+// Guests to host: aim (their own line while it is their turn, fast) and throw (reliable)
+
+const ST_CODE = { up: 0, wobble: 1, fall: 2, down: 3, gone: 4 }, ST_NAME = ['up', 'wobble', 'fall', 'down', 'gone'];
+const r3 = v => Math.round(v * 1000) / 1000;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const Online = {
+  ev: [], snaps: [], rt: 0, sendT: 0, aimT: 0, hostPaused: false, lastGid: -1, hostNm: 'Host', flash: '',
+  guests: [],        // host: [{id, name}] in the order they joined
+  cpu: [4, 4, 4],    // host: extra CPU bowlers (SLOT_KINDS index, 4 is off)
+  inv: null,         // host: the open invite {id, code, reply, err, busy}
+  jn: { code: '', reply: '', err: '', busy: false, open: false }, // guest: the join steps
+  name: load('name', ''),
+
+  init() {
+    Net.on('peer', (id, name) => {
+      if (Net.role !== 'host') return;
+      const nm = (name || 'Guest').trim() || 'Guest';
+      this.guests.push({ id, name: nm });
+      if (this.inv) this.inv = null;
+      Net.send({ t: 'hello', name: this.myName() }, { to: id });
+      if (Game.players.length) { Game.notice = { text: nm + ' is watching', t: 3 }; this.pushState(); }
+      this.refresh('lobby');
+    });
+    Net.on('open', () => { this.jn.open = true; this.refresh('joinscr'); });
+    Net.on('fail', () => { if (Net.role === 'guest') { this.jn.err = 'Could not connect. Check the codes, or try on the same Wi-Fi'; this.refresh('joinscr'); } else if (this.inv) { this.inv.err = 'Could not connect to that player. Make a new invite'; this.refresh('lobby'); } });
+    Net.on('leave', id => Net.role === 'guest' || id === 'h' ? this.hostGone() : this.guestGone(id));
+    Net.on('msg', (m, from) => Net.role === 'host' ? this.hostRecv(m, from) : this.guestRecv(m));
+    // keep typed text when a menu redraws
+    UI.el.addEventListener('input', e => {
+      const f = e.target.dataset && e.target.dataset.f; if (!f) return;
+      if (f === 'name') { this.name = e.target.value.slice(0, 16); save('name', this.name); }
+      else if (f === 'reply' && this.inv) this.inv.reply = e.target.value;
+      else if (f === 'jcode') this.jn.code = e.target.value;
+    });
+    Object.assign(UI, this.screens);
+  },
+  myName() { return (this.name || '').trim() || (Net.role === 'guest' ? 'Guest' : 'Host'); },
+  hostName() { return Net.role === 'host' ? this.myName() : this.hostNm; },
+  refresh(screen) { if (UI.screen === screen) { const sel = UI.sel; UI.el.innerHTML = UI['render_' + screen](); UI.sel = Math.min(sel, UI.items().length - 1); UI.focus(); } },
+  chCpu(j, d) { const n = SLOT_KINDS.length; let v = this.cpu[j]; do { v = (v + d + n) % n; } while (v === 0); this.cpu[j] = v; },
+  async copy(text, btn) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { }
+    if (!ok) { const ta = UI.el.querySelector('[data-copy]'); if (ta) { ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e) { } } }
+    if (btn) { btn.querySelector('b').textContent = ok ? 'Copied' : 'Select and copy it'; }
+  },
+
+  // ---------- host
+  pushState() {
+    if (Net.role !== 'host') return;
+    const G = Game;
+    Net.send({
+      t: 'st', gid: G.gid, ph: G.phase, cur: G.cur, ps: UI.paused ? 1 : 0, msg: G.msg,
+      pl: G.players.map(p => ({ n: p.name, c: p.color, cpu: p.cpu, rid: p.rid, r: p.rolls, sk: p.streak })),
+      rk: G.lane.standing().map(s => s ? 1 : 0).join(''),
+    });
+  },
+  hostTick(dt) {
+    const G = Game, ph = G.phase, P = G.P;
+    if ((this.sendT += dt) < 1 / 30 || !Net.count) return;
+    this.sendT = 0;
+    if (P && (AIMING.has(ph) || ph === 'cpu')) Net.send({ t: 'aim', ph, y0: r3(P.y0), ang: r3(P.ang * 100) / 100, spin: r3(P.spin), pw: r3(G.power), mt: r3(G.meterT) }, { fast: true });
+    else if (ph === 'roll' || ph === 'settle' || ph === 'result') Net.send(this.snap(), { fast: true });
+  },
+  snap() {
+    const L_ = Game.lane, b = L_.ball, ev = this.ev; this.ev = [];
+    return {
+      t: 'ln', lt: Math.round(L_.t * 1e4) / 1e4, ev,
+      b: b ? [r3(b.x), r3(b.y), r3(b.z), Math.round(b.rot * 100) / 100, b.gutter, b.done ? 1 : 0, Math.round(Math.hypot(b.vx, b.vy) * 100) / 100] : 0,
+      p: L_.pins.map(p => [ST_CODE[p.state], r3(p.x), r3(p.y), r3(p.tilt), r3(p.dx), r3(p.dy), r3(p.wob), r3(p.z)]),
+    };
+  },
+  hostRecv(m, from) {
+    const G = Game, P = G.P;
+    if (!P || P.rid !== from || !AIMING.has(G.phase) || UI.paused) return;
+    const num = (v, a, b) => clamp(+v || 0, a, b);
+    if (m.t === 'aim') {
+      P.y0 = num(m.y0, -0.42, 0.42); P.ang = num(m.ang, -0.075, 0.075); P.spin = num(m.spin, -1, 1);
+      G.power = num(m.pw, 0, 1); G.meterT = num(m.mt, -1, 99);
+      if (AIMING.has(m.ph) && m.ph !== G.phase) { G.go(m.ph); G.meterT = num(m.mt, -1, 99); }
+    } else if (m.t === 'throw') {
+      P.y0 = num(m.y0, -0.42, 0.42); P.ang = num(m.ang, -0.075, 0.075); P.spin = num(m.spin, -1, 1);
+      G.release(P.y0, P.ang, P.spin, num(m.pw, 0.05, 1));
+    }
+  },
+  guestGone(id) {
+    const g = this.guests.find(q => q.id === id);
+    this.guests = this.guests.filter(q => q.id !== id);
+    const G = Game, p = G.players.find(q => q.rid === id);
+    if (p) {
+      p.rid = ''; p.cpu = 1; p.name += ' (CPU)';
+      G.notice = { text: `${g ? g.name : 'A player'} left. The CPU bowls for them`, t: 4 };
+      if (G.P === p && AIMING.has(G.phase)) G.beginTurn(); else this.pushState();
+    } else if (g && G.players.length) G.notice = { text: g.name + ' left', t: 3 };
+    this.refresh('lobby');
+  },
+  start() {
+    if (this.inv) { Net.cancelInvite(this.inv.id); this.inv = null; }
+    const slots = [{ k: 0, i: 0, name: this.myName() }];
+    this.guests.slice(0, 3).forEach((g, j) => slots.push({ k: 0, i: j + 1, rid: g.id, name: g.name }));
+    this.cpu.forEach((k, j) => { if (k !== 4 && slots.length < 4) slots.push({ k, i: slots.length }); });
+    Game.fast = false; Game.start(slots); UI.paused = false; UI.show(null);
+  },
+  restart() {
+    const slots = Game.players.map(p => ({ k: p.cpu < 0 ? 0 : p.cpu + 1, i: COLORS.indexOf(p.color), rid: p.rid, name: p.name }));
+    Game.fast = false; Game.start(slots); UI.paused = false; UI.show(null);
+  },
+  leave() { Net.close(); this.guests = []; this.inv = null; this.jn = { code: '', reply: '', err: '', busy: false, open: false }; this.hostPaused = false; this.snaps = []; this.lastGid = -1; },
+
+  // ---------- guest
+  sendThrow(P, pw) { Net.send({ t: 'throw', y0: P.y0, ang: P.ang, spin: P.spin, pw }); },
+  guestRecv(m) {
+    const G = Game;
+    if (m.t === 'hello') { this.hostNm = String(m.name || 'Host').slice(0, 16); this.refresh('joinscr'); }
+    else if (m.t === 'st') this.applyState(m);
+    else if (m.t === 'aim') {
+      const P = G.P; if (!P || mine(P)) return;
+      P.y0 = +m.y0 || 0; P.ang = +m.ang || 0; P.spin = +m.spin || 0; G.power = +m.pw || 0; G.meterT = +m.mt || 0;
+    } else if (m.t === 'ln') {
+      const s = this.snaps;
+      if (s.length && m.lt < s[s.length - 1].lt - 1e-6) { if (m.lt < s[s.length - 1].lt - 0.5) this.snaps = []; else return; }
+      this.snaps.push(m); if (s.length > 90) s.splice(0, s.length - 60);
+      if (!UI.paused) for (const [k, v] of m.ev || []) G.sound({ k: k === 'p' ? 'pin' : k === 'c' ? 'clack' : 'gutter', v });
+    } else if (m.t === 'lobby') {
+      G.players = []; G.phase = 'idle'; G.lane.rack(FULL); Sfx.roll(0); UI.paused = false; this.lastGid = -1; UI.show('joinscr');
+    }
+  },
+  applyState(m) {
+    const G = Game;
+    const fresh = m.gid !== this.lastGid;
+    if (fresh) { this.lastGid = m.gid; G.players = []; this.snaps = []; G.camX = -5.4; G.camZ = CAM_Z; G.msg = null; G.phase = ''; }
+    G.players = m.pl.map((q, i) => Object.assign(G.players[i] || { y0: 0.14, ang: -0.012, spin: -0.45 }, { name: q.n, color: q.c, cpu: q.cpu, rid: q.rid || '', rolls: q.r, streak: q.sk }));
+    // hide the menus once the players exist, so the touch buttons and pause button come up
+    if (fresh && UI.screen) { UI.paused = false; UI.show(null); }
+    const turn = G.cur !== m.cur; G.cur = m.cur;
+    this.hostPaused = !!m.ps;
+    const P = G.P;
+    // while it is this device's turn, its own aiming steps lead: the host's echo of them arrives late
+    const local = !turn && mine(P) && AIMING.has(G.phase) && AIMING.has(m.ph);
+    if (!local && (turn || G.phase !== m.ph)) {
+      const prev = G.phase;
+      G.phase = m.ph; G.pt = 0; G.sent = false;
+      if (m.ph === 'intro' || m.ph === 'sweep' || m.ph === 'pos' || m.ph === 'cpu') { G.lane.rack([...m.rk].map(c => c === '1')); this.snaps = []; if (m.ph === 'sweep') G.sweep(); }
+      if (m.ph === 'pos' && mine(P)) { G.meterT = -1; G.power = 0; }
+      if (m.ph === 'roll' && prev !== 'roll') Sfx.release();
+      if (m.ph === 'result') { G.msg = m.msg; G.effects(m.msg); }
+      if (m.ph === 'over') { Sfx.roll(0); UI.gameOver(); }
+    }
+    G.msg = m.msg;
+  },
+  guestUpdate(dt) {
+    const G = Game, P = G.P;
+    G.t += dt; G.pt += dt;
+    if (!P) return;
+    if (AIMING.has(G.phase) && mine(P)) {
+      if (!this.hostPaused) G.aimInput(P, dt);
+      if ((this.aimT += dt) >= 1 / 30 && !G.sent) { this.aimT = 0; Net.send({ t: 'aim', ph: G.phase, y0: P.y0, ang: P.ang, spin: P.spin, pw: G.power, mt: G.meterT }, { fast: true }); }
+    }
+    if (G.phase === 'sweep') G.sweep();
+    if (G.phase === 'roll' || G.phase === 'settle' || G.phase === 'result') this.interp(dt);
+    else Sfx.roll(0);
+    G.camera(dt);
+  },
+  // draw the lane about 80 ms behind the newest snapshot, blending the two either side
+  interp(dt) {
+    const s = this.snaps; if (!s.length) return;
+    const last = s[s.length - 1], target = last.lt - 0.08;
+    this.rt = Math.abs(this.rt + dt - target) > 0.3 ? target : this.rt + dt + (target - this.rt - dt) * 0.1;
+    let i = 0; while (i < s.length - 2 && s[i + 1].lt <= this.rt) i++;
+    const a = s[i], b = s[Math.min(i + 1, s.length - 1)], k = b.lt > a.lt ? clamp((this.rt - a.lt) / (b.lt - a.lt), 0, 1) : 1;
+    if (i > 2) s.splice(0, i - 2);
+    const lane = Game.lane;
+    if (b.b) {
+      const A = a.b || b.b, B = b.b, ball = lane.ball || (lane.ball = {});
+      Object.assign(ball, { x: lerp(A[0], B[0], k), y: lerp(A[1], B[1], k), z: lerp(A[2], B[2], k), rot: lerp(A[3], B[3], k), gutter: B[4], done: !!B[5], vx: B[6], vy: 0 });
+      Sfx.roll(B[5] || UI.paused ? 0 : clamp(B[6] / 9, 0, 1), B[4]);
+    } else lane.ball = null;
+    lane.pins.forEach((p, j) => {
+      const A = a.p[j], B = b.p[j];
+      p.state = ST_NAME[B[0]]; p.x = lerp(A[1], B[1], k); p.y = lerp(A[2], B[2], k); p.tilt = lerp(A[3], B[3], k);
+      p.dx = B[4]; p.dy = B[5]; p.wob = lerp(A[6], B[6], k); p.z = lerp(A[7], B[7], k);
+    });
+  },
+  hostGone() {
+    if (Net.role !== 'guest' && Net.role !== null) return;
+    const was = Game.players.length || this.jn.open;
+    this.leave();
+    Game.players = []; Game.phase = 'idle'; Game.lane.rack(FULL); Sfx.roll(0); UI.paused = false;
+    if (was) { this.flash = 'The host left the game'; UI.show('online'); }
+  },
+
+  // ---------- menus (merged into UI)
+  screens: {
+    act_online() { Online.flash = ''; this.show('online'); },
+    render_online() {
+      const f = Online.flash; Online.flash = '';
+      if (!Net.supported()) return `<div class="side wide"><h2 class="hd">Online</h2><p class="foot">This browser cannot connect to other devices.</p><button data-i data-act="omain" class="go">Back</button></div>`;
+      return `<div class="side wide"><h2 class="hd">Online</h2>
+        ${f ? `<p class="flash">${esc(f)}</p>` : ''}
+        <label class="fld"><span>Your name</span><input data-f="name" maxlength="16" autocomplete="off" placeholder="Bowler" value="${esc(Online.name)}"></label>
+        <nav class="list"><button data-i data-act="host"><b>Host a game</b><small>Your device runs the game. Invite up to three friends</small></button>
+        <button data-i data-act="join"><b>Join a game</b><small>Paste the invite code a friend sent you</small></button>
+        <button data-i data-act="omain"><b>Back</b></button></nav>
+        <p class="foot">Each friend joins with a code you swap by message, one each way. Devices on the same Wi-Fi connect most easily. Some mobile and office networks block direct links.</p></div>`;
+    },
+    back_online() { this.act_omain(); },
+    act_omain() { if (Net.role) Online.leave(); this.show('main'); },
+    act_host() { Net.host(); Online.guests = []; Online.inv = null; this.show('lobby'); },
+    render_lobby() {
+      const O = Online, rows = [`<div class="srow"><span><i class="dot" style="background:${COLORS[0]}"></i>${esc(O.myName())}</span><span class="val"><b>Host</b></span></div>`];
+      O.guests.slice(0, 3).forEach((g, j) => rows.push(`<div class="srow"><span><i class="dot" style="background:${COLORS[j + 1]}"></i>${esc(g.name)}</span><span class="val"><small class="ping">${Math.round(Net.rtt(g.id))} ms</small><button class="arr" data-i data-act="kick" data-id="${g.id}" aria-label="Remove ${esc(g.name)}">×</button></span></div>`));
+      const free = 4 - rows.length;
+      O.cpu.slice(0, free).forEach((v, j) => rows.push(`<div class="srow" data-i data-k="cpu${j}"><span><i class="dot" style="background:${COLORS[rows.length]}"></i>Extra bowler</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${SLOT_KINDS[v]}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`));
+      const I = O.inv;
+      let inv = '';
+      if (I && I.code) inv = `<div class="code"><p>1. Send this invite code to your friend</p><textarea readonly data-copy rows="3">${I.code}</textarea>
+          <button data-i data-act="copy" class="small"><b>Copy invite</b></button>
+          <p>2. Paste the reply code they send back</p><textarea data-f="reply" rows="3" placeholder="Reply code">${esc(I.reply || '')}</textarea>
+          <button data-i data-act="accept" class="small"><b>${I.busy ? 'Connecting…' : 'Connect'}</b></button>${I.err ? `<p class="err">${esc(I.err)}</p>` : ''}</div>`;
+      else if (I && I.err) inv = `<p class="err">${esc(I.err)}</p>`;
+      const canInvite = O.guests.length + (I && I.code ? 1 : 0) < 3;
+      return `<div class="side wide"><h2 class="hd">Host a game</h2><div class="list set">${rows.join('')}</div>
+        ${inv}
+        <nav class="list">${canInvite && !(I && I.code) ? `<button data-i data-act="invite"><b>${I && I.busy ? 'Making an invite…' : 'Invite a player'}</b><small>Makes a code for one friend</small></button>` : ''}
+        <button data-i data-act="ostart" class="go"><b>Start game</b></button>
+        <button data-i data-act="omain"><b>Close</b></button></nav></div>`;
+    },
+    back_lobby() { this.act_omain(); },
+    async act_invite() {
+      if (Online.inv && Online.inv.busy) return;
+      Online.inv = { busy: true }; Online.refresh('lobby');
+      try { const r = await Net.invite(); Online.inv = { id: r.id, code: r.code, reply: '' }; }
+      catch (e) { Online.inv = { err: e.message }; }
+      Online.refresh('lobby');
+    },
+    act_copy(btn) { const ta = this.el.querySelector('[data-copy]'); if (ta) Online.copy(ta.value, btn); },
+    async act_accept() {
+      const I = Online.inv; if (!I || I.busy) return;
+      I.busy = true; I.err = ''; Online.refresh('lobby');
+      try { await Net.accept(I.reply); } catch (e) { I.err = e.message; I.busy = false; Online.refresh('lobby'); }
+    },
+    act_kick(btn) { Net.kick(btn.dataset.id); },
+    act_ostart() { Online.start(); },
+    // back to the lobby from the result screen: guests wait there too
+    act_lobby() { Net.send({ t: 'lobby' }); Game.players = []; Game.phase = 'idle'; Game.lane.rack(FULL); this.paused = false; this.show('lobby'); },
+    act_join() { Online.jn = { code: '', reply: '', err: '', busy: false, open: false }; this.show('joinscr'); },
+    render_joinscr() {
+      const J = Online.jn;
+      let body;
+      if (J.open) body = `<p class="ok">Connected to ${esc(Online.hostNm)}. Waiting for them to start the game.</p>`;
+      else if (J.reply) body = `<div class="code"><p>Send this reply code back to the host</p><textarea readonly data-copy rows="3">${J.reply}</textarea>
+          <button data-i data-act="copy" class="small"><b>Copy reply</b></button><p class="wait">Waiting for the host to connect…</p></div>`;
+      else body = `<div class="code"><p>Paste the invite code from the host</p><textarea data-f="jcode" rows="3" placeholder="Invite code">${esc(J.code)}</textarea>
+          <button data-i data-act="mkreply" class="small"><b>${J.busy ? 'Working…' : 'Make my reply'}</b></button></div>`;
+      return `<div class="side wide"><h2 class="hd">Join a game</h2>${body}${J.err ? `<p class="err">${esc(J.err)}</p>` : ''}
+        <nav class="list"><button data-i data-act="omain"><b>Leave</b></button></nav></div>`;
+    },
+    back_joinscr() { this.act_omain(); },
+    async act_mkreply() {
+      const J = Online.jn; if (J.busy) return;
+      J.busy = true; J.err = ''; Online.refresh('joinscr');
+      try { J.reply = await Net.join(J.code, Online.myName()); } catch (e) { J.err = e.message; }
+      J.busy = false; Online.refresh('joinscr');
+    },
+  },
+};
+
+boot();
+
+</script>
+</body>
+</html>

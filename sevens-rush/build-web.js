@@ -6,9 +6,10 @@ const CleanCSS = require(T + 'clean-css');
 (async () => {
   const out = path.join(__dirname, 'web');
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out);
-  const names = ['engine', 'sim', 'render', 'ui'], tags = [];
+  // net.js is shared with the other resort games and has to load first
+  const names = ['net', 'engine', 'sim', 'render', 'online', 'ui'], tags = [];
   for (const n of names) {
-    const src = fs.readFileSync(path.join(__dirname, 'src', n + '.js'), 'utf8');
+    const src = fs.readFileSync(n === 'net' ? path.join(__dirname, '..', 'shared', 'net.js') : path.join(__dirname, 'src', n + '.js'), 'utf8');
     const r = await minify(src, { compress: { passes: 2 }, mangle: true, format: { ascii_only: false, max_line_len: 480, quote_style: 1 } });
     fs.writeFileSync(path.join(out, n + '.js'), r.code);
     tags.push(`<script src="${n}.js"></script>`);
