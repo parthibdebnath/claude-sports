@@ -72,6 +72,8 @@ const N = +process.argv[2] || 300;
   });
   ok(ph.lv[0].pins < ph.lv[1].pins && ph.lv[1].pins < ph.lv[2].pins, 'CPU levels rank in order by pins per first ball');
   ok(ph.lv[0].strike < ph.lv[2].strike, 'Pro strikes more often than Rookie');
+  // 300 balls a level leave about 4 points of noise on the strike gap, so the pin gap carries the check
+  ok(ph.lv[2].pins - ph.lv[1].pins >= 0.4 && ph.lv[2].strike > ph.lv[1].strike, `Pro is clearly stronger than League: ${(ph.lv[2].pins - ph.lv[1].pins).toFixed(2)} more pins (at least 0.4) and more strikes`);
   ok(ph.spare[0] > 0.5 && ph.spare[1] > 0.5, 'Pro CPU converts single corner pins more often than not: 7 pin ' + ph.spare[0] + ', 10 pin ' + ph.spare[1]);
 
   // ---------- whole games: four CPU bowlers, fast-forwarded through the real game flow

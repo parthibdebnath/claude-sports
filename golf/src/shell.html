@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lantern Links</title>
+<meta name="description" content="Lantern Links is a mini golf game for the browser. One to four players take turns on nine lantern-lit holes with banks, slopes, sand, water and moving obstacles, with CPU golfers at three levels. Plays with mouse, touch, keyboard or gamepad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f1f7f2;--mut:#9db8a8;--acc:#ffd23f;--hot:#5dff9e;--cool:#46e6ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#07161a;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.menu{position:fixed;inset:0;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,rgba(4,18,18,.93) 0%,rgba(4,18,18,.74) 45%,rgba(4,18,18,.25) 100%)}
+.menu.title{align-items:flex-end;background:linear-gradient(0deg,rgba(4,18,18,.92) 0%,rgba(4,18,18,.4) 55%,rgba(4,18,18,.1) 100%)}
+.menu.setup,.menu.settings,.menu.card{background:linear-gradient(90deg,rgba(4,18,18,.96) 0%,rgba(4,18,18,.88) 48%,rgba(4,18,18,.3) 100%)}
+.menu.card{justify-content:center}
+.menu.result,.menu.help{background:rgba(4,18,18,.86);justify-content:center}
+.title-wrap{padding:0 2vw 6vh;max-width:900px}
+.logo{margin:0;font-weight:900;font-style:italic;line-height:.86;font-size:clamp(58px,12vw,156px);letter-spacing:-.02em;text-transform:uppercase;display:flex;flex-direction:column}
+.logo span:first-child{color:var(--ink);text-shadow:0 0 18px rgba(70,230,255,.45)}
+.logo span:last-child{color:var(--hot);text-shadow:5px 5px 0 #0e5a3a,0 0 26px rgba(93,255,158,.55)}
+.logo.small{font-size:clamp(40px,6vw,68px);margin-bottom:24px}
+.tag{font-size:clamp(17px,2vw,22px);color:#dff5e8;margin:18px 0 28px;max-width:36ch}
+.hint{color:var(--mut);font-size:14px;margin:12px 0 0}
+.toresort{margin-left:14px;padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:16px}
+.toresort:hover,.toresort:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.toresort.on{outline:3px solid #fff;outline-offset:3px}
+.press{display:inline-block;min-width:180px;background:var(--acc);color:#1a1030;font-weight:800;font-size:19px;padding:14px 26px;border-radius:999px;animation:pulse 1.6s ease-in-out infinite}
+.press.on{outline:3px solid #fff;outline-offset:3px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.side{width:min(460px,100%);display:flex;flex-direction:column;justify-content:center;padding:2vh 2vw}
+.side.wide{width:min(580px,100%)}
+.center{margin:auto;width:min(720px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
+.hd{margin:0 0 8px;font-weight:900;font-style:italic;font-size:clamp(30px,4vw,46px);line-height:1.05;text-transform:uppercase}
+.foot{color:var(--mut);font-size:14px;margin:14px 0 0}
+.list{display:flex;flex-direction:column;gap:8px}
+.list.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.list>button,.srow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent;transition:transform .12s,background .12s}
+.list>button b{font-size:21px;font-weight:800}
+.list>button small{color:var(--mut);font-size:14px}
+.list>button.on,.srow.on{background:rgba(255,210,63,.13);border-color:var(--acc);transform:translateX(8px)}
+.list.row>button.on{transform:translateY(-3px)}
+.list>button.on b{color:var(--acc)}
+.list>button.go{align-items:center;margin-top:6px}
+.list>button.go b,.go{color:#1a1030}
+.go{background:var(--acc)!important;font-weight:800;align-self:flex-start;padding:12px 26px;border-radius:999px;border:2px solid transparent}
+.go.on{outline:3px solid #fff;outline-offset:2px}
+.srow{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px 9px 18px;cursor:pointer}
+.srow>span:first-child{font-weight:700;display:flex;align-items:center;gap:10px}
+.val{display:flex;align-items:center;gap:6px}
+.val b{min-width:8.5em;text-align:center;font-weight:800;color:var(--acc)}
+.arr{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
+.arr:hover{background:rgba(255,255,255,.18)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.help p{margin:0 0 10px;color:#dff5e8;max-width:62ch}
+.help b{color:var(--acc)}
+.best{margin:0;color:var(--acc);font-weight:800;font-size:20px}
+.table{display:flex;flex-direction:column;gap:6px;width:min(420px,100%)}
+.trow{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:12px;background:rgba(255,255,255,.06);font-size:19px}
+.trow:first-child{background:rgba(255,210,63,.16)}
+.trow .rk{color:var(--mut);font-weight:800;width:1.2em}
+.trow .nm{flex:1;font-weight:700}
+.trow b{font-size:26px;font-weight:900}
+.trow small{color:var(--mut);font-size:14px;margin-left:6px}
+.cardwrap{width:min(760px,100%);overflow-x:auto}
+.tbl{border-collapse:collapse;width:100%;font-size:14px;text-align:center}
+.tbl th,.tbl td{padding:6px 5px;border-bottom:1px solid rgba(255,255,255,.1)}
+.tbl th{color:var(--mut);font-weight:700}
+.tbl td:first-child,.tbl th:first-child{text-align:left;white-space:nowrap;font-weight:700}
+.tbl tr.par td{color:var(--mut)}
+.tbl td.u{color:#7dff9a;font-weight:800}
+.tbl td.o{color:#ff9a8a}
+.tbl td.t{font-weight:900;color:var(--acc)}
+@media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}.tbl{font-size:12px}.tbl th,.tbl td{padding:5px 3px}}
+#pause{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(8,24,22,.75);font-weight:900;font-size:16px}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Lantern Links mini golf course"></canvas>
+<div id="menu" class="menu" hidden></div>
+<button id="pause" hidden aria-label="Pause">II</button>
+<script>
+/*__GAME__*/
+</script>
+</body>
+</html>

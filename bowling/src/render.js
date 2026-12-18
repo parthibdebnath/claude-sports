@@ -3,16 +3,40 @@
 let cv, ctx, W = 0, H = 0, DPR = 1;
 let PX = 0, PY = 0, PK = 0; // last projection: screen x, y and pixels per metre
 const CAM_Z = 2.3; // camera height while aiming: high enough to see the pins over the bowler's head
-const Cam = { x: -5.4, y: 0, z: CAM_Z, pitch: 0.15, F: 1000, cp: 1, sp: 0 };
+// still: the scene key of the picture drawn behind a menu, null when none is drawn (frame in ui.js)
+const Cam = { x: -5.4, y: 0, z: CAM_Z, pitch: 0.15, F: 1000, cp: 1, sp: 0, still: null };
 const LANE_GAP = 1.72; // centre-to-centre distance of neighbouring lanes
 const NEON = ['#ff4fd8', '#46e6ff', '#ffd23f', '#7dff7a', '#ff8a3d'];
 
-function initView(c) { cv = c; ctx = cv.getContext('2d'); resize(); addEventListener('resize', resize); }
-function resize() {
-  DPR = Math.min(2, devicePixelRatio || 1);
-  W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
-  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+// alpha false: every frame repaints the whole canvas, so the browser can skip blending it with the page
+function initView(c) { cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize); }
+function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = null; }
+
+// ---------- cached art: these were rebuilt every frame
+const sprites = {};
+function sprite(key, size, paint) {
+  let c = sprites[key];
+  if (!c) { c = sprites[key] = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d'), size / 2); }
+  return c;
 }
+// a lit ball: highlight, body colour, shaded rim
+function ballSprite(col) {
+  return sprite('ball' + col, 128, (g, r) => {
+    const gr = g.createRadialGradient(r - r * 0.35, r - r * 0.4, r * 0.1, r, r, r);
+    gr.addColorStop(0, shade(col, 0.55)); gr.addColorStop(0.55, col); gr.addColorStop(1, shade(col, -0.55));
+    g.fillStyle = gr; g.beginPath(); g.arc(r, r, r, 0, TAU); g.fill();
+  });
+}
+// the soft spot of a ceiling light
+function glowSprite() {
+  return sprite('glow', 64, (g, r) => {
+    const gr = g.createRadialGradient(r, r, 0, r, r, r);
+    gr.addColorStop(0, 'rgba(255,240,210,0.22)'); gr.addColorStop(1, 'rgba(255,240,210,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2);
+  });
+}
+let roomG = null, roomH = 0;
+const wood = [];
 // camera looks along +x, tilted down by pitch. Returns depth (<= 0 means behind the camera)
 function proj(x, y, z) {
   const rx = x - Cam.x, ry = y - Cam.y, rz = z - Cam.z;
@@ -61,19 +85,21 @@ function line3(x0, y0, x1, y1, z) {
 // ---------- the alley
 function drawAlley(t, lane, standing) {
   // room
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#120b26'); g.addColorStop(0.45, '#1d1240'); g.addColorStop(1, '#0c0a18');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (roomH !== H) {
+    roomG = ctx.createLinearGradient(0, 0, 0, H); roomH = H;
+    roomG.addColorStop(0, '#120b26'); roomG.addColorStop(0.45, '#1d1240'); roomG.addColorStop(1, '#0c0a18');
+  }
+  ctx.fillStyle = roomG; ctx.fillRect(0, 0, W, H);
   // back wall and ceiling glow
   wallX(L.back + 0.4, -12, 12, 0, 3.2, '#160f2e');
   quad(-6, L.back + 0.4, -12, 12, 0, '#1a1233');
   for (let k = -3; k <= 3; k++) drawLane(k * LANE_GAP, k === 0, t, k, k === 0 ? null : FULL);
   // ceiling lights: soft spots above the pin decks
+  const glow = glowSprite();
   for (let k = -3; k <= 3; k++) {
     proj(L.len + 0.5, k * LANE_GAP, 2.3); if (PK <= 0) continue;
-    const r = PK * 1.4, gl = ctx.createRadialGradient(PX, PY, 0, PX, PY, r);
-    gl.addColorStop(0, 'rgba(255,240,210,0.22)'); gl.addColorStop(1, 'rgba(255,240,210,0)');
-    ctx.fillStyle = gl; ctx.fillRect(PX - r, PY - r, r * 2, r * 2);
+    const r = PK * 1.4;
+    ctx.drawImage(glow, PX - r, PY - r, r * 2, r * 2);
   }
 }
 const FULL = Array(10).fill(true);
@@ -91,9 +117,14 @@ function drawLane(oy, main, t, k, rack) {
   {
     const x0 = Math.max(0, nearX());
     proj(x0, oy, 0); const ya = PY; proj(L.pit, oy, 0); const yb = PY;
-    const wg = ctx.createLinearGradient(0, ya, 0, yb);
-    wg.addColorStop(0, main ? '#e2b176' : '#c99a63'); wg.addColorStop(1, main ? '#f0cf9c' : '#d6b081');
-    quad(0, L.pit, oy - hw, oy + hw, 0.003, wg);
+    // rebuilt only when the camera moves the lane on screen
+    let w = wood[k + 3];
+    if (!w || w.ya !== ya || w.yb !== yb) {
+      const g = ctx.createLinearGradient(0, ya, 0, yb);
+      g.addColorStop(0, main ? '#e2b176' : '#c99a63'); g.addColorStop(1, main ? '#f0cf9c' : '#d6b081');
+      w = wood[k + 3] = { ya, yb, g };
+    }
+    quad(0, L.pit, oy - hw, oy + hw, 0.003, w.g);
   }
   quad(L.deck, L.pit, oy - hw, oy + hw, 0.004, main ? 'rgba(255,248,230,0.35)' : 'rgba(255,248,230,0.2)');
   // boards
@@ -133,12 +164,11 @@ function drawMask(oy, t, k) {
   wallX(x, y0, y1, 0.62, 1.55, '#140d29');
   proj(x, oy, 1.085); const cx = PX, cy = PY, s = PK;
   const col = NEON[(k + 10) % NEON.length], flick = 0.85 + 0.15 * Math.sin(t * 3 + k * 1.7);
-  ctx.save(); ctx.globalAlpha = flick;
-  ctx.shadowColor = col; ctx.shadowBlur = Math.min(24, s * 0.25);
-  ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s * 0.022);
-  // a star and a pin, the resort mark
+  ctx.save(); ctx.strokeStyle = col;
+  // a star, the resort mark, with a wide faint stroke as its glow (shadowBlur costs far more)
   star(cx - s * 0.52, cy, s * 0.13, s * 0.055, t * 0.6 + k);
-  ctx.stroke();
+  ctx.globalAlpha = flick * 0.25; ctx.lineWidth = Math.max(3, s * 0.09); ctx.stroke();
+  ctx.globalAlpha = flick; ctx.lineWidth = Math.max(1, s * 0.022); ctx.stroke();
   ctx.font = `800 ${Math.max(6, s * 0.17)}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = col; ctx.fillText(k === 0 ? 'STARLIGHT' : 'LANE ' + (k + 4), cx + s * 0.12, cy);
   ctx.restore();
@@ -194,9 +224,7 @@ function drawBall(b, col) {
   proj(b.x, b.y, 0.002); const sx = PX, sy = PY, sk = PK;
   ctx.fillStyle = 'rgba(30,15,5,0.35)'; ctx.beginPath(); ctx.ellipse(sx, sy, sk * R * 1.05, sk * R * 0.35, 0, 0, TAU); ctx.fill();
   proj(b.x, b.y, b.z); const cx = PX, cy = PY, r = R * PK;
-  const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
-  g.addColorStop(0, shade(col, 0.55)); g.addColorStop(0.55, col); g.addColorStop(1, shade(col, -0.55));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
+  ctx.drawImage(ballSprite(col), cx - r, cy - r, r * 2, r * 2);
   // swirl and finger holes turn with the roll
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip();
   ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = r * 0.12;
@@ -211,11 +239,7 @@ function drawBall(b, col) {
   ctx.restore();
 }
 // the ball in the bowler's hand, in screen space
-function drawHeldBall(sx, sy, sr, col) {
-  const g = ctx.createRadialGradient(sx - sr * 0.35, sy - sr * 0.4, sr * 0.1, sx, sy, sr);
-  g.addColorStop(0, shade(col, 0.55)); g.addColorStop(0.55, col); g.addColorStop(1, shade(col, -0.55));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
-}
+function drawHeldBall(sx, sy, sr, col) { ctx.drawImage(ballSprite(col), sx - sr, sy - sr, sr * 2, sr * 2); }
 function shade(hex, k) {
   const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
   if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; }
@@ -278,7 +302,7 @@ function drawScoreboard(G) {
     ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x0 + 10, y + rowH / 2, 5, 0, TAU); ctx.fill();
     ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff';
     ctx.fillText(fit(p.name, nameW - 22), x0 + 19, y + rowH / 2);
-    const card = scoreCard(p.rolls), st = frameState(p.rolls);
+    cardOf(p); const card = p.card, st = p.st;
     for (let f = 0; f < 10; f++) {
       const fx = x0 + nameW + f * fw, fr = card.frames[f], live = cur && !st.done && st.frame === f;
       ctx.fillStyle = live ? 'rgba(255,255,255,0.95)' : cur ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.08)';
@@ -291,11 +315,17 @@ function drawScoreboard(G) {
       if (fr.total != null) ctx.fillText(String(fr.total), fx + fw / 2, y + rowH * 0.74);
     }
     ctx.font = `900 ${small ? 13 : 16}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center';
-    ctx.fillText(String(liveTotal(p.rolls)), x0 + nameW + fw * 10 + totW / 2, y + rowH / 2);
+    ctx.fillText(p.tot, x0 + nameW + fw * 10 + totW / 2, y + rowH / 2);
   }
   return top + n * (rowH + 4);
 }
 // the score so far, counting bonuses only once they are known (what a scoreboard shows)
+// the scoreboard reads p.card, p.st and p.tot, rebuilt only when the bowler's rolls change (a guest gets a new array with each update)
+function cardOf(p) {
+  const r = p.rolls;
+  if (p.cardOf === r && p.cardN === r.length) return;
+  p.cardOf = r; p.cardN = r.length; p.card = scoreCard(r); p.st = frameState(r); p.tot = String(liveTotal(r));
+}
 function liveTotal(rolls) { const c = scoreCard(rolls); let t = 0; for (const f of c.frames) if (f.total != null) t = f.total; return t; }
 function fit(s, w) { if (ctx.measureText(s).width <= w) return s; while (s.length > 1 && ctx.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
 
@@ -324,9 +354,10 @@ function banner(text, sub, t, col) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const fs = Math.min(96, W / Math.max(6, text.length) * 1.5);
   ctx.font = `italic 900 ${fs}px Rubik, system-ui, sans-serif`;
-  ctx.lineWidth = fs * 0.12; ctx.strokeStyle = '#1a0f33'; ctx.strokeText(text, 0, 0);
-  ctx.shadowColor = col; ctx.shadowBlur = 24; ctx.fillStyle = col; ctx.fillText(text, 0, 0);
-  ctx.shadowBlur = 0;
+  // a wide faint stroke in the text colour is the glow (shadowBlur costs far more)
+  ctx.lineJoin = 'round'; ctx.globalAlpha = a * 0.3; ctx.lineWidth = fs * 0.3; ctx.strokeStyle = col; ctx.strokeText(text, 0, 0);
+  ctx.globalAlpha = a; ctx.lineWidth = fs * 0.12; ctx.strokeStyle = '#1a0f33'; ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = col; ctx.fillText(text, 0, 0);
   if (sub) { ctx.font = `700 ${Math.max(14, fs * 0.28)}px Rubik, system-ui, sans-serif`; ctx.lineWidth = 5; ctx.strokeText(sub, 0, fs * 0.72); ctx.fillStyle = '#fff'; ctx.fillText(sub, 0, fs * 0.72); }
   ctx.restore();
 }

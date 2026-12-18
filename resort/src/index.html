@@ -64,21 +64,24 @@ footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
 const GAMES = [
   { id: 'sevens-rush', name: 'Sevens Rush', sub: 'Seven-a-side arcade football', tags: ['1–4 players', 'Online', 'Cup'], bg: '#1f6b3a', art: football },
   { id: 'bowling', name: 'Starlight Lanes', sub: 'Ten-pin bowling under neon', tags: ['1–4 players', 'Online', 'CPU bowlers'], bg: '#2a1650', art: bowling },
-  // Rally Point plays both racket sports; the card picks which one it opens with
-  { id: 'tennis', href: 'courts/index.html?from=resort&sport=tennis', name: 'Tennis', sub: 'Rally Point · hard, clay or grass', tags: ['1–2 players', 'CPU rivals'], bg: '#2f7d4f', art: tennis },
-  { id: 'badminton', href: 'courts/index.html?from=resort&sport=badminton', name: 'Badminton', sub: 'Rally Point · shuttle duels indoors', tags: ['1–2 players', 'CPU rivals'], bg: '#355a9c', art: badminton },
+  // Rally Point plays both racket sports, and the card picks which one it opens with
+  { id: 'tennis', href: 'courts/index.html?sport=tennis', name: 'Tennis', sub: 'Rally Point · hard, clay or grass', tags: ['1–2 players', 'CPU rivals'], bg: '#2f7d4f', art: tennis },
+  { id: 'badminton', href: 'courts/index.html?sport=badminton', name: 'Badminton', sub: 'Rally Point · shuttle duels indoors', tags: ['1–2 players', 'CPU rivals'], bg: '#355a9c', art: badminton },
+  { id: 'golf', name: 'Lantern Links', sub: 'Mini golf after dark', tags: ['1–4 players', 'CPU golfers'], bg: '#0e3a2e', art: golf },
+  { id: 'racing', name: 'Apex Circuit', sub: 'Top-down track racing', tags: ['1–4 players', 'Online', 'CPU rivals'], bg: '#5a5a66', art: racing },
+  { id: 'airhockey', name: 'Glow Puck', sub: 'Neon air hockey, two thumbs, one phone', tags: ['1–2 players', 'CPU rival'], bg: '#151a3a', art: airhockey },
+  { id: 'discgolf', name: 'Pinewind', sub: 'Disc golf through the pines', tags: ['1–4 players', 'CPU throwers'], bg: '#2f6b3a', art: discgolf },
+  { id: 'bumper', name: 'Bumper Bash', sub: 'Knock rivals off the arena', tags: ['1–2 players', 'CPU drivers'], bg: '#3a1d4a', art: bumper },
 ];
 const SOON = [
-  ['Volleyball', 'Beach two-on-two', '#d39a4a', volleyball], ['Golf', 'Nine holes of trouble', '#3d8a3a', golf],
-  ['Gridiron', 'American football plays', '#4b6b2c', gridiron], ['Ultimate', 'Frisbee end-zone runs', '#2d7f8a', frisbee],
-  ['Hockey', 'Ice, sticks and pucks', '#5d88b8', hockey], ['Racing', 'Laps around the track', '#5a5a66', racing],
-  ['Chess', 'A quiet board in the lounge', '#6b4a2f', chess],
+  ['Volleyball', 'Beach two-on-two', '#d39a4a', volleyball], ['Gridiron', 'American football plays', '#4b6b2c', gridiron], ['Ultimate', 'Frisbee end-zone runs', '#2d7f8a', frisbee],
+  ['Hockey', 'Ice, sticks and pucks', '#5d88b8', hockey], ['Chess', 'A quiet board in the lounge', '#6b4a2f', chess],
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 const last = store.get('resort.last');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const open = document.getElementById('open'), soon = document.getElementById('soon');
-open.innerHTML = GAMES.map(g => `<a class="card${g.id === last ? ' last' : ''}" href="${g.href || g.id + '/index.html?from=resort'}" data-id="${g.id}" style="--bg:${g.bg}"><span class="pic"><canvas></canvas><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`).join('');
+open.innerHTML = GAMES.map(g => `<a class="card${g.id === last ? ' last' : ''}" href="${g.href || g.id + '/index.html'}" data-id="${g.id}" style="--bg:${g.bg}"><span class="pic"><canvas></canvas><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`).join('');
 soon.innerHTML = SOON.map(([n, s, bg]) => `<button class="card" data-soon="${esc(n)}" style="--bg:${bg}"><canvas></canvas><span class="txt"><b>${esc(n)}</b><small>${esc(s)}</small></span></button>`).join('');
 const cards = [...document.querySelectorAll('.card')];
 const arts = [...GAMES.map(g => g.art), ...SOON.map(s => s[3])];
@@ -204,6 +207,53 @@ function racing(g, w, h) {
   const s = h * .08; for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(w * .82 + j * s, h * .3 + i * s * 1.05, s, s * 1.05); }
   const x = w * .4, y = h * .55; g.fillStyle = '#e53a4a'; g.beginPath(); g.moveTo(x - h * .3, y + h * .06); g.lineTo(x - h * .25, y - h * .07); g.lineTo(x + h * .25, y - h * .05); g.lineTo(x + h * .35, y + h * .06); g.fill();
   C(g, x - h * .18, y + h * .07, h * .06, '#111'); C(g, x + h * .2, y + h * .07, h * .06, '#111'); g.fillStyle = '#9fd3ff'; g.fillRect(x - h * .05, y - h * .1, h * .12, h * .06);
+}
+function airhockey(g, w, h) {
+  // the table, its glowing rail, the centre line and both goal slots
+  const tx = w * .08, ty = h * .14, tw = w * .84, th = h * .72;
+  g.fillStyle = '#0b1030'; g.beginPath(); g.roundRect(tx, ty, tw, th, h * .1); g.fill();
+  g.shadowColor = '#46e6ff'; g.shadowBlur = 14; g.strokeStyle = '#46e6ff'; g.lineWidth = 4; g.stroke(); g.shadowBlur = 0;
+  g.strokeStyle = 'rgba(255,79,216,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * .5, ty); g.lineTo(w * .5, ty + th); g.stroke(); C(g, w * .5, h * .5, h * .14, null, 'rgba(255,79,216,.7)', 2);
+  g.fillStyle = '#05071a'; g.fillRect(tx - 3, h * .36, 7, h * .28); g.fillRect(tx + tw - 4, h * .36, 7, h * .28);
+  // mallets, then the puck with a fading trail
+  const mallet = (x, y, c) => { C(g, x, y, h * .11, c); C(g, x, y, h * .06, 'rgba(255,255,255,.35)'); C(g, x, y, h * .035, c); };
+  mallet(w * .22, h * .58, '#46e6ff'); mallet(w * .8, h * .4, '#ff4fd8');
+  for (let i = 4; i > 0; i--) { g.globalAlpha = .12 * (5 - i); C(g, w * .56 - i * h * .07, h * .46 + i * h * .03, h * .06, '#fff7a8'); }
+  g.globalAlpha = 1; g.shadowColor = '#fff7a8'; g.shadowBlur = 12; C(g, w * .56, h * .46, h * .065, '#fff7a8'); g.shadowBlur = 0;
+}
+function pine(g, x, y, s) {
+  g.fillStyle = '#5a3a22'; g.fillRect(x - s * .06, y - s * .2, s * .12, s * .2);
+  g.fillStyle = '#1f4a2a'; for (let i = 0; i < 3; i++) { const yy = y - s * (.15 + i * .28), r = s * (.42 - i * .1); g.beginPath(); g.moveTo(x - r, yy); g.lineTo(x + r, yy); g.lineTo(x, yy - s * .45); g.fill(); }
+}
+function discgolf(g, w, h) {
+  g.fillStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.ellipse(w * .62, h * .8, w * .4, h * .14, 0, 0, 7); g.fill();
+  pine(g, w * .1, h * .7, h * .6); pine(g, w * .26, h * .5, h * .42); pine(g, w * .92, h * .62, h * .5);
+  // the basket: pole, rim, chains and the catch tray
+  const bx = w * .7, by = h * .84; shadow(g, bx, by, h * .12);
+  g.fillStyle = '#c9ced6'; g.fillRect(bx - 2, h * .26, 4, by - h * .26);
+  g.fillStyle = '#e8b33c'; g.beginPath(); g.ellipse(bx, h * .28, h * .13, h * .035, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(230,235,240,.8)'; g.lineWidth = 1; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(bx + i * h * .035, h * .29); g.lineTo(bx + i * h * .015, h * .5); g.stroke(); }
+  g.fillStyle = '#e8b33c'; g.beginPath(); g.ellipse(bx, h * .56, h * .15, h * .045, 0, 0, 7); g.fill(); g.fillStyle = '#9a7420'; g.fillRect(bx - h * .15, h * .56, h * .3, h * .06);
+  // the disc on a curving flight path
+  g.strokeStyle = 'rgba(255,255,255,.6)'; g.setLineDash([6, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(w * .08, h * .9); g.quadraticCurveTo(w * .3, h * .1, w * .46, h * .36); g.stroke(); g.setLineDash([]);
+  const x = w * .5, y = h * .4; g.fillStyle = '#ff7a2a'; g.beginPath(); g.ellipse(x, y, h * .14, h * .05, -.25, 0, 7); g.fill(); g.strokeStyle = '#c4501e'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, h * .1, h * .033, -.25, 0, 7); g.stroke();
+}
+function bumper(g, w, h) {
+  // a round platform with a ring of lights
+  const cx = w * .5, cy = h * .56, rx = w * .42, ry = h * .38;
+  g.fillStyle = '#1a0f26'; g.beginPath(); g.ellipse(cx, cy + h * .05, rx, ry, 0, 0, 7); g.fill();
+  g.fillStyle = '#4a5468'; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; for (let i = 1; i < 4; i++) { g.beginPath(); g.ellipse(cx, cy, rx * i / 4, ry * i / 4, 0, 0, 7); g.stroke(); }
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; C(g, cx + Math.cos(a) * rx * .97, cy + Math.sin(a) * ry * .95, h * .018, i % 2 ? '#ffd23f' : '#ff5d8f'); }
+  // two cars meeting, with a spark between them
+  const car = (x, y, a, c) => {
+    g.save(); g.translate(x, y); g.rotate(a); const L = h * .3, Wd = h * .2;
+    g.fillStyle = '#111'; g.beginPath(); g.roundRect(-L / 2 - 3, -Wd / 2 - 3, L + 6, Wd + 6, Wd * .5); g.fill();
+    g.fillStyle = c; g.beginPath(); g.roundRect(-L / 2, -Wd / 2, L, Wd, Wd * .42); g.fill();
+    C(g, -L * .1, 0, Wd * .22, '#f4f1ff'); g.fillStyle = '#c9ced6'; g.fillRect(-L * .36, -1.5, L * .14, 3); g.restore();
+  };
+  car(w * .33, h * .6, .15, '#ff5d8f'); car(w * .64, h * .5, 3.4, '#4cc3ff');
+  const sx = w * .49, sy = h * .55; g.strokeStyle = '#fff7a8'; g.lineWidth = 3; for (let i = 0; i < 8; i++) { const a = i * .785; g.beginPath(); g.moveTo(sx + Math.cos(a) * h * .03, sy + Math.sin(a) * h * .03); g.lineTo(sx + Math.cos(a) * h * .09, sy + Math.sin(a) * h * .09); g.stroke(); }
 }
 function chess(g, w, h) {
   const n = 8, s = h * .9 / n, ox = (w - s * n) / 2, oy = h * .05; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#6b4a2f' : '#e8d2a6'; g.fillRect(ox + i * s, oy + j * s, s, s); }

@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lantern Links</title>
+<meta name="description" content="Lantern Links is a mini golf game for the browser. One to four players take turns on nine lantern-lit holes with banks, slopes, sand, water and moving obstacles, with CPU golfers at three levels. Plays with mouse, touch, keyboard or gamepad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f1f7f2;--mut:#9db8a8;--acc:#ffd23f;--hot:#5dff9e;--cool:#46e6ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#07161a;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.menu{position:fixed;inset:0;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,rgba(4,18,18,.93) 0%,rgba(4,18,18,.74) 45%,rgba(4,18,18,.25) 100%)}
+.menu.title{align-items:flex-end;background:linear-gradient(0deg,rgba(4,18,18,.92) 0%,rgba(4,18,18,.4) 55%,rgba(4,18,18,.1) 100%)}
+.menu.setup,.menu.settings,.menu.card{background:linear-gradient(90deg,rgba(4,18,18,.96) 0%,rgba(4,18,18,.88) 48%,rgba(4,18,18,.3) 100%)}
+.menu.card{justify-content:center}
+.menu.result,.menu.help{background:rgba(4,18,18,.86);justify-content:center}
+.title-wrap{padding:0 2vw 6vh;max-width:900px}
+.logo{margin:0;font-weight:900;font-style:italic;line-height:.86;font-size:clamp(58px,12vw,156px);letter-spacing:-.02em;text-transform:uppercase;display:flex;flex-direction:column}
+.logo span:first-child{color:var(--ink);text-shadow:0 0 18px rgba(70,230,255,.45)}
+.logo span:last-child{color:var(--hot);text-shadow:5px 5px 0 #0e5a3a,0 0 26px rgba(93,255,158,.55)}
+.logo.small{font-size:clamp(40px,6vw,68px);margin-bottom:24px}
+.tag{font-size:clamp(17px,2vw,22px);color:#dff5e8;margin:18px 0 28px;max-width:36ch}
+.hint{color:var(--mut);font-size:14px;margin:12px 0 0}
+.toresort{margin-left:14px;padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:16px}
+.toresort:hover,.toresort:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.toresort.on{outline:3px solid #fff;outline-offset:3px}
+.press{display:inline-block;min-width:180px;background:var(--acc);color:#1a1030;font-weight:800;font-size:19px;padding:14px 26px;border-radius:999px;animation:pulse 1.6s ease-in-out infinite}
+.press.on{outline:3px solid #fff;outline-offset:3px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.side{width:min(460px,100%);display:flex;flex-direction:column;justify-content:center;padding:2vh 2vw}
+.side.wide{width:min(580px,100%)}
+.center{margin:auto;width:min(720px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
+.hd{margin:0 0 8px;font-weight:900;font-style:italic;font-size:clamp(30px,4vw,46px);line-height:1.05;text-transform:uppercase}
+.foot{color:var(--mut);font-size:14px;margin:14px 0 0}
+.list{display:flex;flex-direction:column;gap:8px}
+.list.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.list>button,.srow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent;transition:transform .12s,background .12s}
+.list>button b{font-size:21px;font-weight:800}
+.list>button small{color:var(--mut);font-size:14px}
+.list>button.on,.srow.on{background:rgba(255,210,63,.13);border-color:var(--acc);transform:translateX(8px)}
+.list.row>button.on{transform:translateY(-3px)}
+.list>button.on b{color:var(--acc)}
+.list>button.go{align-items:center;margin-top:6px}
+.list>button.go b,.go{color:#1a1030}
+.go{background:var(--acc)!important;font-weight:800;align-self:flex-start;padding:12px 26px;border-radius:999px;border:2px solid transparent}
+.go.on{outline:3px solid #fff;outline-offset:2px}
+.srow{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px 9px 18px;cursor:pointer}
+.srow>span:first-child{font-weight:700;display:flex;align-items:center;gap:10px}
+.val{display:flex;align-items:center;gap:6px}
+.val b{min-width:8.5em;text-align:center;font-weight:800;color:var(--acc)}
+.arr{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
+.arr:hover{background:rgba(255,255,255,.18)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.help p{margin:0 0 10px;color:#dff5e8;max-width:62ch}
+.help b{color:var(--acc)}
+.best{margin:0;color:var(--acc);font-weight:800;font-size:20px}
+.table{display:flex;flex-direction:column;gap:6px;width:min(420px,100%)}
+.trow{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:12px;background:rgba(255,255,255,.06);font-size:19px}
+.trow:first-child{background:rgba(255,210,63,.16)}
+.trow .rk{color:var(--mut);font-weight:800;width:1.2em}
+.trow .nm{flex:1;font-weight:700}
+.trow b{font-size:26px;font-weight:900}
+.trow small{color:var(--mut);font-size:14px;margin-left:6px}
+.cardwrap{width:min(760px,100%);overflow-x:auto}
+.tbl{border-collapse:collapse;width:100%;font-size:14px;text-align:center}
+.tbl th,.tbl td{padding:6px 5px;border-bottom:1px solid rgba(255,255,255,.1)}
+.tbl th{color:var(--mut);font-weight:700}
+.tbl td:first-child,.tbl th:first-child{text-align:left;white-space:nowrap;font-weight:700}
+.tbl tr.par td{color:var(--mut)}
+.tbl td.u{color:#7dff9a;font-weight:800}
+.tbl td.o{color:#ff9a8a}
+.tbl td.t{font-weight:900;color:var(--acc)}
+@media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}.tbl{font-size:12px}.tbl th,.tbl td{padding:5px 3px}}
+#pause{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(8,24,22,.75);font-weight:900;font-size:16px}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Lantern Links mini golf course"></canvas>
+<div id="menu" class="menu" hidden></div>
+<button id="pause" hidden aria-label="Pause">II</button>
+<script>
+'use strict';
+// shared/core.js: what the resort's canvas games have in common
+// helpers, storage under a per-game prefix, input (keyboard, gamepad, touch), Web Audio synth,
+// a fixed-step accumulator, a low-power main loop and a canvas sizing helper
+// Classic script with no dependencies. Load it first. Games add their own sounds and actions on top
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// ---------- storage (every access guarded because storage can be blocked)
+// store('starlight.') gives load(key, default), save(key, value) and settings(defaults)
+function store(prefix) {
+  return {
+    load(k, d) { try { const v = JSON.parse(localStorage.getItem(prefix + k)); return v == null ? d : v; } catch (e) { return d; } },
+    save(k, v) { try { localStorage.setItem(prefix + k, JSON.stringify(v)); } catch (e) { } },
+    // the defaults overlaid with what was saved under 'settings'. Save it back with save('settings', obj)
+    settings(defaults) { return Object.assign({}, defaults, this.load('settings', {})); },
+  };
+}
+
+// ---------- canvas
+// 1.5 keeps text and edges clean on 2x and 3x phone screens while filling 44% fewer pixels than 2 and 75% fewer than 3
+const DPR_CAP = 1.5;
+// sets the backing size from the CSS size. Returns the CSS size and the pixel ratio used
+function fitCanvas(cv, cap = DPR_CAP) {
+  const dpr = Math.min(cap, devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  // assigning width clears the canvas even to the same value, so only do it on a change
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  return { w, h, dpr };
+}
+
+// ---------- input
+// Poll once per frame. Actions are the values of the key map. Gamepad buttons map to the actions named
+// left, right, up, down, act, back and pause (D-pad or left stick, A, B, Start)
+const KEY_NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', NumpadEnter: 'Enter' };
+const keyName = code => KEY_NAMES[code] || code.replace(/^(Key|Digit|Numpad)/, '');
+// keys: {KeyCode: action}. st: a store, so that rebound keys are kept under 'keys'
+function createInput(keys, st) {
+  const I = {
+    keys, actions: [...new Set(Object.values(keys))], over: st ? st.load('keys', {}) : {},
+    // s: held now, p: held at the last poll, held: seconds held. tap latches a press until the next poll
+    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0,
+    init() {
+      for (const a in this.over) this.bind(a, this.over[a], false);
+      addEventListener('keydown', e => {
+        const a = this.keys[e.code]; if (!a) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault(); if (!e.repeat) this.tap[a] = true; this.kb[a] = true; this.last = 'kb';
+      });
+      addEventListener('keyup', e => { const a = this.keys[e.code]; if (a) this.kb[a] = false; });
+      addEventListener('blur', () => { this.kb = {}; this.touch = {}; });
+      // getGamepads() allocates, so it is only called once a pad has announced itself
+      addEventListener('gamepadconnected', () => this.np++);
+      addEventListener('gamepaddisconnected', () => { this.np = Math.max(0, this.np - 1); });
+    },
+    // makes codes the only keys for an action
+    bind(action, codes, save = true) {
+      for (const c in this.keys) if (this.keys[c] === action || codes.includes(c)) delete this.keys[c];
+      for (const c of codes) this.keys[c] = action;
+      if (save && st) { this.over[action] = codes; st.save('keys', this.over); }
+    },
+    // the name of the first key bound to an action, for on-screen hints
+    label(action) { for (const c in this.keys) if (this.keys[c] === action) return keyName(c); return '?'; },
+    poll(dt) {
+      const pad = this.pd; let any = false;
+      for (const a of this.actions) pad[a] = false;
+      const on = a => { pad[a] = true; any = true; };
+      if (this.np) for (const g of navigator.getGamepads()) {
+        if (!g || !g.connected) continue;
+        const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+        if (b(14) || ax < -0.45) on('left');
+        if (b(15) || ax > 0.45) on('right');
+        if (b(12) || ay < -0.45) on('up');
+        if (b(13) || ay > 0.45) on('down');
+        if (b(0)) on('act');
+        if (b(1)) on('back');
+        if (b(9)) on('pause');
+      }
+      if (any) { this.last = 'pad'; Loop.poke(); }
+      this.dtLast = dt; this.active = false;
+      for (const a of this.actions) {
+        this.p[a] = this.s[a];
+        // a tap seen as released at the last poll forces one up-frame first, so pr() still fires
+        if (this.tap[a] && this.p[a] && !this.kb[a] && !this.touch[a]) this.p[a] = false;
+        this.s[a] = !!(this.kb[a] || this.touch[a] || pad[a] || this.tap[a]);
+        if (this.s[a]) this.active = true;
+        this.held[a] = this.s[a] ? (this.held[a] || 0) + dt : 0;
+      }
+      this.tap = {};
+    },
+    pr(a) { return this.s[a] && !this.p[a]; },
+    // a press, then auto-repeat while held (menus and fine adjustment)
+    rep(a) { const h = this.held[a]; return this.pr(a) || (h > 0.35 && Math.floor((h - 0.35) / 0.07) !== Math.floor((h - 0.35 - this.dtLast) / 0.07)); },
+    clear() { this.kb = {}; this.touch = {}; this.tap = {}; for (const a of this.actions) { this.s[a] = this.p[a] = false; this.held[a] = 0; } },
+  };
+  return I;
+}
+
+// ---------- audio (Web Audio, all synthesised)
+// isOn() says whether sound is enabled. A game builds its own named sounds from noise() and tone()
+// Times t are AudioContext seconds, so pass now() or later
+function createSynth(isOn) {
+  let ac = null, out = null, comp = null, buf = null;
+  const live = () => !!ac && ac.state === 'running' && isOn();
+  function env(g, t, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+  return {
+    live,
+    now: () => ac.currentTime,
+    // call from a user gesture. Creates the context once, resumes it if the browser suspended it
+    unlock() {
+      if (!ac) {
+        try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+        comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = isOn() ? 0.7 : 0;
+        comp.connect(out); out.connect(ac.destination);
+        buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const d = buf.getChannelData(0); let b = 0;
+        for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + 0.03 * w) / 1.03; d[i] = b * 3 + w * 0.15; }
+      }
+      if (ac.state === 'suspended') ac.resume();
+    },
+    setOn(v) { if (out) out.gain.value = v ? 0.7 : 0; },
+    // suspends or resumes the context, so a hidden page spends nothing on audio
+    hold(v) { if (ac) v ? ac.suspend() : ac.resume(); },
+    noise(t, dur, freq, q, peak, type = 'bandpass') {
+      const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+      const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ac.createGain(); env(g, t, 0.003, peak, dur);
+      s.connect(f); f.connect(g); g.connect(comp); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    },
+    tone(t, freq, dur, peak, type = 'sine', slide = 0) {
+      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+      const g = ac.createGain(); env(g, t, 0.006, peak, dur); o.connect(g); g.connect(comp); o.start(t); o.stop(t + dur + 0.05);
+    },
+    // a looping low-passed noise (rolling, engines, wind). Silent until its gain is set. Returns {s, f, g}
+    loopNoise(freq) {
+      const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+      const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(comp); s.start();
+      return { s, f, g };
+    },
+  };
+}
+
+// ---------- fixed steps
+// Runs a simulation at a fixed step. alpha (0 to 1) is how far the next step is under way, for interpolated drawing
+// peak is the most steps ever run in one call, which the performance test reads
+class Stepper {
+  constructor(step, max) { this.step = step; this.max = max; this.acc = 0; this.peak = 0; }
+  get alpha() { return this.acc / this.step; }
+  // calls fn once per elapsed step, at most max times, and stops early when fn returns true
+  // Time left over after that is dropped, so a slow frame cannot make the next one slower still
+  run(dt, fn, max = this.max) {
+    this.acc += dt; let n = 0;
+    while (this.acc >= this.step && n < max) { this.acc -= this.step; n++; if (fn()) break; }
+    if (this.acc >= this.step) this.acc = 0;
+    if (n > this.peak) this.peak = n;
+    return n;
+  }
+}
+
+// ---------- main loop
+// start({frame(dt), busy(), hide(), show()})
+// frame runs on requestAnimationFrame while busy() is true or for lingerMs after any key, tap or pad input
+// Otherwise it runs on a timer every idleMs, which keeps menus and quiet moments near zero CPU
+// A hidden page runs nothing. hide and show are optional hooks for pausing the game and audio
+const Loop = {
+  idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
+  o: null, last: 0, until: 0, raf: 0, timer: 0,
+  start(o) {
+    this.o = o; this.until = performance.now() + this.lingerMs;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
+      else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
+    });
+    for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => this.poke(), true);
+    this.next();
+  },
+  // asks for full-rate frames for the next lingerMs, and wakes an idle timer now
+  poke() {
+    this.until = performance.now() + this.lingerMs;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; this.next(); }
+  },
+  next() {
+    if (document.hidden || this.raf || this.timer) return;
+    if (performance.now() < this.until || this.o.busy()) this.raf = requestAnimationFrame(now => this.tick(now));
+    else this.timer = setTimeout(() => this.tick(performance.now()), this.idleMs);
+  },
+  tick(now) {
+    this.raf = this.timer = 0;
+    const dt = Math.min(this.maxDt, Math.max(0, (now - (this.last || now)) / 1000)); this.last = now;
+    this.frames++;
+    // a frame that throws must not stop the loop
+    try { this.o.frame(dt); } finally { this.next(); }
+  },
+};
+
+// base.js: Lantern Links on top of shared/core.js: storage, settings, key map, input and the game's sounds
+
+const ST = store('golf.');
+const { load, save } = ST;
+
+const SETTINGS = ST.settings({ sound: 1, guide: 2 });
+const saveSettings = () => save('settings', SETTINGS);
+
+// Golf is turn based, so every device drives the same set of actions
+const KEYS = {
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
+  Space: 'act', Enter: 'act', NumpadEnter: 'act', KeyJ: 'act', Backspace: 'back', KeyX: 'back', KeyK: 'back', Escape: 'pause', KeyP: 'pause',
+};
+const Input = createInput(KEYS, ST);
+
+const Sfx = (() => {
+  const syn = createSynth(() => SETTINGS.sound), { live, now, noise, tone } = syn;
+  let lastBump = 0;
+  return {
+    unlock: syn.unlock, setOn: syn.setOn, hold: syn.hold,
+    blip(h = 1) { if (!live()) return; tone(now(), 520 * h, 0.07, 0.08, 'triangle'); },
+    // a club strike: a click plus a short low thump, louder with power
+    putt(p) { if (!live()) return; const t = now(), k = 0.35 + p * 0.65; noise(t, 0.05, 2400, 1.4, 0.22 * k); tone(t, 170, 0.09, 0.2 * k, 'triangle', 0.5); },
+    // the ball hits a wall or a moving arm, v is the impact speed in m/s
+    bump(v) {
+      if (!live()) return; const t = now(); if (t - lastBump < 0.04) return; lastBump = t;
+      const k = clamp(v / 6, 0.15, 1); tone(t, 380 + Math.random() * 90, 0.06, 0.09 * k, 'square', 0.6); noise(t, 0.04, 1500, 1, 0.08 * k);
+    },
+    sand() { if (!live()) return; noise(now(), 0.28, 700, 0.6, 0.12, 'lowpass'); },
+    splash() { if (!live()) return; const t = now(); noise(t, 0.5, 900, 0.5, 0.3); tone(t, 520, 0.3, 0.08, 'sine', 0.35); },
+    sink() { if (!live()) return; const t = now(); tone(t, 330, 0.14, 0.16, 'sine', 0.5); tone(t + 0.16, 784, 0.25, 0.1, 'triangle'); tone(t + 0.26, 988, 0.3, 0.09, 'triangle'); },
+    cheer() { if (!live()) return; const t = now(); [523, 659, 784, 1047].forEach((f, i) => tone(t + 0.3 + i * 0.09, f, 0.22, 0.11, 'triangle')); noise(t + 0.35, 1, 1400, 0.4, 0.1); },
+    pick() { if (!live()) return; tone(now(), 240, 0.35, 0.09, 'sawtooth', 0.5); },
+  };
+})();
+
+// holes.js: the nine holes of Lantern Links. Units are metres, x runs right and y runs DOWN the page (screen style)
+// poly     the playable outline. Its edges are walls the ball bounces off
+// blocks   solid islands inside the outline (their edges are walls too)
+// posts    round bumpers [x, y, radius]
+// sand     high friction. water: +1 stroke, the ball goes back to where it was struck from
+// slopes   {p: polygon, a: [ax, ay]} constant acceleration in m/s^2 (keep each below 0.85 so a ball can still come to rest on it)
+// movers   spin: arms rotating about c, arm length len, thickness th, one turn per `per` seconds (arms 2 = a cross)
+//          slide: a block w x h travelling a -> b and back, one round trip per `per` seconds, `ph` shifts the phase (0..1)
+// per must be a whole number of 1/240 s ticks (a whole number of seconds is fine): the CPU relies on movers repeating exactly
+// bridge   decoration only: planks drawn over the gap between two water pools
+// par      the League CPU's average strokes on the hole, rounded up
+const HOLES = [
+  {
+    name: 'Warm-Up Strip', par: 2,
+    poly: [[0, 0], [12, 0], [12, 3], [0, 3]], tee: [1.5, 1.5], cup: [10.5, 1.5],
+  },
+  {
+    name: 'Elbow Room', par: 3,
+    poly: [[0, 0], [10, 0], [10, 9], [6.5, 9], [6.5, 3], [0, 3]], tee: [1.5, 1.5], cup: [8.25, 7.5],
+  },
+  {
+    name: 'Dune Crossing', par: 3,
+    poly: [[0, 0], [16, 0], [16, 5], [0, 5]], tee: [1.5, 2.5], cup: [14.5, 2.5],
+    sand: [[[6, 1.2], [7, 0.8], [9, 0.8], [10, 1.2], [10, 3.8], [9, 4.2], [7, 4.2], [6, 3.8]]],
+    posts: [[12.2, 1.3, 0.25], [12.2, 3.7, 0.25]],
+  },
+  {
+    name: 'Sidehill Slalom', par: 2,
+    poly: [[0, 0], [15, 0], [15, 6.5], [0, 6.5]], tee: [1.5, 3.25], cup: [13.7, 3.25],
+    slopes: [
+      { p: [[3.5, 0], [8.5, 0], [8.5, 6.5], [3.5, 6.5]], a: [0, 0.75] },
+      { p: [[8.5, 0], [13, 0], [13, 6.5], [8.5, 6.5]], a: [0, -0.75] },
+    ],
+  },
+  {
+    name: 'Over the Wall', par: 3,
+    poly: [[0, 0], [14, 0], [14, 8], [0, 8]], tee: [2, 6], cup: [11.5, 6],
+    blocks: [[[6.5, 2.5], [7.3, 2.5], [7.3, 8], [6.5, 8]]],
+  },
+  {
+    name: 'Plank Crossing', par: 2,
+    poly: [[0, 0], [16, 0], [16, 6], [0, 6]], tee: [1.5, 3], cup: [14.5, 3],
+    water: [[[6, 0], [10, 0], [10, 2.3], [6, 2.3]], [[6, 3.7], [10, 3.7], [10, 6], [6, 6]]],
+    bridge: [6, 2.3, 10, 3.7],
+  },
+  {
+    name: 'Windmill Wobble', par: 2,
+    poly: [[0, 0], [14, 0], [14, 7], [0, 7]], tee: [1.5, 3.5], cup: [12.5, 3.5],
+    movers: [{ k: 'spin', c: [7, 3.5], len: 4.4, th: 0.3, per: 4, arms: 2, a0: 0 }],
+  },
+  {
+    name: 'Slider Gate', par: 3,
+    poly: [[0, 0], [18, 0], [18, 7], [0, 7]], tee: [1.5, 3.5], cup: [16, 3.5],
+    sand: [[[13.2, 2.3], [14.6, 2.3], [14.6, 4.7], [13.2, 4.7]]],
+    posts: [[9, 1.2, 0.25], [9, 5.8, 0.25]],
+    movers: [
+      { k: 'slide', a: [6, 2], b: [6, 5], w: 0.5, h: 3, per: 4, ph: 0 },
+      { k: 'slide', a: [11.5, 2], b: [11.5, 5], w: 0.5, h: 3, per: 4, ph: 0.5 },
+    ],
+  },
+  {
+    name: 'Grand Finale', par: 4,
+    poly: [[0, 0], [16, 0], [16, 12], [2, 12], [2, 8.5], [12.5, 8.5], [12.5, 4], [0, 4]], tee: [1.5, 2], cup: [3.4, 10.25],
+    water: [[[7, 0], [9.6, 0], [9.6, 1.6], [7, 1.6]]],
+    sand: [[[4.8, 9.2], [6.1, 9.2], [6.1, 11.3], [4.8, 11.3]]],
+    posts: [[14.25, 6.2, 0.25]],
+    movers: [{ k: 'spin', c: [9.5, 10.25], len: 2.3, th: 0.25, per: 3, arms: 2, a0: 0.4 }],
+  },
+];
+
+// sim.js: ball physics, hole preparation, scoring and the CPU golfer
+// Units are metres and seconds. x runs right, y runs down the page (screen style)
+
+const STEP = 1 / 240;            // fixed physics step
+const R = 0.17;                  // ball radius
+const CUP = 0.32;                // cup radius
+const VMAX = 10;                 // ball speed at full power (m/s)
+const F0 = 0.9, K = 0.5;         // grass: constant deceleration (m/s^2) and drag (1/s)
+const SAND_F0 = 4.5, SAND_K = 1.5;
+const REST = 0.78;               // wall bounce
+const VCAP = 3.0;                // a ball crossing the cup centre slower than this drops in (the limit falls toward the rim)
+const PULL = 7;                  // pull toward the cup centre at the rim (m/s^2), curves slow near misses in
+const STILL = 30;                // steps at rest before a shot is over
+const MAXT = 30 * 240;           // a shot that is still moving after 30 s is stopped
+const OVER = 6;                  // strokes over par at which the ball is picked up
+const HOLE_COUNT = 9;
+
+// ---------- zones: polygons for sand (1), water (2) and slopes (3)
+function mkZone(kind, P, ax = 0, ay = 0) {
+  const pts = new Float64Array(P.length * 2); let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+  P.forEach((p, i) => { pts[2 * i] = p[0]; pts[2 * i + 1] = p[1]; minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]); miny = Math.min(miny, p[1]); maxy = Math.max(maxy, p[1]); });
+  return { kind, pts, n: P.length, minx, miny, maxx, maxy, ax, ay };
+}
+function inZone(z, x, y) {
+  if (x < z.minx || x > z.maxx || y < z.miny || y > z.maxy) return false;
+  let c = false; const p = z.pts;
+  for (let i = 0, j = z.n - 1; i < z.n; j = i++) {
+    const xi = p[2 * i], yi = p[2 * i + 1], xj = p[2 * j], yj = p[2 * j + 1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+// ---------- a hole ready for simulation: wall segments, zones and moving rectangles in flat typed arrays
+function prepareHole(def, id) {
+  const sg = [], gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const edges = P => { for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; sg.push([a[0], a[1], b[0], b[1], R]); } };
+  edges(def.poly); for (const b of def.blocks || []) edges(b);
+  for (const p of def.posts || []) sg.push([p[0], p[1], p[0], p[1], R + p[2]]);
+  const ns = sg.length, seg = new Float64Array(ns * 5), bb = new Float64Array(ns * 4);
+  sg.forEach((s, i) => {
+    seg.set(s, i * 5); const r = s[4];
+    bb[i * 4] = Math.min(s[0], s[2]) - r; bb[i * 4 + 1] = Math.min(s[1], s[3]) - r; bb[i * 4 + 2] = Math.max(s[0], s[2]) + r; bb[i * 4 + 3] = Math.max(s[1], s[3]) + r;
+  });
+  const terrain = [], water = [];
+  for (const p of def.sand || []) terrain.push(mkZone(1, p));
+  for (const s of def.slopes || []) terrain.push(mkZone(3, s.p, s.a[0], s.a[1]));
+  for (const p of def.water || []) water.push(mkZone(2, p));
+  // movers become rectangles (4 corners in local space) moved by pose()
+  const rects = [];
+  for (const m of def.movers || []) {
+    if (m.k === 'spin') {
+      for (let i = 0; i < m.arms; i++) rects.push({ slide: false, x0: m.c[0], y0: m.c[1], dx: 0, dy: 0, a0: (m.a0 || 0) + i * Math.PI / m.arms, w: TAU / m.per, per: m.per, ph: 0, lx: [-m.len / 2, m.len / 2, m.len / 2, -m.len / 2], ly: [-m.th / 2, -m.th / 2, m.th / 2, m.th / 2] });
+    } else rects.push({ slide: true, x0: m.a[0], y0: m.a[1], dx: m.b[0] - m.a[0], dy: m.b[1] - m.a[1], a0: 0, w: 0, per: m.per, ph: m.ph || 0, lx: [-m.w / 2, m.w / 2, m.w / 2, -m.w / 2], ly: [-m.h / 2, -m.h / 2, m.h / 2, m.h / 2] });
+  }
+  // every mover repeats after `cycle` steps, so a CPU plan made for tick T is also right at T + cycle
+  let cycle = 1; for (const r of rects) { const n = Math.round(r.per * 240); cycle = cycle / gcd(cycle, n) * n; }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of def.poly) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  return {
+    id, def, name: def.name, par: def.par, tee: def.tee, cup: def.cup, cx: def.cup[0], cy: def.cup[1], bounds: [x0, y0, x1, y1],
+    seg, bb, ns, terrain, water, rects, nr: rects.length, cycle, field: null,
+    outer: mkZone(0, def.poly), blocks: (def.blocks || []).map(b => mkZone(0, b)), posts: def.posts || [], sandZ: terrain.filter(z => z.kind === 1),
+  };
+}
+// corners and motion of every moving rectangle at a tick: 13 numbers each (4 corners, then vx, vy, spin rate, centre x, centre y)
+function pose(h, tick, out) {
+  const t = tick * STEP;
+  for (let r = 0; r < h.nr; r++) {
+    const m = h.rects[r], o = r * 13;
+    let cx, cy, vx = 0, vy = 0, th = 0, w = 0;
+    if (m.slide) {
+      const q = TAU * (t / m.per + m.ph), s = 0.5 - 0.5 * Math.cos(q), ds = 0.5 * Math.sin(q) * TAU / m.per;
+      cx = m.x0 + m.dx * s; cy = m.y0 + m.dy * s; vx = m.dx * ds; vy = m.dy * ds;
+    } else { cx = m.x0; cy = m.y0; w = m.w; th = m.a0 + w * t; }
+    const c = Math.cos(th), sn = Math.sin(th);
+    for (let i = 0; i < 4; i++) { out[o + 2 * i] = cx + m.lx[i] * c - m.ly[i] * sn; out[o + 2 * i + 1] = cy + m.lx[i] * sn + m.ly[i] * c; }
+    out[o + 8] = vx; out[o + 9] = vy; out[o + 10] = w; out[o + 11] = cx; out[o + 12] = cy;
+  }
+}
+// is a point on the playable surface (inside the outline, outside blocks and posts)?
+function onCourse(h, x, y) {
+  if (!inZone(h.outer, x, y)) return false;
+  for (const b of h.blocks) if (inZone(b, x, y)) return false;
+  for (const p of h.posts) if (Math.hypot(x - p[0], y - p[1]) < p[2]) return false;
+  return true;
+}
+function inWater(h, x, y) { for (let i = 0; i < h.water.length; i++) if (inZone(h.water[i], x, y)) return true; return false; }
+function sandAt(h, x, y) { for (let i = 0; i < h.sandZ.length; i++) if (inZone(h.sandZ[i], x, y)) return true; return false; }
+
+// ---------- the ball. One class is used for the real ball and for the CPU's trial shots
+// state: 0 in play, 1 in the cup, 2 in the water. live: a shot is under way
+class Ball {
+  constructor(h) { this.h = h; this.mv = new Float64Array(Math.max(1, h.nr) * 13); this.reset(h.tee[0], h.tee[1], 0); }
+  reset(x, y, tick) { this.x = this.px = x; this.y = this.py = y; this.vx = this.vy = 0; this.state = 0; this.live = false; this.still = 0; this.t = 0; this.tick = tick; this.hitV = 0; this.sandy = false; }
+  // push the ball out of a wall segment (a point when a = b, a post when rad is larger) and bounce it. mvx..my describe a moving wall
+  hit(ax, ay, bx, by, rad, mvx, mvy, w, mx, my) {
+    const ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey;
+    let t = l2 > 0 ? ((this.x - ax) * ex + (this.y - ay) * ey) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = ax + ex * t, qy = ay + ey * t;
+    let dx = this.x - qx, dy = this.y - qy; const d2 = dx * dx + dy * dy;
+    if (d2 >= rad * rad) return;
+    const d = Math.sqrt(d2);
+    if (d < 1e-6) {
+      // the centre is on the wall: choose the side the ball came from
+      const l = Math.sqrt(l2) || 1; dx = -ey / l; dy = ex / l;
+      if (dx * (this.px - qx) + dy * (this.py - qy) < 0) { dx = -dx; dy = -dy; }
+    } else { dx /= d; dy /= d; }
+    this.x = qx + dx * rad; this.y = qy + dy * rad;
+    const wvx = mvx - w * (qy - my), wvy = mvy + w * (qx - mx);
+    const vn = (this.vx - wvx) * dx + (this.vy - wvy) * dy;
+    if (vn < 0) {
+      const e = vn < -0.5 ? 1 + REST : 1;
+      this.vx -= e * vn * dx; this.vy -= e * vn * dy;
+      if (-vn > this.hitV) this.hitV = -vn;
+    }
+  }
+  step() {
+    const h = this.h, tz = h.terrain;
+    this.tick++; this.t++; this.px = this.x; this.py = this.y;
+    let f0 = F0, k = K, ax = 0, ay = 0;
+    for (let i = 0; i < tz.length; i++) {
+      const z = tz[i];
+      if (inZone(z, this.x, this.y)) { if (z.kind === 1) { f0 = SAND_F0; k = SAND_K; } else { ax += z.ax; ay += z.ay; } }
+    }
+    this.sandy = f0 === SAND_F0;
+    let sp = Math.hypot(this.vx, this.vy);
+    if (sp > 0) { const ns = Math.max(0, sp - (f0 + k * sp) * STEP), r = ns / sp; this.vx *= r; this.vy *= r; }
+    this.vx += ax * STEP; this.vy += ay * STEP;
+    sp = Math.hypot(this.vx, this.vy);
+    // a slow ball on a slope gentler than friction stops dead, and any shot is cut off after 30 s
+    if ((sp < 0.05 && Math.hypot(ax, ay) < f0 * 0.95) || this.t > MAXT) { this.vx = this.vy = 0; sp = 0; }
+    this.x += this.vx * STEP; this.y += this.vy * STEP;
+    if (h.nr) pose(h, this.tick, this.mv);
+    const sg = h.seg, bb = h.bb, m = this.mv;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < h.ns; i++) {
+        const o = i * 4; if (this.x < bb[o] || this.x > bb[o + 2] || this.y < bb[o + 1] || this.y > bb[o + 3]) continue;
+        const q = i * 5; this.hit(sg[q], sg[q + 1], sg[q + 2], sg[q + 3], sg[q + 4], 0, 0, 0, 0, 0);
+      }
+      for (let r = 0; r < h.nr; r++) {
+        const o = r * 13;
+        for (let e = 0; e < 4; e++) { const e2 = (e + 1) & 3; this.hit(m[o + 2 * e], m[o + 2 * e + 1], m[o + 2 * e2], m[o + 2 * e2 + 1], R, m[o + 8], m[o + 9], m[o + 10], m[o + 11], m[o + 12]); }
+      }
+    }
+    // the cup: slow enough drops in, otherwise the rim bends the path a little
+    const dx = h.cx - this.x, dy = h.cy - this.y, d2 = dx * dx + dy * dy;
+    if (d2 < CUP * CUP) {
+      const d = Math.sqrt(d2), s = Math.hypot(this.vx, this.vy);
+      if (s < VCAP * (1 - 0.6 * d / CUP)) { this.x = h.cx; this.y = h.cy; this.vx = this.vy = 0; this.state = 1; this.live = false; return; }
+      if (d > 1e-6) { const g = PULL * (1 - d / CUP) * STEP; this.vx += dx / d * g; this.vy += dy / d * g; }
+    }
+    for (let i = 0; i < h.water.length; i++) if (inZone(h.water[i], this.x, this.y)) { this.vx = this.vy = 0; this.state = 2; this.live = false; return; }
+    if (this.vx === 0 && this.vy === 0) this.still++; else this.still = 0;
+    if (this.still >= STILL) this.live = false;
+  }
+}
+// the one place a stroke is applied. A shot is a plain {angle, power}: angle in radians (0 = +x, y down), power 0..1
+function applyShot(b, s) {
+  const v = clamp(s.power, 0.03, 1) * VMAX;
+  b.vx = Math.cos(s.angle) * v; b.vy = Math.sin(s.angle) * v;
+  b.live = true; b.state = 0; b.still = 0; b.t = 0; b.hitV = 0;
+}
+// how far a ball rolls on plain grass at a launch speed (used by the aim preview)
+const stopDist = v => v / K - F0 / (K * K) * Math.log(1 + K * v / F0);
+
+// ---------- aim preview: a straight ray that bounces once off the outline. Ignores slopes, sand and movers
+function rayWall(h, ox, oy, dx, dy, maxT, nrm) {
+  let best = maxT; const sg = h.seg;
+  for (let i = 0; i < h.ns; i++) {
+    const q = i * 5; if (sg[q + 4] > R + 1e-6) continue; // posts are skipped
+    const ax = sg[q], ay = sg[q + 1], ex = sg[q + 2] - ax, ey = sg[q + 3] - ay, den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((ax - ox) * ey - (ay - oy) * ex) / den, u = ((ax - ox) * dy - (ay - oy) * dx) / den;
+    if (t < 1e-4 || u < 0 || u > 1) continue;
+    const l = Math.hypot(ex, ey); let nx = -ey / l, ny = ex / l; if (nx * dx + ny * dy > 0) { nx = -nx; ny = -ny; }
+    const tt = Math.max(0, t - R / Math.max(0.15, -(nx * dx + ny * dy)));
+    if (tt < best) { best = tt; nrm[0] = nx; nrm[1] = ny; }
+  }
+  return best;
+}
+const _nrm = [0, 0];
+// fills out with 2 or 3 points [x, y, ...] and returns how many
+function previewPath(h, x, y, ang, power, out) {
+  const D = stopDist(clamp(power, 0.03, 1) * VMAX); let dx = Math.cos(ang), dy = Math.sin(ang);
+  const t = rayWall(h, x, y, dx, dy, D, _nrm), hx = x + dx * t, hy = y + dy * t;
+  out[0] = x; out[1] = y; out[2] = hx; out[3] = hy;
+  if (t >= D) return 2;
+  const dot = dx * _nrm[0] + dy * _nrm[1]; dx -= 2 * dot * _nrm[0]; dy -= 2 * dot * _nrm[1];
+  const t2 = rayWall(h, hx, hy, dx, dy, (D - t) * 0.7, _nrm);
+  out[4] = hx + dx * t2; out[5] = hy + dy * t2;
+  return 3;
+}
+
+// ---------- path-distance field: how far each point of the course is from the cup by the way a ball can travel (water blocks, sand costs more)
+const CELL = 0.2;
+function fieldOf(h) {
+  if (h.field) return h.field;
+  const [x0, y0, x1, y1] = h.bounds, nx = Math.ceil((x1 - x0) / CELL) + 1, ny = Math.ceil((y1 - y0) / CELL) + 1;
+  const cost = new Float32Array(nx * ny), d = new Float32Array(nx * ny).fill(1e9);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + i * CELL, y = y0 + j * CELL;
+    cost[j * nx + i] = !onCourse(h, x, y) || inWater(h, x, y) ? 0 : sandAt(h, x, y) ? 1.8 : 1;
+    const dc = Math.hypot(x - h.cx, y - h.cy); if (dc < CUP && cost[j * nx + i]) d[j * nx + i] = dc;
+  }
+  const N8 = [[-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1], [-1, -1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [1, 1, 1.4142]];
+  const relax = (i, j) => {
+    const c = cost[j * nx + i]; if (!c) return false;
+    let best = d[j * nx + i], ch = false;
+    for (const [di, dj, l] of N8) {
+      const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+      if (di && dj && (!cost[j * nx + ii] || !cost[jj * nx + i])) continue; // no cutting a wall corner
+      const v = d[jj * nx + ii] + l * CELL * c; if (v < best) { best = v; ch = true; }
+    }
+    d[j * nx + i] = best; return ch;
+  };
+  let ch, it = 0;
+  do {
+    ch = false;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (relax(i, j)) ch = true;
+    for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) if (relax(i, j)) ch = true;
+  } while (ch && ++it < 300);
+  return h.field = { x0, y0, nx, ny, d };
+}
+function fieldAt(h, x, y) {
+  const F = h.field, gx = (x - F.x0) / CELL, gy = (y - F.y0) / CELL, i = Math.floor(gx), j = Math.floor(gy);
+  let best = 1e9;
+  for (let dj = 0; dj < 2; dj++) for (let di = 0; di < 2; di++) {
+    const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= F.nx || jj >= F.ny) continue;
+    const v = F.d[jj * F.nx + ii]; if (v < best) best = v;
+  }
+  return best;
+}
+// directions worth trying: straight at the cup, then toward points 2, 4 and 7 m along the best route (goes round corners)
+function routeAngles(h, x, y) {
+  const out = [Math.atan2(h.cy - y, h.cx - x)], marks = [2, 4, 7];
+  let px = x, py = y, walked = 0, mi = 0;
+  for (let n = 0; n < 60 && mi < marks.length; n++) {
+    let best = fieldAt(h, px, py), bx = px, by = py;
+    for (let k = 0; k < 16; k++) {
+      const a = k * TAU / 16, qx = px + Math.cos(a) * 0.4, qy = py + Math.sin(a) * 0.4;
+      if (!onCourse(h, qx, qy)) continue;
+      const v = fieldAt(h, qx, qy); if (v < best) { best = v; bx = qx; by = qy; }
+    }
+    if (bx === px && by === py) break;
+    walked += Math.hypot(bx - px, by - py); px = bx; py = by;
+    if (walked >= marks[mi]) { out.push(Math.atan2(py - y, px - x)); mi++; }
+  }
+  return out;
+}
+
+// ---------- scoring
+const strokeLimit = par => par + OVER;
+function cardTotal(card) { let t = 0; for (const v of card) if (v != null) t += v; return t; }
+function cardPar(card) { let t = 0; card.forEach((v, i) => { if (v != null) t += HOLES[i].par; }); return t; }
+const relText = n => n === 0 ? 'E' : n > 0 ? '+' + n : '-' + (-n);
+function holeResult(par, strokes, picked) {
+  if (picked) return 'Picked up';
+  if (strokes === 1) return 'Hole in one!';
+  const d = strokes - par;
+  return d <= -3 ? 'Albatross!' : d === -2 ? 'Eagle!' : d === -1 ? 'Birdie!' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : '+' + d;
+}
+
+// ---------- the CPU golfer
+// aim: standard deviation of the angle error (radians). pow: relative error of the power
+const CPU_LEVELS = [
+  { name: 'Rookie', aim: 0.075, pow: 0.18 },
+  { name: 'League', aim: 0.03, pow: 0.09 },
+  { name: 'Pro', aim: 0.008, pow: 0.03 },
+];
+const POWERS = [0.1, 0.17, 0.25, 0.35, 0.47, 0.6, 0.78, 1.0];
+const ROB = [[0.006, 0], [-0.006, 0], [0, 0.04], [0, -0.04]];
+// Finds a shot by trying many on the real physics: a coarse grid of angles and powers, a finer grid round the best six, then a check
+// that the shots which sink still sink when nudged. All levels plan alike, the level only decides how badly the plan is carried out
+// A trial starts at `tick`, so a hole with moving parts is planned for the moment the shot will be struck
+class Planner {
+  constructor(h, x, y, tick) {
+    this.h = h; this.x = x; this.y = y; this.tick = tick; this.b = new Ball(h); this.s = { angle: 0, power: 0 };
+    fieldOf(h);
+    const angs = routeAngles(h, x, y); for (let i = 0; i < 36; i++) angs.push(i * TAU / 36 - Math.PI);
+    this.q = []; for (const a of angs) for (const p of POWERS) this.q.push(a, p);
+    this.qi = 0; this.res = []; this.stage = 0; this.done = false; this.out = null; this.fin = null; this.tg = null;
+  }
+  // lower is better: -100 is in the cup, otherwise the path distance left (a water ball counts as going nowhere, plus a penalty)
+  sim(a, p) {
+    const b = this.b, h = this.h;
+    b.reset(this.x, this.y, this.tick); this.s.angle = a; this.s.power = p; applyShot(b, this.s);
+    while (b.live) b.step();
+    if (b.state === 1) return -100;
+    if (b.state === 2) return fieldAt(h, this.x, this.y) + 4;
+    return fieldAt(h, b.x, b.y) + (sandAt(h, b.x, b.y) ? 1 : 0);
+  }
+  // works for about ms milliseconds, returns true when the plan is ready in this.out
+  run(ms) {
+    const end = performance.now() + ms;
+    while (!this.done) {
+      if (this.qi >= this.q.length) this.advance();
+      else {
+        const a = this.q[this.qi], p = this.q[this.qi + 1], sc = this.sim(a, p);
+        if (this.stage === 2) { if (sc === -100) this.fin[this.tg[this.qi >> 1]].rob++; }
+        else this.res.push({ a, p, sc, rob: 0 });
+        this.qi += 2;
+      }
+      if (performance.now() > end) break;
+    }
+    return this.done;
+  }
+  advance() {
+    const byScore = (u, v) => u.sc - v.sc;
+    if (this.stage === 0) {
+      this.res.sort(byScore); const top = this.res.slice(0, 6);
+      this.res = []; this.q = []; this.qi = 0; this.stage = 1;
+      for (const c of top) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) this.q.push(c.a + i * 0.0436, clamp(c.p * (1 + j * 0.04), 0.03, 1));
+    } else if (this.stage === 1) {
+      this.res.sort(byScore); this.fin = this.res.slice(0, 5);
+      this.q = []; this.tg = []; this.qi = 0; this.stage = 2;
+      this.fin.forEach((c, k) => { if (c.sc === -100) for (const [da, dp] of ROB) { this.q.push(c.a + da, clamp(c.p * (1 + dp), 0.03, 1)); this.tg.push(k); } });
+    } else {
+      let best = this.fin[0];
+      for (const c of this.fin) if (c.sc === -100 && (best.sc !== -100 || c.rob > best.rob)) best = c;
+      this.out = { angle: best.a, power: best.p }; this.done = true;
+    }
+  }
+}
+// the whole plan at once (tests, and the CPU in fast-forward). Plans are cached: the same lie at the same moment of the movers' cycle gives the same plan
+const planCache = new Map();
+function planNow(h, x, y, tick) {
+  const key = h.id + ':' + Math.round(x * 1000) + ':' + Math.round(y * 1000) + ':' + (tick % h.cycle);
+  let p = planCache.get(key);
+  if (!p) { const pl = new Planner(h, x, y, tick); pl.run(Infinity); p = pl.out; planCache.set(key, p); }
+  return p;
+}
+// carry out a plan with the level's errors
+function cpuShot(level, plan) {
+  const L = CPU_LEVELS[level];
+  return { angle: plan.angle + clamp(gauss(), -2.5, 2.5) * L.aim, power: clamp(plan.power * (1 + clamp(gauss(), -2.5, 2.5) * L.pow), 0.03, 1) };
+}
+
+// render.js: the course (drawn once into an offscreen layer), moving parts, balls, aim guide and HUD. Everything is drawn in code
+// The view is a flat top-down map. View holds a 2x3 matrix from metres to screen pixels, turned a quarter turn on tall screens
+
+let cv, ctx, W = 0, H = 0, DPR = 1, layer = null, lctx = null;
+let PX = 0, PY = 0, WX = 0, WY = 0; // last results of proj() and unproj() / dirToWorld()
+const View = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, s: 1, key: '', dirty: true, mv: new Float64Array(13) };
+
+function initView(c) {
+  cv = c; ctx = cv.getContext('2d'); layer = document.createElement('canvas'); lctx = layer.getContext('2d');
+  resize(); addEventListener('resize', resize);
+}
+function resize() {
+  const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr;
+  layer.width = cv.width; layer.height = cv.height;
+  View.key = ''; View.dirty = true;
+}
+function proj(x, y) { PX = View.a * x + View.c * y + View.e; PY = View.b * x + View.d * y + View.f; }
+function unproj(sx, sy) {
+  const det = View.a * View.d - View.b * View.c, u = sx - View.e, v = sy - View.f;
+  WX = (View.d * u - View.c * v) / det; WY = (-View.b * u + View.a * v) / det;
+}
+// a screen vector turned into a vector on the course
+function dirToWorld(dx, dy) {
+  const det = View.a * View.d - View.b * View.c;
+  WX = (View.d * dx - View.c * dy) / det; WY = (-View.b * dx + View.a * dy) / det;
+}
+const setWorld = g => g.setTransform(DPR * View.a, DPR * View.b, DPR * View.c, DPR * View.d, DPR * View.e, DPR * View.f);
+const setScreen = g => g.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+// fit the hole between the HUD above and the prompt below, turning it when that makes it bigger
+function layout(h) {
+  const compact = W < 700, top = compact ? 84 : 58, bot = compact ? 90 : 60, side = 14, [x0, y0, x1, y1] = h.bounds;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, aw = W - side * 2, ah = Math.max(60, H - top - bot);
+  const s0 = Math.min(aw / bw, ah / bh), s1 = Math.min(aw / bh, ah / bw), rot = s1 > s0 * 1.0001;
+  const s = Math.min(rot ? s1 : s0, 70), cx = side + aw / 2, cy = top + ah / 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  View.s = s;
+  if (!rot) { View.a = s; View.b = 0; View.c = 0; View.d = s; View.e = cx - mx * s; View.f = cy - my * s; }
+  else { View.a = 0; View.b = s; View.c = -s; View.d = 0; View.e = cx + my * s; View.f = cy - mx * s; }
+  View.mv = new Float64Array(Math.max(1, h.nr) * 13);
+  View.key = h.id + '|' + W + '|' + H;
+}
+
+// ---------- the static layer: backdrop, fairway, walls, hazards, tee, cup and flag
+function polyPath(g, P) { g.beginPath(); addPoly(g, P); }
+function addPoly(g, P) { P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
+function buildLayer(h) {
+  const g = lctx, def = h.def, [x0, y0, x1, y1] = h.bounds;
+  let seed = h.id * 7919 + 13; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  setScreen(g);
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0e2d33'); bg.addColorStop(1, '#07161a');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#d6fff0';
+  for (let i = 0; i < 90; i++) { g.globalAlpha = 0.06 + rnd() * 0.22; g.beginPath(); g.arc(rnd() * W, rnd() * H, 0.6 + rnd() * 1.5, 0, TAU); g.fill(); }
+  g.globalAlpha = 1;
+  setWorld(g); g.lineJoin = 'round';
+  // the rough around the course
+  polyPath(g, def.poly); g.strokeStyle = 'rgba(20,84,46,0.5)'; g.lineWidth = 2.4; g.stroke();
+  // fairway with mowing stripes and a shade along the walls
+  polyPath(g, def.poly); g.fillStyle = '#2f9a57'; g.fill();
+  g.save(); polyPath(g, def.poly); g.clip();
+  g.fillStyle = 'rgba(255,255,255,0.055)'; for (let x = Math.floor(x0); x < x1; x += 2) g.fillRect(x, y0, 1, y1 - y0);
+  polyPath(g, def.poly); g.strokeStyle = 'rgba(0,40,20,0.35)'; g.lineWidth = 0.9; g.stroke();
+  // slopes: chevrons point the way the ball is pushed
+  def.slopes && h.terrain.filter(z => z.kind === 3).forEach((z, k) => {
+    polyPath(g, def.slopes[k].p); g.fillStyle = 'rgba(10,70,40,0.22)'; g.fill();
+    const ang = Math.atan2(z.ay, z.ax); g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 0.07;
+    for (let gx = z.minx + 0.6; gx < z.maxx; gx += 1.2) for (let gy = z.miny + 0.6; gy < z.maxy; gy += 1.2) {
+      if (!inZone(z, gx, gy)) continue;
+      g.save(); g.translate(gx, gy); g.rotate(ang); g.beginPath(); g.moveTo(-0.22, -0.2); g.lineTo(0.12, 0); g.lineTo(-0.22, 0.2); g.stroke(); g.restore();
+    }
+  });
+  for (const P of def.sand || []) {
+    polyPath(g, P); g.fillStyle = '#e3c47c'; g.fill();
+    const z = mkZone(1, P);
+    for (let i = 0; i < 70; i++) {
+      const x = z.minx + rnd() * (z.maxx - z.minx), y = z.miny + rnd() * (z.maxy - z.miny); if (!inZone(z, x, y)) continue;
+      g.fillStyle = rnd() < 0.5 ? '#c9a55c' : '#f4deaa'; g.beginPath(); g.arc(x, y, 0.025 + rnd() * 0.03, 0, TAU); g.fill();
+    }
+    polyPath(g, P); g.strokeStyle = 'rgba(120,80,20,0.55)'; g.lineWidth = 0.06; g.stroke();
+  }
+  for (const P of def.water || []) {
+    const z = mkZone(2, P), wg = g.createLinearGradient(0, z.miny, 0, z.maxy); wg.addColorStop(0, '#3593e6'); wg.addColorStop(1, '#1b5aa8');
+    polyPath(g, P); g.fillStyle = wg; g.fill();
+    g.save(); polyPath(g, P); g.clip(); g.strokeStyle = 'rgba(180,225,255,0.4)'; g.lineWidth = 0.05;
+    for (let y = z.miny + 0.4; y < z.maxy; y += 0.55) for (let x = z.minx + 0.3 + (Math.round(y * 2) % 2) * 0.5; x < z.maxx; x += 1.0) { g.beginPath(); g.arc(x, y, 0.22, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
+    g.restore();
+    polyPath(g, P); g.strokeStyle = '#a5d8ff'; g.lineWidth = 0.07; g.stroke();
+  }
+  g.restore();
+  if (def.bridge) {
+    const [bx0, by0, bx1, by1] = def.bridge;
+    g.fillStyle = '#a8763f'; g.fillRect(bx0 - 0.1, by0, bx1 - bx0 + 0.2, by1 - by0);
+    g.strokeStyle = 'rgba(60,35,15,0.55)'; g.lineWidth = 0.04; g.beginPath();
+    for (let x = bx0 + 0.3; x < bx1; x += 0.35) { g.moveTo(x, by0); g.lineTo(x, by1); }
+    g.stroke(); g.strokeStyle = '#6b4a35'; g.lineWidth = 0.1; g.strokeRect(bx0 - 0.1, by0, bx1 - bx0 + 0.2, by1 - by0);
+  }
+  // solid islands and bumper posts, with a drop shadow
+  for (const P of def.blocks || []) {
+    g.save(); g.translate(0.12, 0.18); polyPath(g, P); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fill(); g.restore();
+    polyPath(g, P); g.fillStyle = '#9b7a5e'; g.fill(); g.strokeStyle = '#c9a57f'; g.lineWidth = 0.12; g.stroke();
+  }
+  for (const [x, y, r] of def.posts || []) {
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 0.1, y + 0.15, r, 0, TAU); g.fill();
+    const pg = g.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r); pg.addColorStop(0, '#f6ead0'); pg.addColorStop(1, '#a58c62');
+    g.fillStyle = pg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  }
+  // the outer wall: only the half outside the outline shows, so the ball touches its inner face
+  g.save(); g.beginPath(); g.rect(x0 - 3, y0 - 3, x1 - x0 + 6, y1 - y0 + 6); addPoly(g, def.poly); g.clip('evenodd');
+  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 14; g.shadowOffsetY = 4;
+  polyPath(g, def.poly); g.strokeStyle = '#6b4a35'; g.lineWidth = 0.8; g.stroke();
+  g.shadowColor = 'transparent';
+  polyPath(g, def.poly); g.strokeStyle = '#c28f5c'; g.lineWidth = 0.45; g.stroke();
+  polyPath(g, def.poly); g.strokeStyle = '#e8bd8a'; g.lineWidth = 0.12; g.stroke();
+  g.restore();
+  // tee and cup
+  g.fillStyle = 'rgba(255,255,255,0.16)'; g.beginPath(); g.arc(h.tee[0], h.tee[1], 0.5, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 0.04; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.1)'; g.beginPath(); g.arc(h.cx, h.cy, 0.9, 0, TAU); g.fill();
+  g.fillStyle = '#05100a'; g.beginPath(); g.arc(h.cx, h.cy, CUP, 0, TAU); g.fill();
+  g.strokeStyle = '#dfeadb'; g.lineWidth = 0.05; g.stroke();
+  // the flag stands up the page whatever the view's turn
+  setScreen(g); proj(h.cx, h.cy);
+  const fl = Math.max(20, Math.min(70, View.s * 1.5));
+  g.strokeStyle = '#f4f4f4'; g.lineWidth = 2; g.beginPath(); g.moveTo(PX, PY); g.lineTo(PX, PY - fl); g.stroke();
+  g.fillStyle = '#ff4f6a'; g.beginPath(); g.moveTo(PX, PY - fl); g.lineTo(PX + fl * 0.5, PY - fl * 0.82); g.lineTo(PX, PY - fl * 0.64); g.closePath(); g.fill();
+}
+
+// ---------- the live scene: the cached layer, then everything that moves
+function drawScene(G) {
+  const h = G.h;
+  if (View.key !== h.id + '|' + W + '|' + H) { layout(h); buildLayer(h); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(layer, 0, 0);
+  setWorld(ctx);
+  if (h.nr) {
+    pose(h, G.ball.tick, View.mv); const m = View.mv;
+    for (let r = 0; r < h.nr; r++) {
+      const o = r * 13, slide = h.rects[r].slide;
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) { const x = m[o + 2 * i] + (pass ? 0 : 0.07), y = m[o + 2 * i + 1] + (pass ? 0 : 0.11); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.closePath();
+        if (!pass) { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill(); }
+        else { ctx.fillStyle = slide ? '#ffb637' : '#ff5d73'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 0.04; ctx.stroke(); }
+      }
+      if (!slide) { ctx.fillStyle = '#3a1020'; ctx.beginPath(); ctx.arc(m[o + 11], m[o + 12], 0.17, 0, TAU); ctx.fill(); }
+    }
+  }
+  if (G.players.length) {
+    G.players.forEach((p, i) => { if (i !== G.cur && !p.done && p.str > 0) drawBall(p.x, p.y, p.color, 0.5); });
+    const P = G.P;
+    if (G.ball.state !== 1) drawBall(G.ball.x, G.ball.y, P.color, G.phase === 'water' ? 0.35 : 1);
+    if (G.aiming() && SETTINGS.guide && (P.cpu < 0 || G.cpuS)) drawGuide(G.pv, G.pvN, SETTINGS.guide === 1);
+  }
+  setScreen(ctx);
+}
+function drawBall(x, y, col, a) {
+  ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.arc(x + 0.05, y + 0.08, R, 0, TAU); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.035; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(x - 0.05, y - 0.06, R * 0.28, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+// dots along the preview path: the first leg bright, the bounce dimmer
+function drawGuide(pv, n, short) {
+  let left = short ? 3 : 1e9;
+  ctx.fillStyle = '#fffbe0';
+  for (let s = 0; s < n - 1; s++) {
+    const ax = pv[2 * s], ay = pv[2 * s + 1], bx = pv[2 * s + 2], by = pv[2 * s + 3], len = Math.hypot(bx - ax, by - ay);
+    if (len < 1e-6) continue;
+    for (let t = 0.35; t < len && left > 0; t += 0.42, left -= 0.42) {
+      ctx.globalAlpha = s ? 0.4 : 0.9; ctx.beginPath(); ctx.arc(ax + (bx - ax) * t / len, ay + (by - ay) * t / len, 0.055, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- HUD
+function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+function fitText(s, w) { if (ctx.measureText(s).width <= w) return s; while (s.length > 1 && ctx.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+const FONT = 'Rubik, system-ui, sans-serif';
+// one chip per player: colour, name, total vs par, strokes on this hole
+function drawChips(G) {
+  const ps = G.players, n = ps.length, compact = W < 700, gap = 6, ch = 40;
+  const x0 = compact ? 10 : 130, area = compact ? W - 70 : W - 200, y = compact ? 30 : 8;
+  const cw = Math.min(200, (area - (n - 1) * gap) / n), sx = x0 + (area - (cw * n + gap * (n - 1))) / 2;
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < n; i++) {
+    const p = ps[i], x = sx + i * (cw + gap), cur = i === G.cur && G.phase !== 'over', ink = cur ? '#1a1030' : '#f1f7f2';
+    ctx.fillStyle = cur ? 'rgba(255,210,63,0.96)' : 'rgba(8,24,22,0.84)'; rr(x, y, cw, ch, 10); ctx.fill();
+    ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x + 12, y + 14, 5, 0, TAU); ctx.fill();
+    ctx.textAlign = 'left'; ctx.font = `700 12px ${FONT}`; ctx.fillStyle = ink; ctx.fillText(fitText(p.name, cw - 66), x + 22, y + 14);
+    const t = cardTotal(p.card), played = p.card.some(v => v != null);
+    ctx.font = `600 11px ${FONT}`; ctx.fillStyle = cur ? '#3a3050' : '#9db8a8';
+    ctx.fillText(played ? `Total ${t} (${relText(t - cardPar(p.card))})` : 'Total -', x + 10, y + 29);
+    ctx.textAlign = 'right'; ctx.font = `900 20px ${FONT}`; ctx.fillStyle = ink; ctx.fillText(p.str ? String(p.str) : '·', x + cw - 10, y + 20);
+  }
+}
+function drawHoleInfo(G) {
+  const h = G.h, compact = W < 700;
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#e6f5ec';
+  if (compact) { ctx.font = `700 12px ${FONT}`; ctx.fillText(fitText(`Hole ${G.hole + 1}/${HOLE_COUNT} · ${h.name} · Par ${h.par} · Limit ${strokeLimit(h.par)}`, W - 70), 10, 14); }
+  else {
+    ctx.font = `800 13px ${FONT}`; ctx.fillText(`HOLE ${G.hole + 1} / ${HOLE_COUNT}`, 12, 16);
+    ctx.font = `600 11px ${FONT}`; ctx.fillStyle = '#9db8a8'; ctx.fillText(fitText(`Par ${h.par} · Limit ${strokeLimit(h.par)}`, 112), 12, 32);
+    ctx.fillText(fitText(h.name, 112), 12, 46);
+  }
+}
+function meter(x, y, w, hgt, v, label, col) {
+  ctx.fillStyle = 'rgba(8,24,22,0.84)'; rr(x - 6, y - 22, w + 12, hgt + 30, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'; rr(x, y, w, hgt, hgt / 2); ctx.fill();
+  ctx.fillStyle = col; rr(x, y, Math.max(hgt, w * v), hgt, hgt / 2); ctx.fill();
+  ctx.fillStyle = '#f1f7f2'; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y - 11);
+}
+function banner(text, sub, t, col) {
+  const a = clamp(t * 4, 0, 1), sc = 1 + Math.max(0, 0.25 - t) * 1.6;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, H * 0.42); ctx.scale(sc, sc);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const fs = Math.min(92, W / Math.max(6, text.length) * 1.5);
+  ctx.font = `italic 900 ${fs}px ${FONT}`;
+  ctx.lineWidth = fs * 0.12; ctx.strokeStyle = '#0a2018'; ctx.strokeText(text, 0, 0);
+  ctx.shadowColor = col; ctx.shadowBlur = 24; ctx.fillStyle = col; ctx.fillText(text, 0, 0);
+  ctx.shadowBlur = 0;
+  if (sub) { ctx.font = `700 ${Math.max(14, fs * 0.28)}px ${FONT}`; ctx.lineWidth = 5; ctx.strokeText(sub, 0, fs * 0.72); ctx.fillStyle = '#fff'; ctx.fillText(sub, 0, fs * 0.72); }
+  ctx.restore();
+}
+function prompt(text) {
+  ctx.font = `700 ${W < 600 ? 13 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 28, y = H - 30;
+  ctx.fillStyle = 'rgba(8,24,22,0.85)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill();
+  ctx.fillStyle = '#f1f7f2'; ctx.fillText(text, W / 2, y);
+}
+function notice(text) {
+  ctx.font = `700 ${W < 600 ? 13 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 28, y = H * 0.3;
+  ctx.fillStyle = 'rgba(255,210,63,0.95)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill();
+  ctx.fillStyle = '#1a1030'; ctx.fillText(text, W / 2, y);
+}
+function star(x, y, r1, r2) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? r2 : r1, a = i * Math.PI / 5; i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  ctx.closePath();
+}
+// confetti and water drops
+const Confetti = {
+  list: [],
+  burst(n, cols, x = W / 2, y = H * 0.42) {
+    if (this.list.length > 300) return;
+    for (let i = 0; i < n; i++) this.list.push({ x: x + (Math.random() - 0.5) * 40, y, vx: (Math.random() - 0.5) * 840, vy: -120 - Math.random() * 400, r: 3 + Math.random() * 4, a: Math.random() * TAU, va: (Math.random() - 0.5) * 16, c: cols[i % cols.length], life: 1.2 + Math.random() * 0.8 });
+  },
+  draw(dt) {
+    if (!this.list.length) return;
+    for (const p of this.list) {
+      p.vy += 700 * dt; p.vx *= 1 - 0.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; p.life -= dt;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.globalAlpha = clamp(p.life, 0, 1);
+      star(0, 0, p.r, p.r * 0.45); ctx.fill(); ctx.restore();
+    }
+    this.list = this.list.filter(p => p.life > 0 && p.y < H + 20);
+  },
+};
+
+// ui.js: the game flow (turns, holes, strokes), pointer aiming, menus, the main loop and boot
+
+const COLORS = ['#ff5d8f', '#4cc3ff', '#ffd23f', '#ff9a3c'];
+const CPU_NAMES = ['Pip', 'Willow', 'Rusty', 'Clover'];
+const SLOT_KINDS = ['Human', 'CPU · Rookie', 'CPU · League', 'CPU · Pro', 'Off'];
+const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
+const GUIDES = ['Off', 'Short', 'Full'];
+const PHASES = ['idle', 'intro', 'aim', 'cpu', 'roll', 'settle', 'sunk', 'water', 'pick', 'holeend', 'over'];
+const COURSE = HOLES.map(prepareHole);
+const BACKDROP = 6; // the hole shown behind the menus
+const wrap = a => a - TAU * Math.round(a / TAU);
+
+// ---------- one round of nine holes for 1 to 4 players
+const Game = {
+  players: [], cur: 0, hole: 0, h: COURSE[BACKDROP], ball: new Ball(COURSE[BACKDROP]), phase: 'idle', pid: 0, pt: 0, t: 0, acc: 0, fast: false, msg: null,
+  ang: 0, pow: 0.5, plan: null, cpuS: null, cpuT: 0, cpuA: 0, cpuP: 0, cpuStart: 0, pv: new Float64Array(6), pvN: 0, drag: null, wasSandy: false,
+  // slots: [{k: 0 human, 1-3 CPU level + 1, i: setup slot (fixes the colour and CPU name)}]
+  start(slots) {
+    const humans = slots.filter(s => s.k === 0).length;
+    this.players = slots.map(({ k, i }) => ({ name: k === 0 ? (humans > 1 ? 'Player ' + (i + 1) : 'You') : CPU_NAMES[i], cpu: k === 0 ? -1 : k - 1, color: COLORS[i], card: Array(HOLE_COUNT).fill(null), str: 0, x: 0, y: 0, done: false, pow: 0.5 }));
+    this.loadHole(0);
+  },
+  idle() { this.players = []; this.phase = 'idle'; this.pid = 0; this.h = COURSE[BACKDROP]; this.ball = new Ball(this.h); this.drag = null; View.dirty = true; },
+  loadHole(i) {
+    const h = COURSE[i]; this.hole = i; this.h = h; this.ball = new Ball(h); this.msg = null;
+    for (const p of this.players) { p.str = 0; p.done = false; p.x = h.tee[0]; p.y = h.tee[1]; }
+    this.cur = i % this.players.length; this.go('intro');
+  },
+  go(ph) { this.phase = ph; this.pid = PHASES.indexOf(ph); this.pt = 0; View.dirty = true; },
+  get P() { return this.players[this.cur]; },
+  aiming() { return this.phase === 'aim' || this.phase === 'cpu'; },
+  startTurn() {
+    const P = this.P, b = this.ball, h = this.h;
+    b.reset(P.x, P.y, b.tick); this.ang = Math.atan2(h.cy - P.y, h.cx - P.x); this.pow = P.pow; this.drag = null;
+    if (P.cpu >= 0) {
+      // the plan is made for tick cpuT, and the shot is struck at cpuT or a whole number of mover cycles later
+      this.cpuS = null; this.cpuA = this.ang; this.cpuP = this.pow; this.cpuT = b.tick + (this.fast ? 0 : 360);
+      if (this.fast) { this.plan = null; this.cpuS = cpuShot(P.cpu, planNow(h, P.x, P.y, b.tick)); this.cpuStart = this.pt; }
+      else this.plan = new Planner(h, P.x, P.y, this.cpuT);
+      this.go('cpu');
+    } else this.go('aim');
+  },
+  // the one entry point for a stroke: a plain {angle, power}. A later online mode can send exactly this
+  shoot(s) {
+    const P = this.P;
+    P.str++; P.pow = s.power; this.ang = s.angle; this.pow = s.power;
+    applyShot(this.ball, s); this.wasSandy = false; this.acc = 0; this.drag = null; Sfx.putt(s.power);
+    this.go('roll');
+  },
+  aimInput(dt) {
+    const hx = (Input.s.right ? 1 : 0) - (Input.s.left ? 1 : 0), hy = (Input.s.up ? 1 : 0) - (Input.s.down ? 1 : 0);
+    if (hx) this.ang = wrap(this.ang + hx * dt * (0.25 + Math.min(Input.held.left + Input.held.right, 1.5) * 1.1));
+    if (hy) this.pow = clamp(this.pow + hy * dt * (0.3 + Math.min(Input.held.up + Input.held.down, 1.2) * 0.5), 0.03, 1);
+    if (Input.pr('act')) this.shoot({ angle: this.ang, power: this.pow });
+  },
+  // the CPU turns to its planned line, charges the power, then strikes. Returns how many idle ticks to add
+  cpu(n) {
+    const P = this.P, b = this.ball;
+    if (!this.cpuS && this.plan.run(this.fast ? Infinity : 6)) { this.cpuS = cpuShot(P.cpu, this.plan.out); this.cpuStart = this.pt; }
+    if (!this.cpuS) return n;
+    const k = clamp((this.pt - this.cpuStart) / 0.8, 0, 1), e = k * k * (3 - 2 * k);
+    this.ang = this.cpuA + wrap(this.cpuS.angle - this.cpuA) * e; this.pow = lerp(this.cpuP, this.cpuS.power, e);
+    if (!this.fast && this.pt - this.cpuStart < 1.05) return n;
+    const cyc = this.h.cycle; let wait = (((this.cpuT - b.tick) % cyc) + cyc) % cyc;
+    if (wait && this.fast) { b.tick += wait; wait = 0; }
+    if (wait === 0) { this.shoot(this.cpuS); return 0; }
+    const m = Math.min(n, wait); this.acc += (n - m) * STEP; return m;
+  },
+  roll(n) {
+    const b = this.ball; let k = this.fast ? 1e9 : n;
+    while (b.live && k-- > 0) b.step();
+    if (b.hitV > 0.35) Sfx.bump(b.hitV);
+    b.hitV = 0;
+    if (b.sandy && !this.wasSandy) Sfx.sand();
+    this.wasSandy = b.sandy;
+    if (!b.live) this.shotEnd();
+  },
+  update(dt) {
+    const b = this.ball, ph = this.phase, P = this.P;
+    this.t += dt; this.pt += dt;
+    this.acc = Math.min(this.acc + dt, 0.25);
+    const n = Math.floor(this.acc / STEP); this.acc -= n * STEP;
+    let adv = n; // steps the movers advance while the ball is not rolling
+    if (ph === 'roll') { this.roll(n); adv = 0; }
+    else if (ph === 'cpu') adv = this.cpu(n);
+    else if (ph === 'intro') { if (this.pt > 1.1 || this.fast) this.startTurn(); }
+    else if (ph === 'aim') { if (P.cpu < 0) this.aimInput(dt); }
+    else if (ph === 'settle') { if (this.pt > 0.4 || this.fast) this.turnDone(); }
+    else if (ph === 'sunk') { if (this.pt > (this.msg.big ? 2 : 1.4) || this.fast) this.nextTurn(); }
+    else if (ph === 'water') { if (this.pt > 1.3 || this.fast) { b.reset(P.x, P.y, b.tick); this.turnDone(); } }
+    else if (ph === 'pick') { if (this.pt > 1.3 || this.fast) this.nextTurn(); }
+    else if (ph === 'holeend') {
+      if (this.pt > 1.4 || this.fast) { if (this.hole + 1 < HOLE_COUNT) this.loadHole(this.hole + 1); else { this.go('over'); UI.gameOver(); } }
+    }
+    this.ball.tick += adv;
+    if (this.aiming()) this.pvN = previewPath(this.h, this.ball.x, this.ball.y, this.ang, this.pow, this.pv);
+  },
+  // the ball stopped, dropped in the cup or went into the water
+  shotEnd() {
+    const b = this.ball, P = this.P, h = this.h;
+    if (b.state === 1) {
+      P.done = true; P.card[this.hole] = P.str;
+      const d = P.str - h.par, big = P.str === 1 || d <= -2;
+      this.msg = { text: holeResult(h.par, P.str, false), sub: `${P.name} · ${P.str} ${P.str === 1 ? 'stroke' : 'strokes'}`, col: d < 0 ? '#ffd23f' : d === 0 ? '#ffffff' : '#ff9a8a', big };
+      Sfx.sink(); if (big) Sfx.cheer();
+      if (!this.fast) { proj(h.cx, h.cy); Confetti.burst(big ? 80 : d < 0 ? 40 : 14, ['#ffd23f', '#5dff9e', '#46e6ff', '#ffffff'], PX, PY); }
+      this.go('sunk');
+    } else if (b.state === 2) {
+      P.str++; this.msg = { text: 'Splash!', sub: '+1 stroke, back to your last spot', col: '#6cc4ff' };
+      Sfx.splash(); if (!this.fast) { proj(b.x, b.y); Confetti.burst(18, ['#6cc4ff', '#bfe6ff', '#ffffff'], PX, PY); }
+      this.go('water');
+    } else { P.x = b.x; P.y = b.y; this.go('settle'); }
+  },
+  // after a stroke that did not hole out: pick the ball up at the limit, otherwise the next player
+  turnDone() {
+    const P = this.P, lim = strokeLimit(this.h.par);
+    if (P.str >= lim) {
+      P.done = true; P.str = lim; P.card[this.hole] = lim;
+      this.msg = { text: 'Picked up', sub: `${P.name} takes ${lim}`, col: '#ff9a8a' }; Sfx.pick(); this.go('pick');
+    } else this.nextTurn();
+  },
+  nextTurn() {
+    const n = this.players.length;
+    for (let k = 1; k <= n; k++) {
+      const j = (this.cur + k) % n;
+      if (!this.players[j].done) { this.cur = j; this.startTurn(); return; }
+    }
+    this.msg = { text: `Hole ${this.hole + 1} done`, sub: this.hole + 1 < HOLE_COUNT ? 'Next: ' + COURSE[this.hole + 1].name : '', col: '#7dffa8' };
+    this.go('holeend');
+  },
+  // a number that changes whenever the picture would, so an idle aim screen is not redrawn
+  key() { const b = this.ball; return this.ang * 1013 + this.pow * 331 + this.cur * 7 + this.pid * 3 + b.x * 17 + b.y * 29 + (this.drag && this.drag.on ? 5 : 0) + this.players.length * 11 + (SETTINGS.guide + 1) * 101; },
+  animating() {
+    if (UI.screen) return Confetti.list.length > 0;
+    const ph = this.phase;
+    return (ph !== 'aim' && ph !== 'idle') || this.h.nr > 0 || Confetti.list.length > 0;
+  },
+};
+
+// ---------- aiming with a mouse or finger: press anywhere and drag back (a slingshot), release to putt
+const Aim = {
+  id: -1,
+  init(c) {
+    c.addEventListener('pointerdown', e => this.down(e)); c.addEventListener('pointermove', e => this.move(e));
+    c.addEventListener('pointerup', e => this.up(e)); c.addEventListener('pointercancel', e => { if (e.pointerId === this.id) this.end(); });
+  },
+  ok() { return !UI.screen && Game.phase === 'aim' && Game.P.cpu < 0; },
+  down(e) {
+    Sfx.unlock();
+    if (!this.ok() || this.id >= 0 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    Input.last = e.pointerType === 'mouse' ? 'mouse' : 'touch'; this.id = e.pointerId;
+    Game.drag = { ax: e.clientX, ay: e.clientY, cx: e.clientX, cy: e.clientY, on: false };
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+  },
+  move(e) {
+    const g = Game.drag; if (!g || e.pointerId !== this.id) return;
+    g.cx = e.clientX; g.cy = e.clientY;
+    const dx = g.ax - g.cx, dy = g.ay - g.cy, d = Math.hypot(dx, dy), max = clamp(Math.min(W, H) * 0.3, 90, 200);
+    g.on = d >= 14;
+    if (g.on) { dirToWorld(dx, dy); Game.ang = Math.atan2(WY, WX); Game.pow = clamp(d / max, 0.03, 1); }
+  },
+  up(e) {
+    if (e.pointerId !== this.id) return;
+    const g = Game.drag; this.end();
+    if (g && g.on && this.ok()) Game.shoot({ angle: Game.ang, power: Game.pow });
+  },
+  end() { this.id = -1; Game.drag = null; },
+};
+
+// ---------- menus
+const UI = {
+  screen: 'title', paused: false, el: null, sel: 0, newBest: false,
+  slots: load('setup', [0, 2, 4, 4]),
+  init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },
+  show(name) {
+    this.screen = name; this.sel = 0; View.dirty = true;
+    const pb = document.getElementById('pause');
+    if (!name) { this.el.hidden = true; this.el.innerHTML = ''; pb.hidden = !(Game.players.length && !this.paused); return; }
+    pb.hidden = true; this.el.hidden = false; this.el.className = 'menu ' + name; this.el.innerHTML = this['render_' + name](); this.focus();
+  },
+  items() { return [...this.el.querySelectorAll('[data-i]')]; },
+  focus() { const it = this.items(); it.forEach((e, i) => e.classList.toggle('on', i === this.sel)); },
+  click(e) {
+    Sfx.unlock();
+    const lr = e.target.closest('[data-lr]'), row = e.target.closest('[data-k]'), b = e.target.closest('[data-act]');
+    if (lr && row) { this.ch(row.dataset.k, +lr.dataset.lr); return; }
+    if (row) { this.ch(row.dataset.k, 1); return; }
+    if (b) this['act_' + b.dataset.act](b);
+  },
+  ch(k, d) {
+    Sfx.blip(0.9);
+    if (k.startsWith('slot')) {
+      const i = +k.slice(4), n = SLOT_KINDS.length;
+      let v = (this.slots[i] + d + n) % n; if (i === 0 && v === 4) v = (v + d + n) % n;
+      this.slots[i] = v; save('setup', this.slots);
+    } else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); saveSettings(); }
+    else if (k === 'guide') { SETTINGS.guide = (SETTINGS.guide + d + 3) % 3; saveSettings(); View.dirty = true; }
+    const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = sel; this.focus();
+  },
+  // menu navigation by keyboard and gamepad (one poll per frame, done in frame())
+  nav() {
+    const it = this.items(); if (!it.length) return;
+    if (Input.rep('down')) { this.sel = (this.sel + 1) % it.length; this.focus(); Sfx.blip(0.8); }
+    if (Input.rep('up')) { this.sel = (this.sel - 1 + it.length) % it.length; this.focus(); Sfx.blip(0.8); }
+    const cur = it[this.sel];
+    if (cur && cur.dataset.k && (Input.pr('left') || Input.pr('right'))) this.ch(cur.dataset.k, Input.pr('left') ? -1 : 1);
+    if (Input.pr('act') && cur) { Sfx.unlock(); if (cur.dataset.k) this.ch(cur.dataset.k, 1); else if (cur.dataset.act) this['act_' + cur.dataset.act](cur); }
+    if ((Input.pr('back') || Input.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
+  },
+  render_title() {
+    return `<div class="title-wrap"><h1 class="logo"><span>Lantern</span><span>Links</span></h1>
+      <p class="tag">Mini golf after dark. Nine holes of banks, slopes, sand, water and spinning obstacles for one to four players.</p>
+      <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
+      <p class="hint">${isTouch ? 'Drag back and release to putt' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
+  },
+  act_play() { Sfx.unlock(); this.show('main'); },
+  render_main() {
+    const it = [['setup', 'New game', 'Up to four players, nine holes'], ['help', 'How to play', 'Controls, terrain and scoring'], ['settings', 'Settings', 'Sound and the aiming guide']];
+    if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
+    const best = load('best', 0);
+    return `<div class="side"><h1 class="logo small"><span>Lantern</span><span>Links</span></h1>
+      <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
+      <p class="foot">${best ? 'Best round on this device: ' + best + ' strokes' : 'No rounds finished yet on this device'}</p></div>`;
+  },
+  back_main() { this.show('title'); },
+  // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
+  act_resort() { location.href = '../index.html'; },
+  act_setup() { this.show('setup'); },
+  act_help() { this.show('help'); },
+  act_settings() { this.show('settings'); },
+  render_setup() {
+    const rows = this.slots.map((v, i) => `<div class="srow" data-i data-k="slot${i}"><span><i class="dot" style="background:${COLORS[i]}"></i>Player ${i + 1}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${SLOT_KINDS[v]}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`).join('');
+    return `<div class="side wide"><h2 class="hd">Players</h2><div class="list set">${rows}
+      <button data-i data-act="go" class="go">Start round</button></div>
+      <p class="foot">Players take turns, one stroke each, on the same course. Humans share the keyboard, gamepads or the screen.</p></div>`;
+  },
+  back_setup() { this.show('main'); },
+  act_go() {
+    const s = this.slots.map((k, i) => ({ k, i })).filter(o => o.k !== 4);
+    Game.fast = false; Game.start(s); this.paused = false; Input.clear(); this.show(null);
+  },
+  render_help() {
+    const pt = isTouch;
+    return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">
+      <p><b>Goal.</b> Sink the ball in as few strokes as you can over nine holes. A ball still out at ${OVER} strokes over par is picked up and scores par plus ${OVER}.</p>
+      <p><b>${pt ? 'Touch' : 'Mouse'}.</b> Press anywhere and drag back, like a slingshot. The ball goes the opposite way and a longer drag is a harder putt. Release to putt, or drag back to where you started to cancel.</p>
+      <p><b>Keyboard or gamepad.</b> ← → turn the aim, ↑ ↓ set the power, Space (A on a gamepad) putts. Esc (Start) pauses.</p>
+      <p><b>Terrain.</b> Sand grips the ball. Arrows on the grass show a slope. Water costs one stroke and the ball goes back to where you last putted from. Windmills and sliders are timing shots.</p>
+      <p><b>The cup.</b> A ball that rolls over the cup slowly drops in. A fast one skips across.</p>
+      <p><b>Dotted line.</b> Shows your shot and its first bounce. It ignores slopes, sand and moving parts. Change it in Settings.</p></div>
+      <button data-i data-act="back" class="go">Got it</button></div>`;
+  },
+  act_back() { this.show(this.paused ? 'pause' : 'main'); },
+  back_help() { this.act_back(); },
+  render_settings() {
+    const rows = [['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'], ['guide', 'Aiming guide', GUIDES[SETTINGS.guide]]];
+    return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Decrease">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Increase">›</button></span></div>`).join('')}
+      <button data-i data-act="back" class="go">Done</button></div><p class="foot">The aiming guide shows the start of your shot (Short) or the whole shot and its first bounce (Full).</p></div>`;
+  },
+  back_settings() { this.act_back(); },
+  pause() {
+    if (this.screen || !Game.players.length || Game.phase === 'over') return;
+    this.paused = true; Aim.end(); this.show('pause');
+  },
+  render_pause() {
+    const it = [['resume', 'Resume'], ['card', 'Scorecard'], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'Restart round'], ['quit', 'Quit to menu']];
+    return `<div class="side"><h2 class="hd">Paused</h2><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav></div>`;
+  },
+  back_pause() { this.act_resume(); },
+  act_resume() { this.paused = false; Input.clear(); this.show(null); },
+  act_restart() { this.act_go(); },
+  act_quit() { this.paused = false; Game.idle(); this.show('main'); },
+  act_card() { this.show('card'); },
+  render_card() { return `<div class="center"><h2 class="hd">Scorecard</h2>${this.cardHtml()}<button data-i data-act="back" class="go">Back</button></div>`; },
+  back_card() { this.show(this.paused ? 'pause' : 'result'); },
+  cardHtml() {
+    const par = HOLES.reduce((s, h) => s + h.par, 0);
+    const rows = Game.players.map(p => `<tr><td><i class="dot" style="background:${p.color}"></i> ${p.name}</td>${p.card.map((v, i) => `<td class="${v == null ? '' : v < HOLES[i].par ? 'u' : v > HOLES[i].par ? 'o' : ''}">${v == null ? '' : v}</td>`).join('')}<td class="t">${cardTotal(p.card)}</td></tr>`).join('');
+    return `<div class="cardwrap"><table class="tbl"><tr><th>Hole</th>${HOLES.map((_, i) => `<th>${i + 1}</th>`).join('')}<th>Tot</th></tr>
+      <tr class="par"><td>Par</td>${HOLES.map(h => `<td>${h.par}</td>`).join('')}<td>${par}</td></tr>${rows}</table></div>`;
+  },
+  gameOver() {
+    const best = load('best', 0), me = Game.players.filter(p => p.cpu < 0).map(p => cardTotal(p.card));
+    this.newBest = me.length > 0 && (!best || Math.min(...me) < best);
+    if (this.newBest) save('best', Math.min(...me));
+    setTimeout(() => { if (Game.phase === 'over') this.show('result'); }, Game.fast ? 0 : 900);
+  },
+  render_result() {
+    const par = HOLES.reduce((s, h) => s + h.par, 0);
+    const ps = Game.players.map(p => ({ p, s: cardTotal(p.card) })).sort((a, c) => a.s - c.s), solo = ps.length === 1, w = ps[0];
+    const head = solo ? `${w.s} strokes` : ps[1].s === w.s ? 'A tie!' : w.p.name === 'You' ? 'You win!' : `${w.p.name} wins!`;
+    return `<div class="center"><h2 class="hd">${head}</h2>
+      ${this.newBest ? '<p class="best">New best round on this device!</p>' : ''}
+      <div class="table">${ps.map(({ p, s }, i) => `<div class="trow"><span class="rk">${i + 1}</span><i class="dot" style="background:${p.color}"></i><span class="nm">${p.name}</span><b>${s}</b><small>${relText(s - par)}</small></div>`).join('')}</div>
+      ${this.cardHtml()}
+      <nav class="list row"><button data-i data-act="again"><b>Play again</b></button><button data-i data-act="setup"><b>Change players</b></button>${FROM_RESORT ? '<button data-i data-act="resort"><b>Resort</b></button>' : '<button data-i data-act="quit"><b>Menu</b></button>'}</nav></div>`;
+  },
+  act_again() { this.act_go(); },
+  back_result() { this.act_quit(); },
+};
+
+// ---------- main loop
+// frames run at the idle rate (see Loop in shared/core.js) when nothing on screen moves or is being aimed
+let lastKey = NaN;
+const busy = () => View.dirty || Game.animating() || Input.active || !!Game.drag;
+function frame(dt) {
+  Input.poll(dt);
+  if (UI.screen) UI.nav();
+  else if (Input.pr('pause')) UI.pause();
+  else if (Game.players.length && !UI.paused) Game.update(dt);
+  // draw only when the picture can have changed: something moves, or the aim, the turn or the size did
+  const key = Game.key();
+  if (View.dirty || key !== lastKey || Game.animating()) {
+    View.dirty = false; lastKey = key;
+    drawScene(Game);
+    // behind a menu the course is a still picture with a light blur. Browsers without a canvas filter keep it sharp
+    if (UI.screen) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+    else if (Game.players.length) hud();
+    Confetti.draw(dt);
+  }
+}
+function hud() {
+  const G = Game, P = G.P, ph = G.phase;
+  if (!G.players.length) return;
+  drawHoleInfo(G); drawChips(G);
+  if (ph === 'intro') banner(G.h.name, `Hole ${G.hole + 1} · Par ${G.h.par}`, G.pt, '#ffd23f');
+  else if (G.msg && (ph === 'sunk' || ph === 'water' || ph === 'pick' || ph === 'holeend')) banner(G.msg.text, G.msg.sub, G.pt, G.msg.col);
+  if (G.drag && G.drag.on) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(G.drag.ax, G.drag.ay); ctx.lineTo(G.drag.cx, G.drag.cy); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(G.drag.ax, G.drag.ay, 5, 0, TAU); ctx.fill();
+  }
+  if (ph !== 'aim' && ph !== 'cpu') return;
+  const dev = Input.last, compact = W < 700, mw = Math.min(150, W * 0.4);
+  if (ph === 'cpu') prompt(`${P.name} (CPU ${CPU_LEVELS[P.cpu].name}) is lining up`);
+  else if (dev === 'touch' || dev === 'mouse') prompt(`${P.name}: drag back to aim, release to putt`);
+  else if (dev === 'pad') prompt(`${P.name}: D-pad aim and power · A to putt`);
+  else prompt(`${P.name}: ← → aim · ↑ ↓ power · Space to putt`);
+  meter(compact ? (W - mw) / 2 : 16, compact ? H - 62 : H - 24, mw, 10, G.pow, `Power ${Math.round(G.pow * 100)}%`, P.color);
+}
+
+// boot() runs at the end of this file, the last script
+function boot() {
+  initView(document.getElementById('game'));
+  Input.init(); Aim.init(cv); UI.init();
+  if (isTouch) Input.last = 'touch';
+  document.getElementById('pause').addEventListener('click', () => { Sfx.unlock(); UI.pause(); });
+  window.__golf = {
+    Game, UI, Input, SETTINGS, View, COURSE, HOLES, Ball, Planner, planNow, cpuShot, applyShot, prepareHole, pose, onCourse, inWater, sandAt, fieldOf, fieldAt, previewPath,
+    CPU_LEVELS, strokeLimit, cardTotal, cardPar, holeResult, relText, R, CUP, STEP, VMAX, OVER, HOLE_COUNT, MAXT,
+  };
+  // a hidden page runs nothing, and its audio is suspended
+  Loop.start({ frame, busy, hide() { Sfx.hold(true); }, show() { Sfx.hold(false); } });
+}
+boot();
+
+</script>
+</body>
+</html>

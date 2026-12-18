@@ -66,11 +66,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .trow .nm{flex:1;font-weight:700}
 .trow b{font-size:26px;font-weight:900}
 .fld{display:flex;flex-direction:column;gap:4px;margin:0 0 14px;font-weight:700}
-.fld input,.code textarea{font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 12px;-webkit-user-select:text;user-select:text;touch-action:auto}
-.fld input:focus,.code textarea:focus{outline:none;border-color:var(--acc)}
+.fld input,.code input{font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 12px;-webkit-user-select:text;user-select:text;touch-action:auto}
+.fld input:focus,.code input:focus{outline:none;border-color:var(--acc)}
 .code{display:flex;flex-direction:column;gap:6px;margin:12px 0}
 .code p{margin:6px 0 0;font-weight:700}
-.code textarea{font:12px/1.35 ui-monospace,Consolas,monospace;resize:vertical;word-break:break-all;width:100%}
+.room{font-size:48px;font-weight:800;line-height:1.1;letter-spacing:.12em;color:var(--acc);-webkit-user-select:text;user-select:text}
+.code p.room{margin:0}
+.code input.room{font-size:24px;color:var(--ink);max-width:200px}
 .list>button.small,.code>button.small{align-self:flex-start;padding:9px 18px;border-radius:999px;background:rgba(255,255,255,.1);border:2px solid transparent;font-weight:800}
 .code>button.small.on{border-color:var(--acc)}
 .err{color:#ff8a8a;font-weight:700;margin:8px 0}

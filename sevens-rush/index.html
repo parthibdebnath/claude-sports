@@ -118,16 +118,17 @@ kbd{font:700 14px Rubik,system-ui;background:rgba(255,255,255,.1);border-radius:
 .confetti i{position:absolute;top:-20px;width:8px;height:14px;border-radius:2px;animation:fall 3.2s linear infinite}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .champ{font-size:26px;font-weight:900;font-style:italic;color:var(--acc);margin:4px 0}
-#touch{position:fixed;inset:auto 0 0 0;height:46vh;pointer-events:none}
-#stick{position:absolute;left:4vw;bottom:5vh;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);pointer-events:auto;touch-action:none}
-#knob{position:absolute;left:45px;top:45px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.35)}
-.tb{position:absolute;pointer-events:auto;width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.28);font-weight:800;font-size:13px;touch-action:none}
+#touch{position:fixed;inset:auto 0 0 0;height:56vh;pointer-events:none;--b:clamp(60px,19vmin,92px);--s:clamp(120px,38vmin,190px);--pl:max(4vw,env(safe-area-inset-left));--pr:max(4vw,env(safe-area-inset-right))}
+#stick{position:absolute;left:0;bottom:0;width:46%;height:100%;pointer-events:auto;touch-action:none}
+#ring{position:absolute;left:var(--pl);bottom:5vh;width:var(--s);height:var(--s);border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);pointer-events:none}
+#knob{position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:rgba(255,255,255,.35)}
+.tb{position:absolute;pointer-events:auto;width:var(--b);height:var(--b);border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.28);font-weight:800;font-size:calc(var(--b)*.18);touch-action:none}
 .tb.down{background:rgba(255,210,63,.5)}
-.tb[data-b=shoot]{right:4vw;bottom:6vh;width:88px;height:88px;background:rgba(255,90,78,.3)}
-.tb[data-b=pass]{right:calc(4vw + 100px);bottom:3vh}
-.tb[data-b=lob]{right:calc(4vw + 10px);bottom:calc(6vh + 100px)}
-.tb[data-b=sprint]{right:calc(4vw + 190px);bottom:3vh;width:64px;height:64px}
-.tb[data-b=swit]{right:calc(4vw + 110px);bottom:calc(3vh + 88px);width:60px;height:60px}
+.tb[data-b=shoot]{right:var(--pr);bottom:6vh;width:calc(var(--b)*1.18);height:calc(var(--b)*1.18);background:rgba(255,90,78,.3)}
+.tb[data-b=pass]{right:calc(var(--pr) + var(--b)*1.35);bottom:3vh}
+.tb[data-b=lob]{right:calc(var(--pr) + var(--b)*.1);bottom:calc(6vh + var(--b)*1.35)}
+.tb[data-b=sprint]{right:calc(var(--pr) + var(--b)*2.5);bottom:3vh;width:calc(var(--b)*.85);height:calc(var(--b)*.85)}
+.tb[data-b=swit]{right:calc(var(--pr) + var(--b)*1.45);bottom:calc(3vh + var(--b)*1.2);width:calc(var(--b)*.8);height:calc(var(--b)*.8)}
 #pausebtn{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(9,13,17,.7);font-weight:900;font-size:16px}
 #rotate{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--panel);padding:18px 22px;border-radius:14px;text-align:center;display:flex;flex-direction:column;gap:4px;pointer-events:none;border-top:4px solid var(--acc)}
 #rotate span{color:var(--mut);font-size:14px}
@@ -135,12 +136,11 @@ kbd{font:700 14px Rubik,system-ui;background:rgba(255,255,255,.1);border-radius:
 .menu.host,.menu.join{background:rgba(6,10,13,.82);justify-content:center}
 .net{width:min(640px,100%);display:flex;flex-direction:column;gap:8px}
 .net label{font-weight:700;font-size:15px;margin-top:4px}
-.net textarea,.net input{width:100%;color:var(--ink);background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;-webkit-user-select:text;user-select:text;touch-action:auto}
-.net textarea{font:500 12px/1.35 ui-monospace,Menlo,Consolas,monospace;height:4.4em;resize:none;word-break:break-all}
-.net input{font:700 16px Rubik,system-ui,sans-serif;max-width:260px}
-.net textarea:focus,.net input:focus{outline:none;border-color:var(--acc)}
+.net input{width:100%;color:var(--ink);background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;-webkit-user-select:text;user-select:text;touch-action:auto;font:700 16px Rubik,system-ui,sans-serif;max-width:260px}
+.net input:focus{outline:none;border-color:var(--acc)}
+.net input.jcode{font-size:24px;letter-spacing:.15em;max-width:190px}
+.rcode{font:800 48px/1.1 Rubik,system-ui,sans-serif;letter-spacing:.12em;color:var(--acc);margin:0;-webkit-user-select:text;user-select:text}
 .cbox{display:flex;gap:8px;align-items:stretch}
-.cbox textarea{flex:1}
 .cbox button,.gl button{padding:8px 16px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:800;border:2px solid transparent;flex:none}
 .cbox button.on,.gl button.on{border-color:var(--acc);color:var(--acc)}
 .gl{display:flex;flex-direction:column;gap:6px}
@@ -160,11 +160,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <canvas id="game" aria-label="Sevens Rush pitch"></canvas>
 <div id="menu" class="menu" hidden></div>
 <button id="pausebtn" hidden aria-label="Pause">II</button>
-<div id="rotate" hidden><b>Turn your phone sideways</b><span>Sevens Rush plays best in landscape</span></div>
+<div id="rotate" hidden><b>Turn your phone sideways</b><span>The match is paused until you do</span></div>
 <div id="msg" hidden role="status"></div>
 <div id="netbar" hidden role="status"></div>
 <div id="touch" hidden>
-  <div id="stick"><div id="knob"></div></div>
+  <div id="stick"><div id="ring"><div id="knob"></div></div></div>
   <button class="tb" data-b="shoot">Shoot</button>
   <button class="tb" data-b="pass">Pass</button>
   <button class="tb" data-b="lob">Lob</button>
@@ -175,58 +175,94 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 // net.js: device-to-device play over WebRTC for the resort games
 // One player's device is the host and runs the game. Up to 3 guests connect straight to it (a star)
 // Each link has two data channels: 'r' is reliable and ordered (events, lobby, results), 'u' is unreliable and unordered (inputs, snapshots)
-// The handshake (signalling) is pluggable. The built-in one is manual: the host makes an invite code, the guest pastes it and gets a reply code, the host pastes that back
+// Joining takes one 6-digit room code. Public WebTorrent trackers carry the handshake: the host waits in the room the code names,
+// a guest announces a WebRTC offer there, the tracker passes it to the host, and the host's answer comes back the same way
+// After that the devices talk directly. A guest closes its tracker links once connected. The host keeps them open so more guests can join
 // Defines one global, Net. Messages are plain objects with a type field t. Types starting with _ are internal
 const Net = (() => {
   const cfg = {
     // STUN finds each device's public address. Tests set ice to [] so nothing leaves the machine
     ice: [{ urls: 'stun:stun.l.google.com:19302' }],
-    gatherMs: 4000,   // longest wait for address gathering before a code is made anyway
+    // all three relayed an offer and an answer when checked in December 2026. None promises uptime, so all are used at once
+    trackers: ['wss://tracker.openwebtorrent.com', 'wss://tracker.webtorrent.dev', 'wss://tracker.novage.com.ua'],
+    app: 'resort',    // each game sets its own name, so a code only finds a host of the same game
+    gatherMs: 4000,   // longest wait for address gathering before an offer or answer is sent anyway
+    reachMs: 8000,    // longest wait for the first tracker reply
+    joinMs: 20000,    // longest wait for a guest to find the host and connect
+    retryMs: 3000,    // a guest repeats its offer this often until the host answers
     timeoutMs: 8000,  // a link with no message for this long is dropped
     pingMs: 1000,
     maxGuests: 3,
   };
   const peers = new Map(); // id -> {id, pc, r, u, open, last, rtt, name}
-  const pending = new Map(); // host side: invite id -> peer, waiting for the reply code
+  const pending = new Map(); // host side: links still opening
+  const answered = new Set(); // host side: offer ids already answered. Each offer arrives once per tracker
   const handlers = {};
   let role = null, myId = '', hostPeer = null, pingTimer = 0, nextId = 1, joining = null, myName = '';
+  // tracker state: open sockets, this device's tracker id, the room and its code, a session number that stale callbacks check
+  let socks = [], selfId = '', room = '', code = '', sess = 0, annTimer = 0, onReach = null, wait = null;
 
   const emit = (ev, ...a) => { for (const f of handlers[ev] || []) { try { f(...a); } catch (e) { console.error(e); } } };
-  const supported = () => typeof RTCPeerConnection === 'function';
-  const rid = () => Math.random().toString(36).slice(2, 8);
-
-  // ---------- handshake codes: JSON, deflated when the browser can, then base64url
-  async function pack(obj) {
-    const txt = JSON.stringify(obj);
-    let bytes = new TextEncoder().encode(txt), tag = 'j';
-    if (typeof CompressionStream === 'function') {
-      try {
-        const s = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-        bytes = new Uint8Array(await new Response(s).arrayBuffer()); tag = 'z';
-      } catch (e) { bytes = new TextEncoder().encode(txt); tag = 'j'; }
-    }
-    let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return tag + btoa(bin).replace(/[+]/g, '-').replace(/[/]/g, '_').replace(/=+$/, '');
+  const supported = () => typeof RTCPeerConnection === 'function' && typeof WebSocket === 'function';
+  const AL = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => AL[b % AL.length]).join('');
+  // the only use of Math.random here, so a test can choose the code
+  const newCode = () => String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
+  // the tracker room for a code: 20 hex characters from FNV-1a, salted with the game name
+  function roomOf(c) {
+    const s = cfg.app + ':' + c; let o = '';
+    for (let k = 0; o.length < 20; k++) { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); o += (h >>> 0).toString(16).padStart(8, '0'); }
+    return o.slice(0, 20);
   }
-  async function unpack(code) {
-    code = String(code || '').replace(/\s+/g, '');
-    const tag = code[0], b64 = code.slice(1).replace(/-/g, '+').replace(/_/g, '/');
-    let bin; try { bin = atob(b64 + '==='.slice((b64.length + 3) % 4)); } catch (e) { throw new Error('That code is not complete. Copy all of it and try again') }
-    let bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    if (tag === 'z') {
-      if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot read that code. Try a newer browser');
-      try { const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')); bytes = new Uint8Array(await new Response(s).arrayBuffer()); }
-      catch (e) { throw new Error('That code is not complete. Copy all of it and try again'); }
-    } else if (tag !== 'j') throw new Error('That is not a game code');
-    try { return JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error('That is not a game code'); }
-  }
-  // wait until the browser has found its addresses (no trickle: the code must hold everything)
+  // wait until the browser has found its addresses (no trickle: the offer or answer must hold everything)
   function gathered(pc) {
     return new Promise(res => {
       if (pc.iceGatheringState === 'complete') return res();
       const t = setTimeout(res, cfg.gatherMs);
       pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
     });
+  }
+
+  // ---------- trackers
+  function tsend(sk, m) { if (sk.ws.readyState === 1) sk.ws.send(JSON.stringify(Object.assign({ action: 'announce', info_hash: room, peer_id: selfId }, m))); }
+  // open every tracker. hello(sk) runs when one opens, onMsg(sk, m) for each reply about the current room
+  function track(hello, onMsg) {
+    const s = sess;
+    const dial = url => {
+      if (s !== sess) return;
+      let ws; try { ws = new WebSocket(url); } catch (e) { return; }
+      const sk = { ws }; socks.push(sk);
+      ws.onopen = () => { if (s === sess) hello(sk); };
+      ws.onmessage = e => { if (s !== sess) return; let m; try { m = JSON.parse(e.data); } catch (er) { return; } if (m && m.info_hash === room) onMsg(sk, m); };
+      // a host keeps its room open: try a lost tracker again later
+      ws.onclose = () => { socks = socks.filter(x => x !== sk); if (s === sess && role === 'host') setTimeout(() => dial(url), 15000); };
+    };
+    cfg.trackers.forEach(dial);
+  }
+  function untrack() {
+    sess++; onReach = null;
+    if (annTimer) { clearInterval(annTimer); annTimer = 0; }
+    for (const sk of socks) { try { sk.ws.close(); } catch (e) { } }
+    socks = [];
+  }
+  // host: a reply from a tracker. The first one per room says how many devices are in it. Offers are guests asking to join
+  async function hostMsg(sk, m) {
+    if (!sk.seen && m.interval) { sk.seen = true; if (onReach) onReach((m.complete | 0) + (m.incomplete | 0)); }
+    const o = m.offer;
+    if (!o || o.type !== 'offer' || typeof o.sdp !== 'string' || typeof m.offer_id !== 'string' || typeof m.peer_id !== 'string' || answered.has(m.offer_id)) return;
+    answered.add(m.offer_id);
+    // a full room stays silent: the guest's join times out with a message that covers it
+    if (peers.size + pending.size >= cfg.maxGuests) return;
+    const id = 'g' + (nextId++) + rid(4), p = makePeer(id);
+    pending.set(id, p);
+    p.pc.addEventListener('datachannel', e => wire(p, e.channel));
+    setTimeout(() => { if (!p.open) drop(p, 'timeout'); }, cfg.joinMs);
+    try {
+      await p.pc.setRemoteDescription({ type: 'offer', sdp: o.sdp });
+      await p.pc.setLocalDescription(await p.pc.createAnswer());
+      await gathered(p.pc);
+    } catch (e) { drop(p, 'bad'); return; }
+    if (!p.dead) tsend(sk, { to_peer_id: m.peer_id, offer_id: m.offer_id, answer: { type: 'answer', sdp: p.pc.localDescription.sdp } });
   }
 
   // ---------- one link
@@ -250,14 +286,17 @@ const Net = (() => {
     if (role === 'host') { pending.delete(p.id); peers.set(p.id, p); raw(p, { t: '_hi', id: p.id }); }
     else { hostPeer = p; raw(p, { t: '_name', name: myName }); }
     startPing();
+    if (p.q) { const q = p.q; p.q = null; q.forEach(d => recv(p, d)); }
   }
   function recv(p, data) {
+    // the other side can open both channels and send before this side has seen its second channel open: hold those messages
+    if (!p.open) { (p.q || (p.q = [])).push(data); return; }
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     p.last = performance.now();
     switch (m.t) {
       case '_ping': raw(p, { t: '_pong', s: m.s }); return;
       case '_pong': p.rtt = performance.now() - m.s; return;
-      case '_hi': myId = m.id; emit('open', m.id); return;
+      case '_hi': myId = m.id; emit('open', m.id); if (wait) wait.ok(); return;
       case '_name': p.name = String(m.name || '').slice(0, 16); emit('peer', p.id, p.name); return;
       case '_bye': drop(p, 'left'); return;
     }
@@ -277,7 +316,7 @@ const Net = (() => {
     const was = peers.delete(p.id) || p === hostPeer;
     if (p === hostPeer) hostPeer = null;
     if (was && p.open) emit('leave', p.id, why);
-    else if (!p.open && why === 'lost') emit('fail', p.id);
+    else if (p === joining && wait) wait.no('Could not connect to the host. Some networks block direct links between devices');
   }
   function startPing() {
     if (pingTimer) return;
@@ -287,54 +326,76 @@ const Net = (() => {
     }, cfg.pingMs);
   }
   const all = () => role === 'host' ? [...peers.values()] : hostPeer ? [hostPeer] : [];
+  const NO_REACH = 'Could not reach the game servers. Check the internet connection and try again';
 
   return {
-    cfg, supported, pack, unpack,
+    cfg, supported,
     get role() { return role; },
     get id() { return myId; },
+    get code() { return code; },
     get count() { return peers.size; },
     peers: () => [...peers.values()].map(p => ({ id: p.id, name: p.name, rtt: Math.round(p.rtt) })),
     rtt(id) { const p = role === 'host' ? peers.get(id) : hostPeer; return p ? p.rtt : 0; },
     on(ev, f) { (handlers[ev] = handlers[ev] || []).push(f); return () => this.off(ev, f); },
     off(ev, f) { handlers[ev] = (handlers[ev] || []).filter(g => g !== f); },
     // ---------- host
-    host() { this.close(); role = 'host'; myId = 'h'; },
-    // make an invite code for one more guest
-    async invite() {
-      if (role !== 'host') throw new Error('Not hosting');
-      if (peers.size + pending.size >= cfg.maxGuests) throw new Error('The game is full');
-      const id = 'g' + (nextId++) + rid();
-      const p = makePeer(id); pending.set(id, p);
+    // open a room. Resolves with its 6-digit code once a tracker has it. A code already in use is swapped for another
+    async host() {
+      this.close(); role = 'host'; myId = 'h'; selfId = rid(20);
+      const s = sess, hello = sk => tsend(sk, { numwant: 1, offers: [] });
+      for (let tries = 0; tries < 4; tries++) {
+        code = newCode(); room = roomOf(code);
+        const n = await new Promise(res => {
+          const t = setTimeout(() => res(-1), cfg.reachMs);
+          onReach = k => { clearTimeout(t); onReach = null; res(k); };
+          if (!socks.length) track(hello, hostMsg);
+          else for (const sk of socks) { sk.seen = false; hello(sk); }
+        });
+        if (s !== sess) throw new Error('Stopped hosting');
+        if (n < 0) { this.close(); throw new Error(NO_REACH); }
+        if (n <= 1) break; // only this device is in the room
+      }
+      // trackers forget a device that stays quiet for a few minutes
+      annTimer = setInterval(() => { for (const sk of socks) hello(sk); }, 60000);
+      return code;
+    },
+    kick(id) { const p = peers.get(id); if (p) { raw(p, { t: '_bye' }); setTimeout(() => drop(p, 'kicked'), 100); } },
+    // ---------- guest
+    // find the host with this code and connect. Resolves once the link is open
+    async join(c, name) {
+      c = String(c || '').replace(/\D/g, '');
+      if (c.length !== 6) throw new Error('Enter the 6-digit code from the host');
+      this.close(); role = 'guest'; myName = name || ''; selfId = rid(20); code = c; room = roomOf(c);
+      const s = sess, p = makePeer('h'); joining = p;
       wire(p, p.pc.createDataChannel('r', { ordered: true }));
       wire(p, p.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 }));
       await p.pc.setLocalDescription(await p.pc.createOffer());
       await gathered(p.pc);
-      return { id, code: await pack({ v: 1, k: 'o', id, sdp: p.pc.localDescription.sdp }) };
-    },
-    // the guest's reply code completes the link. Resolves with the invite id
-    async accept(code) {
-      const m = await unpack(code);
-      if (m.k !== 'a') throw new Error(m.k === 'o' ? 'That is an invite code. Paste the reply code from your friend' : 'That is not a game code');
-      const p = pending.get(m.id);
-      if (!p) throw new Error('That reply is for an old or used invite. Make a new invite');
-      await p.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp });
-      return m.id;
-    },
-    cancelInvite(id) { const p = pending.get(id); if (p) drop(p, 'cancel'); },
-    kick(id) { const p = peers.get(id); if (p) { raw(p, { t: '_bye' }); setTimeout(() => drop(p, 'kicked'), 100); } },
-    // ---------- guest
-    async join(code, name) {
-      this.close(); role = 'guest'; myName = name || '';
-      const m = await unpack(code);
-      if (m.k !== 'o') { role = null; throw new Error(m.k === 'a' ? 'That is a reply code. Paste the invite code from the host' : 'That is not a game code'); }
-      const p = makePeer('h'); hostPeer = null;
-      p.pc.addEventListener('datachannel', e => wire(p, e.channel));
-      await p.pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
-      await p.pc.setLocalDescription(await p.pc.createAnswer());
-      await gathered(p.pc);
-      // keep the link reachable for drop() before it opens
-      joining = p;
-      return await pack({ v: 1, k: 'a', id: m.id, sdp: p.pc.localDescription.sdp });
+      if (s !== sess) throw new Error('Stopped joining');
+      const oid = rid(20), offer = { type: 'offer', sdp: p.pc.localDescription.sdp };
+      const hello = sk => tsend(sk, { numwant: 1, offers: [{ offer_id: oid, offer }] });
+      return new Promise((ok, no) => {
+        let reached = false, got = false;
+        const timers = [
+          // the tracker passes each offer to one random device in the room, which may be another guest still joining: so repeat it
+          setInterval(() => { if (!got) for (const sk of socks) hello(sk); }, cfg.retryMs),
+          setTimeout(() => { if (!reached) wait.no(NO_REACH); }, cfg.reachMs),
+          setTimeout(() => wait.no(got ? 'Could not connect to the host. Some networks block direct links between devices' : 'No open game with that code. Check the code with the host. The game may also be full'), cfg.joinMs),
+        ];
+        const end = () => { timers.forEach(clearTimeout); timers.forEach(clearInterval); wait = null; sess++; for (const sk of socks) { try { sk.ws.close(); } catch (e) { } } socks = []; };
+        wait = {
+          ok: () => { end(); ok(); },
+          no: msg => { end(); this.close(); no(new Error(msg)); },
+          stop: end,
+        };
+        track(hello, (sk, m) => {
+          reached = true;
+          const a = m.answer;
+          if (got || !a || m.offer_id !== oid || a.type !== 'answer' || typeof a.sdp !== 'string') return;
+          got = true;
+          p.pc.setRemoteDescription({ type: 'answer', sdp: a.sdp }).catch(() => { if (wait) wait.no('Could not connect to the host. Try again'); });
+        });
+      });
     },
     // ---------- both
     // guests always send to the host. The host sends to one guest (to) or all of them
@@ -346,11 +407,14 @@ const Net = (() => {
       for (const p of peers.values()) raw(p, m, fast);
       return true;
     },
+    // leave or stop hosting. A join still in progress never settles
     close() {
       for (const p of all()) { raw(p, { t: '_bye' }); }
       const list = [...all(), ...pending.values()]; if (joining) list.push(joining);
+      if (wait) { wait.stop(); wait = null; }
+      untrack();
       setTimeout(() => { for (const p of list) drop(p, 'closed'); }, 50);
-      peers.clear(); pending.clear(); hostPeer = null; joining = null; role = null; myId = '';
+      peers.clear(); pending.clear(); answered.clear(); hostPeer = null; joining = null; role = null; myId = ''; code = ''; room = '';
       if (pingTimer) { clearInterval(pingTimer); pingTimer = 0; }
     },
   };
@@ -625,27 +689,27 @@ const Sfx = (() => {
   }
   let lastKick = 0;
   return {
-    quiet: false,
     unlock() { init(); if (ac && ac.state === 'suspended') ac.resume(); },
     setOn(v) { if (master) master.gain.value = v ? 0.8 : 0; },
+    hold(h) { if (ac) { if (h) ac.suspend(); else ac.resume(); } },
     get ready() { return ok && ac.state === 'running'; },
     kick(p) {
-      if (!ok || this.quiet) return; const t = ac.currentTime; if (t - lastKick < 0.03) return; lastKick = t;
+      if (!ok) return; const t = ac.currentTime; if (t - lastKick < 0.03) return; lastKick = t;
       p = clamp(p, 0.1, 1);
       tone(t, 140 + p * 40, 0.09, 0.35 * p + 0.1, 'sine', 0.45);
       noise(t, 0.05 + p * 0.04, 1800 + p * 900, 0.8, 0.25 * p + 0.06);
     },
-    thud() { if (!ok || this.quiet) return; const t = ac.currentTime; tone(t, 90, 0.14, 0.3, 'sine', 0.6); noise(t, 0.1, 400, 0.7, 0.18); },
-    bounce(p) { if (!ok || this.quiet) return; const t = ac.currentTime; tone(t, 110, 0.06, 0.12 * clamp(p, 0, 1), 'sine', 0.6); },
+    thud() { if (!ok) return; const t = ac.currentTime; tone(t, 90, 0.14, 0.3, 'sine', 0.6); noise(t, 0.1, 400, 0.7, 0.18); },
+    bounce(p) { if (!ok) return; const t = ac.currentTime; tone(t, 110, 0.06, 0.12 * clamp(p, 0, 1), 'sine', 0.6); },
     post() {
-      if (!ok || this.quiet) return; const t = ac.currentTime;
+      if (!ok) return; const t = ac.currentTime;
       [523, 1347, 2210, 3120].forEach((f, i) => tone(t, f, 0.9 - i * 0.18, 0.16 / (i + 1), 'sine'));
       tone(t, 180, 0.2, 0.3, 'triangle', 0.7);
     },
-    net() { if (!ok || this.quiet) return; const t = ac.currentTime; noise(t, 0.35, 2500, 0.4, 0.22, 'highpass'); },
-    catch_() { if (!ok || this.quiet) return; const t = ac.currentTime; tone(t, 160, 0.08, 0.3, 'sine', 0.5); noise(t, 0.06, 900, 1, 0.2); },
+    net() { if (!ok) return; const t = ac.currentTime; noise(t, 0.35, 2500, 0.4, 0.22, 'highpass'); },
+    catch_() { if (!ok) return; const t = ac.currentTime; tone(t, 160, 0.08, 0.3, 'sine', 0.5); noise(t, 0.06, 900, 1, 0.2); },
     whistle(n = 1, long = false) {
-      if (!ok || this.quiet) return; let t = ac.currentTime;
+      if (!ok) return; let t = ac.currentTime;
       for (let i = 0; i < n; i++) {
         const dur = long && i === n - 1 ? 0.9 : 0.22;
         const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 2950;
@@ -656,19 +720,19 @@ const Sfx = (() => {
       }
     },
     ui(k = 0) { if (!ok) return; const t = ac.currentTime; tone(t, k ? 660 : 440, 0.07, 0.12, 'triangle', k ? 1.5 : 1.2); },
-    card() { if (!ok || this.quiet) return; const t = ac.currentTime; noise(t, 1.2, 300, 0.4, 0.25); tone(t, 220, 0.6, 0.06, 'sawtooth', 0.7); },
-    crowd(level) { if (!ok || this.quiet) return; crowdGain.gain.setTargetAtTime(0.035 + level * 0.09, ac.currentTime, 0.4); },
-    roar(level, freq = 900) { if (!ok || this.quiet) return; roarGain.gain.setTargetAtTime(level * 0.42, ac.currentTime, level > 0.3 ? 0.08 : 0.9); roarFilter.frequency.setTargetAtTime(freq, ac.currentTime, 0.2); },
+    card() { if (!ok) return; const t = ac.currentTime; noise(t, 1.2, 300, 0.4, 0.25); tone(t, 220, 0.6, 0.06, 'sawtooth', 0.7); },
+    crowd(level) { if (!ok) return; crowdGain.gain.setTargetAtTime(0.035 + level * 0.09, ac.currentTime, 0.4); },
+    roar(level, freq = 900) { if (!ok) return; roarGain.gain.setTargetAtTime(level * 0.42, ac.currentTime, level > 0.3 ? 0.08 : 0.9); roarFilter.frequency.setTargetAtTime(freq, ac.currentTime, 0.2); },
     ooh() {
-      if (!ok || this.quiet) return; const t = ac.currentTime;
+      if (!ok) return; const t = ac.currentTime;
       const f = noise(t, 1.3, 700, 2.2, 0.35); f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(380, t + 1.2);
     },
     chant() {
-      if (!ok || this.quiet) return; let t = ac.currentTime + 0.05;
+      if (!ok) return; let t = ac.currentTime + 0.05;
       const pat = [0, 0.32, 0.64, 0.86, 1.08];
       for (let r = 0; r < 3; r++) { for (const o of pat) { noise(t + o, 0.05, 1700, 0.6, 0.09, 'bandpass'); noise(t + o + 0.012, 0.05, 2400, 0.6, 0.06, 'bandpass'); } t += 1.6; }
     },
-    silence() { if (!ok || this.quiet) return; crowdGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); roarGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); },
+    silence() { if (!ok) return; crowdGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); roarGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); },
   };
 })();
 
@@ -764,15 +828,8 @@ class Match {
     this.players = [...t0.players, ...t1.players];
     if (this.mode === 'training') for (const p of t1.players) if (!p.gk) { p.off = true; p.gone = true; p.x = p.px = 999; }
     // humans
-    this.ctrls = [];
-    const cols = ['#27e0ff', '#ffd23f', '#ff5fa2', '#8dff5a'];
-    (o.ctrls || []).forEach((c, i) => {
-      const t = this.teams[c.side];
-      const ctl = { dev: c.dev, team: t, player: null, col: cols[i % 4], label: 'P' + (i + 1), after: null, swT: 0, idle: 0 };
-      t.humans.push(ctl); this.ctrls.push(ctl);
-    });
-    // online guests' controllers live outside Devices, so menus never read them: the match polls them itself
-    this.ndevs = this.ctrls.map(c => c.dev).filter(d => d.type === 'net');
+    this.ctrls = []; this.ndevs = []; this.nctl = 0;
+    (o.ctrls || []).forEach(c => this.addCtrl(c.side, c.dev, c.nid));
     this.ref = { x: 0, y: -8, px: 0, py: -8, vx: 0, vy: 0, face: 0, anim: 0, card: null, cardT: 0 };
     this.halfLen = (o.minutes || SETTINGS.minutes) * 30;
     this.clock = 0; this.half = 1; this.time = 0; this.pt = 0; this.phase = 'set';
@@ -804,6 +861,18 @@ class Match {
       this.startSet('kickoff', this.teams[this.firstKick], 0, 0);
       if (this.mode !== 'demo') { const wl = { day: 'Sunny afternoon', night: 'Under the floodlights', rain: 'Pouring rain', snow: 'Snow on the pitch' }[this.weather]; this.say(t0.def.name + '  v  ' + t1.def.name, wl + ' · ' + (o.minutes || SETTINGS.minutes) + ' minute match', '#ffd23f', 2.4, true); }
     }
+  }
+
+  // adds a human controller. nid numbers it (online guests mirror the host's numbers, so a late joiner
+  // or a dropped controller never shifts the others). Online guests' controllers live outside Devices,
+  // so menus never read them: the match polls them itself (ndevs)
+  addCtrl(side, dev, nid) {
+    const t = this.teams[side], i = nid != null ? nid : this.nctl, cols = ['#27e0ff', '#ffd23f', '#ff5fa2', '#8dff5a'];
+    const ctl = { dev, team: t, player: null, col: cols[i % 4], label: 'P' + (i + 1), nid: i, after: null, swT: 0, idle: 0 };
+    this.nctl = Math.max(this.nctl, i + 1);
+    t.humans.push(ctl); this.ctrls.push(ctl);
+    if (dev.type === 'net') this.ndevs.push(dev);
+    return ctl;
   }
 
   // ---------------------------------------------------------- helpers
@@ -2637,10 +2706,13 @@ function initView(cv) {
   makeCrowd(); View.grass = grassFor('day');
   resize();
   addEventListener('resize', resize);
+  // the ad boards are cached as pictures: draw them again once the page font arrives
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { View.boards = null; View.still = false; });
 }
 function resize() {
   const V = View;
-  V.dpr = Math.min(window.devicePixelRatio || 1, 2) * V.res;
+  // a phone at 3x would draw 9 pixels per CSS pixel: 1.5 draws 2.25, and the pitch is a warped texture that hides the softness
+  V.dpr = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2) * V.res;
   const w = innerWidth, h = innerHeight;
   V.cv.width = Math.round(w * V.dpr); V.cv.height = Math.round(h * V.dpr);
   V.cv.style.width = w + 'px'; V.cv.style.height = h + 'px';
@@ -2649,6 +2721,7 @@ function resize() {
 }
 function setCamera() {
   const V = View;
+  V.still = false;
   const cams = [[84, 80], [48, 104], [100, 52]];
   const c = cams[SETTINGS.camera] || cams[0];
   V.Dy = c[0]; V.Hz = c[1]; V.D = Math.hypot(V.Dy, V.Hz);
@@ -2700,7 +2773,7 @@ function precip(ctx, kind, dt) {
   const V = View, W = V.W, H = V.H, d = V.dpr;
   if (!V.drops || V.dropKind !== kind) {
     V.dropKind = kind; V.drops = [];
-    const n = kind === 'rain' ? 260 : 170;
+    const n = kind === 'rain' ? 120 : 80;
     for (let i = 0; i < n; i++) V.drops.push({ x: Math.random() * W, y: Math.random() * H, s: 0.6 + Math.random() * 0.8, p: Math.random() * 6 });
   }
   if (kind === 'rain') {
@@ -2714,11 +2787,13 @@ function precip(ctx, kind, dt) {
     ctx.stroke();
   } else {
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
     for (const q of V.drops) {
       q.p += dt * 1.5; q.y += 70 * q.s * d * dt; q.x += Math.sin(q.p) * 22 * d * dt - 12 * d * dt;
       if (q.y > H) { q.y = -6; q.x = Math.random() * W; } if (q.x < -4) q.x += W + 8;
-      ctx.beginPath(); ctx.arc(q.x, q.y, (1 + q.s * 1.6) * d, 0, TAU); ctx.fill();
+      const r = (1 + q.s * 1.6) * d; ctx.moveTo(q.x + r, q.y); ctx.arc(q.x, q.y, r, 0, TAU);
     }
+    ctx.fill();
   }
 }
 function drawGrass(ctx) {
@@ -2806,13 +2881,16 @@ function updateCamera(m, dt, alpha) {
 }
 
 // ---------- main draw ----------
+// goals and corner flags never move, so their depth-sort entries are built once
+const STATIC_ENTS = [];
+for (const s of [-1, 1]) STATIC_ENTS.push({ goal: s, far: true, ry: -P.GW / 2 - 0.05 }, { goal: s, far: false, ry: P.GW / 2 + 0.01 });
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) STATIC_ENTS.push({ flag: true, rx: sx * P.HL, ry: sy * P.HW });
 function drawWorld(m, alpha, dt) {
   const V = View, ctx = V.ctx, W = V.W, H = V.H;
   V.t += dt;
   // background
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#0b1016'); sky.addColorStop(1, '#1a2229');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  if (!V.sky || V.sky.h !== H) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1016'); g.addColorStop(1, '#1a2229'); V.sky = { g, h: H }; }
+  ctx.fillStyle = V.sky.g; ctx.fillRect(0, 0, W, H);
   drawStands(m);
   ctx.fillStyle = '#2b6e31';
   poly(ctx, [[-P.HL - 7, -P.HW - 4.6], [P.HL + 7, -P.HW - 4.6], [P.HL + 7, P.HW + 9], [-P.HL - 7, P.HW + 9]]); ctx.fill();
@@ -2844,8 +2922,7 @@ function drawWorld(m, alpha, dt) {
   ents.push(b);
   ctx.fillStyle = 'rgba(0,0,0,0.12)';
   for (const s of [-1, 1]) { const gx = s * P.HL, bk = gx + s * (P.GD + 0.9); poly(ctx, [[gx, -P.GW / 2], [gx, P.GW / 2], [bk, P.GW / 2 + 0.5], [bk, -P.GW / 2 + 0.5]]); ctx.fill(); }
-  for (const s of [-1, 1]) { ents.push({ goal: s, far: true, ry: -P.GW / 2 - 0.05 }); ents.push({ goal: s, far: false, ry: P.GW / 2 + 0.01 }); }
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) ents.push({ flag: true, rx: sx * P.HL, ry: sy * P.HW });
+  for (const e of STATIC_ENTS) ents.push(e);
   ents.sort((a, c) => a.ry - c.ry);
   // human indicator rings (under players)
   for (const c of m.ctrls) {
@@ -2962,6 +3039,7 @@ function shadow(ctx, x, y, r, z) {
   for (const [ox, oy, a] of [[0.42, -0.12, -0.35], [-0.42, -0.12, 0.35], [0.38, 0.1, 0.35], [-0.38, 0.1, -0.35]]) { ctx.beginPath(); ctx.ellipse(PX + PK * ox, PY + PK * oy, PK * s * 1.1, PK * s * View.sinT * 0.5, a, 0, TAU); ctx.fill(); }
   ctx.globalAlpha = 1;
 }
+const PAT_M = new DOMMatrix();
 function drawStands(m) {
   const V = View, ctx = V.ctx;
   const ex = m ? m.excite : 0;
@@ -2970,7 +3048,8 @@ function drawStands(m) {
     poly(ctx, pts);
     proj(ax, ay, az);
     const s = PK / 14;
-    pat.setTransform(new DOMMatrix([s, 0, 0, s * 0.8, PX, PY + bounce]));
+    PAT_M.a = s; PAT_M.d = s * 0.8; PAT_M.e = PX; PAT_M.f = PY + bounce;
+    pat.setTransform(PAT_M);
     ctx.fillStyle = pat; ctx.fill();
   };
   const yf = -P.HW - 5, yb = -P.HW - 30, xs = P.HL + 7, xb = P.HL + 30;
@@ -2983,8 +3062,6 @@ function drawStands(m) {
   fill([[-xs - 2, yf, 0.8], [xs + 2, yf, 0.8], [xb, yb, 18], [-xb, yb, 18]], V.crowdPat, 0, yf, 1);
   // front wall of far stand
   ctx.fillStyle = '#20262c'; poly(ctx, [[-xs - 2, yf, 0], [xs + 2, yf, 0], [xs + 2, yf, 1.0], [-xs - 2, yf, 1.0]]); ctx.fill();
-  // roof shadow band
-  const g = ctx.createLinearGradient(0, 0, 0, View.H * 0.2);
   // floodlight glow
   for (const s of [-1, 1]) {
     proj(s * (P.HL + 12), yb - 2, 30);
@@ -3007,14 +3084,22 @@ function drawBoards(y, near) {
     proj(c, y, h); const p1x = PX, p1y = PY;
     proj(a, y, 0); const p2x = PX, p2y = PY;
     if (Math.max(p0x, p1x) < 0 || Math.min(p0x, p1x) > V.W || p2y < 0 || p0y > V.H) continue;
-    const col = AD_COLS[(i + (near ? 3 : 0)) % AD_COLS.length];
-    ctx.setTransform((p1x - p0x) / (seg * 100), (p1y - p0y) / (seg * 100), (p2x - p0x) / (h * 100), (p2y - p0y) / (h * 100), p0x, p0y);
-    ctx.fillStyle = col[0]; ctx.fillRect(0, 0, seg * 100, h * 100);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, h * 100 - 8, seg * 100, 8);
-    ctx.fillStyle = col[1]; ctx.font = '900 58px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(ADS[(i * 3 + (near ? 5 : 0)) % ADS.length], seg * 50, h * 50 + 2);
+    ctx.setTransform((p1x - p0x) / 400, (p1y - p0y) / 400, (p2x - p0x) / 45, (p2y - p0y) / 45, p0x, p0y);
+    ctx.drawImage(boardTex(i, near), 0, 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
+}
+// one ad board, 400 x 45 pixels for 8 x 0.9 m, drawn once so no text is laid out per frame
+function boardTex(i, near) {
+  const V = View, key = i + (near ? 100 : 0), cache = V.boards || (V.boards = {});
+  if (cache[key]) return cache[key];
+  const c = document.createElement('canvas'); c.width = 400; c.height = 45;
+  const g = c.getContext('2d'), col = AD_COLS[(i + (near ? 3 : 0)) % AD_COLS.length];
+  g.fillStyle = col[0]; g.fillRect(0, 0, 400, 45);
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 41, 400, 4);
+  g.fillStyle = col[1]; g.font = '900 29px Rubik, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(ADS[(i * 3 + (near ? 5 : 0)) % ADS.length], 200, 23.5);
+  return cache[key] = c;
 }
 function drawFlag(ctx, x, y) {
   proj(x, y, 0); const bx = PX, by = PY; proj(x, y, 1.5); const tx = PX, ty = PY, k = PK;
@@ -3477,7 +3562,7 @@ function drawReplayBars(m, ctx, W, H, u) {
 // The host runs the real Match. Each guest sends its controller state and draws a mirror Match
 // that is never ticked: host snapshots (about 30 a second) overwrite it, drawn BUF_MS behind with
 // interpolation. One-off things (sounds, banners, particles, goals) travel as timed events
-// Message types (t): in (guest input), s (snapshot), fx (events), start, end, quit. See handoff.md
+// Message types (t): in (guest input), s (snapshot), fx (events), start, end, quit, cup (bracket). See handoff.md
 const SNAP_HZ = 30, IN_HZ = 60, BUF_MS = 100, PN = 15;
 const SET_TYPES = ['kickoff', 'throw', 'corner', 'goalkick', 'free', 'pen'];
 const POSES = [null, 'plane', 'knee'];
@@ -3489,38 +3574,43 @@ const r2 = v => Math.round((+v || 0) * 100) / 100;
 const Online = {
   role: null,           // null, 'host' or 'guest'
   guests: new Map(),    // host: id -> { id, name, dev }
-  inv: null,            // host: the invite on screen { id, code } or { busy } or { err }
-  j: null,              // guest: lobby state { busy, reply, open, err, msg }
+  inv: null,            // host: the room code on screen { code } or { busy } or { err }
+  j: null,              // guest: lobby state { busy, open, err, msg }
   mid: 0,               // match number: snapshots and events of an older match are ignored
   name: 'Player',
   ok() { return typeof Net === 'object' && Net.supported(); },
   get cap() { return this.role === 'host' && !!M && !!M.online; },
 
   // ---------------------------------------------------------- host
-  startHosting() { Net.host(); this.role = 'host'; this.guests.clear(); this.inv = null; this.sent = []; },
+  // open a room on the trackers. Friends join with its 6-digit code until hosting stops
+  async startHosting() {
+    this.role = 'host'; this.guests.clear(); this.inv = { busy: true }; this.sent = [];
+    try { const code = await Net.host(); if (this.role === 'host') this.inv = { code }; }
+    catch (e) { if (this.role === 'host') this.inv = { err: e.message }; }
+    this.rerender();
+  },
   stopHosting() { if (this.role) Net.close(); this.role = null; this.guests.clear(); this.inv = null; },
   devs() { return this.role === 'host' ? [...this.guests.values()].map(g => g.dev) : []; },
-  async invite() {
-    if (this.inv && this.inv.id) Net.cancelInvite(this.inv.id);
-    this.inv = { busy: true }; this.rerender('invite');
-    try { const r = await Net.invite(); if (this.role === 'host') this.inv = { id: r.id, code: r.code }; else Net.cancelInvite(r.id); }
-    catch (e) { this.inv = { err: e.message || 'Could not make an invite' }; }
-    this.rerender('copy');
-  },
-  async accept() {
-    const el = $('#rcode'), code = el ? el.value.trim() : '';
-    if (!this.inv || !this.inv.code) return;
-    if (!code) { this.status('Paste the reply code first', true); return; }
-    this.status('Connecting…');
-    try { await Net.accept(code); this.inv.msg = 'Connecting…'; }
-    catch (e) { this.status(e.message || 'That code did not work', true); }
-  },
   // a new match on the host: tell every guest what to build
   broadcastStart(m) {
     this.mid++; m.online = true; m.mid = this.mid; this.sacc = 1; this.fx = []; this.lastB = null; this.lastT = null; this.ng = 0; this.sent = [];
-    m.ctrls.forEach((c, i) => { c.nid = i; if (c.dev.type === 'net') c.dev.seen = c.dev.remote.c.slice(); });
-    const o = { home: m.teams[0].ti, away: m.teams[1].ti, forms: m.teams.map(t => FORMATIONS.indexOf(t.form)), minutes: m.halfLen / 30, offside: m.offOn, weather: m.weather, ctrls: m.ctrls.map(c => ({ side: c.team.side, who: c.dev.type === 'net' ? c.dev.gid : 'h' })) };
-    Net.send({ t: 'start', mid: this.mid, o });
+    m.ctrls.forEach(c => { if (c.dev.type === 'net') c.dev.seen = c.dev.remote.c.slice(); });
+    Net.send({ t: 'start', mid: this.mid, o: this.startOpts(m) });
+  },
+  // what a guest needs to build its mirror of the match as it is now
+  startOpts(m) {
+    return { home: m.teams[0].ti, away: m.teams[1].ti, forms: m.teams.map(t => FORMATIONS.indexOf(t.form)), minutes: m.halfLen / 30, offside: m.offOn, weather: m.weather, mode: m.mode,
+      ctrls: m.ctrls.map(c => ({ side: c.team.side, who: c.dev.type === 'net' ? c.dev.gid : 'h', nid: c.nid })) };
+  },
+  // a guest connected while a match is running: it takes a CPU player on the side with fewer humans (cup and training: the
+  // one human side) and gets the whole state at once. Snapshots already carry everything else. Goals so far travel with start
+  joinLate(g) {
+    const m = M; if (!m || !m.online || m.result) return false;
+    const o = m.opts || {}, side = m.mode === 'cup' || m.mode === 'training' ? o.userSide || 0 : m.teams[1].humans.length <= m.teams[0].humans.length ? 1 : 0;
+    m.addCtrl(side, g.dev); g.dev.seen = g.dev.remote.c.slice();
+    Net.send({ t: 'start', mid: m.mid, o: this.startOpts(m), g: m.goals.slice(0, this.ng), k: Math.round(performance.now()) }, { to: g.id });
+    m.toast = { text: g.name + ' joined', sub: 'takes over a CPU player', t: 0, dur: 3, col: '#27e0ff' };
+    return true;
   },
   // called every frame while the host's online match exists, paused or not
   hostStep(m, dt) {
@@ -3552,7 +3642,7 @@ const Online = {
       st: st ? [SET_TYPES.indexOf(st.type), st.team.side, st.ready ? 1 : 0, ix(st.taker)] : 0,
       so: m.so ? [m.so.k, m.so.turn] : 0,
       ol: m.offLine ? [r2(m.offLine.x), r2(m.offLine.px), r2(m.offLine.py), r2(m.offLine.t)] : 0,
-      cp: m.ctrls.map(c => [c.nid, ix(c.player)]), p: pl,
+      cp: m.ctrls.map(c => [c.nid, ix(c.player), c.team.side]), p: pl,
     };
   },
   // a guest's controller goes back to the CPU (guest left, or the host's match dropped it)
@@ -3568,9 +3658,9 @@ const Online = {
     const nm = String(name || '').trim() || 'Guest ' + (this.guests.size + 1);
     const dev = new Device('net-' + id, 'net', nm); dev.gid = id;
     this.guests.set(id, { id, name: nm, dev });
-    if (this.inv && this.inv.id === id) this.inv = null;
     UI.toastMsg(nm + ' joined');
-    this.rerender('invite');
+    if (!this.joinLate(this.guests.get(id))) UI.sendCup(id);
+    this.rerender();
   },
   guestLeft(id) {
     const g = this.guests.get(id); if (!g) return;
@@ -3589,24 +3679,28 @@ const Online = {
   // ---------------------------------------------------------- guest
   async join() {
     const code = ($('#jcode') || {}).value || '', nm = (($('#gname') || {}).value || '').trim().slice(0, 12);
-    if (!code.trim()) { this.j = { err: 'Paste the invite code from the host first' }; return this.rerender('jreply'); }
     if (nm) { this.name = nm; try { localStorage.setItem('sevensrush.name', nm); } catch (e) { } }
-    this.j = { busy: true }; this.rerender('jreply');
-    try { const reply = await Net.join(code, this.name); this.role = 'guest'; this.j = { reply }; }
-    catch (e) { this.role = null; this.j = { err: e.message || 'That code did not work' }; }
-    this.rerender('copy');
+    // the role is set first: the host's first messages can arrive before join() resolves
+    this.role = 'guest'; this.j = { busy: true }; this.rerender('jgo');
+    try { await Net.join(code, this.name); if (this.role === 'guest') this.j = { open: true }; }
+    catch (e) { if (this.role !== 'guest') return; this.role = null; this.j = { err: e.message }; }
+    this.rerender();
   },
-  leave() { if (this.role) Net.close(); this.role = null; this.j = null; this.bar(''); },
+  leave() { if (this.role) Net.close(); this.role = null; this.j = null; UI.cup = null; this.bar(''); },
   me() {
     if (!this.mdev) { this.mdev = new Device('me', isTouch ? 'touch' : 'kbA', 'You'); this.cnt = [0, 0, 0, 0, 0, 0]; this.seq = 0; this.iacc = 0; }
     return this.mdev;
   },
-  buildMirror(o, mid) {
+  // k (late joiners only): host time of the join. A snapshot made before it lacks this guest's controller and may still arrive
+  buildMirror(o, mid, goals, k) {
     const me = this.me(); if (isTouch) touchDevice();
-    const ctrls = o.ctrls.map((c, i) => ({ side: c.side, dev: c.who === Net.id ? me : new Device('ghost' + i, 'net', '') }));
-    DEMO = null; Sfx.quiet = false;
-    M = new Match({ home: o.home, away: o.away, forms: o.forms, minutes: o.minutes, offside: o.offside, weather: o.weather, ctrls, mode: 'exhibition', polls: false });
-    M.mirror = true; M.mid = mid; M.banner = null; M.toast = null; M.ctrls.forEach((c, i) => c.nid = i);
+    const ctrls = o.ctrls.map((c, i) => { const nid = Number.isInteger(c.nid) ? c.nid : i; return { side: c.side === 1 ? 1 : 0, nid, dev: c.who === Net.id ? me : new Device('ghost' + nid, 'net', '') }; });
+    DEMO = null;
+    // the mode only changes what the mirror shows (shoot-out tally, a half pitch in training). It is never ticked
+    const mode = ['shootout', 'training', 'cup'].includes(o.mode) ? o.mode : 'exhibition';
+    M = new Match({ home: o.home, away: o.away, forms: o.forms, minutes: o.minutes, offside: o.offside, weather: o.weather, ctrls, mode, polls: false });
+    M.mirror = true; M.mid = mid; M.banner = null; M.toast = null; this.dead = new Set(); this.kMin = +k || 0;
+    if (Array.isArray(goals)) M.goals = goals.map(g => ({ side: g.side, name: String(g.name), min: g.min }));
     if (M.ctrls.some(c => c.dev === me) && SETTINGS.helpSeen < 3) { M.helpCard = 9; SETTINGS.helpSeen++; saveSettings(); }
     this.mid = mid; this.buf = []; this.fxq = []; this.off = null; this.lastAt = performance.now(); this.pz = 0;
     View.snap = true; UI.paused = false; UI.fromPause = false; UI.hide();
@@ -3635,7 +3729,7 @@ const Online = {
     Net.send({ t: 'in', s: ++this.seq, x: live ? r2(s.x) : 0, y: live ? r2(s.y) : 0, b, c: this.cnt }, { fast: true });
   },
   guestSnap(s) {
-    if (!M || !M.mirror || s.mid !== this.mid || !Array.isArray(s.p) || s.p.length !== M.players.length * PN) return;
+    if (!M || !M.mirror || s.mid !== this.mid || s.k <= this.kMin || !Array.isArray(s.p) || s.p.length !== M.players.length * PN || !Array.isArray(s.cp)) return;
     const now = performance.now(), o = now - s.k;
     // clock offset: the lowest delay seen, allowed to creep up slowly so drift cannot strand it
     this.off = this.off == null || o < this.off ? o : this.off + (o - this.off) * 0.01;
@@ -3687,15 +3781,19 @@ const Online = {
     r.face = D.r[3]; r.card = D.r[4] === 1 ? 'Y' : D.r[4] === 2 ? 'R' : null;
     if (A !== C) { r.vx = (rc[0] - ra[0]) / dts; r.vy = (rc[1] - ra[1]) / dts; }
     m.phase = D.ph; m.pt = L(A.pt, C.pt); m.clock = L(A.c, C.c); m.half = D.h; m.addedMin = D.am;
+    // attacking directions follow from the half, or in a shoot-out from whose turn it is (the kicker always attacks +x)
+    m.teams[0].dir = D.so ? (D.so[1] === 0 ? 1 : -1) : D.h === 2 ? -1 : 1; m.teams[1].dir = -m.teams[0].dir;
     m.teams[0].score = D.sc[0]; m.teams[1].score = D.sc[1];
     m.excite = D.ex; m.shake = D.sh; m.flash = D.fl; m.scorer = P[D.sco] || null;
     if (D.st) { const s = m.set || (m.set = {}); s.type = SET_TYPES[D.st[0]]; s.team = m.teams[D.st[1]]; s.ready = !!D.st[2]; s.taker = P[D.st[3]] || null; s.x = b.x; s.y = b.y; if (!s.taker) m.set = null; } else m.set = null;
     if (D.so) { const s = m.so || (m.so = { n: [0, 0] }); s.k = D.so[0]; s.turn = D.so[1]; } else m.so = null;
     m.offLine = D.ol ? { x: D.ol[0], px: D.ol[1], py: D.ol[2], t: D.ol[3] } : null;
     for (const p of P) p.ctrl = null;
+    // a controller the mirror does not know yet is a guest who joined mid-match. One that was dropped stays dropped
+    for (const e of D.cp) if (!this.dead.has(e[0]) && (e[2] === 0 || e[2] === 1) && !m.ctrls.some(c => c.nid === e[0])) m.addCtrl(e[2], new Device('ghost' + e[0], 'net', ''), e[0]);
     for (const c of m.ctrls.slice()) {
       const e = D.cp.find(e => e[0] === c.nid);
-      if (!e) { this.dropCtrl(m, c.dev); continue; }
+      if (!e) { this.dead.add(c.nid); this.dropCtrl(m, c.dev); continue; }
       c.player = P[e[1]] || null; if (c.player) c.player.ctrl = c;
     }
   },
@@ -3723,7 +3821,17 @@ const Online = {
     setTimeout(() => { if (M === m) { UI.lastMatch = m; UI.paused = true; m.banner = null; m.toast = null; this.bar(''); UI.show('result'); } }, 600);
   },
   // the host ended the match but is still hosting
+  // the host's cup bracket. Rebuilt field by field, because the bracket screen indexes TEAMS with it
+  guestCup(c) {
+    const ok = t => Number.isInteger(t) && !!TEAMS[t], n = v => (+v || 0) | 0;
+    if (!c || !ok(c.user) || !Array.isArray(c.rounds) || c.rounds.length > 3) return;
+    const rounds = c.rounds.map(r => Array.isArray(r) ? r.filter(mt => Array.isArray(mt) && ok(mt[0]) && ok(mt[1])).map(mt => { const x = mt[2]; return [mt[0], mt[1], x && Array.isArray(x.s) ? { s: [n(x.s[0]), n(x.s[1])], p: Array.isArray(x.p) ? [n(x.p[0]), n(x.p[1])] : null, w: x.w === 1 ? 1 : 0 } : null]; }) : null);
+    UI.cup = { user: c.user, rounds, r: clamp(n(c.r), 0, 2), out: !!c.out, won: !!c.won };
+    // a guest in the middle of the match keeps playing. The bracket waits for the next break
+    if (!M || !M.mirror || M.result) UI.show('bracket');
+  },
   guestQuit() {
+    UI.cup = null;
     if (M && M.mirror) { M = null; UI.paused = false; UI.ensureDemo(); }
     this.bar(''); this.j = { open: true, msg: 'The host ended the match. Waiting for the next one' }; UI.show('join');
   },
@@ -3740,11 +3848,10 @@ const Online = {
   },
 
   // ---------------------------------------------------------- lobby screens
-  status(t, err) { const el = $('#nstat'); if (el) { el.textContent = t; el.classList.toggle('err', !!err); } },
-  // redraw the lobby without losing what the player typed or pasted
+  // redraw the lobby without losing what the player typed
   rerender(act) {
     const sc = UI.screen; if (sc !== 'host' && sc !== 'join' && sc !== 'ctrl') return;
-    const keep = {}; document.querySelectorAll('#menu textarea:not([readonly]), #menu input').forEach(e => { keep[e.id] = e.value; });
+    const keep = {}; document.querySelectorAll('#menu input').forEach(e => { keep[e.id] = e.value; });
     const cur = UI.items[UI.focus], a = act || (cur && cur.dataset.act);
     UI.show(sc);
     for (const id in keep) { const e = document.getElementById(id); if (e) e.value = keep[id]; }
@@ -3756,57 +3863,53 @@ const Online = {
     this.pingT = 1;
     for (const p of Net.peers()) { const el = document.getElementById('ping-' + p.id); if (el) el.textContent = p.rtt ? p.rtt + ' ms' : '…'; }
   },
-  copy(id) {
-    const el = document.getElementById(id); if (!el) return;
-    const sel = () => { el.focus(); el.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } UI.toastMsg(ok ? 'Copied' : (isTouch ? 'Selected: copy it from the menu' : 'Selected: press Ctrl+C to copy')); };
-    try { navigator.clipboard.writeText(el.value).then(() => UI.toastMsg('Copied'), sel); } catch (e) { sel(); }
-  },
   // merged into UI (ui.js) before boot: these run with this = UI
   ui: {
     render_online() {
       const ok = Online.ok();
       return `<div class="side"><h2 class="hd">Online</h2><nav class="list">
         ${ok ? `<button data-i data-act="host"><b>Host a game</b><small>Your device runs the match · up to 3 friends join</small></button>
-        <button data-i data-act="join"><b>Join a game</b><small>Paste an invite code from the host</small></button>` : ''}
+        <button data-i data-act="join"><b>Join a game</b><small>Enter the 6-digit code from the host</small></button>` : ''}
         <button data-i data-act="tomain"><b>Back</b></button></nav>
-        <p class="foot">${ok ? 'Everyone plays on their own device. Swap two codes through any chat app, then the devices talk directly. Works best on the same Wi-Fi or a good connection.' : 'This browser cannot make direct connections, so online play is not available here.'}</p></div>`;
+        <p class="foot">${ok ? 'Everyone plays on their own device. The host shares a 6-digit code, then the devices talk directly. Works best on the same Wi-Fi or a good connection.' : 'This browser cannot make direct connections, so online play is not available here.'}</p></div>`;
     },
     act_online() { this.show('online'); },
-    act_host() { Online.startHosting(); this.sel.mode = 'online'; this.show('host'); },
+    act_host() { Online.startHosting(); this.sel.online = true; this.sel.mode = 'exhibition'; this.show('host'); },
     act_join() { Online.leave(); Online.j = null; this.show('join'); },
     render_host() {
       const gs = [...Online.guests.values()], inv = Online.inv, full = gs.length >= Net.cfg.maxGuests, ms = id => { const r = Math.round(Net.rtt(id)); return r ? r + ' ms' : '…'; };
       const gl = gs.length ? gs.map(g => `<div><b>${esc(g.name)}</b><small id="ping-${esc(g.id)}">${ms(g.id)}</small><button data-i data-act="kick" data-id="${esc(g.id)}">Remove</button></div>`).join('') : '<p class="sub">No one has joined yet.</p>';
-      let iv = '';
-      if (inv && inv.busy) iv = '<p class="nstat">Making an invite code…</p>';
-      else if (inv && inv.code) iv = `<label for="icode">1. Send this invite code to your friend</label>
-        <div class="cbox"><textarea id="icode" readonly spellcheck="false">${esc(inv.code)}</textarea><button data-i data-act="copy" data-copy="icode">Copy</button></div>
-        <label for="rcode">2. Paste the reply code they send back</label>
-        <div class="cbox"><textarea id="rcode" placeholder="Reply code" spellcheck="false" autocomplete="off"></textarea><button data-i data-act="accept">Connect</button></div>`;
-      const st = inv && (inv.err || inv.msg) || '';
+      const c = inv && inv.code, iv = c ? `<p class="sub">Friends choose Online, then Join a game, and enter this code${full ? '. The game is full' : ''}</p><p class="rcode" id="rcode">${esc(c.slice(0, 3) + ' ' + c.slice(3))}</p>` : '';
+      const st = inv && inv.busy ? 'Opening a room…' : inv && inv.err || '';
       return `<div class="center"><h2 class="hd">Host a game</h2>
-        <p class="sub">Your device runs the match. Up to ${Net.cfg.maxGuests} friends join from their own devices, one invite each. The codes are long: copy and paste the whole thing.</p>
-        <div class="net"><div class="gl">${gl}</div>${iv}<p class="nstat${inv && inv.err ? ' err' : ''}" id="nstat">${esc(st)}</p></div>
-        <div class="row-btns">${full ? '' : `<button data-i data-act="invite">${inv && inv.code ? 'New invite' : 'Invite a player'}</button>`}<button data-i data-act="hteams" class="go">Choose teams</button><button data-i data-act="hstop">Stop hosting</button></div></div>`;
+        <p class="sub">Your device runs the match. Up to ${Net.cfg.maxGuests} friends join from their own devices.</p>
+        <div class="net">${iv}<div class="gl">${gl}</div><p class="nstat${inv && inv.err ? ' err' : ''}" id="nstat">${esc(st)}</p></div>
+        <div class="row-btns">${inv && inv.err ? '<button data-i data-act="hretry">Try again</button>' : ''}<button data-i data-act="hteams" class="go">Choose teams</button><button data-i data-act="hstop">Stop hosting</button></div></div>`;
     },
-    act_invite() { Online.invite(); },
-    act_accept() { Online.accept(); },
-    act_copy(el) { Online.copy(el.dataset.copy); },
+    act_hretry() { Online.startHosting(); this.show('host'); },
     act_kick(el) { Net.kick(el.dataset.id); },
-    act_hteams() { this.sel.mode = 'online'; this.show('teams'); },
-    act_hstop() { Online.stopHosting(); this.sel.mode = 'exhibition'; this.show('online'); },
+    // the lobby also opens over a paused match (pause menu > Invite players): only the room code and the guest list apply then
+    act_hteams() { if (M && M.online) return this.toastMsg('A match is in progress'); this.show('omode'); },
+    act_hstop() { if (M && M.online) return this.toastMsg('Use End match in the pause menu'); Online.stopHosting(); this.sel.online = false; this.sel.mode = 'exhibition'; this.show('online'); },
+    render_omode() {
+      const it = [['exhibition', 'Quick match', 'Two teams, timed halves'], ['cup', 'Cup', 'Eight clubs, three rounds. Everyone plays for one club'], ['shootout', 'Penalty shoot-out', 'Straight to the spot'], ['training', 'Training', 'Practise finishing together against a keeper']];
+      return `<div class="side"><h2 class="hd">Online · game mode</h2><nav class="list">
+        ${it.map(([k, t, s]) => `<button data-i data-act="omode" data-m="${k}"><b>${t}</b><small>${s}</small></button>`).join('')}
+        <button data-i data-act="omback"><b>Back</b></button></nav></div>`;
+    },
+    act_omode(el) { const k = el.dataset.m; this.sel.mode = k; this.show(k === 'cup' || k === 'training' ? 'cupteam' : 'teams'); },
+    act_omback() { this.show('host'); },
     render_join() {
       const j = Online.j || {};
-      const st = j.err || j.msg || (j.busy ? 'Reading the invite…' : j.open ? 'Connected. Waiting for the host to start the match' : j.reply ? 'Send the reply code to the host, then wait here' : '');
+      const st = j.err || j.msg || (j.busy ? 'Looking for the game…' : j.open ? 'Connected. Waiting for the host to start the match' : '');
       const form = j.open ? '' : `<label for="gname">Your name</label><input id="gname" maxlength="12" value="${esc(Online.name)}" autocomplete="off" spellcheck="false">
-        <label for="jcode">1. Paste the invite code from the host</label>
-        <div class="cbox"><textarea id="jcode" placeholder="Invite code" spellcheck="false" autocomplete="off"></textarea><button data-i data-act="jreply">Make reply</button></div>
-        ${j.reply ? `<label for="rcode">2. Send this reply code back to the host</label><div class="cbox"><textarea id="rcode" readonly spellcheck="false">${esc(j.reply)}</textarea><button data-i data-act="copy" data-copy="rcode">Copy</button></div>` : ''}`;
+        <label for="jcode">The host's 6-digit code</label>
+        <div class="cbox"><input id="jcode" class="jcode" inputmode="numeric" maxlength="7" placeholder="000 000" autocomplete="off" spellcheck="false"><button data-i data-act="jgo">${j.busy ? 'Joining…' : 'Join'}</button></div>`;
       return `<div class="center"><h2 class="hd">Join a game</h2>
         <div class="net">${form}<p class="nstat${j.err ? ' err' : ''}" id="nstat">${esc(st)}</p></div>
         <div class="row-btns"><button data-i data-act="jleave">${j.open ? 'Leave' : 'Back'}</button></div></div>`;
     },
-    act_jreply() { Online.join(); },
+    act_jgo() { if (!(Online.j && Online.j.busy)) Online.join(); },
     act_jleave() { Online.leave(); this.show('online'); },
     act_gleave() { Online.leave(); M = null; this.paused = false; this.fromPause = false; this.ensureDemo(); this.show('online'); },
   },
@@ -3818,12 +3921,9 @@ for (const n of FX_M) { const f = Match.prototype[n]; Match.prototype[n] = funct
 try { Online.name = (localStorage.getItem('sevensrush.name') || '').slice(0, 12) || 'Player'; } catch (e) { }
 
 if (typeof Net === 'object') {
+  Net.cfg.app = 'sevens-rush';
   Net.on('peer', (id, name) => { if (Online.role === 'host') Online.guestJoined(id, name); });
   Net.on('open', () => { if (Online.role === 'guest') { Online.j = { open: true }; Online.rerender(); } });
-  Net.on('fail', id => {
-    if (Online.role === 'host' && Online.inv && Online.inv.id === id) { Online.inv = { err: 'That link failed. Make a new invite and try again' }; Online.rerender('invite'); }
-    if (Online.role === 'guest') { Online.leave(); Online.j = { err: 'Could not connect. Ask the host for a new invite' }; Online.rerender(); }
-  });
   Net.on('leave', (id, why) => {
     if (Online.role === 'host') Online.guestLeft(id);
     else if (Online.role === 'guest') Online.hostGone(why === 'timeout' ? 'Lost the connection to the host' : 'The host left');
@@ -3834,7 +3934,8 @@ if (typeof Net === 'object') {
     if (Online.role !== 'guest') return;
     if (m.t === 's') Online.guestSnap(m);
     else if (m.t === 'fx' && M && M.mirror && m.mid === Online.mid && Array.isArray(m.e)) Online.fxq.push(m);
-    else if (m.t === 'start' && m.o) Online.buildMirror(m.o, m.mid);
+    else if (m.t === 'start' && m.o) Online.buildMirror(m.o, m.mid, m.g, m.k);
+    else if (m.t === 'cup') Online.guestCup(m.cup);
     else if (m.t === 'end') Online.guestEnd(m);
     else if (m.t === 'quit') Online.guestQuit();
   });
@@ -3846,9 +3947,11 @@ if (typeof Net === 'object') {
 let M = null, DEMO = null, acc = 0, last = performance.now();
 const TROPHY_SVG = `<svg viewBox="0 0 120 150" width="120" height="150" role="img" aria-label="Cup trophy"><defs><linearGradient id="gd" x1="0" x2="1"><stop offset="0" stop-color="#b8860b"/><stop offset=".45" stop-color="#ffe27a"/><stop offset="1" stop-color="#c8961c"/></linearGradient></defs><path d="M24 14h72v20c0 26-16 44-36 44S24 60 24 34z" fill="url(#gd)"/><path d="M24 22H8c0 22 10 32 22 34M96 22h16c0 22-10 32-22 34" fill="none" stroke="url(#gd)" stroke-width="7" stroke-linecap="round"/><rect x="53" y="77" width="14" height="22" fill="url(#gd)"/><path d="M36 99h48l6 16H30z" fill="url(#gd)"/><rect x="24" y="115" width="72" height="20" rx="3" fill="#3a2a10"/><rect x="40" y="120" width="40" height="10" rx="2" fill="url(#gd)"/><path d="M40 22c0 18 6 32 14 40" stroke="#fff6c8" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round"/></svg>`;
 const $ = s => document.querySelector(s);
-const FROM_RESORT = /[?&]from=resort\b/.test(location.search);
+const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTouch = matchMedia('(pointer: coarse)').matches;
+// iPhone Safari has no Fullscreen API, so the menu item would only ever show an error
+const CAN_FULL = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 
 const UI = {
   screen: null, items: [], focus: 0, sel: { home: 0, away: 1, mode: 'exhibition', forms: {} }, assign: {}, paused: false, cup: null,
@@ -3858,7 +3961,7 @@ const UI = {
     el.className = 'menu ' + name;
     el.innerHTML = this['render_' + name]();
     el.hidden = false;
-    $('#touch').hidden = true; $('#pausebtn').hidden = true;
+    $('#touch').hidden = true; $('#pausebtn').hidden = true; releaseTouch();
     this.bind();
     this.paint(true);
     el.scrollTop = 0;
@@ -3902,16 +4005,17 @@ const UI = {
     if (s === 'keys') { if (this.capture) { this.capture = null; return this.show('keys', { focus: this.focus }); } return this.act_keydone(); }
     if (s === 'online') return this.show('main');
     // leaving the lobby ends the online game, so it takes the on-screen button once friends are connected
-    if (s === 'host') { if (Online.guests.size) return this.toastMsg('Choose Stop hosting to end the game'); return this.act_hstop(); }
+    if (s === 'host') { if (M && M.online) return this.show('pause'); if (Online.guests.size) return this.toastMsg('Choose Stop hosting to end the game'); return this.act_hstop(); }
+    if (s === 'omode') return this.show('host');
     if (s === 'join') { if (Online.j && Online.j.open) return this.toastMsg('Choose Leave to leave the game'); return this.act_jleave(); }
-    if (s === 'teams' && this.sel.mode === 'online' && Online.role === 'host') return this.show('host');
+    if ((s === 'teams' || s === 'cupteam') && this.sel.online && Online.role === 'host') return this.show('omode');
     if (s === 'teams' || s === 'help' || s === 'settings' || s === 'cupteam') { if (this.fromPause) { this.fromPause = false; return this.show('pause'); } return this.show('main'); }
     if (s === 'ctrl') return this.show(this.sel.mode === 'cup' ? 'bracket' : this.sel.mode === 'training' ? 'cupteam' : 'teams');
     if (s === 'main') return this.show('title');
   },
 
   // ---------------- title
-  // opened from the resort hub (it links here with ?from=resort): offer the way back on the title and main menu
+  // the copy inside the resort offers the way back on the title and main menu
   render_title() {
     return `<div class="title-wrap"><h1 class="logo"><span>Sevens</span><span>Rush</span></h1>
       <p class="tag">Seven-a-side arcade football for up to four players on one screen</p>
@@ -3920,11 +4024,13 @@ const UI = {
   act_start() { Sfx.unlock(); this.show('main'); },
   // ---------------- main
   render_main() {
-    const it = [['quick', 'Quick match', 'Friendly against the CPU or a friend'], ['cup', 'Cup', 'Eight clubs, three rounds, one trophy'], ['shoot', 'Penalty shoot-out', 'Straight to the spot'], ['train', 'Training', 'Practise finishing against a keeper'], ['online', 'Online', 'Play together on different devices'], ['help', 'How to play', 'Controls and tricks'], ['settings', 'Settings', 'Match length, difficulty, weather…'], ['full', 'Full screen', 'Fill the whole display']];
+    const it = [['quick', 'Quick match', 'Friendly against the CPU or a friend'], ['cup', 'Cup', 'Eight clubs, three rounds, one trophy'], ['shoot', 'Penalty shoot-out', 'Straight to the spot'], ['train', 'Training', 'Practise finishing against a keeper'], ['online', 'Online', 'Play together on different devices'], ['help', 'How to play', 'Controls and tricks'], ['settings', 'Settings', 'Match length, difficulty, weather…']];
+    if (CAN_FULL) it.push(['full', 'Full screen', 'Fill the whole display']);
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
+    const pad = Devices.find(d => d.type === 'pad');
     return `<div class="side"><h1 class="logo small"><span>Sevens</span><span>Rush</span></h1>
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
-      <p class="foot">${Devices.filter(d => d.type === 'pad').length} gamepad(s) connected · keyboard ready${isTouch ? ' · touch ready' : ''}</p></div>`;
+      <p class="foot">${Devices.filter(d => d.type === 'pad').length} gamepad(s) connected · keyboard ready${isTouch ? ' · touch ready' : ''}${pad ? ` · gamepad menus: stick or D-pad, ${keyFor(pad, 'pass')} select, ${keyFor(pad, 'shoot')} back` : ''}</p></div>`;
   },
   act_quick() { this.sel.mode = 'exhibition'; this.show('teams'); },
   act_shoot() { this.sel.mode = 'shootout'; this.show('teams'); },
@@ -3954,7 +4060,7 @@ const UI = {
   },
   render_teams() {
     const s = this.sel, so = s.mode === 'shootout';
-    return `<div class="center"><h2 class="hd">${so ? 'Penalty shoot-out' : s.mode === 'online' ? 'Online match' : 'Quick match'} · choose teams</h2>
+    return `<div class="center"><h2 class="hd">${s.online ? 'Online · ' : ''}${so ? 'Penalty shoot-out' : 'Quick match'} · choose teams</h2>
       <div class="teams">
         <div class="trow" data-i data-ch="home"><button class="arr" data-lr="-1" aria-label="Previous team">‹</button>${this.teamCard('Home', s.home)}<button class="arr" data-lr="1" aria-label="Next team">›</button></div>
         <div class="vs">vs</div>
@@ -3962,7 +4068,7 @@ const UI = {
       </div>
       <div class="forms">${so ? '' : [['home', s.home], ['away', s.away]].map(([k, ti]) => `<div class="srow" data-i data-ch="form" data-t="${ti}"><span>${esc(TEAMS[ti].short)} formation</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous formation">‹</button><b>${FORMATIONS[this.formOf(ti)].name}</b><button class="arr" data-lr="1" aria-label="Next formation">›</button></span></div>`).join('')}</div>
       <div class="row-btns"><button data-i data-act="toctrl" class="go">Continue</button><button data-i data-act="tomain">Back</button></div>
-      <p class="foot">↑ ↓ pick a row · ← → change team · Enter / A to confirm</p></div>`;
+      <p class="foot">${isTouch ? 'Tap ‹ › to change a team or formation' : '↑ ↓ pick a row · ← → change team · Enter / A to confirm'}</p></div>`;
   },
   ch_form(el, d) { const ti = +el.dataset.t; this.sel.forms[ti] = (this.formOf(ti) + d + FORMATIONS.length) % FORMATIONS.length; this.refreshTeams(); },
   ch_home(el, d) { this.sel.home = (this.sel.home + d + TEAMS.length) % TEAMS.length; if (this.sel.home === this.sel.away) this.sel.home = (this.sel.home + d + TEAMS.length) % TEAMS.length; this.refreshTeams(); },
@@ -3970,24 +4076,33 @@ const UI = {
   ch_cupteam(el, d) { this.sel.home = (this.sel.home + d + TEAMS.length) % TEAMS.length; this.refreshTeams(); },
   refreshTeams() { const f = this.focus; this.show(this.screen, { focus: f }); },
   act_toctrl() { this.show('ctrl'); },
-  act_tomain() { this.show(this.sel.mode === 'online' && Online.role === 'host' ? 'host' : 'main'); },
+  // online, the lobby is home: leaving a cup there tells the guests it is over
+  act_tomain() {
+    const on = this.sel.online && Online.role === 'host';
+    if (on && this.cup) Net.send({ t: 'quit' });
+    this.cup = null;
+    this.show(on ? 'host' : 'main');
+  },
   // ---------------- controller assignment
   // local controllers, plus each connected guest when hosting online (guests are moved by clicking)
-  ctrlDevs() { return [...Devices.filter(d => d.type !== 'pad' || d.connected), ...(this.sel.mode === 'online' ? Online.devs() : [])]; },
+  ctrlDevs() { return [...Devices.filter(d => d.type !== 'pad' || d.connected), ...(this.sel.online ? Online.devs() : [])]; },
   render_ctrl() {
-    const cup = this.sel.mode === 'cup' || this.sel.mode === 'training', online = this.sel.mode === 'online';
+    const cup = this.sel.mode === 'cup' || this.sel.mode === 'training', online = !!this.sel.online;
     const home = TEAMS[this.sel.home], away = cup ? null : TEAMS[this.sel.away];
     if (isTouch) touchDevice();
     const devs = this.ctrlDevs();
-    for (const d of devs) if (this.assign[d.id] == null) this.assign[d.id] = d.type === 'net' ? 2 : ((d.id === 'kbA' && !isTouch) || d.type === 'touch') ? 0 : 1;
-    if (cup) for (const d of devs) if (this.assign[d.id] === 2) this.assign[d.id] = 1;
+    // a connected gamepad is a player who has already pressed something: it takes the home side, and the keyboard waits unless nothing else is plugged in
+    const pad0 = devs.find(d => d.type === 'pad');
+    for (const d of devs) if (this.assign[d.id] == null) this.assign[d.id] = d.type === 'net' ? (cup ? 0 : 2) : ((d.id === 'kbA' && !isTouch && !pad0) || d.type === 'touch' || d === pad0) ? 0 : 1;
+    // cup and training have no away side: a guest who was there joins the club, a local controller waits
+    if (cup) for (const d of devs) if (this.assign[d.id] === 2) this.assign[d.id] = d.type === 'net' ? 0 : 1;
     return `<div class="center"><h2 class="hd">Who's playing?</h2>
       <p class="sub">${online ? 'Move each player, on this device or online, to a team. Anyone left in the middle watches.' : 'Each player moves their own controller left or right. Two players on one side play as a team.'}</p>
       <div class="assign">
         <div class="cols"><span style="--k:${home.kit[0]}">${esc(home.name)}</span><span>${online ? 'CPU · watch' : 'CPU'}</span>${cup ? '' : `<span style="--k:${away.kit[0]}">${esc(away.name)}</span>`}</div>
         ${devs.map(d => `<div class="dev" data-dev="${esc(d.id)}"><div class="slots ${cup ? 'two' : ''}">${[0, 1, 2].slice(0, cup ? 2 : 3).map(s => `<button class="slot ${this.assign[d.id] === s ? 'here' : ''}" data-slot="${s}">${this.assign[d.id] === s ? `<span class="tok">${esc(d.label)}${d.type === 'net' ? ' · online' : ''}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
       </div>
-      <p class="foot">${online ? 'Click a slot to move an online player · ' : ''}Plug in or press a button on a gamepad to add it · press Enter, Space or A to kick off · Esc to go back</p>
+      <p class="foot">${online ? 'Click a slot to move an online player · ' : ''}${isTouch ? 'Tap a slot to move the touch screen' : 'Plug in or press a button on a gamepad to add it · press Enter, Space or A to kick off · Esc to go back'}</p>
       <div class="row-btns"><button class="go" data-go>Kick off</button><button data-bk>Back</button></div></div>`;
   },
   ctrlInput(dt) {
@@ -4014,10 +4129,9 @@ const UI = {
     const cup = this.sel.mode === 'cup' || this.sel.mode === 'training';
     const ctrls = [];
     for (const d of this.ctrlDevs()) { const a = this.assign[d.id]; if (a === 0) ctrls.push({ side: 0, dev: d }); else if (a === 2 && !cup) ctrls.push({ side: 1, dev: d }); }
-    if (this.sel.mode === 'online') return this.startMatch({ home: this.sel.home, away: this.sel.away, ctrls, mode: 'exhibition', online: true, needWinner: false, forms: [this.formOf(this.sel.home), this.formOf(this.sel.away)] });
-    if (this.sel.mode === 'training') return this.startMatch({ home: this.sel.home, away: (this.sel.home + 1) % TEAMS.length, ctrls: ctrls.length ? ctrls : [{ side: 0, dev: isTouch ? touchDevice() : Devices[0] }], mode: 'training', minutes: 99, forms: [this.formOf(this.sel.home), null] });
+    if (this.sel.mode === 'training') return this.startMatch({ home: this.sel.home, away: (this.sel.home + 1) % TEAMS.length, ctrls: ctrls.length ? ctrls : [{ side: 0, dev: isTouch ? touchDevice() : Devices[0] }], mode: 'training', online: !!this.sel.online, minutes: 99, forms: [this.formOf(this.sel.home), null] });
     if (cup) return this.cupPlay(ctrls);
-    this.startMatch({ home: this.sel.home, away: this.sel.away, ctrls, mode: this.sel.mode, needWinner: false, forms: [this.formOf(this.sel.home), this.formOf(this.sel.away)] });
+    this.startMatch({ home: this.sel.home, away: this.sel.away, ctrls, mode: this.sel.mode, online: !!this.sel.online, needWinner: false, forms: [this.formOf(this.sel.home), this.formOf(this.sel.away)] });
   },
   // ---------------- settings
   render_settings() {
@@ -4075,11 +4189,14 @@ const UI = {
   // ---------------- help
   render_help() {
     const A = Devices[0], B = Devices[1], kb = (a, n) => [n, keyFor(A, a, true), keyFor(B, a, true)];
-    const rows = [['Move', moveLabel(A), moveLabel(B), 'Left stick · D-pad'], [...kb('pass', 'Pass · tackle'), 'A'], [...kb('shoot', 'Shoot (hold) · slide tackle'), 'B'], [...kb('lob', 'Lob · cross (hold)'), 'X'], [...kb('thru', 'Through ball'), 'Y'], [...kb('sprint', 'Sprint'), 'RB · RT'], [...kb('swit', 'Switch player'), 'LB'], ['Pause', 'Esc or P', 'Backspace', 'Start']];
+    // on a phone the two keyboard columns give way to a touch column
+    const rows = isTouch
+      ? [['Move', 'Stick, under your left thumb', 'Left stick · D-pad'], ['Pass · tackle', 'Pass · Tackle', 'A'], ['Shoot (hold) · slide tackle', 'Shoot · Slide', 'B'], ['Lob · cross (hold)', 'Lob · Kick', 'X'], ['Sprint', 'Sprint', 'RB · RT'], ['Switch player', 'Switch', 'LB'], ['Pause', 'II button', 'Start']]
+      : [['Move', moveLabel(A), moveLabel(B), 'Left stick · D-pad'], [...kb('pass', 'Pass · tackle'), 'A'], [...kb('shoot', 'Shoot (hold) · slide tackle'), 'B'], [...kb('lob', 'Lob · cross (hold)'), 'X'], [...kb('thru', 'Through ball'), 'Y'], [...kb('sprint', 'Sprint'), 'RB · RT'], [...kb('swit', 'Switch player'), 'LB'], ['Pause', 'Esc or P', 'Backspace', 'Start']];
     const tips = ['Hold shoot for power. Overdo it and it flies over the bar.', 'After a shot or cross, steer to bend it. Pull back to lift it, push forward to dip it.', 'Press shoot before a pass or cross arrives for a first-time volley or header.', 'With a high ball behind you and your back to goal, shoot for a bicycle kick.', 'Hold sprint while you shoot for a hard low drive, or while you cross for a low cross.', 'Run into a dribbler to knock the ball loose. Slide tackles from behind give away fouls and cards.', 'Sprinting pushes the ball further ahead, and your sprint fades as you tire.', 'Your keeper holds the ball: press pass to throw it, lob to kick it long.', 'Without the ball, hold pass to chase down the ball carrier. A quick tap near the ball makes a standing tackle.', 'Missed something? Pause and choose Watch replay to see the last few seconds again.'];
     return `<div class="center help"><h2 class="hd">How to play</h2>
-      <div class="scroll"><table><thead><tr><th>Action</th><th>Keyboard · player 1</th><th>Keyboard · player 2</th><th>Gamepad</th></tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => i ? `<td><kbd>${esc(c)}</kbd></td>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-      <p class="sub">Two on one keyboard? Player 1 can use the second key in each list so both players have room. Change any key in Settings › Keyboard controls.</p>
+      <div class="scroll"><table><thead><tr>${(isTouch ? ['Action', 'Touch', 'Gamepad'] : ['Action', 'Keyboard · player 1', 'Keyboard · player 2', 'Gamepad']).map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => i ? `<td><kbd>${esc(c)}</kbd></td>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="sub">${isTouch ? 'The stick appears wherever your left thumb lands. The buttons rename themselves: Tackle and Slide without the ball, Throw and Kick when your keeper holds it.' : 'Two on one keyboard? Player 1 can use the second key in each list so both players have room. Change any key in Settings › Keyboard controls.'}</p>
       <ul class="tips">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="row-btns"><button data-i data-act="setback" class="go">Got it</button></div></div>`;
   },
@@ -4089,21 +4206,23 @@ const UI = {
     if (M && M.mirror) return `<div class="side"><h2 class="hd">Menu</h2><nav class="list">
       <button data-i data-act="resume"><b>Back to the match</b><small>The match carries on while this is open</small></button>
       <button data-i data-act="phelp"><b>Controls</b></button>
-      <button data-i data-act="full"><b>Full screen</b></button>
+      ${CAN_FULL ? '<button data-i data-act="full"><b>Full screen</b></button>' : ''}
       <button data-i data-act="gleave"><b>Leave the game</b></button></nav></div>`;
     return `<div class="side"><h2 class="hd">Paused</h2><nav class="list">
       <button data-i data-act="resume"><b>Resume</b></button>
       <button data-i data-act="watch"><b>Watch replay</b><small>The last few seconds again</small></button>
       <button data-i data-act="restart"><b>Restart match</b></button>
+      ${M && M.online ? '<button data-i data-act="pinvite"><b>Invite players</b><small>Show the room code. Anyone who joins takes over a CPU player</small></button>' : ''}
       <button data-i data-act="phelp"><b>Controls</b></button>
       <button data-i data-act="psettings"><b>Settings</b></button>
-      <button data-i data-act="full"><b>Full screen</b></button>
+      ${CAN_FULL ? '<button data-i data-act="full"><b>Full screen</b></button>' : ''}
       <button data-i data-act="quit"><b>${M && M.online ? 'End match' : 'Quit to menu'}</b>${M && M.online ? '<small>Everyone goes back to the lobby</small>' : ''}</button></nav></div>`;
   },
   pause() { if (!M || this.screen) return; this.paused = true; Sfx.silence(); this.show('pause'); },
   act_resume() { this.paused = false; this.fromPause = false; this.hide(); for (const d of Devices) { d.poll(PADS, 0); d.poll(PADS, 0); } },
   act_watch() { if (M && M.startManualReplay()) { this.paused = false; this.fromPause = false; this.hide(); } },
   act_restart() { const o = M.opts; this.paused = false; this.fromPause = false; this.startMatch(o); },
+  act_pinvite() { this.show('host'); },
   act_phelp() { this.fromPause = true; this.show('help'); },
   act_psettings() { this.fromPause = true; this.show('settings'); },
   act_quit() { const on = M && M.online; this.paused = false; this.fromPause = false; M = null; this.cup = null; Sfx.silence(); this.ensureDemo(); if (on) { Net.send({ t: 'quit' }); return this.show('host'); } this.show('main'); },
@@ -4134,8 +4253,10 @@ const UI = {
     const others = TEAMS.map((t, i) => i).filter(i => i !== this.sel.home).sort(() => Math.random() - 0.5).slice(0, 7);
     const ts = [this.sel.home, ...others].sort(() => Math.random() - 0.5);
     this.cup = { user: this.sel.home, rounds: [ts.map((t, i) => i % 2 ? null : [ts[i], ts[i + 1], null]).filter(Boolean)], r: 0, out: false, won: false };
-    this.show('bracket');
+    this.show('bracket'); this.sendCup();
   },
+  // online: guests see the bracket too, read only. to: one guest (a late joiner), else everyone
+  sendCup(to) { if (this.sel.online && Online.role === 'host' && this.cup) Net.send({ t: 'cup', cup: this.cup }, to ? { to } : undefined); },
   render_bracket() {
     const c = this.cup, names = ['Quarter-finals', 'Semi-finals', 'Final'];
     const col = (ri) => {
@@ -4147,14 +4268,14 @@ const UI = {
     const done = c.out || c.won;
     const msg = c.won ? `<div class="trophy">${TROPHY_SVG}<p class="champ">Champions! ${esc(TEAMS[c.user].name)} lift the cup.</p></div><div class="confetti" aria-hidden="true">${Array.from({ length: 48 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i * 0.13) % 2.4}s;background:${['#ffd23f', '#ff5a4e', '#27e0ff', '#fff', '#8dff5a', TEAMS[c.user].kit[0]][i % 6]}"></i>`).join('')}</div>` : c.out ? `<p class="sub">Knocked out. Better luck next time.</p>` : `<p class="sub">Next: ${names[c.r]}</p>`;
     return `<div class="center bracket"><h2 class="hd">Cup</h2><div class="br">${col(0)}${col(1)}${col(2)}</div>${msg}
-      <div class="row-btns">${done ? `<button data-i data-act="tomain" class="go">Main menu</button>` : `<button data-i data-act="cupgo" class="go">Play ${names[c.r].replace(/s$/, '').replace('Quarter-final', 'quarter-final').replace('Semi-final', 'semi-final').toLowerCase()}</button><button data-i data-act="tomain">Abandon cup</button>`}</div></div>`;
+      <div class="row-btns">${Online.role === 'guest' ? `<p class="sub">Waiting for the host to choose what is next</p><button data-i data-act="gleave">Leave the game</button>` : done ? `<button data-i data-act="tomain" class="go">${this.sel.online ? 'Back to the lobby' : 'Main menu'}</button>` : `<button data-i data-act="cupgo" class="go">Play ${names[c.r].replace(/s$/, '').replace('Quarter-final', 'quarter-final').replace('Semi-final', 'semi-final').toLowerCase()}</button><button data-i data-act="tomain">Abandon cup</button>`}</div></div>`;
   },
   act_cupgo() { this.show('ctrl'); },
   cupPlay(ctrls) {
     const c = this.cup, mt = c.rounds[c.r].find(m => m.includes(c.user));
     const userHome = mt[0] === c.user;
     const cs = ctrls.map(x => ({ side: userHome ? 0 : 1, dev: x.dev }));
-    this.startMatch({ home: mt[0], away: mt[1], ctrls: cs, mode: 'cup', needWinner: true, forms: [this.formOf(mt[0]), this.formOf(mt[1])] });
+    this.startMatch({ home: mt[0], away: mt[1], ctrls: cs, mode: 'cup', online: !!this.sel.online, userSide: userHome ? 0 : 1, needWinner: true, forms: [this.formOf(mt[0]), this.formOf(mt[1])] });
   },
   act_cupnext() {
     const c = this.cup, m = this.lastMatch, r = m.result;
@@ -4166,14 +4287,14 @@ const UI = {
     if (c.r === 2) { if (!c.out) c.won = true; }
     else { const nx = []; for (let i = 0; i < winners.length; i += 2) nx.push([winners[i], winners[i + 1], null]); c.rounds[c.r + 1] = nx; c.r++; }
     if (c.out) { while (c.r < 2 || !c.rounds[2] || !c.rounds[2][0][2]) { const cur = c.rounds[c.r]; for (const x of cur) if (!x[2]) x[2] = simResult(x[0], x[1]); if (c.r === 2) break; const w = cur.map(x => x[x[2].w]); const nx = []; for (let i = 0; i < w.length; i += 2) nx.push([w[i], w[i + 1], null]); c.rounds[c.r + 1] = nx; c.r++; } }
-    M = null; this.ensureDemo(); this.show('bracket');
+    M = null; this.ensureDemo(); this.show('bracket'); this.sendCup();
   },
 
   // ---------------- match control
   startMatch(opts) {
     // online: guests who have left since the last match are dropped, so the CPU plays for them
     if (opts.online) opts = Object.assign({}, opts, { ctrls: opts.ctrls.filter(c => !c.dev.gone) });
-    DEMO = null; Sfx.quiet = false;
+    DEMO = null;
     M = new Match(Object.assign({ minutes: SETTINGS.minutes, onEnd: (res, m) => { setTimeout(() => { if (M === m) { this.lastMatch = m; this.paused = true; m.banner = null; m.toast = null; Sfx.silence(); this.show('result'); } }, 600); } }, opts));
     M.opts = opts; View.snap = true; acc = 0; this.paused = false;
     if (M.ctrls.some(c => c.dev.type !== 'net') && SETTINGS.helpSeen < 3) { M.helpCard = 9; SETTINGS.helpSeen++; saveSettings(); }
@@ -4184,7 +4305,7 @@ const UI = {
     if (DEMO) return;
     const a = Math.floor(Math.random() * TEAMS.length); let b = (a + 1 + Math.floor(Math.random() * (TEAMS.length - 1))) % TEAMS.length;
     DEMO = new Match({ home: a, away: b, ctrls: [], mode: 'demo', minutes: 60, polls: false });
-    View.snap = true;
+    View.snap = true; View.still = false;
   },
 };
 function simResult(a, b) {
@@ -4209,17 +4330,45 @@ function drawKits() {
 }
 
 // ---------------- touch controls
+// the stick is floating: it appears under the thumb anywhere in the left 46% of the touch area
+// the 15% dead zone is radial, and the output is rescaled so it still starts at 0
+const TB = {};
+let stickId = null;
+const TOUCH_LABELS = { play: { pass: 'Pass', shoot: 'Shoot', lob: 'Lob' }, tackle: { pass: 'Tackle', shoot: 'Slide', lob: 'Lob' }, keeper: { pass: 'Throw', shoot: 'Shoot', lob: 'Kick' } };
+// the buttons name what they do right now: tackle and slide without the ball, throw and kick when the keeper holds it
+function touchLabels(m) {
+  const c = m.ctrls.find(c => c.dev.type === 'touch'), p = c && c.player, b = m.ball;
+  const L = TOUCH_LABELS[!p || m.phase !== 'play' ? 'play' : b.held && b.held.gk && b.held.team === p.team ? 'keeper' : b.owner && b.owner.team === p.team ? 'play' : 'tackle'];
+  for (const k in L) if (TB[k].textContent !== L[k]) TB[k].textContent = L[k];
+}
+// a menu or the pause button can appear under a held thumb: the release never arrives
+function releaseTouch(stickOnly) {
+  stickId = null; $('#ring').style.cssText = ''; $('#knob').style.transform = ''; Touch.x = Touch.y = 0;
+  if (stickOnly) return;
+  for (const k in Touch.b) Touch.b[k] = 0;
+  document.querySelectorAll('#touch .down').forEach(b => b.classList.remove('down'));
+}
 function setupTouch() {
-  const pad = $('#touch'), stick = $('#stick'), knob = $('#knob');
-  let sid = null, ox = 0, oy = 0;
-  const R = 56;
-  stick.addEventListener('pointerdown', e => { sid = e.pointerId; stick.setPointerCapture(sid); const r = stick.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2; mv(e); });
-  const mv = e => { if (e.pointerId !== sid) return; let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l; } knob.style.transform = `translate(${dx}px,${dy}px)`; Touch.x = Math.abs(dx) > 8 ? dx / R : 0; Touch.y = Math.abs(dy) > 8 ? dy / R : 0; };
-  stick.addEventListener('pointermove', mv);
-  const up = e => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = ''; Touch.x = Touch.y = 0; };
-  stick.addEventListener('pointerup', up); stick.addEventListener('pointercancel', up);
-  pad.querySelectorAll('[data-b]').forEach(b => {
-    const k = b.dataset.b;
+  const zone = $('#stick'), ring = $('#ring'), knob = $('#knob');
+  let ox = 0, oy = 0, R = 1;
+  zone.addEventListener('pointerdown', e => {
+    stickId = e.pointerId; zone.setPointerCapture(stickId);
+    const z = zone.getBoundingClientRect(), s = ring.offsetWidth;
+    ox = clamp(e.clientX, z.left + s / 2, z.right - s / 2); oy = clamp(e.clientY, z.top + s / 2, z.bottom - s / 2);
+    ring.style.left = ox - z.left - s / 2 + 'px'; ring.style.top = oy - z.top - s / 2 + 'px'; ring.style.bottom = 'auto';
+    R = s * 0.38; mv(e);
+  });
+  const mv = e => {
+    if (e.pointerId !== stickId) return;
+    const dx = e.clientX - ox, dy = e.clientY - oy, l = Math.hypot(dx, dy) || 1, len = Math.min(l, R), m = clamp((len - 0.15 * R) / (0.85 * R), 0, 1);
+    knob.style.transform = `translate(${dx / l * len}px,${dy / l * len}px)`;
+    Touch.x = dx / l * m; Touch.y = dy / l * m;
+  };
+  zone.addEventListener('pointermove', mv);
+  const up = e => { if (e.pointerId === stickId) releaseTouch(true); };
+  zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
+  $('#touch').querySelectorAll('[data-b]').forEach(b => {
+    const k = b.dataset.b; TB[k] = b;
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); Touch.b[k] = 1; b.classList.add('down'); Sfx.unlock(); });
     const rel = () => { Touch.b[k] = 0; b.classList.remove('down'); };
     b.addEventListener('pointerup', rel); b.addEventListener('pointercancel', rel); b.addEventListener('lostpointercapture', rel);
@@ -4228,19 +4377,28 @@ function setupTouch() {
 }
 
 // ---------------- main loop
-let perfAcc = 0, perfN = 0, perfT = 0;
+let perfAcc = 0, perfN = 0, perfT = 0, idleTimer = 0;
 function frame(now) {
-  requestAnimationFrame(frame);
+  // a still picture behind a menu with no input for 1.5 s gets frames from a 66 ms timer (about 15 a second), as Loop in shared/core.js
+  // a hidden page keeps requestAnimationFrame, which sends it nothing. The next frame is booked first, so a frame that throws keeps the loop
+  idleTimer = 0;
+  if (View.still && !document.hidden && performance.now() - lastInputAt > 1500) idleTimer = setTimeout(() => frame(performance.now()), 66);
+  else requestAnimationFrame(frame);
   const dt = clamp((now - last) / 1000, 0, 0.1); last = now;
   pollPads();
   const g = M || DEMO;
   let alpha = 1;
-  if (g) {
-    const run = g === DEMO || !UI.paused;
+  // a phone held upright cannot play: the match waits behind the rotate prompt
+  const needRot = !!M && isTouch && innerHeight > innerWidth && !UI.screen;
+  // behind a menu the pitch is a still picture with a light blur: the demo match (never ticked) or a paused offline match
+  // it is drawn once, then again only after setCamera (resize or camera setting), ensureDemo or the page font loading
+  // tests pause with UI.paused and no menu, and still need touchLabels and the HUD, so a paused match counts only under a menu
+  const still = g === DEMO || (UI.paused && !!UI.screen && !g.mirror && !g.online);
+  if (g && !(still && View.still)) {
+    View.still = still;
     // an online guest never ticks its match: the host's snapshots pose it (online.js)
-    if (g.mirror) { Sfx.quiet = false; alpha = Online.guestStep(g, dt); }
-    else if (run) {
-      Sfx.quiet = g === DEMO;
+    if (g.mirror) alpha = Online.guestStep(g, dt);
+    else if (g === M && !UI.paused && !needRot) {
       if (g.phase === 'replay') g.replayStep(dt);
       else {
         let ts = SPEEDS[SETTINGS.speed][1];
@@ -4250,20 +4408,22 @@ function frame(now) {
         if (n >= 14) acc = 0;
         alpha = acc / STEP;
       }
-      if (g === DEMO && (g.phase === 'end' || g.result)) { DEMO = null; UI.ensureDemo(); }
     }
     if (g === M && g.online) Online.hostStep(g, dt);
     updateCamera(g, dt, alpha);
     drawWorld(g, alpha, dt);
-    if (g === M) drawHUD(g, dt);
-    const rot = $('#rotate'), showRot = !!M && isTouch && innerHeight > innerWidth && !UI.screen; if (rot.hidden === showRot) rot.hidden = !showRot;
+    if (g === M) { drawHUD(g, dt); touchLabels(g); }
+    // browsers without a canvas filter skip the blur and keep the sharp picture
+    if (still) { const c = View.ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = `blur(${2 * View.dpr}px)`; c.drawImage(View.cv, 0, 0); c.restore(); }
+    const rot = $('#rotate'); if (rot.hidden === needRot) rot.hidden = !needRot;
     if (g === M) { const pb = $('#pausebtn'); const hideP = g.phase === 'replay' || !!UI.screen; if (pb.hidden !== hideP) pb.hidden = hideP; }
     if (g === M && g.wantPause) { g.wantPause = false; UI.pause(); }
   }
   if (Online.role === 'host') Online.hostTick(dt);
   UI.update(dt);
   if (UI.screen && document.querySelector('canvas.kit:not([data-drawn])')) { drawKits(); document.querySelectorAll('canvas.kit').forEach(c => c.dataset.drawn = 1); }
-  // adaptive resolution
+  // adaptive resolution, measured only while the picture moves: a still picture's frames come from the 66 ms idle timer
+  if (View.still) { perfAcc = 0; perfN = 0; perfT = 0; return; }
   perfAcc += dt; perfN++; perfT += dt;
   if (perfT > 2.5) {
     const avg = perfAcc / perfN;
@@ -4273,9 +4433,13 @@ function frame(now) {
   }
 }
 window.addEventListener('gamepadconnected', () => { pollPads(); if (UI.screen === 'main') UI.show('main'); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && M && !UI.screen) UI.pause(); });
+// a hidden page gets no frames, so the loop is already idle: pause the match and suspend the audio too
+document.addEventListener('visibilitychange', () => { if (document.hidden && M && !UI.screen) UI.pause(); Sfx.hold(document.hidden); });
 
 addEventListener('keydown', e => { if (UI.capture && !e.repeat) UI.onCapture(e); }, true);
+// a key or a tap ends an idle timer at once and gives full-rate frames for 1.5 s. Gamepad input sets lastInputAt in Device.poll
+const wake = () => { lastInputAt = performance.now(); if (idleTimer) { clearTimeout(idleTimer); idleTimer = 0; requestAnimationFrame(frame); } };
+addEventListener('keydown', wake, true); addEventListener('pointerdown', wake, true);
 Object.assign(UI, Online.ui);
 function boot() {
   try { const s = JSON.parse(localStorage.getItem('sevensrush.sel') || 'null'); if (s && TEAMS[s.home] && TEAMS[s.away] && s.home !== s.away) { UI.sel.home = s.home; UI.sel.away = s.away; Object.assign(UI.assign, s.assign || {}); if (s.forms) UI.sel.forms = s.forms; } } catch (e) { }

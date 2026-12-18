@@ -108,6 +108,17 @@ The JS files are **classic scripts sharing one global scope**: top-level `const`
 
 **Weather.** Day, night (floodlights), rain and snow. Rain and snow change physics (ball friction, bounce, slide distance, and player footing via `grip`: 0.84 in rain, 0.72 in snow, scaling acceleration and turning). Night plays exactly like day. All four change visuals: grass texture, line colour, the orange ball in snow, particles, and the lighting overlay.
 
+**Touch controls and low power.**
+- **Stick.** It floats: `#stick` is an invisible zone over the left 46% of the touch area (the bottom 56% of the screen), and `#ring` is drawn under the thumb where it lands (clamped to stay in the zone). Out of use it rests bottom left. The dead zone is radial, 15% of the radius, and the output is rescaled so it starts at 0. Size comes from `--s` (38% of the short side, 120 to 190 px) and the buttons from `--b` (19% of the short side, 60 to 92 px), both set on `#touch` in `shell.html`, with notch padding. Every control is its own pointer capture, so move plus shoot works. `releaseTouch()` clears the stick and buttons whenever a menu opens, because a menu hides `#touch` under a held thumb and the release never arrives.
+- **Labels.** `touchLabels()` renames the three action buttons each frame: Pass, Shoot and Lob with the ball (and on set pieces), Tackle and Slide without it, Throw and Kick when your keeper holds the ball. The sim already treats the buttons that way. There is no through ball on touch and sprint stays a button (making full stick deflection sprint would clash with sprint plus shoot for a low drive).
+- **Portrait.** The camera has a portrait branch for the menu background, but a match is not playable upright: the controls would cover the lower half of a screen where the pitch is only 23 m wide. So `frame()` does not tick the match while `needRot` (touch device, taller than wide, no menu) and `#rotate` explains why. Online guests keep running because their match only mirrors the host. Fullscreen on Android also tries a landscape lock.
+- **Canvas scale.** `View.dpr = min(devicePixelRatio, 1.5 on touch / 2 otherwise) * View.res`. A 3x phone used to draw 4 pixels per CSS pixel (old cap 2) and now draws 2.25. `View.res` (0.55 to 1) drops by 0.15 when frames average over 24 ms across 2.5 s, and rises by 0.1 under 13.5 ms. Frames of a still picture are left out of that average, because the 66 ms idle timer would otherwise drop it to 0.55 after a few seconds in any menu. The rise needs a display faster than 60 Hz, so on a 60 Hz screen a drop is permanent.
+- **Still picture behind menus.** `DEMO` is never ticked. It only poses the pitch at kickoff behind the menus. `frame()` draws it once, then blurs the canvas into itself with `ctx.filter = blur(2 CSS px)`, and sets `View.still`. A paused offline match counts only while a menu shows (pause menu, result screen), because tests pause with `UI.paused` and no menu and still need `touchLabels` and the HUD. While `View.still` holds and no key, tap or gamepad input came in the last 1.5 s (`lastInputAt`), `frame()` books its next call on a 66 ms timer (`idleTimer`, about 15 frames a second) instead of `requestAnimationFrame`, the same rates as `Loop` in `shared/core.js`. `wake()` (keydown and pointerdown, capture phase) cancels the timer and asks for a frame at once. Gamepad presses are seen at the idle rate, then `Device.poll` sets `lastInputAt`. A hidden page keeps `requestAnimationFrame`, so it gets no frames. Until `View.still` is cleared, the loop skips the match block. `setCamera()` (resize, camera setting), `ensureDemo()` and the web font loading clear it. Online matches keep drawing, because snapshots and the host's game keep running. A browser without canvas `filter` support draws the picture without blur. The first runs before this change measured 87% CPU on the menu and 83% paused (4x throttle). `Sfx.quiet` existed only to mute the demo and is removed.
+- **Hidden page.** Browsers send no frames to a hidden page. The game also pauses a running match and `Sfx.hold()` suspends the audio context.
+- **Cached per-frame work.** Sky gradient (`View.sky`), the ad boards (`boardTex()` pictures instead of 22 `fillText` calls a frame, rebuilt when the web font loads), goal and flag sort entries (`STATIC_ENTS`), the stand pattern matrix (`PAT_M`). Snow is one path per frame. Default particle counts: rain 120, snow 80 (were 260 and 170).
+- **Not changed.** Players are drawn from about 30 vector calls each (`figure()`), the floodlight glow is two large radial fills, and `pollPads()` allocates an array a frame. These are the next costs if a phone is still slow. There is no quality setting.
+- **Menus.** Full screen is left out where the Fullscreen API does not exist (iPhone Safari). The first connected gamepad defaults to the home side and the keyboard waits. The main menu footer names the gamepad menu buttons from `keyFor()`. Help shows a touch column on touch devices.
+
 **Modes.** Quick match, Cup (8 teams; other matches are simulated by `simResult`; there is a trophy screen), Penalty shoot-out, and Training (opponents removed except the keeper; free kicks restart play; no clock).
 
 **Persistence (localStorage).**
@@ -120,18 +131,24 @@ Every access is wrapped in try/catch.
 
 ## Online play
 
-Main menu → Online. One device **hosts** and runs the only real simulation. Up to 3 **guests** join, each from their own device, and send nothing but their controls. The connection is `shared/net.js` (WebRTC data channels, manual signalling): the host makes an invite code, the guest pastes it and gets a reply code, the host pastes the reply. The codes travel through any chat app, and there is no server.
+Main menu → Online. One device **hosts** and runs the only real simulation. Up to 3 **guests** join, each from their own device, and send nothing but their controls. The connection is `shared/net.js` (WebRTC data channels). The host's screen shows a 6-digit room code, and each guest types it in. Public WebTorrent trackers pass the handshake, then the devices talk directly.
 
-**Lobby** (`render_host`, `render_join` in `online.js`, merged into `UI`). The host screen lists guests with their ping and a Remove button, shows the current invite with Copy, and has a box for the reply. "Choose teams" leads to the usual teams screen and then the controllers screen, where online guests are tokens like local devices (they start on the away side). The middle column is "CPU · watch": anyone left there spectates. Back from the host screen asks for "Stop hosting" while guests are connected. Keydown ignores events whose target is an input or textarea (`isTyping` in `engine.js`), so pasting codes never drives the game.
+**Lobby** (`render_host`, `render_join` in `online.js`, merged into `UI`). The host screen shows the room code (`Online.inv.code`, "Opening a room…" while `Net.host()` runs, or an error with Try again) and lists guests with their ping and a Remove button. The join screen has a name field and a code field (`#jcode`, spaces allowed). "Choose teams" leads to the **mode screen** (`render_omode`: quick match, cup, penalty shoot-out, training), then the usual teams (or club) screen and the controllers screen, where online guests are tokens like local devices (they start on the away side). The middle column is "CPU · watch": anyone left there spectates. Back from the host screen asks for "Stop hosting" while guests are connected. `UI.sel.online` marks a hosted game and `UI.sel.mode` is the real mode (`exhibition`, `cup`, `shootout`, `training`). The old pseudo-mode `online` no longer exists. Keydown ignores events whose target is an input or textarea (`isTyping` in `engine.js`), so typing a code never drives the game.
 
 **Host side.**
 - Each guest is a `Device` of type `net` (`net-<peerId>`). Net devices are **not** in `Devices`, so menus never read them. `Match` keeps them in `this.ndevs` and `tick` polls them right after `Devices`, which keeps the poll-once rule.
 - A net device's `poll` reads `dev.remote`, the latest input packet: the stick, a held-button bitmask, and per-button **press counters**. A counter that went up since the last poll counts as a fresh press even if the button was already released, so a tap that falls between packets or a lost fast packet cannot swallow a press.
 - `Online.hostStep` runs after each frame of an online match: every 1/30 s it sends a snapshot on the fast (unreliable, unordered) channel, plus any events captured since the last one on the reliable channel. Events are captured by wrapping the `Sfx` methods in `FX_SFX` and `Match.prototype.burst/confetti/netHit` while the online match runs. Banners, toasts and new goals are found by comparing with the previous snapshot.
+- Controllers are added with `Match.addCtrl(side, dev, nid)`. The `nid` numbers a controller for the whole match (the label is `P<nid+1>`). A dropped or late-joined controller never renumbers the others, and guests mirror the host's numbers.
+- **Modes online.** `startMatch` gets `online: true` for every mode and `broadcastStart` sends `mode` in `start`.
+  - Cup: all humans play for the one user club (net devices default to the club side on the controllers screen). The bracket lives on the host. `UI.sendCup` sends it (message `cup`) when the cup starts and after each round. Guests show it read only. `cupPlay` stores `userSide` in the match options.
+  - Shoot-out: the same `Match`, `so` travels in the snapshot. A draw in an online cup goes to penalties the same way.
+  - Training: co-op against a CPU keeper. Humans sit on the club side only, the other team's outfield is removed in the guest mirror too.
+- **Joining a match under way** (`Online.joinLate`, from `guestJoined` when `M.online` and no result yet). The guest gets a controller through `addCtrl` on the side with fewer humans (cup and training: the club side, `opts.userSide`), and the CPU player it picks becomes its player. It is sent `start` alone (`to`) with `g` (goals so far) and `k` (host time of the join). The guest ignores snapshots with `k` at or before that time, because an older one lacks its controller. Other guests learn of the newcomer from the snapshot: `cp` entries carry `[nid, playerIdx, side]` and an unknown `nid` becomes a ghost controller. Dropped `nid`s are remembered (`Online.dead`) so a late snapshot never brings one back. The room stays open during a match, so a guest can join without the host pausing. Pause > Invite players shows the room code again (match stays paused, the lobby's "Choose teams" and "Stop hosting" refuse while a match runs).
 - A guest who leaves (closed tab, lost link, timeout, kicked) loses their controller (`dropCtrl`), the CPU takes the player over, and the host sees "X left · the CPU takes over". Pausing on the host sets `pz` in every snapshot. Quitting sends `quit`, and the end of the match sends `end`.
 
 **Guest side.**
-- `start` builds a real `Match` from the host's options with `polls:false` and `mirror=true`. It is **never ticked**. Its controllers use placeholder `ghost` devices, except the guest's own, which uses the merged local input device `Online.mdev` (keyboard, pad and touch together, typed after the last one used so hints show the right labels).
+- `start` builds a real `Match` from the host's options (including `mode`: shootout, training and cup mirrors differ only in what they show) with `polls:false` and `mirror=true`. It is **never ticked**. Its controllers use placeholder `ghost` devices, except the guest's own, which uses the merged local input device `Online.mdev` (keyboard, pad and touch together, typed after the last one used so hints show the right labels).
 - `guestStep` replaces the simulation step in `frame()`: it polls the local devices once, sends input at 60 Hz, then renders about 100 ms behind the host (`BUF_MS`). The host clock offset is the smallest one-way delay seen, drifting slowly up. Positions are interpolated between the two snapshots around the render time, and a jump of over 4 m (replay start, set-piece placement) snaps instead of sliding. Events are queued with the snapshot time `k` and run when the render time reaches it, so sounds line up with the pictures.
 - Replays play on guests because snapshots carry the replayed positions. Only the host can skip them.
 - The pause menu on a guest is local: the match keeps running behind it. "Leave the game" closes the link. "Host paused" or "Waiting for the host…" (no snapshot for 1.5 s) appear in `#netbar`. If the host leaves, the guest returns to the Online menu with "The host left".
@@ -141,20 +158,23 @@ Main menu → Online. One device **hosts** and runs the only real simulation. Up
 | `t` | Direction, channel | Body |
 | --- | --- | --- |
 | `in` | guest → host, fast, 60 Hz | `s` sequence (older ones ignored), `x`,`y` stick (−1..1), `b` held bits, `c` press counters. Bits and counters are in `NET_BTN` order: pass, shoot, lob, thru, sprint, swit. |
-| `start` | host → guests, reliable | `o`: `home`, `away`, `forms`, `minutes`, `offside`, `weather`, `ctrls` as `[{side, who}]` (`who` is a peer id, or `h` for a host device). |
+| `start` | host → guests, reliable | `o`: `home`, `away`, `forms`, `minutes`, `offside`, `weather`, `mode`, `ctrls` as `[{side, who, nid}]` (`who` is a peer id, or `h` for a host device). To a late joiner only (`to`): also `g` (goals so far) and `k` (host time of the join). |
+| `cup` | host → guests, reliable | `cup`: the bracket (`user`, `rounds`, `r`, `out`, `won`). Sent when the cup starts, after each round and to a guest who connects between matches. A guest rebuilds it field by field (`guestCup`). |
 | `s` | host → guests, fast, 30 Hz | snapshot, see below. |
 | `fx` | host → guests, reliable | `k` snapshot time, `e` list of `['s', sfxName, ...args]` or `['m', 'burst'/'confetti'/'netHit', ...args]` or banner/toast/goal entries. The guest runs whitelisted names only. |
 | `end` | host → guests, reliable | `r` result (score, pens, winner, potm index), `st` team stats, `g` goals. |
 | `quit` | host → guests, reliable | the host abandoned the match. |
 
-**Snapshot** (`Online.snap`): `k` host time in ms, `ph` phase, `pt` phase timer, `c` clock, `h` half, `am` added minutes, `sc` score, `pz` paused, `ex`/`sh`/`fl` excitement, shake, flash, `sco` scorer index, `b` ball `[x, y, z, rot, vx, vy, hot, ownerIdx, heldIdx]`, `r` referee `[x, y, anim, face, card]`, `st` set piece `[type, side, ready, takerIdx]`, `so` shoot-out, `ol` offside line, `cp` controller players `[nid, playerIdx]` (a missing `nid` means that controller was dropped), and `p`: 15 numbers per player (`PN`): x, y, z, face, state code (`ST_CODE`, 10 = gone), anim, diveDir, kickT, flags (1 offside, 2 gone, 4 red-carded off, 8 yellow), st, hurtT, charge, chargeK, pose index, stamina. Numbers are rounded to 2 decimals. A snapshot is about 1 KB of JSON, so each guest receives about 30 KB/s.
+**Snapshot** (`Online.snap`): `k` host time in ms, `ph` phase, `pt` phase timer, `c` clock, `h` half, `am` added minutes, `sc` score, `pz` paused, `ex`/`sh`/`fl` excitement, shake, flash, `sco` scorer index, `b` ball `[x, y, z, rot, vx, vy, hot, ownerIdx, heldIdx]`, `r` referee `[x, y, anim, face, card]`, `st` set piece `[type, side, ready, takerIdx]`, `so` shoot-out, `ol` offside line, `cp` controller players `[nid, playerIdx, side]` (a missing `nid` means that controller was dropped, an unknown one joined mid-match), and `p`: 15 numbers per player (`PN`): x, y, z, face, state code (`ST_CODE`, 10 = gone), anim, diveDir, kickT, flags (1 offside, 2 gone, 4 red-carded off, 8 yellow), st, hurtT, charge, chargeK, pose index, stamina. Numbers are rounded to 2 decimals. A snapshot is about 1 KB of JSON, so each guest receives about 30 KB/s.
 
 **Limits.**
-- Quick match only: no cup, shoot-out or training online, and no joining a match already under way (late guests wait in the lobby for the next one).
+- Cup, shoot-out and training work online. In a cup everyone shares one club (no guest-versus-host cup). Training has no result, so the host ends it with End match.
+- The room stays open while the host hosts, so a guest can join mid-match at any time. Pause > Invite players only shows the code and the guest list again.
+- The mirror derives team directions from the half (or the kicker in a shoot-out) because snapshots do not carry `dir`.
 - Guests see the host's state about 100 ms plus the network delay late, and their own player responds after a full round trip. There is no client-side prediction, which is fine on the same Wi-Fi and noticeable on slow links.
 - Dust bursts and confetti are re-created on each guest from the forwarded `burst`/`confetti` calls with their own random spread, so they match in place and time but not grain by grain. Rain and snow are drawn by the renderer on each device independently.
-- `shared/net.js` uses one public STUN server and no TURN server, so two devices behind strict NATs (some mobile networks, some offices) may fail to connect. The lobby then shows an error and asks for a new invite.
-- `tests/online.js` runs everything on one machine with `Net.cfg.ice=[]`.
+- `shared/net.js` uses one public STUN server and no TURN server, so two devices behind strict NATs (some mobile networks, some offices) may fail to connect. The join screen then shows an error.
+- `tests/online.js` runs everything on one machine with `Net.cfg.ice=[]` and a local tracker (`shared/tests/tracker.js`).
 
 ## Building
 
@@ -180,12 +200,13 @@ The scripts in `sevens-rush/tests/` use Playwright. In Claude Code cloud session
 | `stats.js N` | aggregate CPU-v-CPU stats over N matches. Healthy: ~3.5–4.5 goals, 12–17 shots, ~85–90% ground-pass completion, fouls 1–6 per 4-minute match. |
 | `diff.js` | CPU levels 0–3 against a fixed level-2 team. Results should improve with level. |
 | `human.js OUTDIR`, `twop.js OUTDIR [coop]` | scripted keyboard players, one or two, in real time. |
-| `mobile.js OUTDIR` | iPhone landscape emulation with touch controls. |
+| `mobile.js OUTDIR` | iPhone landscape and portrait emulation. Checks the 1.5 canvas scale cap, the menu match staying still (no steps), the floating stick appearing under the thumb, move and shoot with two thumbs (real touch events through CDP), the context button labels, and that a portrait match waits behind the rotate prompt and runs once the phone is turned. Expect `mobile ok` and `no errors`. |
 | `keys.js OUTDIR` | key rebinding, conflict handling, reset, Esc to cancel. |
 | `train.js OUTDIR` | Training mode. |
 | `setpiece.js` | every set-piece type and kick: the aim follows held input and holds after release, and the kick matches the arrow's plan (receiver, shot line, or landing spot within 12% of the distance). Expect `all set pieces ok`. |
 | `clock.js [N]` | N CPU matches: the added-time board is 1–9 minutes, halves end no earlier than `halfEnd()` and at most 7.5 s after it. Prints injuries and stoppage-time goal labels. |
 | `online.js OUTDIR` | three pages on one machine (host, a desktop guest and a phone guest) link through the real lobby UI and play about 20 s with scripted keys. Checks guest input moves its player on the host, the guest mirror matches the host's snapshots, events arrive, host pause, a guest dropping (CPU takes over) and the host dropping. Launch flag `--disable-features=WebRtcHideLocalIpsWithMdns` and `Net.cfg.ice=[]` keep it local. Expect `online ok` and `no errors`. |
+| `online_modes.js OUTDIR` | a host and two desktop guests: a shoot-out (tally and kicker direction match), training (two humans on the club side, guest keys move the player), a cup (bracket on every device, Bo joins mid-match through Pause > Invite players, a forced win, the next bracket and round), the late guest dropping and the host ending the match. Only its `link()` helper depends on the join screens. Expect `online modes ok` and `no errors`. |
 | `offside.js [N]` | scripted offside situations (clearly off, level, behind the ball, own half, throw-in exemption, free kick), then N CPU matches with offside on and off. Expect `all offside cases ok` and about 0.3–1 offsides per match. |
 
 Debug hooks: `window.__game` exposes `M`, `DEMO`, `UI`, `View` and `SETTINGS`. Tests drive matches directly with `M.tick()`, set `UI.paused=true` to stop the frame loop from ticking, and call `M.endReplay()` to skip replays. `Match.dbg` counts kicks and passes by kind.
@@ -217,10 +238,11 @@ Copy from a JSON-escaped view of each file (`json.dumps(line)[1:-1]` per line) s
 
 - The audio has never been heard by a person: it was checked only for errors. Gamepad rumble and gamepad support are untested on real hardware.
 - Game feel was tuned by simulation and scripted bots, not by human play. Real playtesting feedback should drive the next changes.
-- Online play covers quick matches only (see "Online play" for its limits). There are no substitutions and no extra time (cup draws go straight to penalties). Injuries are short knocks only. `notes.md` at the repo root compares the online multiplayer options.
+- Online play covers quick matches, cups, shoot-outs and training (see "Online play" for its limits). There are no substitutions and no extra time (cup draws go straight to penalties). Injuries are short knocks only. `notes.md` at the repo root compares the online multiplayer options.
 - Long balls still produce quite a lot of header exchanges (`stats.js` reports `k_header` around 17 per match, down from about 18–20 after flatter defensive headers and easier chest control).
 - The referee is still cosmetic: it follows play and shows cards, but there is no advantage rule and no linesman.
-- Ideas not done: a league mode, a team editor, commentary text, a vertical camera orientation, and better portrait-phone touch controls.
+- Ideas not done: a league mode, a team editor, commentary text and a vertical camera orientation. Portrait phones get a rotate prompt, not a layout (see "Touch controls and low power"). The league, team editor and commentary are left out on purpose to keep the game simple, as are substitutions, extra time and linesmen.
+- Not measured on real devices: the touch changes and the low-power values below were set by reading code and by emulation, not by timing on a phone.
 - Keep the work original (see "What it is"): new names, art and identity.
 
 ## Starlight Lanes (bowling)
@@ -230,23 +252,25 @@ Copy from a JSON-escaped view of each file (`json.dumps(line)[1:-1]` per line) s
 ```
 bowling/
   src/
-    core.js     helpers, load/save (localStorage keys start with starlight.), SETTINGS {sound, guide}, Input (keyboard, touch, gamepad), Sfx
+    base.js     storage (localStorage keys start with starlight.), SETTINGS {sound, guide}, the key map, Input, Sfx, all built from shared/core.js
     sim.js      L lane constants, Lane (ball and pin physics), scoreCard, frameState, isSplit, CPU_LEVELS, cpuPlan, cpuThrow
     render.js   camera and projection, the alley (7 lanes, neon signs), pins, ball, bowler, HUD (scoreboard, meters, banners, rack icon), Confetti
-    ui.js       Game (turn phases, aiming, scoring, camera), UI (DOM menus), Touch, the frame loop, boot()
+    ui.js       Game (turn phases, aiming, scoring, camera), UI (DOM menus), Touch, busy() and the frame function, boot()
     online.js   online play over shared/net.js: lobby screens, host relay, guest mirror. Ends with boot()
     shell.html  HTML and CSS. build.js inlines the JS at /*__GAME__*/
   build.js      -> index.html (single file, about 100 KB, about 25 KB gzipped)
   tests/        logic.js, flows.js, online.js
 ```
 
-Load order: core → sim → render → `../shared/net.js` → ui → online. Run `node bowling/build.js` after any change in `bowling/src/` or `shared/net.js`. There is no minified build yet, because the single file is small.
+Load order: `../shared/core.js` → base → sim → render → `../shared/net.js` → ui → online. Run `node bowling/build.js` after any change in `bowling/src/`, `shared/core.js` or `shared/net.js`. There is no minified build yet, because the single file is small.
+
+**Low power.** The loop is `Loop` from `shared/core.js`, driven by `busy()` in `ui.js`. Frames run on `requestAnimationFrame` while a ball rolls, a CPU bowls, the camera moves, confetti falls, a key or pad button is held, or the game is online. They also run for 1.5 s after any key, tap or pad input. Otherwise a 66 ms timer drives them (about 15 per second), which covers menus, a human lining up (`pos`, `aim`, `spin`, and `power` before the hold) and the result screen. A paused game and a hidden page run nothing. Hiding the page also calls `UI.pause()` and suspends audio. Behind a menu in an offline game, `frame` draws the alley once, blurs the canvas into itself (`ctx.filter = blur(2 CSS px)`) and stores the scene key (players count plus phase) in `Cam.still`. It draws again only when that key changes, after `resize()`, or while confetti falls. The main menu's slow camera sway therefore stops while a menu shows. New animation must make `busy()` true or it will run at 15 per second. Caches that replace per-frame work: the room gradient, the lane wood gradients (by projected extent), a ceiling-light sprite, one ball sprite per colour, the scoreboard card per bowler (`cardOf`), the aim guide path (recomputed when the aim changes) and the pin sort list. Neon signs and result banners use a wide faint stroke as their glow instead of `shadowBlur`. Pin shading still builds one gradient per pin per frame. The context is created with `alpha: false`.
 
 **Lane physics** (`Lane` in `sim.js`, fixed step 1/240 s). Metres, with `x` down the lane from the foul line (head pin at `L.len` 18.29) and `y` across it (half width `L.hw` 0.527). The ball skids on the oil until `L.oil` (11.5 m) and then hooks by its spin. Pins are short cylinders with tilt: states `up`, `wobble`, `fall`, `down`, `gone` (past `L.pit`). Ball-pin and pin-pin contacts are simple impulse responses, tuned for a lively, cartoonish scatter, not accuracy. A ball past `L.pit` drops into the pit and is no longer drawn. `lane.events` collects `pin`, `clack`, `gutter` and `pit` for sounds.
 
 **Turn phases** (`Game.phase`): `intro`, then `pos` (walk left and right), `aim` (swing the arrow), `spin` (curve meter), `power` (hold and let go), then `roll`, `settle`, `result`, `sweep` (the rake clears fallen pins before a second ball), `cpu` (CPU turns), `over`. Backspace steps back through the aiming phases. `Input` latches a key tap, so a press shorter than one frame still counts.
 
-**CPU** (`CPU_LEVELS`). `cpuPlan` picks a line for the standing pins (pocket for a full rack, cross-lane for corner spares), and `cpuThrow` adds per-level error to aim, power, spin and hook. Current spread from `tests/logic.js` (300 first balls per level): Rookie about 7.3 pins and 15–19% strikes, League about 8.2–8.4 pins and 20–27%, Pro about 8.7 pins and 33%. Whole-game averages over 8 games: roughly Rookie 120–135, League 150–165, Pro 165–185. League and Pro are close, so tighten Pro further if players find them hard to tell apart.
+**CPU** (`CPU_LEVELS`). `cpuPlan` picks a line for the standing pins (pocket for a full rack, cross-lane for corner spares), and `cpuThrow` adds per-level error to aim, power, spin and hook. Pro has `aim` 0.0009, `pow` 0.018 and `spin` 0.025. One run of `tests/logic.js` (300 first balls per level) gave Rookie 7.44 pins and 21% strikes, League 8.51 pins and 33%, Pro 9.08 pins and 41%. Whole-game averages in that run: Rookie 129, League 149, Pro 196. The strike rate varies by about 4 points between runs, so `logic.js` requires Pro to beat League by 0.4 pins and to strike more often. To raise Pro's strike rate further, check `cpuPlan` (the pocket offset and power 0.72) before shrinking the errors.
 
 **Scoring.** `scoreCard(rolls)` returns per-frame marks and running totals (`null` until a strike's or spare's bonus balls exist). `frameState(rolls)` gives the current frame, ball number, whether the rack is fresh and whether the game is done, including the tenth-frame bonus balls.
 
@@ -265,8 +289,8 @@ Guests draw the lane about 80 ms behind the newest `ln` snapshot, interpolating 
 
 | Script | What it checks |
 | --- | --- |
-| `logic.js [N]` | scoring cases (300, all spares, tenth-frame bonuses, pending totals, marks), frame states, splits, gutter balls, a straight ball, NaN-free physics and settle times, CPU levels ranked in order, Pro converting corner spares, 8 fast CPU games. Expect `logic ok`. |
-| `flows.js OUTDIR` | title, settings saved, help, setup slots, a real keyboard turn (move, aim, step back, hold power), pause freezing the clock, a fast-forwarded game to the result screen, best score saved, Play again, Quit, and the resort link with `?from=resort`. Expect `flows ok`. |
+| `logic.js [N]` | scoring cases (300, all spares, tenth-frame bonuses, pending totals, marks), frame states, splits, gutter balls, a straight ball, NaN-free physics and settle times, CPU levels ranked in order, Pro at least 0.4 pins above League and striking more often, Pro converting corner spares, 8 fast CPU games. Expect `logic ok`. |
+| `flows.js OUTDIR` | title, settings saved, help, setup slots, a real keyboard turn (move, aim, step back, hold power), pause freezing the clock, a fast-forwarded game to the result screen, best score saved, Play again, Quit, and the resort link with `window.RESORT` set. Expect `flows ok`. |
 | `online.js OUTDIR` | a host, a desktop guest and a phone guest link through the real lobby (including a bad code), play a frame each on their own keyboards, compare score cards on all three, compare the guest's lane with the host's after a throw, drop the phone (CPU takes over), finish, Play again and the host leaving. Expect `online ok`. |
 
 ## Rally Point (tennis and badminton)
@@ -300,32 +324,299 @@ courts/
 | Script | What it checks |
 | --- | --- |
 | `logic.js [N]` | Node only: tennis calls, deuce/advantage, break/set/match point, tiebreak serve order, sets; badminton rally scoring, two clear, the cap; the solver's accuracy; serve in/fault/double fault/let, long/wide/line-is-in/net; badminton service court; every match length finishes with no NaN; Hard beats Easy. Expect `logic ok`. |
-| `flows.js OUTDIR` | menus and the sport row, a keyboard serve, a real ready-and-swing that sends the ball back, pause, a fast-forwarded match to the result screen, Play again, two players on one keyboard (F does not serve for Player 2, Period does), `?from=resort&sport=…`, a phone's joystick and Hit button. Expect `flows ok`. |
+| `flows.js OUTDIR` | menus and the sport row, a keyboard serve, a real ready-and-swing that sends the ball back, pause, a fast-forwarded match to the result screen, Play again, two players on one keyboard (F does not serve for Player 2, Period does), the resort link with `window.RESORT` set and `?sport=badminton`, a phone's joystick and Hit button. Expect `flows ok`. |
 
-**Not done yet:** online play (the `shared/net.js` host model would fit: the host runs `Match`, guests send stick and buttons), doubles, changing ends, a ball-tracking line review, and sound checked by a person.
+**Not done yet:** online play (the `shared/net.js` host model would fit: the host runs `Match`, guests send stick and buttons), doubles, changing ends, a ball-tracking line review, and sound checked by a person. It has its own `src/core.js` rather than `shared/core.js`, so it is not in the performance budget table.
+
+## Lantern Links (golf)
+
+`golf/` is nine-hole mini golf for 1 to 4 players (any mix of humans and CPU at three levels, hot-seat), built like the other games: plain JS on a canvas, classic scripts in one global scope, art drawn in code, sound from Web Audio. There is no online play and `shared/net.js` is not in the build. `logic.js` and `flows.js` pass. Nobody has played it yet.
+
+```
+golf/
+  src/
+    base.js     on top of ../../shared/core.js: store('golf.') with load/save, SETTINGS {sound, guide}, KEYS, Input (createInput), Sfx (createSynth)
+    holes.js    HOLES: the nine hole definitions (outline, tee, cup, blocks, posts, sand, water, slopes, movers). The format is described at the top
+    sim.js      constants, prepareHole, Ball (physics), applyShot, previewPath, path-distance field, scoring, CPU_LEVELS, Planner, planNow, cpuShot
+    render.js   view matrix (turns a quarter turn for portrait), the course layer, balls, aim guide, HUD, Confetti
+    ui.js       Game (turn phases, strokes), Aim (mouse and touch slingshot), UI (DOM menus), the frame loop, boot()
+    shell.html  HTML and CSS. build.js inlines the JS at /*__GAME__*/
+  build.js      -> index.html
+  tests/        logic.js, flows.js
+```
+
+Load order: `shared/core.js` → base → holes → sim → render → ui. Run `node golf/build.js` after any change in `golf/src/`. There is no minified build.
+
+**Shared core use.** `resize()` calls `fitCanvas` (pixel ratio capped at `DPR_CAP`, 1.5). `boot()` starts `Loop` with `busy = View.dirty || Game.animating() || Input.active || Game.drag`, so a still aim screen or menu runs frames at the idle rate and `frame` still draws only when `Game.key()` or `View.dirty` changed. Behind a menu each such redraw blurs the canvas into itself (`ctx.filter = blur(2 CSS px)`), like the other games. A hidden page runs nothing and its audio is suspended. Golf does not use `Stepper`: `Game.update` keeps its own accumulator because the CPU and `shoot()` adjust it, so the perf preset has no steps value. `node shared/tests/perf.js golf` has a preset.
+
+**Physics** (`Ball` in `sim.js`, fixed step 1/240 s, metres, `x` right and `y` down the page). Ball radius `R` 0.17, cup radius `CUP` 0.32, full power `VMAX` 10 m/s. Grass slows the ball by a constant 0.9 m/s² plus drag 0.5 per second. Sand uses 4.5 and 1.5. Walls give back 0.78 of the speed, and only impacts faster than 0.5 m/s bounce. A slope adds an acceleration and must stay below 0.85 m/s² so a ball can rest on it. A ball is at rest after 30 steps without motion, and any shot is cut off after 30 s. Speed is capped by `VMAX` (0.042 m a step), so a ball cannot tunnel through the 0.5 m gaps of the movers.
+
+**The cup.** A ball inside the cup radius drops in when its speed is below `VCAP` 3.0 scaled by `1 - 0.6 * d / CUP` (slower is needed near the rim). Faster balls get a pull of up to 7 m/s² toward the centre that curves slow near misses in and lets fast ones skip across.
+
+**Water and limits.** A ball whose centre enters a water polygon stops, `Game.shotEnd` adds one stroke, and the ball returns to the spot of the last stroke. At par + 6 strokes (`OVER`) the ball is picked up and the card records par + 6.
+
+**Moving parts.** Windmill arms (`spin`) and sliders (`slide`) are rectangles posed by `pose(h, tick, out)` from the ball's tick count. Periods are whole numbers of steps, and `h.cycle` is their least common multiple, so a plan made for tick T is also correct at T + `cycle`. Movers act only while a shot is live. A resting ball is not pushed.
+
+**Holes** (par): 1 Warm-Up Strip (2), 2 Elbow Room (3), 3 Dune Crossing (3), 4 Sidehill Slalom (2), 5 Over the Wall (3), 6 Plank Crossing (2), 7 Windmill Wobble (2), 8 Slider Gate (3), 9 Grand Finale (4). Total par 24. Each par is the League CPU's average on the hole, rounded up, from one run of `logic.js 3` (League per hole 1.3, 2.7, 2.7, 1.3, 2.7, 1.3, 1.7, 2.3, 3.7, about 19.7 a round). Rookie averaged 29.7 and Pro 16.0 in that run.
+
+**Turn phases** (`Game.phase`): `intro`, `aim`, `cpu`, `roll`, `settle`, `sunk`, `water`, `pick`, `holeend`, `over`. Players alternate one stroke at a time. The start player of hole n is n modulo the player count. `Game.shoot({angle, power})` is the single entry point for a stroke, so an online mode can send exactly that object. `Game.fast` collapses every timer and runs shots to the end in one call, which the tests use.
+
+**Input.** Mouse and touch: press anywhere, drag back (slingshot), release. Power is the drag length over `clamp(min(W, H) * 0.3, 90, 200)` pixels, with a 14 px dead zone. Keyboard: ← → aim, ↑ ↓ power, Space shoots. Gamepad uses the same actions as bowling.
+
+**CPU** (`CPU_LEVELS`: Rookie aim 0.075 rad and power 0.18, League 0.03 and 0.09, Pro 0.008 and 0.03). `Planner` tries shots on the real physics: 36 even angles plus bank-route angles at 8 powers, a 5 by 5 refinement round the best 6, then a nudge check on the best sinking shots. Shots are scored by the path distance to the cup (`fieldOf`), with a large bonus for sinking and a penalty for water and sand. All levels plan alike, and `cpuShot` adds the level's Gaussian error. `Planner.run(ms)` works in slices (6 ms a frame) so the page stays smooth, and `planNow` runs one to the end and caches it by hole, position and `tick % cycle`. On moving holes the CPU waits for its tick, or a whole number of cycles later.
+
+**Drawing.** The static course is drawn once into an offscreen canvas and rebuilt only when the hole or the window size changes. Each frame only draws movers, balls, the guide and the HUD, and a frame is skipped unless the aim, turn, size or a moving part changed (`Game.key()`, `Game.animating()`, `View.dirty`). Nothing allocates per frame in the physics. The aim guide is a straight ray with one bounce, and it ignores slopes, sand and movers. Debug hook: `window.__golf`.
+
+**Known limits.** The CPU plans on the exact physics, so Pro plays far under par (it made hole 1 in one every time). A person has not played the course, so the pars may still be wrong for people. There is no replay, no minified build and no stroke-by-stroke undo.
+
+**Tests** (run from `golf/`, after `node build.js`):
+
+| Script | What it checks |
+| --- | --- |
+| `logic.js [N]` | scoring words and totals, hole data (tee and cup on dry ground, whole-tick periods), 400 random shots per hole (inside the course, no NaN, bounded time, correct resting state), sand, water, slope, bank and cup rules on test strips, the game flow for a hole in one, a water penalty and a pick-up, planner slicing, repeat after one mover cycle, CPU levels ranked in order, Pro finishing every hole within the limit over N rounds (default 6), and a four-CPU round. It takes a few minutes. Expect `logic ok`. |
+| `flows.js OUTDIR` | title, settings saved, help, setup slots, a real keyboard stroke, a CPU turn, a mouse drag stroke, pause freezing the clock, the scorecard, a fast-forwarded round to the result screen, best round saved, Play again, Quit, a portrait phone and the resort link with `window.RESORT` set. Expect `flows ok`. |
+
+## Apex Circuit (racing)
+
+`racing/` is top-down track racing on three circuits. It is built like bowling: plain JS on a canvas, classic scripts in one global scope, art drawn in code, sound synthesised with Web Audio. One person races five CPU drivers, two people share one screen and keyboard, or up to four race online (a host and three guests, with CPU drivers in the other cars). `logic.js` and `flows.js` passed before multiplayer was added. Two-player and online play have not been run yet, and nobody has played it.
+
+```
+racing/
+  src/
+    base.js     on top of ../shared/core.js: store('racing.') (localStorage keys start with racing.), SETTINGS {sound, units}, Input (core input plus analog gamepad and Y reset), playerInput, Sfx (engine, tyres), seeded rng, gaussOf, hashStr, mod, wrapPI
+    sim.js      constants, TRACKS (3), Track, buildLine (racing line and speed plan), cpAdvance (checkpoints), Car, Race (rules, CPU driver, collisions)
+    render.js   pre-rendered track art and minimap, car sprites, camera, particles, HUD
+    ui.js       Game (race flow, banners, best laps), UI (DOM menus), Touch, the frame loop
+    online.js   Online (host lobby, join, controls and snapshots, interpolation), boot() last
+    shell.html  HTML and CSS. build.js inlines the JS at /*__GAME__*/
+  build.js      -> index.html
+  tests/        logic.js, flows.js
+```
+
+Load order: `../shared/core.js` → base → sim → render → `../shared/net.js` → ui → online. Run `node racing/build.js` after any change in `racing/src/`. The debug hook is `window.__race`, which includes `Online` and `Net`.
+
+**Shared core use.** `fitCanvas` sizes the canvas (backing store capped at `DPR_CAP`). Each `Race` has a `Stepper(STEP, 8)` (`race.st`), and `drawView` interpolates with `race.st.alpha`. `Loop` runs `frame(dt)`. Behind any menu (main menu, pause, results) `busy()` is false and the scene is a still picture: `frame()` draws it once, blurs the canvas into itself with `ctx.filter = blur(2 CSS px)`, and sets `Cam.still`. `resize()` and `startDemo()` clear it. The demo race is never simulated. It shows the grid of the selected track. A browser without canvas `filter` support draws it without blur. A hidden page pauses the race and suspends audio. The engine voice reuses the filter and gain of `loopNoise` with its noise source stopped, because the core exposes no compressor node. `gaussOf(r)` is the seeded normal draw for the CPU wobble, the core's `gauss` uses `Math.random`. Check it with `node shared/tests/perf.js racing`. Exception: behind a menu `busy()` stays true for a guest's online race, which goes on and keeps drawing. A host's menu pauses the race for everyone and shows the still picture, while the network work still runs every frame.
+
+**Players and input.** W A S D and R are player 1 (`left`, `right`, `up`, `down`, `reset`). The arrow keys and / (or numpad .) are player 2 (`left2`, `right2`, `up2`, `down2`, `reset2`). With one person on the device, `playerInput(out)` reads both key sets, touch and every gamepad, so the single-player controls are unchanged. With two, `playerInput(out, 0)` reads W A S D, touch and the first gamepad, and `playerInput(out, 1)` reads the arrows and the second gamepad. Y on the second gamepad is `reset2`. Menus take both sets through `dirPr` and `dirRep`. Hints use `keyLab()`. The "Players" choice is saved as `racing.players`, apart from `racing.setup`.
+
+**People in a race.** `new Race(T, {humans, names})` makes the first `humans` cars (0 to 4) people, on grid slots `HUMAN_SLOTS` 3, 2, 5, 4. `human: true` still means one. `race.humans` lists them. `race.human` is this device's first car (set by `Game.start`). `race.lead` is the leading person still racing, and the CPU catch-up uses it. `car.local` marks cars driven from this device: only they queue wall and bump sounds and get lap banners. `car.rid` is an online guest's peer id. `car.hitMax` keeps the hardest hit since the host last sent it. The race ends when every car has finished, 10 s after the last person still driving finishes, or at 1500 s.
+
+**Two on one screen.** `drawView(R, focus, alpha, dt, focus2)` frames both cars with 14 m to spare (`CAM_EDGE`) and zooms out to at most 45% of the normal scale (`CAM_OUT`). Past that, `focus` stays on screen and the HUD points an arrow with the name at the other car (`offArrow`). `focus` is the person still racing, otherwise the better placed. The HUD has one box per person (place, lap, name, speed) and no centre speedometer. Banners carry the name. The engine and tyre voices follow the faster car still racing.
+
+**Online** (`online.js`, `Net.cfg.app = 'racing'`). The host runs the Race. It is car 0, and guests take cars 1 to 3 in join order. A guest builds the same grid from `go` (same seed), never ticks it, and places every car from snapshots. Every message except hello and lobby carries the race number `g`.
+
+| Message | Direction | Channel | Fields |
+| --- | --- | --- | --- |
+| hello | host to a new guest | reliable | name |
+| go | host to all | reliable | g, trk, laps (LAP_OPTS index), lv, seed, n (names), rid (peer ids, '' for the host) |
+| s | host to all | fast, 30 a second | g, rt (race time), p (host paused), c (per car: x, y, heading, vx, vy, forward speed, slip, surface, brake, checkpoints, place, finish time, best lap or 0, stuck time, hardest hit) |
+| lap | host to the guest whose car completed a lap | reliable | g, k (lap or finish), time, n (laps done), place |
+| over | host to all | reliable | g, c (per car: place, finish time, best lap, name) |
+| note | host to all | reliable | g, text |
+| lobby | host to all | reliable | none |
+| in | guest to host | fast, 30 a second | g, st, th, br, rs (reset counter) |
+
+- The host accepts `in` only for the current race and the sender's own car, and clamps st to -1..1, th and br to 0..1. A changed `rs` resets the car once, during the race, while it has not finished and the host is not paused. A guest silent for 0.5 s gets zero controls.
+- Guests draw 80 ms behind the newest snapshot, using bowling's catch-up (snap past 0.3 s, otherwise drift 10%). The guest's own car gets `refresh()` for the wrong-way warning. Its engine sound uses the snapshot speed and its own throttle. Thuds come from the hardest-hit value, and lap banners and best laps come from `lap`.
+- The host's pause stops the race for everyone and guests see "(host) paused the race". A guest's menu leaves the race running and its car coasts. No snapshot for 1 s shows "Waiting for (host)".
+- A guest that leaves becomes a CPU driver named "(name) (CPU)", with a notice everywhere. A guest that joins during a race waits for the next one. If the host leaves, guests return to the main menu with "The host left the race".
+- The lobby shows the code, the host's name field, guests with ping and a remove button, circuit, laps, CPU level and Start race. Host results offer Race again, Back to the lobby and End online race. Guests wait or leave.
+
+**Units and axes.** Metres, `x` right, `y` down, heading 0 along `+x`. The track normal is `(-ty, tx)`, the right-hand side, and the lateral offset `d` is positive along it.
+
+**Track.** A closed Catmull-Rom spline through `ctrl` points, resampled about every 4 m. `Track.near()` finds the nearest segment from a hint index (a window of 10 segments, then the whole loop when lost). Walls sit at `wallD = min(half + kerb + 4, minR - 5, gap / 2 - 2)` from the centreline so the offset curves never fold. Surfaces: road (`|d| <= half`), kerb (1.1 m beyond) and grass. `tests/logic.js` checks the clearances on every track.
+
+| Track | Half width | Length | Tightest radius |
+| --- | --- | --- | --- |
+| Harbour Loop | 8 m | about 990 m | about 37 m |
+| Pine Ridge | 7 m | about 1420 m | about 23 m |
+| Mesa Run | 7.5 m | about 1390 m | about 26 m |
+
+These figures come from a prototype of the geometry written outside the game. `logic.js` checks the clearances and the length range, not these exact values.
+
+**Car model** (`Car.step`, fixed step `STEP` = 1/120 s). A bicycle model. The heading turns at `fwd * tan(steer * maxSteer) / wb` plus a yaw alignment term. Sideways speed is removed up to a grip limit `G0 * surface.grip * (1 - 0.3 brake) * (1 - 0.2 throttle * steer)`, so past the limit the car slides. Surface grip is road 1.45, kerb 1.3, grass 0.62. Grass also cuts engine power to 55% and adds drag. Engine `acc` 26 m/s², brake 38, top speed 62 m/s, reverse 12.
+
+**Walls and cars.** Each car has two probe circles of radius 1.05 m at ±1 m along its heading. `Car.bound` pushes the car back inside the wall, removes the outward speed (restitution 0.3) and adds a scrape drag. Car against car uses 2 by 2 circle pairs with equal push-out and restitution 0.35. A car that was touched gets a second wall pass. Speed never exceeds 62 m/s, a step moves at most 0.52 m, and the circle radius is 1.05 m, so nothing tunnels.
+
+**Laps.** `cpAdvance` passes only the next checkpoint in order, only for forward movement. There are 16 checkpoints, and checkpoint 0 is the start line. Cutting across, reversing or jittering over the line gains nothing. `Car.cpn` counts checkpoints and `lapsDone = floor((cpn - 1) / 16)`. The grid sits before the line, so crossing it first counts as the start and not a lap. Positions use `progOf`, which is checkpoints passed plus the distance beyond the last one.
+
+**CPU drivers** (`Race.drive`, `buildLine`). The racing line is a shortest-path relaxation inside the track (clamped to half width minus 2.4 m). The speed plan is `min(52, sqrt(0.85 * G0 * 1.45 / curvature))` with a backward braking pass at 17 m/s² and a forward acceleration pass at 12 m/s². Control is pure pursuit with a look-ahead of `5 + 0.32 v` m. A wobble (Ornstein-Uhlenbeck, time constant 2 s) with standard deviation `err` models mistakes. Cars within 16 m ahead and 2.9 m sideways make a driver move over by 3.2 m, and lift when a slower car is under 7 m ahead. Catch-up against the person is plus or minus 2.5% over plus or minus 200 m.
+
+| Level | `spd` | `err` |
+| --- | --- | --- |
+| Rookie | 0.80 | 1.6 m |
+| Club | 0.91 | 0.9 m |
+| Pro | 0.985 | 0.3 m |
+
+Each CPU car also has a skill factor of 1 plus or minus 1.5%. The person starts fourth.
+
+**Stuck cars.** A car under 2 m/s on grass, against a wall or facing backwards is reset 4 m back on the centreline after 3 s (person) or 2 s (CPU). A CPU car facing the wrong way for 4 s is reset too. R resets the person's car at once.
+
+**Rendering.** `makeArt(T)` draws the whole track once to an offscreen canvas (about 4.2 million pixels at most, so about 17 MB) and a minimap. Only one track's art is kept (`releaseArt`). Cars are baked sprites. The camera is fixed north-up with a short look-ahead and zoom that eases with speed. Smoke, dust and skid marks use a pool of 90 particles and the art canvas. The device pixel ratio is capped at 1.5. The menu background is a still, blurred picture of the cars on the grid.
+
+**Known limits.**
+- The art canvas is upscaled about 1.5 to 2.3 times on large screens, so fine detail is soft.
+- Guests have no prediction. Their own car reacts about 80 ms plus the one-way latency after a key.
+- Two players on one keyboard need the keyboard to report both key sets at once. The `Slash` key sits elsewhere on non-US layouts.
+- Gamepads are assigned in the browser's gamepad order.
+- No tests cover two players or online play. A `tests/online.js` modelled on bowling's would.
+- Best laps from `logic.js` (CPU, one seed): Harbour Loop 30.3 s, Pine Ridge 47.0 s, Mesa Run 39.7 s. Mean finish times by level: Rookie 91.1 s, Club 81.2 s, Pro 76.2 s.
+- `logic.js` checks wall overshoot from the car centre, while the physics probes nose and tail, so a tight corner may report a false overshoot.
+
+**Tests** (run from `racing/`, after `node build.js`):
+
+| Script | What it checks |
+| --- | --- |
+| `logic.js [seeds]` | wall clearance and corner radius on each track, lap counting (clean laps, a cut, reversing, jitter), acceleration, braking to a stop then reverse at most `vrev`, grass, random driving staying inside the walls, high-speed wall hits, a head-on hit, a six-car pile-up, six CPU cars finishing three laps on every track, CPU levels ranked in order, catch-up under 6% (the person's car driven by the CPU, so it does not block the grid), determinism. Expect `logic ok` |
+| `flows.js OUTDIR` | title, settings saved, help, setup clicks, a real keyboard race (gas, steer, reset), pause and resume, restart, a fast-forwarded race to the results table, best lap saved, race again, quit, the resort link, and a landscape phone with touch Gas. Expect `flows ok` |
+
+## Glow Puck (air hockey)
+
+First version. Nothing has been built, run or tested yet.
+
+- Folder `airhockey/`, one build output `airhockey/index.html` (`node airhockey/build.js`). Build order is `../shared/core.js` → base → sim → render → ui, and `ui.js` calls `boot()` last. No `shared/net.js`.
+- Debug hook `window.__puck`. localStorage keys start with `airhockey.` (`settings`, `setup`, `record`, `keys`).
+- Units are metres. `x` runs along the table and `y` across it. Side 0 defends `x = -HL` and side 1 defends `x = +HL`. On a tall screen the view turns so side 0 sits at the bottom (`layout()` in `render.js`).
+- Physics (`sim.js`): fixed step `1/240` s with 4 substeps (`SUB`), so a 10 m/s puck cannot pass through a fast mallet or a rail. The mallet counts as infinitely heavy, so the puck takes the relative speed with restitution `MREST` 0.8. Rails use `WREST` 0.88 and rounded corners of radius `CR`. Each goal mouth (±`GW`) has two point posts. A goal is scored once the puck centre passes `|x| > HL` inside the mouth.
+- Table: half length 1.0 m, half width 0.52 m, puck radius 0.035 m, mallet radius 0.055 m, goal mouth ±0.13 m. Top puck speed 10 m/s, air friction 0.18/s.
+- A mallet heads for its target `(tx, ty)` at its speed cap (`M_PTR` 11, `M_KEY` 4.2, `M_DASH` 8 m/s for 0.18 s). `inHalf()` keeps it in its own half, corners included. A mallet that pins the puck against a rail is pushed back (`unpin`).
+- Rules: a puck slower than `STUCK_V` (1 m/s) in one half for `STUCK_T` (5 s) goes to the other side (event `hand`, yellow countdown pill from 3 s left). The side that conceded serves from its own spot at `±0.45 HL`. First to 5, 7 or 10 (`SETTINGS.goals` indexes `GOAL_OPTS`).
+- `Match.ev` carries `go`, `hit`, `wall`, `goal`, `hand` and `over`. `Game.event` in `ui.js` turns them into sounds, sparks, flashes and banners.
+- CPU (`Cpu`, always side 1): it decides every `think` seconds between `home`, `guard` (predicts where the puck crosses its guard line, with rail bounces through `fold`) and `attack` (gets behind the puck on the line to the aim point, then drives through it at 1.3× speed). The aim point is the goal or, with chance `0.3 aggr`, a bank shot off a side rail.
+
+| Level | think | speed | aim error | aggr |
+| --- | --- | --- | --- | --- |
+| Rookie | 0.22 s | 3.2 m/s | 0.11 m | 0.35 |
+| League | 0.12 s | 5 m/s | 0.055 m | 0.6 |
+| Pro | 0.06 s | 7.5 m/s | 0.025 m | 0.85 |
+
+- Controls: each pointer drives the mallet of the half it lands in (against the CPU every pointer drives side 0). A mouse drives player 1 with no button held. Player 1 keys are `up/down/left/right/act` plus the gamepad, player 2 keys are `p2up..p2act`. Against the CPU both key sets move the human mallet. Keys are screen-relative (`dirToWorld`). `act` is a dash, aimed at the puck when no direction is held.
+- Drawing: the table, glows and air holes go into one offscreen layer per resize. Puck, mallets, trail and sparks are sprites built once per resize. `Fx` uses fixed typed arrays, so the gameplay path allocates nothing. A live match runs at full frame rate. Menus and a paused match are a still blurred picture at the idle rate. A hidden page pauses the match and suspends audio.
+- Unverified: the CPU may push a puck deep in its own corner into its own goal. A puck wedged in a corner may jitter. The mallet sits exactly under the finger on touch, and an offset may feel better.
+
+## Pinewind (disc golf)
+
+First version. Nothing has been built, run or tested yet.
+
+- Folder `discgolf/`, build `node discgolf/build.js` → `discgolf/index.html`. Order: `../shared/core.js` → base → holes → sim → render → ui, and `ui.js` calls `boot()` last. No `shared/net.js`.
+- `base.js`: `store('discgolf.')`, `SETTINGS {sound, guide}` (guide 0 off, 1 short, 2 full), keys (Q/E curve, LB/RB on a pad, added by wrapping `Input.poll`), `Sfx`.
+- `holes.js`: nine holes, total par 30. A hole has `size`, `tee`, `basket`, optional `aim` (dogleg aim point), `fair`, `trees [x,y,r,h]`, seeded `forest`, `bush`, `water`, `land` (islands), `ob`, `wind`, `par`.
+- `prepareHole` packs trees and bushes into one Float64Array (stride 5: x, y, r, height, soft). Forest trees keep clear of the tee, basket, water and OB.
+- Physics in `Disc` (`sim.js`), step `1/240` s, metres, `y` down the map, `z` up.
+  - Launch speed: drive `VMIN` 6 to `VMAX` 32 m/s, putt `PV0` 3.5 to `PV1` 14 m/s.
+  - Drag `KD` 0.008. Lift `min(LMAX 0.95, v²/VC²)` with `VC` 17, putts a flat `PUTT_LIFT` 0.85.
+  - Curve turn `curve·(CT·(v/VMAX)² − CF·max(0, 1−v/VF))` with `CT` 5, `CF` 6, `VF` 20, so the disc turns one way while fast and fades the other way as it slows. Wind drift `WK` 0.3.
+  - A tree or bush hit marks the disc dead and it drops. Water or OB costs one throw and returns the disc to the previous lie.
+  - Catch band: within `CATCH_R` 0.42 m of the pole, height `CZ0`..`CZ1` (0.5..1.35 m), speed at most `CATCH_V` 15 m/s. Faster clanks off. A disc that comes to rest within `CATCH_R` also counts.
+- A throw is a plain `{angle, power, curve}` applied only by `Game.throw` (`applyThrow`). Within `PUTT_R` 12 m it is a putt (slower range, flat lift, little curve).
+- `DRIVE_D`/`PUTT_D` are distance tables simulated at load (about 82 flights). `powerFor(dist, putt)` gives the default power and the CPU's power grid.
+- CPU: `Planner` samples a coarse grid on the real physics, refines the best five, then scores them under the level's own error. `run(ms)` is time-sliced. `cpuThrow` adds the error (σ of aim, power, curve: Rookie .045, .12, .3, League .022, .06, .15, Pro .009, .025, .06).
+- Turn order: setup order on hole 1, then by the previous hole's score. Within a hole the farthest from the basket throws next. Pickup at par + `OVER` (5).
+- Camera (`camera()` in `render.js`) rotates so the throw direction points up. Aim view frames lie and basket, follow view in flight, basket view on a catch.
+- Hole art is drawn once per hole into one offscreen canvas (`buildArt`, at most 2048 px). Only the current hole is kept. No per-frame gradients or shadowBlur.
+- Aiming: slingshot drag on the canvas, two `#curve` buttons on touch, arrows or stick plus Q/E or LB/RB. Hints come from `Input.label`.
+- `busy()` covers `View.dirty`, `View.moving`, flight and timers, held input and the drag. Menus show a still blurred picture. `Sfx.hold` on hide and show.
+- Debug hook `window.__disc`. localStorage keys start with `discgolf.`, best round under `best`.
+- Unverified: flight distances (estimated about 105 m at full power, holes 4 and 9 are about 105 m long), pars, putts arriving inside the catch band, and planner time on hole 6 (estimated 1 to 1.5 s, and the fast mode used by tests plans synchronously).
+
+## Bumper Bash (bumper)
+
+First version. Nothing has been built, run or tested yet.
+
+- Classic scripts, one shared scope. Build order is `../shared/core.js` → base → sim → render → ui, and `ui.js` calls `boot()` last. No `shared/net.js`, no online play. One build output, `bumper/index.html` (`node bumper/build.js`).
+- `base.js`: `store('bumper.')`, `SETTINGS` {sound, shake}, `KEYS`, `Input`, `playerInput`, `Sfx`, seeded `rng` and `gaussOf`, `mod`, `wrapPI`.
+  - Player 1 drives with W A S D and boosts with Space or F. Player 2 uses the arrows and Enter, right Shift or `/`. In a one-player game player 1 may use both sets. Menus accept both sets.
+  - `Input.pads[0..1]` are the first two gamepads as analog direction plus boost (A, RB or RT). `Input.stick` is the floating touch stick. `Input.boostTap` latches a boost tap shorter than one frame.
+  - Cars are driven from `Input.kb` and the per-pad values, never from `Input.s`, so one pad cannot steer both cars.
+- `sim.js`: `Car` and `Match`, fixed step `1/120` s (at most 8 per frame), metres, `x` right, `y` down, platform centre at (0, 0), radius `R0` 16 m.
+  - A car turns toward the wanted direction at `CAR.turn` and drives once it faces it. `car.in` is `{x, y, b}` in world axes. `playerInput()` fills it for people and `Match.drive` for CPU cars.
+  - `CAR`: length 2.5 m, width 1.7 m, vmax 9, acc 13, turn 4.4 rad/s, grip 26, boost +6.5 m/s up to 15 for 0.45 s with a 2.6 s cooldown, restitution 0.75.
+  - Each car is two circles (r 0.85 m, 0.42 m from the centre). The deepest circle pair gives one impulse per hit. `hitMass()` is `0.8+0.55f` nose first and `0.8+0.1f` tail first, so side and rear hits shove more. A speed change over 2.5 m/s stuns (grip 0.22 for 0.6 s) and spins.
+  - A car whose centre leaves the platform falls. The last car standing wins the round. The edge moves in after `SHRINK_T` (30 s) at `0.3+0.025·(t−30)` m/s, so every round ends. Two cars falling together on the last step is a draw with no point.
+  - Knock-off credit goes to the last car that shoved the faller (speed change over 1.5 m/s) within `CREDIT_T` (4 s).
+  - Phases `count`, `play`, `end`, `over`. Events in `M.ev` (only when `sfx` is set): go, boost, bump, fall {car, by}, shrink, round {car}, over.
+  - CPU: picks a target (close, near the rim, or leading), aims at its predicted spot, boosts only when lined up with a safe path, and checks the rim 0.5 s ahead every step.
+
+| Level | react | aim error | rim margin | boost chance | speed share |
+| --- | --- | --- | --- | --- | --- |
+| Rookie | 0.45 s | 0.32 rad | 2.0 m | 0.15 | 0.8 |
+| League | 0.25 s | 0.16 rad | 3.0 m | 0.5 | 0.92 |
+| Pro | 0.12 s | 0.06 rad | 3.8 m | 0.85 | 1 |
+
+- `render.js`: floor and pit art drawn once per resolution change over 15% (`makeArt`), car sprites cached per colour, pooled sparks and rings, chasing rim bulbs in three batches. The camera zooms in as the edge moves in. HUD: scoreboard with round pips, round panel, knock-off feed, banners.
+- `ui.js`: `Game` (match flow, sounds, feed, banners), `UI` (title, main, setup, help, settings, pause, result), `Touch` (stick on the left 60% of the canvas, Boost button bottom right, pause button).
+  - Behind menus the scene is a blurred still picture (`Cam.still`). The CPU-only demo match is simulated for 2.5 s once and then drawn still. `busy()` is `!UI.screen`, and a hidden page pauses the match and holds the audio.
+- Debug hook `window.__bump`. localStorage keys start with `bumper.` (settings, setup, stats).
+- Unverified: impulse sizes, stun and spin, CPU rim caution and the gaps between levels. On screens under 640 px wide the HUD stacks, and the feed may overlap the pause button. While a gamepad is connected the core and `base.js` both call `navigator.getGamepads()` each frame.
 
 ## Online play: `shared/net.js`
 
-Shared by both games and concatenated into their builds. WebRTC with a star topology: the host links to each guest, up to 3. Each link has two data channels: `r` (reliable, ordered) and `u` (unreliable, `maxRetransmits: 0`, for snapshots).
+Shared by Sevens Rush, bowling and racing and concatenated into their builds. WebRTC with a star topology: the host links to each guest, up to 3. Each link has two data channels: `r` (reliable, ordered) and `u` (unreliable, `maxRetransmits: 0`, for snapshots).
 
-**Signalling is a manual code swap.** `Net.invite()` makes an offer and waits for address gathering (no trickle ICE, at most `cfg.gatherMs` 4000 ms), then packs it into a code: JSON, deflate-raw with `CompressionStream` where available, base64url, with a one-letter tag (`z` compressed, `j` plain). The guest's `Net.join(code, name)` returns the reply code, and the host's `Net.accept(reply)` completes the link. Codes are about 600 characters. The only server involved is the public STUN server in `cfg.ice` (Google's). There is no TURN, so strict NATs can fail to connect.
+**Signalling: a 6-digit room code over public WebTorrent trackers.** No server of our own.
+- `cfg.trackers` lists three `wss://` trackers. All three relayed an offer and an answer when checked in December 2026. None promises uptime, so every tracker is used at once and any one is enough.
+- The tracker room is `roomOf(code)`: 20 hex characters of FNV-1a over `cfg.app + ':' + code`. Each game sets `Net.cfg.app` (`sevens-rush`, `bowling`, `racing`), so a code only finds a host of the same game.
+- **Host.** `Net.host()` picks a code (`newCode`, the only `Math.random` call in `net.js`), opens every tracker and announces into the room with no offers. The first tracker reply gives the room's device count (`complete + incomplete`). More than 1 means the code is in use, so it picks another, up to 4 tries. It resolves with the code, or rejects after `cfg.reachMs` (8000 ms) when no tracker answers. It re-announces every 60 s and redials a lost tracker after 15 s while hosting.
+- **Guest.** `Net.join(code, name)` strips non-digits, makes one offer (with both data channels), waits for address gathering (no trickle ICE, at most `cfg.gatherMs` 4000 ms), then announces it on every tracker. The tracker passes each offer to one random device in the room, which may be another guest still joining, so the guest repeats the same offer every `cfg.retryMs` (3000 ms) until answered. The host answers each `offer_id` once (it arrives once per tracker). `join` resolves when the link is open and then closes the guest's tracker sockets. It rejects with a readable message for a bad code, no tracker, no host within `cfg.joinMs` (20000 ms, which also covers a full room, because a full host stays silent) or a failed link.
+- The host keeps a pending link for `cfg.joinMs` at most, so a guest that never connects frees its slot.
+- The trackers see players' IP addresses and room hashes. Anyone can join an open room by guessing its code. The host sees each name and can remove a guest. Codes collide rarely (about 0.5% with 100 rooms open at once), and the in-use check catches most of those.
+- The STUN server in `cfg.ice` (Google's) finds public addresses. There is no TURN, so strict NATs can fail to connect.
 
-**API.** `Net.cfg`, `supported()`, `role` (`'host'`, `'guest'` or `null`), `id`, `count`, `peers()`, `rtt(id)`, `on(event, fn)` and `off`, `host()`, `invite()` → `{id, code}`, `accept(code)`, `cancelInvite()`, `kick(id)`, `join(code, name)` → reply code, `send(m, {fast, to})`, `close()`. Events: `peer` (host: a guest's name arrived), `open` (guest: linked), `msg` (m, from), `leave` (id, why), `fail` (a link dropped before it opened). Pings run every second, and a link with no message for `cfg.timeoutMs` (8000 ms) is dropped. Messages starting with `_` are internal.
+**API.** `Net.cfg`, `supported()`, `role` (`'host'`, `'guest'` or `null`), `id`, `code`, `count`, `peers()`, `rtt(id)`, `on(event, fn)` and `off`, `host()` → code, `kick(id)`, `join(code, name)`, `send(m, {fast, to})`, `close()`. A join still in progress when `close()` runs never settles. Events: `peer` (host: a guest's name arrived), `open` (guest: linked), `msg` (m, from), `leave` (id, why). Pings run every second, and a link with no message for `cfg.timeoutMs` (8000 ms) is dropped. Messages starting with `_` are internal.
 
-**Trade-offs and next steps** are in `notes.md` §2. The owner's current decision: keep the code swap. Short room codes through Trystero (public trackers) or an own Cloudflare Worker can replace it later inside `net.js` without changing the games.
+**Tests.** `shared/tests/tracker.js` is a small local WebTorrent tracker (WebSocket server in plain Node, offers to a random other device, answers back to the offerer). Every online test starts one and sets `Net.cfg.trackers` to it and `Net.cfg.ice = []`, so nothing leaves the machine. `node shared/tests/net.js` (from the repo root) checks two guests joining at once, names, guests leaving the tracker, a short code, an unknown code, a full room, both channels, targeted sends, ping, the in-use code swap, no reachable tracker, a clean leave, a timeout and a late join. Expect `net ok, no errors`.
 
-`node shared/tests/net.js` (from the repo root) links three pages, checks names, a rejected bad code, both channels, targeted sends, ping, a clean leave and a timeout. Expect `net ok, no errors`. Every online test sets `Net.cfg.ice = []`, so nothing leaves the machine.
+## Shared core: `shared/core.js`
+
+One classic script that games concatenate first. Bowling, golf and racing use it. Sevens Rush has its own `engine.js`. Only what bowling really uses is in it, plus key rebinding because the next games need it.
+
+| Name | What it is |
+| --- | --- |
+| `TAU`, `clamp`, `lerp`, `rnd`, `gauss`, `isTouch` | helpers |
+| `store(prefix)` | `{load(k, d), save(k, v), settings(defaults)}` over localStorage, every access in try/catch. `settings` overlays the saved `settings` key on the defaults |
+| `DPR_CAP`, `fitCanvas(cv, cap)` | sets the backing size from the CSS size and returns `{w, h, dpr}`. The ratio is capped at 1.5 (44% fewer pixels than 2, 75% fewer than 3). It only assigns `width` and `height` on a change, because assigning clears the canvas |
+| `createInput(keys, store)` | keys is `{KeyCode: action}`. Returns `{s, p, held, pr(a), rep(a), tap, kb, touch, last, active, label(a), bind(action, codes), poll(dt), clear(), init()}`. A tap latches until the next poll. Gamepad buttons map to the actions `left`, `right`, `up`, `down`, `act`, `back` and `pause`, and `getGamepads()` is only called after a `gamepadconnected` event. `bind` replaces an action's keys and saves them under `keys`. `label(a)` is the on-screen name of its first key, which hints must use |
+| `createSynth(isOn)` | Web Audio helper: `unlock()` (call from a gesture), `setOn`, `hold(true/false)` (suspend or resume), `live()`, `now()`, `noise(t, dur, freq, q, peak, type)`, `tone(t, freq, dur, peak, type, slide)`, `loopNoise(freq)`. A game writes its named sounds on top, as `Sfx` in `bowling/src/base.js` |
+| `Stepper(step, max)` | fixed-step accumulator. `run(dt, fn, max)` calls `fn` once per step and stops when `fn` returns true. It drops time beyond the cap. `alpha` is the interpolation fraction and `peak` the most steps in one call |
+| `Loop` | `Loop.start({frame(dt), busy(), hide(), show()})`. `frame` gets `dt` clamped to 0.05 s. See Low power under Starlight Lanes. `Loop.poke()` asks for full-rate frames for 1.5 s. Keys and pointer presses poke it already |
+
+Rebinding has no menu in bowling yet. `Input.bind('act', ['KeyZ'])` works from the console, and the hints and help text already read `Input.label()`.
+
+## Performance budget
+
+A game must stay cheap on a mid-range phone. Check it with `node shared/tests/perf.js` (repo root, after the build, with `$env:PLAYWRIGHT_BROWSERS_PATH='0'`). The test loads the build in Chromium as a landscape phone (844x390 at 3x), slows the CPU 4x with the DevTools Protocol command `Emulation.setCPUThrottlingRate`, measures CPU and script share in each idle state from the `Performance.getMetrics` values `TaskDuration` and `ScriptDuration`, then samples `requestAnimationFrame` intervals over a gameplay window. It also reads the heap through `performance.memory`, the peak steps per frame, and the build size. It prints JSON and exits 1 when a limit passed as a flag is exceeded. A limit that is left out is not checked.
+
+Each budget is the first measured run rounded up, with the measurement in brackets. None has been checked on a real device, and 4x throttling on a desktop is only a rough stand-in for a phone. `--idle-cpu` is one limit for every idle state of a game, so the most expensive state sets it. Results move from run to run on a desktop with other programs open: the same Sevens Rush build gave a 95th percentile of 33 ms in some runs and 50 ms in others, and bowling passed twice after failing once. Run a failing game two or three more times before treating it as a regression.
+
+| Game | Frame time (4x throttle) | Script per frame | Steps per frame | Idle CPU (menus, between turns) | Heap | Build |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sevens Rush | median 17 ms, 95th percentile 34 ms (16.7 and 33.4, with 21 ms of main-thread work per frame of which 2.8 ms is script) | 4 ms (2.8) | not exposed (loop cap 14) | 2% (87 and 83 before the still picture, 15.1 and 14.4 with it, 0.1 and 0.2 with the idle frame timer) | 20 MB (7, now 17 to 22 from run to run, the peak before garbage collection) | 300 KB raw (292, the unminified `index.html`) |
+| Starlight Lanes | median 34 ms, 95th percentile 50 ms (first run: 33.3 and 50, with 28 ms of main-thread work per frame of which 3.3 ms is script, so canvas drawing is the cost) | 6 ms | 16 (the `Stepper` cap, 12 in practice) | 5% of one core (first run: 4.3% and 4.5%) | 40 MB (first run: 3.5 MB) | 120 KB raw (112 KB now) |
+| Golf | median 17 ms, 95th percentile 20 ms (16.7 and 16.7, 4.1 ms of main-thread work per frame) | 4 ms (1.3 first run, 2.6 second run: the CPU planner's work varies with the shots) | not exposed | 2% (0.7 main menu, 0.6 aiming) | 10 MB (2.4) | 90 KB raw (80) |
+| Racing | median 17 ms, 95th percentile 20 ms (16.7 and 16.8, 11.9 ms of main-thread work per frame) | 2 ms (0.9) | 8, the `Stepper` cap (6) | 2% (0.5 main menu, 0.4 paused, down from 42 and 2.0 before the still picture) | 10 MB (4.3) | 90 KB raw (80) |
+
+Commands:
+- Starlight Lanes: `node shared/tests/perf.js bowling --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 5 --heap-mb 40 --max-kb 120`
+- Sevens Rush: `node shared/tests/perf.js sevens --p50-ms 17 --p95-ms 34 --js-ms 4 --idle-cpu 2 --heap-mb 20 --max-kb 300`
+- Golf: `node shared/tests/perf.js golf --p50-ms 17 --p95-ms 20 --js-ms 4 --idle-cpu 2 --heap-mb 10 --max-kb 90`
+- Racing: `node shared/tests/perf.js racing --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 90`
+
+Not measured yet: Glow Puck, Pinewind and Bumper Bash have no budget row. Racing's build now includes `shared/net.js` and `online.js`, so its `--max-kb 90` limit will likely fail until racing is measured again.
+
+The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
+
+Rules for every game: cap the canvas ratio with `fitCanvas`, run frames at the idle rate when nothing moves, run nothing while hidden, keep gradients and `shadowBlur` out of per-frame drawing, and avoid per-frame allocations.
 
 ## The resort hub
 
-`resort/src/index.html` is one self-contained page: a night sky with a small stadium, a card for each open game (Sevens Rush, Starlight Lanes, and Tennis and Badminton, which both open Rally Point in `courts/`) and smaller "coming soon" cards (Volleyball, Golf, Gridiron, Ultimate, Hockey, Racing, Chess). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
+`resort/src/index.html` is one self-contained page: a night sky with a small stadium, a card for each open game (Sevens Rush, Starlight Lanes, Tennis and Badminton, which both open Rally Point in `courts/` with `?sport=`, Lantern Links, Apex Circuit, Glow Puck, Pinewind, Bumper Bash) and smaller "coming soon" cards (Volleyball, Gridiron, Ultimate, Hockey, Chess). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
 
-**Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html?from=resort`, and with that query each game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu, both going to `../index.html`. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
+**Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` (`copyGame`) adds `<script>window.RESORT = 1</script>` after `<head>` in each game page it copies into `site/`. With that flag (`FROM_RESORT` in each game's `ui.js`) the game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu, both going to `../index.html`. The flag survives a reload and works from disk. The standalone builds (`sevens-rush.vercel.app`, each game's own `index.html`) have no flag and show no resort link. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
 
-**Build.** `node resort/build.js` rebuilds Sevens Rush's `web/` and bowling's `index.html` (skip that with `--no-games`), and Rally Point's `courts/index.html`, then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`, without its dotfiles), `bowling/index.html` and `courts/index.html`. About 400 KB in total. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
+**Build.** `node resort/build.js` rebuilds Sevens Rush's `web/`, and the `index.html` of every game listed in `ONE_FILE` (bowling, courts, golf, racing, airhockey, discgolf, bumper). Skip that with `--no-games`. It then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`, without its dotfiles) and `<game>/index.html` for each `ONE_FILE` game. About 860 KB in total. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
 
 **Deploy.** The resort has no deploy target yet. A natural choice is a new Vercel project serving `site/`. That is the owner's decision, and `sevens-rush.vercel.app` stays as it is.
 
-**Test.** `node resort/tests/hub.js OUTDIR` (repo root, after the build) serves `site/` over HTTP and checks: the cards and their art, that the hub requests no game files, the coming-soon note, keyboard movement, opening and returning from both games (title button and menu item), the "Play again" memory, no sideways scroll on a phone, a tap opening a game, and both games opening and returning with the site loaded from disk. Expect `hub ok`.
+**Test.** `node resort/tests/hub.js OUTDIR` (repo root, after the build) serves `site/` over HTTP and checks: the cards and their art, that the hub requests no game files, the coming-soon note, keyboard movement, opening and returning from Sevens Rush and Starlight Lanes (title button and menu item), the Tennis and Badminton cards opening Rally Point on their sport, the "Play again" memory, no sideways scroll on a phone, a tap opening a game, and every game opening and returning with the site loaded from disk. Expect `hub ok`.
 
-**Add a game.** Put it in its own folder with a build. Add an entry to `GAMES` in `resort/src/index.html` with an art function, copy its build in `resort/build.js`, support `?from=resort` in its menu, and extend `resort/tests/hub.js`.
+**Add a game.** Put it in its own folder with a build. Add an entry to `GAMES` in `resort/src/index.html` with an art function, add its folder to `ONE_FILE` in `resort/build.js`, show the resort link when `window.RESORT` is set, and extend `resort/tests/hub.js`.

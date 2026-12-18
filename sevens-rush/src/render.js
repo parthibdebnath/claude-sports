@@ -20,10 +20,13 @@ function initView(cv) {
   makeCrowd(); View.grass = grassFor('day');
   resize();
   addEventListener('resize', resize);
+  // the ad boards are cached as pictures: draw them again once the page font arrives
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { View.boards = null; View.still = false; });
 }
 function resize() {
   const V = View;
-  V.dpr = Math.min(window.devicePixelRatio || 1, 2) * V.res;
+  // a phone at 3x would draw 9 pixels per CSS pixel: 1.5 draws 2.25, and the pitch is a warped texture that hides the softness
+  V.dpr = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2) * V.res;
   const w = innerWidth, h = innerHeight;
   V.cv.width = Math.round(w * V.dpr); V.cv.height = Math.round(h * V.dpr);
   V.cv.style.width = w + 'px'; V.cv.style.height = h + 'px';
@@ -32,6 +35,7 @@ function resize() {
 }
 function setCamera() {
   const V = View;
+  V.still = false;
   const cams = [[84, 80], [48, 104], [100, 52]];
   const c = cams[SETTINGS.camera] || cams[0];
   V.Dy = c[0]; V.Hz = c[1]; V.D = Math.hypot(V.Dy, V.Hz);
@@ -83,7 +87,7 @@ function precip(ctx, kind, dt) {
   const V = View, W = V.W, H = V.H, d = V.dpr;
   if (!V.drops || V.dropKind !== kind) {
     V.dropKind = kind; V.drops = [];
-    const n = kind === 'rain' ? 260 : 170;
+    const n = kind === 'rain' ? 120 : 80;
     for (let i = 0; i < n; i++) V.drops.push({ x: Math.random() * W, y: Math.random() * H, s: 0.6 + Math.random() * 0.8, p: Math.random() * 6 });
   }
   if (kind === 'rain') {
@@ -97,11 +101,13 @@ function precip(ctx, kind, dt) {
     ctx.stroke();
   } else {
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
     for (const q of V.drops) {
       q.p += dt * 1.5; q.y += 70 * q.s * d * dt; q.x += Math.sin(q.p) * 22 * d * dt - 12 * d * dt;
       if (q.y > H) { q.y = -6; q.x = Math.random() * W; } if (q.x < -4) q.x += W + 8;
-      ctx.beginPath(); ctx.arc(q.x, q.y, (1 + q.s * 1.6) * d, 0, TAU); ctx.fill();
+      const r = (1 + q.s * 1.6) * d; ctx.moveTo(q.x + r, q.y); ctx.arc(q.x, q.y, r, 0, TAU);
     }
+    ctx.fill();
   }
 }
 function drawGrass(ctx) {
@@ -189,13 +195,16 @@ function updateCamera(m, dt, alpha) {
 }
 
 // ---------- main draw ----------
+// goals and corner flags never move, so their depth-sort entries are built once
+const STATIC_ENTS = [];
+for (const s of [-1, 1]) STATIC_ENTS.push({ goal: s, far: true, ry: -P.GW / 2 - 0.05 }, { goal: s, far: false, ry: P.GW / 2 + 0.01 });
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) STATIC_ENTS.push({ flag: true, rx: sx * P.HL, ry: sy * P.HW });
 function drawWorld(m, alpha, dt) {
   const V = View, ctx = V.ctx, W = V.W, H = V.H;
   V.t += dt;
   // background
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#0b1016'); sky.addColorStop(1, '#1a2229');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  if (!V.sky || V.sky.h !== H) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1016'); g.addColorStop(1, '#1a2229'); V.sky = { g, h: H }; }
+  ctx.fillStyle = V.sky.g; ctx.fillRect(0, 0, W, H);
   drawStands(m);
   ctx.fillStyle = '#2b6e31';
   poly(ctx, [[-P.HL - 7, -P.HW - 4.6], [P.HL + 7, -P.HW - 4.6], [P.HL + 7, P.HW + 9], [-P.HL - 7, P.HW + 9]]); ctx.fill();
@@ -227,8 +236,7 @@ function drawWorld(m, alpha, dt) {
   ents.push(b);
   ctx.fillStyle = 'rgba(0,0,0,0.12)';
   for (const s of [-1, 1]) { const gx = s * P.HL, bk = gx + s * (P.GD + 0.9); poly(ctx, [[gx, -P.GW / 2], [gx, P.GW / 2], [bk, P.GW / 2 + 0.5], [bk, -P.GW / 2 + 0.5]]); ctx.fill(); }
-  for (const s of [-1, 1]) { ents.push({ goal: s, far: true, ry: -P.GW / 2 - 0.05 }); ents.push({ goal: s, far: false, ry: P.GW / 2 + 0.01 }); }
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) ents.push({ flag: true, rx: sx * P.HL, ry: sy * P.HW });
+  for (const e of STATIC_ENTS) ents.push(e);
   ents.sort((a, c) => a.ry - c.ry);
   // human indicator rings (under players)
   for (const c of m.ctrls) {
@@ -345,6 +353,7 @@ function shadow(ctx, x, y, r, z) {
   for (const [ox, oy, a] of [[0.42, -0.12, -0.35], [-0.42, -0.12, 0.35], [0.38, 0.1, 0.35], [-0.38, 0.1, -0.35]]) { ctx.beginPath(); ctx.ellipse(PX + PK * ox, PY + PK * oy, PK * s * 1.1, PK * s * View.sinT * 0.5, a, 0, TAU); ctx.fill(); }
   ctx.globalAlpha = 1;
 }
+const PAT_M = new DOMMatrix();
 function drawStands(m) {
   const V = View, ctx = V.ctx;
   const ex = m ? m.excite : 0;
@@ -353,7 +362,8 @@ function drawStands(m) {
     poly(ctx, pts);
     proj(ax, ay, az);
     const s = PK / 14;
-    pat.setTransform(new DOMMatrix([s, 0, 0, s * 0.8, PX, PY + bounce]));
+    PAT_M.a = s; PAT_M.d = s * 0.8; PAT_M.e = PX; PAT_M.f = PY + bounce;
+    pat.setTransform(PAT_M);
     ctx.fillStyle = pat; ctx.fill();
   };
   const yf = -P.HW - 5, yb = -P.HW - 30, xs = P.HL + 7, xb = P.HL + 30;
@@ -366,8 +376,6 @@ function drawStands(m) {
   fill([[-xs - 2, yf, 0.8], [xs + 2, yf, 0.8], [xb, yb, 18], [-xb, yb, 18]], V.crowdPat, 0, yf, 1);
   // front wall of far stand
   ctx.fillStyle = '#20262c'; poly(ctx, [[-xs - 2, yf, 0], [xs + 2, yf, 0], [xs + 2, yf, 1.0], [-xs - 2, yf, 1.0]]); ctx.fill();
-  // roof shadow band
-  const g = ctx.createLinearGradient(0, 0, 0, View.H * 0.2);
   // floodlight glow
   for (const s of [-1, 1]) {
     proj(s * (P.HL + 12), yb - 2, 30);
@@ -390,14 +398,22 @@ function drawBoards(y, near) {
     proj(c, y, h); const p1x = PX, p1y = PY;
     proj(a, y, 0); const p2x = PX, p2y = PY;
     if (Math.max(p0x, p1x) < 0 || Math.min(p0x, p1x) > V.W || p2y < 0 || p0y > V.H) continue;
-    const col = AD_COLS[(i + (near ? 3 : 0)) % AD_COLS.length];
-    ctx.setTransform((p1x - p0x) / (seg * 100), (p1y - p0y) / (seg * 100), (p2x - p0x) / (h * 100), (p2y - p0y) / (h * 100), p0x, p0y);
-    ctx.fillStyle = col[0]; ctx.fillRect(0, 0, seg * 100, h * 100);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, h * 100 - 8, seg * 100, 8);
-    ctx.fillStyle = col[1]; ctx.font = '900 58px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(ADS[(i * 3 + (near ? 5 : 0)) % ADS.length], seg * 50, h * 50 + 2);
+    ctx.setTransform((p1x - p0x) / 400, (p1y - p0y) / 400, (p2x - p0x) / 45, (p2y - p0y) / 45, p0x, p0y);
+    ctx.drawImage(boardTex(i, near), 0, 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
+}
+// one ad board, 400 x 45 pixels for 8 x 0.9 m, drawn once so no text is laid out per frame
+function boardTex(i, near) {
+  const V = View, key = i + (near ? 100 : 0), cache = V.boards || (V.boards = {});
+  if (cache[key]) return cache[key];
+  const c = document.createElement('canvas'); c.width = 400; c.height = 45;
+  const g = c.getContext('2d'), col = AD_COLS[(i + (near ? 3 : 0)) % AD_COLS.length];
+  g.fillStyle = col[0]; g.fillRect(0, 0, 400, 45);
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 41, 400, 4);
+  g.fillStyle = col[1]; g.font = '900 29px Rubik, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(ADS[(i * 3 + (near ? 5 : 0)) % ADS.length], 200, 23.5);
+  return cache[key] = c;
 }
 function drawFlag(ctx, x, y) {
   proj(x, y, 0); const bx = PX, by = PY; proj(x, y, 1.5); const tx = PX, ty = PY, k = PK;

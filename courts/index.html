@@ -1053,7 +1053,7 @@ function chargeMeter(m, P, a) {
 
 // ui.js: the running match, DOM menus, the main loop and boot
 
-const FROM_RESORT = /[?&]from=resort\b/.test(location.search);
+const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 const SPORT_IDS = ['tennis', 'badminton'];
 const COLORS = ['#ff4f8b', '#3fb6ff'];
 const CPU_NAMES = ['Juniper', 'Orbit', 'Maple'];

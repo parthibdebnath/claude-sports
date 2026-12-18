@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06061a">
+<title>Glow Puck</title>
+<meta name="description" content="Glow Puck is a neon air hockey game for the browser. Play a CPU opponent at three levels, or two players on one screen or one phone. Plays with mouse, touch, keyboard or gamepad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#eef4ff;--mut:#9fa8d6;--acc:#3df2ff;--hot:#ff4fd8;--bg:6,6,26}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#06061a;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.menu{position:fixed;inset:0;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,rgba(var(--bg),.93) 0%,rgba(var(--bg),.74) 45%,rgba(var(--bg),.25) 100%)}
+.menu.title{align-items:flex-end;background:linear-gradient(0deg,rgba(var(--bg),.92) 0%,rgba(var(--bg),.4) 55%,rgba(var(--bg),.1) 100%)}
+.menu.setup,.menu.settings{background:linear-gradient(90deg,rgba(var(--bg),.96) 0%,rgba(var(--bg),.88) 48%,rgba(var(--bg),.3) 100%)}
+.menu.result,.menu.help{background:rgba(var(--bg),.86);justify-content:center}
+.title-wrap{padding:0 2vw 6vh;max-width:900px}
+.logo{margin:0;font-weight:900;font-style:italic;line-height:.86;font-size:clamp(58px,12vw,156px);letter-spacing:-.02em;text-transform:uppercase;display:flex;flex-direction:column}
+.logo span:first-child{color:var(--acc);text-shadow:0 0 22px rgba(61,242,255,.55)}
+.logo span:last-child{color:var(--hot);text-shadow:5px 5px 0 #5a1456,0 0 26px rgba(255,79,216,.55)}
+.logo.small{font-size:clamp(40px,6vw,68px);margin-bottom:24px}
+.tag{font-size:clamp(17px,2vw,22px);color:#dfe6ff;margin:18px 0 28px;max-width:36ch}
+.hint{color:var(--mut);font-size:14px;margin:12px 0 0}
+.toresort{margin-left:14px;padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:16px}
+.toresort:hover,.toresort:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.toresort.on{outline:3px solid #fff;outline-offset:3px}
+.press{display:inline-block;min-width:180px;background:var(--acc);color:#061028;font-weight:800;font-size:19px;padding:14px 26px;border-radius:999px;animation:pulse 1.6s ease-in-out infinite}
+.press.on{outline:3px solid #fff;outline-offset:3px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.press{animation:none}}
+.side{width:min(460px,100%);display:flex;flex-direction:column;justify-content:center;padding:2vh 2vw}
+.side.wide{width:min(580px,100%)}
+.center{margin:auto;width:min(720px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
+.hd{margin:0 0 8px;font-weight:900;font-style:italic;font-size:clamp(30px,4vw,46px);line-height:1.05;text-transform:uppercase}
+.score{margin:0 0 12px;font-weight:900;font-size:34px;color:var(--acc)}
+.foot{color:var(--mut);font-size:14px;margin:14px 0 0}
+.list{display:flex;flex-direction:column;gap:8px}
+.list.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.list>button,.srow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent;transition:transform .12s,background .12s}
+.list>button b{font-size:21px;font-weight:800}
+.list>button small{color:var(--mut);font-size:14px}
+.list>button.on,.srow.on{background:rgba(61,242,255,.12);border-color:var(--acc);transform:translateX(8px)}
+.list.row>button.on{transform:translateY(-3px)}
+.list>button.on b{color:var(--acc)}
+.go{background:var(--acc)!important;color:#061028;font-weight:800;align-self:flex-start;padding:12px 26px;border-radius:999px;border:2px solid transparent;margin-top:6px}
+.go.on{outline:3px solid #fff;outline-offset:2px}
+.srow{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px 9px 18px;cursor:pointer}
+.srow>span:first-child{font-weight:700}
+.val{display:flex;align-items:center;gap:6px}
+.val b{min-width:8.5em;text-align:center;font-weight:800;color:var(--acc)}
+.arr{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
+.arr:hover{background:rgba(255,255,255,.18)}
+.help p{margin:0 0 10px;color:#dfe6ff;max-width:62ch}
+.help b{color:var(--acc)}
+.table{display:flex;flex-direction:column;gap:6px;width:min(460px,100%)}
+.trow{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:12px;background:rgba(255,255,255,.06);font-size:17px}
+.trow .nm{flex:1;font-weight:700;color:var(--mut)}
+.trow b{font-size:20px;font-weight:900;text-align:right}
+@media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}.trow{font-size:15px}.trow b{font-size:16px}}
+#pause{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(10,12,40,.8);font-weight:900;font-size:16px}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Glow Puck air hockey table"></canvas>
+<div id="menu" class="menu" hidden></div>
+<button id="pause" hidden aria-label="Pause">II</button>
+<script>
+'use strict';
+// shared/core.js: what the resort's canvas games have in common
+// helpers, storage under a per-game prefix, input (keyboard, gamepad, touch), Web Audio synth,
+// a fixed-step accumulator, a low-power main loop and a canvas sizing helper
+// Classic script with no dependencies. Load it first. Games add their own sounds and actions on top
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// ---------- storage (every access guarded because storage can be blocked)
+// store('starlight.') gives load(key, default), save(key, value) and settings(defaults)
+function store(prefix) {
+  return {
+    load(k, d) { try { const v = JSON.parse(localStorage.getItem(prefix + k)); return v == null ? d : v; } catch (e) { return d; } },
+    save(k, v) { try { localStorage.setItem(prefix + k, JSON.stringify(v)); } catch (e) { } },
+    // the defaults overlaid with what was saved under 'settings'. Save it back with save('settings', obj)
+    settings(defaults) { return Object.assign({}, defaults, this.load('settings', {})); },
+  };
+}
+
+// ---------- canvas
+// 1.5 keeps text and edges clean on 2x and 3x phone screens while filling 44% fewer pixels than 2 and 75% fewer than 3
+const DPR_CAP = 1.5;
+// sets the backing size from the CSS size. Returns the CSS size and the pixel ratio used
+function fitCanvas(cv, cap = DPR_CAP) {
+  const dpr = Math.min(cap, devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  // assigning width clears the canvas even to the same value, so only do it on a change
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  return { w, h, dpr };
+}
+
+// ---------- input
+// Poll once per frame. Actions are the values of the key map. Gamepad buttons map to the actions named
+// left, right, up, down, act, back and pause (D-pad or left stick, A, B, Start)
+const KEY_NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', NumpadEnter: 'Enter' };
+const keyName = code => KEY_NAMES[code] || code.replace(/^(Key|Digit|Numpad)/, '');
+// keys: {KeyCode: action}. st: a store, so that rebound keys are kept under 'keys'
+function createInput(keys, st) {
+  const I = {
+    keys, actions: [...new Set(Object.values(keys))], over: st ? st.load('keys', {}) : {},
+    // s: held now, p: held at the last poll, held: seconds held. tap latches a press until the next poll
+    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0,
+    init() {
+      for (const a in this.over) this.bind(a, this.over[a], false);
+      addEventListener('keydown', e => {
+        const a = this.keys[e.code]; if (!a) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault(); if (!e.repeat) this.tap[a] = true; this.kb[a] = true; this.last = 'kb';
+      });
+      addEventListener('keyup', e => { const a = this.keys[e.code]; if (a) this.kb[a] = false; });
+      addEventListener('blur', () => { this.kb = {}; this.touch = {}; });
+      // getGamepads() allocates, so it is only called once a pad has announced itself
+      addEventListener('gamepadconnected', () => this.np++);
+      addEventListener('gamepaddisconnected', () => { this.np = Math.max(0, this.np - 1); });
+    },
+    // makes codes the only keys for an action
+    bind(action, codes, save = true) {
+      for (const c in this.keys) if (this.keys[c] === action || codes.includes(c)) delete this.keys[c];
+      for (const c of codes) this.keys[c] = action;
+      if (save && st) { this.over[action] = codes; st.save('keys', this.over); }
+    },
+    // the name of the first key bound to an action, for on-screen hints
+    label(action) { for (const c in this.keys) if (this.keys[c] === action) return keyName(c); return '?'; },
+    poll(dt) {
+      const pad = this.pd; let any = false;
+      for (const a of this.actions) pad[a] = false;
+      const on = a => { pad[a] = true; any = true; };
+      if (this.np) for (const g of navigator.getGamepads()) {
+        if (!g || !g.connected) continue;
+        const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+        if (b(14) || ax < -0.45) on('left');
+        if (b(15) || ax > 0.45) on('right');
+        if (b(12) || ay < -0.45) on('up');
+        if (b(13) || ay > 0.45) on('down');
+        if (b(0)) on('act');
+        if (b(1)) on('back');
+        if (b(9)) on('pause');
+      }
+      if (any) { this.last = 'pad'; Loop.poke(); }
+      this.dtLast = dt; this.active = false;
+      for (const a of this.actions) {
+        this.p[a] = this.s[a];
+        // a tap seen as released at the last poll forces one up-frame first, so pr() still fires
+        if (this.tap[a] && this.p[a] && !this.kb[a] && !this.touch[a]) this.p[a] = false;
+        this.s[a] = !!(this.kb[a] || this.touch[a] || pad[a] || this.tap[a]);
+        if (this.s[a]) this.active = true;
+        this.held[a] = this.s[a] ? (this.held[a] || 0) + dt : 0;
+      }
+      this.tap = {};
+    },
+    pr(a) { return this.s[a] && !this.p[a]; },
+    // a press, then auto-repeat while held (menus and fine adjustment)
+    rep(a) { const h = this.held[a]; return this.pr(a) || (h > 0.35 && Math.floor((h - 0.35) / 0.07) !== Math.floor((h - 0.35 - this.dtLast) / 0.07)); },
+    clear() { this.kb = {}; this.touch = {}; this.tap = {}; for (const a of this.actions) { this.s[a] = this.p[a] = false; this.held[a] = 0; } },
+  };
+  return I;
+}
+
+// ---------- audio (Web Audio, all synthesised)
+// isOn() says whether sound is enabled. A game builds its own named sounds from noise() and tone()
+// Times t are AudioContext seconds, so pass now() or later
+function createSynth(isOn) {
+  let ac = null, out = null, comp = null, buf = null;
+  const live = () => !!ac && ac.state === 'running' && isOn();
+  function env(g, t, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+  return {
+    live,
+    now: () => ac.currentTime,
+    // call from a user gesture. Creates the context once, resumes it if the browser suspended it
+    unlock() {
+      if (!ac) {
+        try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+        comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = isOn() ? 0.7 : 0;
+        comp.connect(out); out.connect(ac.destination);
+        buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const d = buf.getChannelData(0); let b = 0;
+        for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + 0.03 * w) / 1.03; d[i] = b * 3 + w * 0.15; }
+      }
+      if (ac.state === 'suspended') ac.resume();
+    },
+    setOn(v) { if (out) out.gain.value = v ? 0.7 : 0; },
+    // suspends or resumes the context, so a hidden page spends nothing on audio
+    hold(v) { if (ac) v ? ac.suspend() : ac.resume(); },
+    noise(t, dur, freq, q, peak, type = 'bandpass') {
+      const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+      const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ac.createGain(); env(g, t, 0.003, peak, dur);
+      s.connect(f); f.connect(g); g.connect(comp); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    },
+    tone(t, freq, dur, peak, type = 'sine', slide = 0) {
+      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+      const g = ac.createGain(); env(g, t, 0.006, peak, dur); o.connect(g); g.connect(comp); o.start(t); o.stop(t + dur + 0.05);
+    },
+    // a looping low-passed noise (rolling, engines, wind). Silent until its gain is set. Returns {s, f, g}
+    loopNoise(freq) {
+      const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+      const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(comp); s.start();
+      return { s, f, g };
+    },
+  };
+}
+
+// ---------- fixed steps
+// Runs a simulation at a fixed step. alpha (0 to 1) is how far the next step is under way, for interpolated drawing
+// peak is the most steps ever run in one call, which the performance test reads
+class Stepper {
+  constructor(step, max) { this.step = step; this.max = max; this.acc = 0; this.peak = 0; }
+  get alpha() { return this.acc / this.step; }
+  // calls fn once per elapsed step, at most max times, and stops early when fn returns true
+  // Time left over after that is dropped, so a slow frame cannot make the next one slower still
+  run(dt, fn, max = this.max) {
+    this.acc += dt; let n = 0;
+    while (this.acc >= this.step && n < max) { this.acc -= this.step; n++; if (fn()) break; }
+    if (this.acc >= this.step) this.acc = 0;
+    if (n > this.peak) this.peak = n;
+    return n;
+  }
+}
+
+// ---------- main loop
+// start({frame(dt), busy(), hide(), show()})
+// frame runs on requestAnimationFrame while busy() is true or for lingerMs after any key, tap or pad input
+// Otherwise it runs on a timer every idleMs, which keeps menus and quiet moments near zero CPU
+// A hidden page runs nothing. hide and show are optional hooks for pausing the game and audio
+const Loop = {
+  idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
+  o: null, last: 0, until: 0, raf: 0, timer: 0,
+  start(o) {
+    this.o = o; this.until = performance.now() + this.lingerMs;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
+      else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
+    });
+    for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => this.poke(), true);
+    this.next();
+  },
+  // asks for full-rate frames for the next lingerMs, and wakes an idle timer now
+  poke() {
+    this.until = performance.now() + this.lingerMs;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; this.next(); }
+  },
+  next() {
+    if (document.hidden || this.raf || this.timer) return;
+    if (performance.now() < this.until || this.o.busy()) this.raf = requestAnimationFrame(now => this.tick(now));
+    else this.timer = setTimeout(() => this.tick(performance.now()), this.idleMs);
+  },
+  tick(now) {
+    this.raf = this.timer = 0;
+    const dt = Math.min(this.maxDt, Math.max(0, (now - (this.last || now)) / 1000)); this.last = now;
+    this.frames++;
+    // a frame that throws must not stop the loop
+    try { this.o.frame(dt); } finally { this.next(); }
+  },
+};
+
+// base.js: Glow Puck on top of shared/core.js: storage, settings, key map, input and the game's sounds
+
+const ST = store('airhockey.');
+const { load, save } = ST;
+
+// goals: index into GOAL_OPTS (sim.js). fx: puck trail and sparks on or off
+const SETTINGS = ST.settings({ sound: 1, goals: 1, fx: 1 });
+const saveSettings = () => save('settings', SETTINGS);
+
+// Player 1 has its own key set and the gamepad (the core maps a pad to up, down, left, right, act, back, pause)
+// Player 2 has a second key set. Menus accept both sets
+const KEYS = {
+  KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', Space: 'act', KeyF: 'act',
+  ArrowUp: 'p2up', ArrowDown: 'p2down', ArrowLeft: 'p2left', ArrowRight: 'p2right', Enter: 'p2act', NumpadEnter: 'p2act', ShiftRight: 'p2act',
+  Escape: 'pause', KeyP: 'pause', Backspace: 'back', KeyX: 'back',
+};
+const Input = createInput(KEYS, ST);
+
+const Sfx = (() => {
+  const syn = createSynth(() => SETTINGS.sound), { live, now, noise, tone } = syn;
+  let lastHit = 0, lastWall = 0;
+  return {
+    unlock: syn.unlock, setOn: syn.setOn, hold: syn.hold,
+    blip(h = 1) { if (!live()) return; tone(now(), 520 * h, 0.07, 0.08, 'triangle'); },
+    beep(f, dur = 0.14) { if (!live()) return; tone(now(), f, dur, 0.12, 'square'); },
+    // mallet on puck: a hard plastic clack, louder and brighter with the impact speed in m/s
+    clack(v) {
+      if (!live()) return; const t = now(); if (t - lastHit < 0.03) return; lastHit = t;
+      const k = clamp(v / 7, 0.12, 1);
+      noise(t, 0.035, 2600 + 1600 * k, 2, 0.3 * k); tone(t, 700 + 500 * k, 0.05, 0.12 * k, 'triangle', 0.6);
+    },
+    // puck on a rail: a shorter, duller tick
+    tick(v) {
+      if (!live()) return; const t = now(); if (t - lastWall < 0.03) return; lastWall = t;
+      const k = clamp(v / 7, 0.1, 1); noise(t, 0.03, 1500, 1.5, 0.18 * k); tone(t, 320, 0.04, 0.06 * k, 'square', 0.7);
+    },
+    horn() { if (!live()) return; const t = now(); tone(t, 220, 0.55, 0.12, 'sawtooth'); tone(t, 277, 0.55, 0.09, 'sawtooth'); tone(t, 330, 0.55, 0.08, 'sawtooth'); noise(t + 0.05, 0.6, 1200, 0.5, 0.08); },
+    dash() { if (!live()) return; noise(now(), 0.12, 900, 0.8, 0.07); },
+    win() { if (!live()) return; const t = now(); [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.1, f, 0.26, 0.11, 'triangle')); noise(t + 0.3, 1, 1400, 0.4, 0.08); },
+    lose() { if (!live()) return; const t = now(); [392, 330, 262].forEach((f, i) => tone(t + i * 0.14, f, 0.3, 0.1, 'triangle')); },
+  };
+})();
+
+// sim.js: table, puck and mallet physics, the match rules and the CPU player
+// Units are metres. x runs along the table and y across it. Side 0 defends the end at x = -HL, side 1 the end at x = +HL
+
+const STEP = 1 / 240, SUB = 4, DT = STEP / SUB;   // four substeps keep a 10 m/s puck from passing through a fast mallet
+const HL = 1.0, HW = 0.52;                        // half length and half width of the playing surface
+const PR = 0.035, MR = 0.055, GW = 0.13, CR = 0.1; // puck and mallet radius, goal mouth half width, corner radius
+const VMAX = 10, FRICTION = 0.18, MREST = 0.8, WREST = 0.88, FR_K = Math.exp(-FRICTION * STEP);
+const M_PTR = 11, M_KEY = 4.2, M_DASH = 8, DASH_T = 0.18; // mallet speed caps in m/s: pointer, keys, a dash
+const STUCK_V = 1, STUCK_T = 5;   // a puck slower than STUCK_V in one half for STUCK_T seconds goes to the other side
+const COUNT_T = 3, GOAL_T = 1.6;
+const GOAL_OPTS = [5, 7, 10];
+const HOME_X = HL - 0.16;
+// think: seconds between decisions (its reaction time), speed: mallet cap, err: aim and position error in metres,
+// aggr: the chance it attacks a fast puck rather than guards, and the chance of a bank shot
+const CPU_LEVELS = [
+  { name: 'Rookie', think: 0.22, speed: 3.2, err: 0.11, aggr: 0.35 },
+  { name: 'League', think: 0.12, speed: 5, err: 0.055, aggr: 0.6 },
+  { name: 'Pro', think: 0.06, speed: 7.5, err: 0.025, aggr: 0.85 },
+];
+
+// the y a puck reaches after bouncing between the side rails (no corners)
+const YL = HW - PR;
+function fold(y) { const m = (((y + YL) % (4 * YL)) + 4 * YL) % (4 * YL); return m < 2 * YL ? m - YL : 3 * YL - m; }
+
+// keeps a mallet centre inside its own half, rounded corners included. Writes CX, CY
+let CX = 0, CY = 0;
+function inHalf(sx, x, y) {
+  const x0 = sx < 0 ? -HL + MR : MR, x1 = sx < 0 ? -MR : HL - MR;
+  x = clamp(x, x0, x1); y = clamp(y, -HW + MR, HW - MR);
+  const ex = HL - CR, ey = HW - CR;
+  if (Math.abs(x) > ex && Math.abs(y) > ey) {
+    const cx = Math.sign(x) * ex, cy = Math.sign(y) * ey, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy), lim = CR - MR;
+    if (d > lim) { x = cx + dx / d * lim; y = cy + dy / d * lim; }
+  }
+  CX = x; CY = y;
+}
+
+class Mallet {
+  constructor(side) { this.side = side; this.sx = side ? 1 : -1; this.cap = M_PTR; this.dash = 0; this.home(); }
+  home() { this.x = this.ox = this.tx = this.sx * HOME_X; this.y = this.oy = this.ty = 0; this.vx = this.vy = 0; this.dash = 0; }
+  // the point this mallet heads for, kept inside its half
+  aim(x, y) { inHalf(this.sx, x, y); this.tx = CX; this.ty = CY; }
+  move(dt) {
+    let dx = this.tx - this.x, dy = this.ty - this.y; const d = Math.hypot(dx, dy), m = this.cap * dt;
+    if (d > m) { dx *= m / d; dy *= m / d; }
+    this.x += dx; this.y += dy; this.vx = dx / dt; this.vy = dy / dt;
+  }
+}
+
+// one match. o: {cpu: CPU level index, or -1 for two humans, goals: goals to win}
+class Match {
+  constructor(o) {
+    this.cpu = o.cpu; this.goals = o.goals;
+    this.m = [new Mallet(0), new Mallet(1)];
+    this.p = { x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, on: true };
+    this.score = [0, 0]; this.phase = 'count'; this.pt = 0; this.t = 0; this.ev = [];
+    this.stuck = 0; this.stuckSide = 0; this.win = -1; this.serve = 0;
+    // stats for the result screen
+    this.top = 0; this.last = -1; this.rally = 0; this.bestRally = 0; this.shots = [0, 0];
+    this.ai = this.cpu >= 0 ? new Cpu(CPU_LEVELS[this.cpu], this.m[1]) : null;
+  }
+  // puts the puck at rest at x, y. home also sends both mallets back to their goals
+  place(x, y, home) {
+    const p = this.p; p.x = p.ox = x; p.y = p.oy = y; p.vx = p.vy = 0; p.on = true; this.stuck = 0; this.last = -1; this.rally = 0;
+    if (home) for (const m of this.m) m.home();
+  }
+  step() {
+    const p = this.p, ph = this.phase;
+    this.t += STEP; this.pt += STEP;
+    for (const m of this.m) { m.ox = m.x; m.oy = m.y; if (m.dash > 0) m.dash -= STEP; }
+    p.ox = p.x; p.oy = p.y;
+    if (this.ai) this.ai.update(this);
+    if (ph === 'over') return;
+    // the puck waits during the countdown and is in the net during a goal, while the mallets still move
+    if (ph !== 'play') {
+      for (let i = 0; i < SUB; i++) for (const m of this.m) m.move(DT);
+      if (ph === 'count' && this.pt >= COUNT_T) { this.phase = 'play'; this.pt = 0; this.ev.push({ k: 'go' }); }
+      else if (ph === 'goal' && this.pt >= GOAL_T) {
+        if (this.win >= 0) { this.phase = 'over'; this.pt = 0; this.ev.push({ k: 'over', side: this.win }); return; }
+        // the side that conceded serves from its own half
+        this.place(this.serve ? HL * 0.45 : -HL * 0.45, 0, true); this.phase = 'play'; this.pt = 0;
+      }
+      return;
+    }
+    for (let i = 0; i < SUB; i++) {
+      for (const m of this.m) m.move(DT);
+      p.x += p.vx * DT; p.y += p.vy * DT;
+      for (const m of this.m) this.collide(m);
+      this.walls();
+      for (const m of this.m) this.unpin(m);
+      if (Math.abs(p.x) > HL && Math.abs(p.y) < GW) { this.goal(p.x > 0 ? 0 : 1); return; }
+    }
+    p.vx *= FR_K; p.vy *= FR_K;
+    // a slow puck left in one half is handed over, so nobody can stall
+    const sp = Math.hypot(p.vx, p.vy), half = p.x < 0 ? 0 : 1;
+    if (sp < STUCK_V && Math.abs(p.x) > PR + MR) {
+      if (half !== this.stuckSide) { this.stuck = 0; this.stuckSide = half; }
+      this.stuck += STEP;
+      if (this.stuck >= STUCK_T) { const to = 1 - half; this.place(to ? HL * 0.45 : -HL * 0.45, 0, false); this.ev.push({ k: 'hand', side: to }); }
+    } else this.stuck = 0;
+  }
+  collide(m) {
+    const p = this.p, R = PR + MR; let dx = p.x - m.x, dy = p.y - m.y; const d2 = dx * dx + dy * dy;
+    if (d2 >= R * R) return;
+    let d = Math.sqrt(d2);
+    if (d < 1e-9) { dx = -m.sx; dy = 0; d = 1; }
+    const nx = dx / d, ny = dy / d;
+    p.x = m.x + nx * R; p.y = m.y + ny * R;
+    const vn = (p.vx - m.vx) * nx + (p.vy - m.vy) * ny;
+    if (vn >= 0) return;
+    p.vx -= (1 + MREST) * vn * nx; p.vy -= (1 + MREST) * vn * ny;
+    let sp = Math.hypot(p.vx, p.vy);
+    if (sp > VMAX) { p.vx *= VMAX / sp; p.vy *= VMAX / sp; sp = VMAX; }
+    if (sp > this.top) this.top = sp;
+    if (this.last !== m.side) { if (this.last >= 0) this.rally++; this.last = m.side; if (this.rally > this.bestRally) this.bestRally = this.rally; }
+    if (-vn > 2) this.shots[m.side]++;
+    if (-vn > 0.3) this.ev.push({ k: 'hit', v: -vn, side: m.side, x: p.x, y: p.y });
+  }
+  // side rails, rounded corners, end rails and the two posts of each goal mouth
+  walls() {
+    const p = this.p, ax = Math.abs(p.x), ay = Math.abs(p.y), ex = HL - CR, ey = HW - CR;
+    if (ax > ex && ay > ey) {
+      const cx = Math.sign(p.x) * ex, cy = Math.sign(p.y) * ey, dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy), lim = CR - PR;
+      if (d > lim) this.bounce(dx / d, dy / d, cx + dx / d * lim, cy + dy / d * lim);
+      return;
+    }
+    if (p.y > YL) this.bounce(0, 1, p.x, YL);
+    else if (p.y < -YL) this.bounce(0, -1, p.x, -YL);
+    if (ax <= HL - PR) return;
+    const sx = Math.sign(p.x);
+    if (Math.abs(p.y) >= GW) { this.bounce(sx, 0, sx * (HL - PR), p.y); return; }
+    // inside the mouth: the posts are points at the ends of the slot
+    const qy = (p.y < 0 ? -1 : 1) * GW, dx = p.x - sx * HL, dy = p.y - qy, d = Math.hypot(dx, dy);
+    if (d < PR && d > 1e-9) this.bounce(-dx / d, -dy / d, sx * HL + dx / d * PR, qy + dy / d * PR);
+  }
+  // n points out of the table (into the rail). Moves the puck to x, y and reflects the speed going into the rail
+  bounce(nx, ny, x, y) {
+    const p = this.p; p.x = x; p.y = y;
+    const vn = p.vx * nx + p.vy * ny;
+    if (vn <= 0) return;
+    p.vx -= (1 + WREST) * vn * nx; p.vy -= (1 + WREST) * vn * ny;
+    if (vn > 0.4) this.ev.push({ k: 'wall', v: vn, x, y });
+  }
+  // a mallet that pins the puck against a rail is pushed back instead
+  unpin(m) {
+    const p = this.p, R = PR + MR, dx = p.x - m.x, dy = p.y - m.y, d2 = dx * dx + dy * dy;
+    if (d2 >= R * R || d2 < 1e-12) return;
+    const d = Math.sqrt(d2); inHalf(m.sx, p.x - dx / d * R, p.y - dy / d * R); m.x = CX; m.y = CY;
+  }
+  goal(side) {
+    const p = this.p; p.on = false; p.vx = p.vy = 0;
+    this.score[side]++; this.serve = 1 - side; this.phase = 'goal'; this.pt = 0; this.stuck = 0;
+    if (this.score[side] >= this.goals) this.win = side;
+    this.ev.push({ k: 'goal', side, x: p.x, y: p.y });
+  }
+}
+
+// ---------- the CPU (always side 1). It decides every L.think seconds and steers towards that decision every step
+class Cpu {
+  constructor(L, m) { this.L = L; this.m = m; this.tt = 0; this.mode = 'home'; this.aimY = 0; this.off = 0; this.hit = false; }
+  update(M) {
+    const m = this.m, L = this.L, p = M.p;
+    m.cap = L.speed * (this.hit ? 1.3 : 1);
+    if (M.phase !== 'play' || !p.on) { m.aim(HOME_X, 0); this.hit = false; this.tt = 0; return; }
+    this.tt -= STEP;
+    if (this.tt <= 0) { this.tt = L.think * (0.7 + Math.random() * 0.6); this.think(M); }
+    this.steer(M);
+  }
+  think(M) {
+    const p = M.p, L = this.L, mine = p.x > 0, coming = p.vx > 0.3, fast = Math.hypot(p.vx, p.vy) > 2.5;
+    if (!mine) this.mode = coming ? 'guard' : 'home';
+    else if (fast && coming && Math.random() > L.aggr * 0.6) this.mode = 'guard';
+    else this.mode = 'attack';
+    // a bank shot aims at the goal's mirror image beyond a side rail, so one bounce takes it to the goal
+    this.aimY = (Math.random() < 0.3 * L.aggr ? (Math.random() < 0.5 ? -2 : 2) * YL : 0) + gauss() * L.err;
+    this.off = gauss() * L.err;
+  }
+  steer(M) {
+    const p = M.p, m = this.m, R = PR + MR;
+    this.hit = false;
+    if (this.mode === 'home') { m.aim(HOME_X, p.y * 0.35 + this.off); return; }
+    if (this.mode === 'guard') {
+      const lx = HL - 0.2;
+      if (p.vx > 0.05 && p.x < lx) { const t = (lx - p.x) / p.vx; m.aim(lx, clamp(fold(p.y + p.vy * t), -GW * 1.6, GW * 1.6) + this.off); }
+      else m.aim(HOME_X, p.y * 0.5);
+      return;
+    }
+    // attack: get behind the puck on the line to the aim point, then drive through it
+    const t = clamp(Math.hypot(m.x - p.x, m.y - p.y) / (this.L.speed * 1.2), 0, 0.5);
+    const px = clamp(p.x + p.vx * t, PR, HL - PR), py = fold(p.y + p.vy * t);
+    let dx = -HL - px, dy = this.aimY - py; const dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;
+    const rel = (m.x - px) * dx + (m.y - py) * dy, lat = (m.x - px) * -dy + (m.y - py) * dx;
+    if (rel > -R * 0.6 || Math.abs(lat) > R * 0.8) {
+      // not lined up yet. From in front of the puck, swing round its side rather than through it
+      const side = rel > 0 ? (lat < 0 ? -1 : 1) * R * 1.2 : 0;
+      m.aim(px - dx * (R + 0.05) - dy * side, py - dy * (R + 0.05) + dx * side);
+    } else { this.hit = true; m.aim(px + dx * 0.25, py + dy * 0.25); }
+  }
+}
+
+// render.js: the table (drawn once per resize into an offscreen layer), sprites, puck trail, sparks and HUD
+// View holds a 2x3 matrix from metres to CSS pixels. On a tall screen the table turns so side 0 sits at the bottom
+
+let cv, ctx, W = 0, H = 0, DPR = 1, layer = null, lctx = null;
+let PX = 0, PY = 0, WX = 0, WY = 0; // last results of proj() and unproj() / dirToWorld()
+const View = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, s: 1, rot: false, dirty: true, spr: null, fScore: '', fName: '' };
+const FONT = 'Rubik, system-ui, sans-serif';
+const COL = ['#3df2ff', '#ff4fd8'], RGB = ['61,242,255', '255,79,216'];
+const FRAME = 0.06; // rail width outside the playing surface
+const NUM = Array.from({ length: 11 }, (_, i) => String(i));
+const SCORE_COL = RGB.map(c => `rgba(${c},0.2)`), NAME_COL = RGB.map(c => `rgba(${c},0.55)`);
+
+function initView(c) {
+  cv = c; ctx = cv.getContext('2d'); layer = document.createElement('canvas'); lctx = layer.getContext('2d');
+  resize(); addEventListener('resize', resize);
+}
+function resize() {
+  const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr;
+  layer.width = cv.width; layer.height = cv.height;
+  layout(); buildLayer(); buildSprites(); View.dirty = true;
+}
+// fit the table with its rails between the pause button above and a small margin below
+function layout() {
+  const top = 56, bot = 14, side = 12, ex = HL + FRAME, ey = HW + FRAME;
+  const aw = Math.max(60, W - side * 2), ah = Math.max(60, H - top - bot), rot = H > W;
+  const s = rot ? Math.min(aw / (2 * ey), ah / (2 * ex)) : Math.min(aw / (2 * ex), ah / (2 * ey));
+  const cx = side + aw / 2, cy = top + ah / 2;
+  View.s = s; View.rot = rot;
+  if (!rot) { View.a = s; View.b = 0; View.c = 0; View.d = s; }
+  else { View.a = 0; View.b = -s; View.c = s; View.d = 0; }
+  View.e = cx; View.f = cy;
+  View.fScore = `900 ${Math.round(s * 0.3)}px ${FONT}`; View.fName = `800 ${Math.max(11, Math.round(s * 0.045))}px ${FONT}`;
+}
+function proj(x, y) { PX = View.a * x + View.c * y + View.e; PY = View.b * x + View.d * y + View.f; }
+function unproj(sx, sy) {
+  const det = View.a * View.d - View.b * View.c, u = sx - View.e, v = sy - View.f;
+  WX = (View.d * u - View.c * v) / det; WY = (-View.b * u + View.a * v) / det;
+}
+function dirToWorld(dx, dy) {
+  const det = View.a * View.d - View.b * View.c;
+  WX = (View.d * dx - View.c * dy) / det; WY = (-View.b * dx + View.a * dy) / det;
+}
+const setWorld = g => g.setTransform(DPR * View.a, DPR * View.b, DPR * View.c, DPR * View.d, DPR * View.e, DPR * View.f);
+const setScreen = g => g.setTransform(DPR, 0, 0, DPR, 0, 0);
+function rrect(g, x0, y0, x1, y1, r) {
+  g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x1, y0, x1, y1, r); g.arcTo(x1, y1, x0, y1, r); g.arcTo(x0, y1, x0, y0, r); g.arcTo(x0, y0, x1, y0, r); g.closePath();
+}
+
+// ---------- the static table
+function buildLayer() {
+  const g = lctx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const bg = g.createRadialGradient(layer.width / 2, layer.height / 2, 0, layer.width / 2, layer.height / 2, Math.max(layer.width, layer.height) * 0.7);
+  bg.addColorStop(0, '#12123a'); bg.addColorStop(1, '#04040f');
+  g.fillStyle = bg; g.fillRect(0, 0, layer.width, layer.height);
+  setWorld(g);
+  // rails
+  g.fillStyle = '#161a3c'; rrect(g, -HL - FRAME, -HW - FRAME, HL + FRAME, HW + FRAME, CR + FRAME); g.fill();
+  // playing surface, each half faintly tinted in its player's colour
+  const sf = g.createLinearGradient(0, -HW, 0, HW); sf.addColorStop(0, '#0c1236'); sf.addColorStop(0.5, '#101a48'); sf.addColorStop(1, '#0c1236');
+  g.fillStyle = sf; rrect(g, -HL, -HW, HL, HW, CR); g.fill();
+  g.save(); rrect(g, -HL, -HW, HL, HW, CR); g.clip();
+  g.fillStyle = `rgba(${RGB[0]},0.05)`; g.fillRect(-HL, -HW, HL, 2 * HW);
+  g.fillStyle = `rgba(${RGB[1]},0.05)`; g.fillRect(0, -HW, HL, 2 * HW);
+  // air holes
+  g.fillStyle = 'rgba(170,200,255,0.13)';
+  for (let x = -HL + 0.05; x < HL - 0.03; x += 0.065) for (let y = -HW + 0.05; y < HW - 0.03; y += 0.065) { g.beginPath(); g.arc(x, y, 0.0045, 0, TAU); g.fill(); }
+  g.restore();
+  // markings, with the glow drawn once here and never per frame
+  g.lineCap = 'round';
+  const line = (col, w, blur) => { g.strokeStyle = col; g.lineWidth = w; g.shadowColor = col; g.shadowBlur = blur * DPR; };
+  line('rgba(255,255,255,0.75)', 0.008, 10);
+  g.beginPath(); g.moveTo(0, -HW); g.lineTo(0, HW); g.stroke();
+  g.beginPath(); g.arc(0, 0, 0.16, 0, TAU); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(0, 0, 0.012, 0, TAU); g.fill();
+  for (let s = 0; s < 2; s++) {
+    const sx = s ? 1 : -1;
+    line(COL[s], 0.008, 12);
+    g.beginPath(); g.arc(sx * HL, 0, 0.24, s ? Math.PI / 2 : -Math.PI / 2, s ? Math.PI * 1.5 : Math.PI / 2); g.stroke();
+    g.beginPath(); g.arc(sx * HL * 0.45, 0, 0.02, 0, TAU); g.stroke();
+    // the rail of this half, in its colour
+    g.save(); g.beginPath(); g.rect(s ? 0 : -HL - 1, -HW - 1, HL + 1, 2 * HW + 2); g.clip();
+    line(COL[s], 0.012, 16); rrect(g, -HL, -HW, HL, HW, CR); g.stroke(); g.restore();
+  }
+  g.shadowBlur = 0;
+  // goal slots cut through the end rails
+  for (let s = 0; s < 2; s++) {
+    const sx = s ? 1 : -1;
+    g.fillStyle = '#020208'; g.fillRect(s ? HL - 0.004 : -HL - FRAME - 0.01, -GW, FRAME + 0.014, 2 * GW);
+    g.fillStyle = COL[s]; g.fillRect(sx * (HL + FRAME) - (s ? 0.008 : 0), -GW, 0.008, 2 * GW);
+  }
+}
+
+// ---------- sprites, built in device pixels once per resize
+function sprite(r, draw) {
+  const pad = Math.ceil(r * 0.9) + 2, n = Math.ceil(r * 2) + pad * 2, c = document.createElement('canvas');
+  c.width = c.height = n; const g = c.getContext('2d'); g.translate(n / 2, n / 2); draw(g, r); return c;
+}
+function glow(r, rgb) {
+  return sprite(r, (g, r) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${rgb},0.9)`); gr.addColorStop(0.4, `rgba(${rgb},0.35)`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); });
+}
+function buildSprites() {
+  const S = View.s * DPR;
+  const mallet = s => sprite(MR * S, (g, r) => {
+    g.shadowColor = COL[s]; g.shadowBlur = r * 0.8;
+    g.fillStyle = COL[s]; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.shadowBlur = 0;
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(0, 0, r * 0.78, 0, TAU); g.fill();
+    const k = g.createRadialGradient(-r * 0.15, -r * 0.2, 0, 0, 0, r * 0.5); k.addColorStop(0, '#ffffff'); k.addColorStop(0.5, COL[s]); k.addColorStop(1, s ? '#8a1f74' : '#127a86');
+    g.fillStyle = k; g.beginPath(); g.arc(0, 0, r * 0.48, 0, TAU); g.fill();
+  });
+  View.spr = {
+    m: [mallet(0), mallet(1)],
+    puck: sprite(PR * S, (g, r) => {
+      g.shadowColor = '#fff6a8'; g.shadowBlur = r * 1.1; g.fillStyle = '#fff6a8'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.shadowBlur = 0;
+      g.strokeStyle = 'rgba(120,100,20,0.5)'; g.lineWidth = Math.max(1, r * 0.12); g.beginPath(); g.arc(0, 0, r * 0.68, 0, TAU); g.stroke();
+    }),
+    trail: glow(PR * S * 1.3, '255,246,168'),
+    spark: [glow(PR * S * 0.55, RGB[0]), glow(PR * S * 0.55, RGB[1]), glow(PR * S * 0.55, '255,255,255')],
+  };
+}
+// draws a device-pixel sprite centred on the world point x, y, optionally scaled
+function blit(spr, x, y, k = 1) {
+  proj(x, y); const w = spr.width * k;
+  if (k === 1) ctx.drawImage(spr, PX * DPR - w / 2, PY * DPR - w / 2);
+  else ctx.drawImage(spr, PX * DPR - w / 2, PY * DPR - w / 2, w, w);
+}
+
+// ---------- effects: a fixed pool of sparks and a ring of recent puck positions (no allocation per frame)
+const Fx = {
+  N: 48, sx: new Float32Array(48), sy: new Float32Array(48), vx: new Float32Array(48), vy: new Float32Array(48), life: new Float32Array(48), col: new Uint8Array(48), alive: 0, next: 0,
+  T: 12, tx: new Float32Array(12), ty: new Float32Array(12), tn: 0, ti: 0,
+  burst(x, y, n, c, sp) {
+    if (!SETTINGS.fx) return;
+    for (let i = 0; i < n; i++) {
+      const j = this.next; this.next = (j + 1) % this.N; const a = Math.random() * TAU, v = sp * (0.3 + Math.random() * 0.7);
+      if (this.life[j] <= 0) this.alive++;
+      this.sx[j] = x; this.sy[j] = y; this.vx[j] = Math.cos(a) * v; this.vy[j] = Math.sin(a) * v; this.life[j] = 0.25 + Math.random() * 0.2; this.col[j] = c;
+    }
+  },
+  trail(x, y) { if (!SETTINGS.fx) return; this.tx[this.ti] = x; this.ty[this.ti] = y; this.ti = (this.ti + 1) % this.T; if (this.tn < this.T) this.tn++; },
+  clearTrail() { this.tn = 0; },
+  clear() { this.life.fill(0); this.alive = 0; this.tn = 0; },
+  update(dt) {
+    if (!this.alive) return;
+    let n = 0; const k = Math.exp(-6 * dt);
+    for (let i = 0; i < this.N; i++) {
+      if (this.life[i] <= 0) continue;
+      this.life[i] -= dt; this.sx[i] += this.vx[i] * dt; this.sy[i] += this.vy[i] * dt; this.vx[i] *= k; this.vy[i] *= k;
+      if (this.life[i] > 0) n++;
+    }
+    this.alive = n;
+  },
+  draw() {
+    const S = View.spr;
+    for (let i = 0; i < this.tn; i++) {
+      const j = (this.ti - this.tn + i + this.T) % this.T, f = (i + 1) / (this.tn + 1);
+      ctx.globalAlpha = f * 0.45; blit(S.trail, this.tx[j], this.ty[j], 0.4 + f * 0.6);
+    }
+    for (let i = 0; i < this.N; i++) { if (this.life[i] <= 0) continue; ctx.globalAlpha = clamp(this.life[i] * 3, 0, 1); blit(S.spark[this.col[i]], this.sx[i], this.sy[i]); }
+    ctx.globalAlpha = 1;
+  },
+};
+
+// ---------- one frame of the table. G: Game from ui.js, a: interpolation between the last two steps
+function drawScene(G, a) {
+  const M = G.M, S = View.spr;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(layer, 0, 0);
+  // the score is printed on the table, one number in each half
+  setScreen(ctx); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let s = 0; s < 2; s++) {
+    proj((s ? 1 : -1) * HL * 0.55, 0);
+    ctx.font = View.fScore; ctx.fillStyle = SCORE_COL[s]; ctx.fillText(NUM[Math.min(10, M.score[s])], PX, PY);
+    if (G.names[s]) { ctx.font = View.fName; ctx.fillStyle = NAME_COL[s]; ctx.fillText(G.names[s], PX, PY + View.s * 0.2); }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  Fx.draw();
+  for (let s = 0; s < 2; s++) { const m = M.m[s]; blit(S.m[s], lerp(m.ox, m.x, a), lerp(m.oy, m.y, a)); }
+  const p = M.p;
+  if (p.on) blit(S.puck, lerp(p.ox, p.x, a), lerp(p.oy, p.y, a));
+  if (G.flash > 0) { ctx.globalAlpha = G.flash * 0.5; ctx.fillStyle = COL[G.flashCol]; ctx.fillRect(0, 0, cv.width, cv.height); ctx.globalAlpha = 1; }
+}
+
+// ---------- HUD helpers, in CSS pixels
+function banner(text, sub, t, col) {
+  const a = clamp(t * 4, 0, 1), sc = 1 + Math.max(0, 0.25 - t) * 1.6;
+  setScreen(ctx); ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, H * 0.45); ctx.scale(sc, sc);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const fs = Math.min(96, W / Math.max(5, text.length) * 1.4);
+  ctx.font = `italic 900 ${fs}px ${FONT}`;
+  ctx.lineWidth = fs * 0.12; ctx.strokeStyle = '#05051a'; ctx.strokeText(text, 0, 0); ctx.fillStyle = col; ctx.fillText(text, 0, 0);
+  if (sub) { const f2 = Math.max(14, fs * 0.26); ctx.font = `700 ${f2}px ${FONT}`; ctx.lineWidth = 5; ctx.strokeText(sub, 0, fs * 0.7); ctx.fillStyle = '#fff'; ctx.fillText(sub, 0, fs * 0.7); }
+  ctx.restore();
+}
+function pill(text, x, y, bg, fg) {
+  setScreen(ctx); ctx.font = `700 ${W < 600 ? 13 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 28;
+  ctx.fillStyle = bg; rrect(ctx, x - w / 2, y - 16, x + w / 2, y + 16, 16); ctx.fill();
+  ctx.fillStyle = fg; ctx.fillText(text, x, y);
+}
+
+// ui.js: the match flow, pointer and key control of the mallets, menus, the main loop and boot
+
+const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
+const MODES = ['1 player vs CPU', '2 players'];
+const STUCK_TXT = ['', 'Shoot within 1', 'Shoot within 2', 'Shoot within 3'];
+
+// ---------- the current match, or an idle table behind the menus
+const Game = {
+  M: new Match({ cpu: -1, goals: 7 }), live: false, stepper: new Stepper(STEP, 16),
+  names: ['', ''], msg: null, flash: 0, flashCol: 0, done: false, hint: '', lastN: 0,
+  // per side: kb (keys drive the mallet), dx, dy (world direction of the held keys), ptr (a pointer drives it), px, py
+  ctl: [{ kb: false, dx: 0, dy: 0, ptr: false, px: 0, py: 0 }, { kb: false, dx: 0, dy: 0, ptr: false, px: 0, py: 0 }],
+  start() {
+    const s = UI.setup, cpu = s.mode === 0 ? s.level : -1;
+    this.M = new Match({ cpu, goals: GOAL_OPTS[SETTINGS.goals] });
+    this.names = cpu >= 0 ? ['You', 'CPU ' + CPU_LEVELS[cpu].name] : ['Player 1', 'Player 2'];
+    this.live = true; this.done = false; this.msg = null; this.flash = 0; this.lastN = 0; this.stepper.acc = 0;
+    for (const c of this.ctl) { c.kb = c.ptr = false; c.dx = c.dy = 0; }
+    Ptr.release(); Fx.clear(); this.hint = this.controls(); View.dirty = true;
+  },
+  idle() { this.live = false; this.done = false; this.M = new Match({ cpu: -1, goals: 7 }); this.names = ['', '']; this.msg = null; this.flash = 0; Fx.clear(); Ptr.release(); View.dirty = true; },
+  // the control hint shown during the countdown. Key names come from the current bindings
+  controls() {
+    const L = a => Input.label(a), k1 = L('up') + L('left') + L('down') + L('right'), k2 = L('p2up') + L('p2left') + L('p2down') + L('p2right');
+    const solo = this.M.cpu >= 0, dev = Input.last;
+    if (dev === 'touch') return solo ? 'Drag your mallet with a finger' : 'Each player drags the mallet in their own half';
+    if (dev === 'pad') return solo ? 'Stick or D-pad to move · A to dash' : `Player 1: pad or ${k1} · Player 2: ${k2}, ${L('p2act')} to dash`;
+    if (solo) return `Mouse, ${k1} or ${k2} to move · ${L('act')} to dash`;
+    return `Player 1: ${k1}, ${L('act')} to dash · Player 2: ${k2}, ${L('p2act')} to dash`;
+  },
+  update(dt) {
+    const M = this.M, two = M.cpu < 0, I = Input.s;
+    // keys are read once per frame, then every step steers towards them
+    for (let s = 0; s < (two ? 2 : 1); s++) {
+      const c = this.ctl[s];
+      let hx = 0, hy = 0;
+      if (s === 0) { hx += (I.right ? 1 : 0) - (I.left ? 1 : 0); hy += (I.down ? 1 : 0) - (I.up ? 1 : 0); }
+      if (s === 1 || !two) { hx += (I.p2right ? 1 : 0) - (I.p2left ? 1 : 0); hy += (I.p2down ? 1 : 0) - (I.p2up ? 1 : 0); }
+      hx = clamp(hx, -1, 1); hy = clamp(hy, -1, 1);
+      if (hx || hy) { dirToWorld(hx, hy); const l = Math.hypot(WX, WY); c.dx = WX / l; c.dy = WY / l; c.kb = true; c.ptr = false; }
+      else c.dx = c.dy = 0;
+      const dash = s === 0 ? Input.pr('act') || (!two && Input.pr('p2act')) : Input.pr('p2act'), m = M.m[s];
+      if (dash && m.dash <= 0) { m.dash = DASH_T; c.kb = true; c.ptr = false; Sfx.dash(); }
+    }
+    this.stepper.run(dt, () => { this.control(); M.step(); return false; });
+    for (const e of M.ev) this.event(e);
+    M.ev.length = 0;
+    if (M.phase === 'count') { const n = Math.ceil(COUNT_T - M.pt); if (n !== this.lastN && n > 0) { Sfx.beep(520); this.lastN = n; } }
+    if (this.msg && (this.msg.t += dt) > this.msg.dur) this.msg = null;
+    if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 2.5);
+    if (M.p.on && M.phase === 'play') Fx.trail(M.p.x, M.p.y);
+  },
+  // once per step: point each human mallet at its pointer, or along its keys
+  control() {
+    const M = this.M;
+    for (let s = 0; s < 2; s++) {
+      if (s === 1 && M.ai) continue;
+      const c = this.ctl[s], m = M.m[s];
+      if (c.kb) {
+        let dx = c.dx, dy = c.dy;
+        if (m.dash > 0) {
+          m.cap = M_DASH;
+          // a dash with no direction held goes for the puck
+          if (!dx && !dy && M.p.on) { dx = M.p.x - m.x; dy = M.p.y - m.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; }
+        } else m.cap = M_KEY;
+        m.aim(m.x + dx * 0.3, m.y + dy * 0.3);
+      } else if (c.ptr) { m.cap = M_PTR; m.aim(c.px, c.py); }
+    }
+  },
+  event(e) {
+    const M = this.M;
+    if (e.k === 'go') { Sfx.beep(1040, 0.3); this.msg = { text: 'Go!', sub: '', col: '#fff6a8', t: 0, dur: 0.6 }; }
+    else if (e.k === 'hit') { Sfx.clack(e.v); Fx.burst(e.x, e.y, e.v > 4 ? 8 : 4, e.side, 0.4 + e.v * 0.12); }
+    else if (e.k === 'wall') { Sfx.tick(e.v); if (e.v > 3) Fx.burst(e.x, e.y, 3, 2, 0.4); }
+    else if (e.k === 'goal') {
+      const who = this.names[e.side];
+      Sfx.horn(); this.flash = 1; this.flashCol = e.side; Fx.clearTrail(); Fx.burst(e.x, e.y, 20, e.side, 1.6);
+      this.msg = { text: 'Goal!', sub: `${who === 'You' ? 'You score' : who + ' scores'} · ${M.score[0]} : ${M.score[1]}`, col: COL[e.side], t: 0, dur: GOAL_T };
+    } else if (e.k === 'hand') {
+      const who = this.names[e.side];
+      Sfx.beep(330, 0.25); Fx.clearTrail();
+      this.msg = { text: 'Too slow!', sub: `The puck goes to ${who === 'You' ? 'you' : who}`, col: '#ffd23f', t: 0, dur: 1.3 };
+    } else if (e.k === 'over') this.finish(e.side);
+  },
+  finish(side) {
+    if (this.done) return;
+    const M = this.M; this.done = true;
+    if (M.cpu >= 0) {
+      const rec = load('record', { w: [0, 0, 0], l: [0, 0, 0] }); (side === 0 ? rec.w : rec.l)[M.cpu]++; save('record', rec);
+      if (side === 0) Sfx.win(); else Sfx.lose();
+    } else Sfx.win();
+    setTimeout(() => { if (this.done && this.live && this.M === M && !UI.screen) UI.show('result'); }, 900);
+  },
+  // a live match runs at full frame rate, mallets follow pointers even while the puck rests
+  animating() { return this.live && !UI.screen && !UI.paused; },
+};
+
+// ---------- pointers: each finger drives the mallet of the half it lands in. A mouse drives player 1 without a button
+const Ptr = {
+  own: [-1, -1],
+  init(c) {
+    c.addEventListener('pointerdown', e => this.down(e)); c.addEventListener('pointermove', e => this.move(e));
+    c.addEventListener('pointerup', e => this.up(e)); c.addEventListener('pointercancel', e => this.up(e));
+  },
+  ok() { return Game.live && !UI.screen && !UI.paused && Game.M.phase !== 'over'; },
+  set(s) { const c = Game.ctl[s]; c.ptr = true; c.kb = false; c.px = WX; c.py = WY; },
+  down(e) {
+    Sfx.unlock();
+    if (!this.ok() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    Input.last = e.pointerType === 'mouse' ? 'mouse' : 'touch';
+    unproj(e.clientX, e.clientY);
+    const s = Game.M.cpu >= 0 || WX < 0 ? 0 : 1;
+    this.own[s] = e.pointerId; this.set(s);
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+  },
+  move(e) {
+    if (!this.ok()) return;
+    unproj(e.clientX, e.clientY);
+    for (let s = 0; s < 2; s++) if (this.own[s] === e.pointerId) { this.set(s); return; }
+    if (e.pointerType === 'mouse' && this.own[0] < 0) { Input.last = 'mouse'; this.set(0); }
+  },
+  up(e) { for (let s = 0; s < 2; s++) if (this.own[s] === e.pointerId) this.own[s] = -1; },
+  release() { this.own[0] = this.own[1] = -1; },
+};
+
+// ---------- menus
+const pr = a => Input.pr(a) || Input.pr('p2' + a), rep = a => Input.rep(a) || Input.rep('p2' + a);
+const UI = {
+  screen: 'title', paused: false, el: null, sel: 0,
+  setup: Object.assign({ mode: 0, level: 1 }, load('setup', {})),
+  init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },
+  show(name) {
+    this.screen = name; this.sel = 0; View.dirty = true;
+    const pb = document.getElementById('pause');
+    if (!name) { this.el.hidden = true; this.el.innerHTML = ''; pb.hidden = !(Game.live && !this.paused); return; }
+    pb.hidden = true; this.el.hidden = false; this.el.className = 'menu ' + name; this.el.innerHTML = this['render_' + name](); this.focus();
+  },
+  items() { return [...this.el.querySelectorAll('[data-i]')]; },
+  focus() { const it = this.items(); this.sel = Math.min(this.sel, it.length - 1); it.forEach((e, i) => e.classList.toggle('on', i === this.sel)); },
+  click(e) {
+    Sfx.unlock();
+    const lr = e.target.closest('[data-lr]'), row = e.target.closest('[data-k]'), b = e.target.closest('[data-act]');
+    if (lr && row) { this.ch(row.dataset.k, +lr.dataset.lr); return; }
+    if (row) { this.ch(row.dataset.k, 1); return; }
+    if (b) this['act_' + b.dataset.act](b);
+  },
+  ch(k, d) {
+    Sfx.blip(0.9);
+    const s = this.setup;
+    if (k === 'mode') { s.mode = 1 - s.mode; save('setup', s); }
+    else if (k === 'level') { s.level = (s.level + d + 3) % 3; save('setup', s); }
+    else if (k === 'goals') { SETTINGS.goals = (SETTINGS.goals + d + 3) % 3; saveSettings(); }
+    else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); saveSettings(); }
+    else if (k === 'fx') { SETTINGS.fx = SETTINGS.fx ? 0 : 1; if (!SETTINGS.fx) Fx.clear(); saveSettings(); }
+    const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = sel; this.focus();
+  },
+  // menu navigation by either key set and the gamepad (one poll per frame, done in frame())
+  nav() {
+    const it = this.items(); if (!it.length) return;
+    if (rep('down')) { this.sel = (this.sel + 1) % it.length; this.focus(); Sfx.blip(0.8); }
+    if (rep('up')) { this.sel = (this.sel - 1 + it.length) % it.length; this.focus(); Sfx.blip(0.8); }
+    const cur = it[this.sel];
+    if (cur && cur.dataset.k && (pr('left') || pr('right'))) this.ch(cur.dataset.k, pr('left') ? -1 : 1);
+    if (pr('act') && cur) { Sfx.unlock(); if (cur.dataset.k) this.ch(cur.dataset.k, 1); else if (cur.dataset.act) this['act_' + cur.dataset.act](cur); }
+    if ((Input.pr('back') || Input.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
+  },
+  row(k, name, val) { return `<div class="srow" data-i data-k="${k}"><span>${name}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${val}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`; },
+  render_title() {
+    return `<div class="title-wrap"><h1 class="logo"><span>Glow</span><span>Puck</span></h1>
+      <p class="tag">Neon air hockey. Play the CPU or a friend on the same screen, first to ${GOAL_OPTS[SETTINGS.goals]} wins.</p>
+      <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
+      <p class="hint">${isTouch ? 'Drag your mallet with a finger' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
+  },
+  act_play() { Sfx.unlock(); this.show('main'); },
+  render_main() {
+    const it = [['setup', 'New match', 'Against the CPU or a friend'], ['help', 'How to play', 'Controls and rules'], ['settings', 'Settings', 'Sound and effects']];
+    if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
+    const r = load('record', { w: [0, 0, 0], l: [0, 0, 0] });
+    return `<div class="side"><h1 class="logo small"><span>Glow</span><span>Puck</span></h1>
+      <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
+      <p class="foot">Wins and losses against the CPU on this device: ${CPU_LEVELS.map((L, i) => `${L.name} ${r.w[i]}–${r.l[i]}`).join(', ')}</p></div>`;
+  },
+  back_main() { this.show('title'); },
+  // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
+  act_resort() { location.href = '../index.html'; },
+  act_setup() { this.show('setup'); },
+  act_help() { this.show('help'); },
+  act_settings() { this.show('settings'); },
+  render_setup() {
+    const s = this.setup;
+    const rows = this.row('mode', 'Players', MODES[s.mode]) + (s.mode === 0 ? this.row('level', 'CPU level', CPU_LEVELS[s.level].name) : '') + this.row('goals', 'First to', GOAL_OPTS[SETTINGS.goals] + ' goals');
+    return `<div class="side wide"><h2 class="hd">New match</h2><div class="list set">${rows}
+      <button data-i data-act="go" class="go">Start match</button></div>
+      <p class="foot">${s.mode === 0 ? 'You defend the near goal. The CPU plays the far end.' : 'Two players share this screen, its keyboard or a phone. Each player owns one half of the table.'}</p></div>`;
+  },
+  back_setup() { this.show('main'); },
+  act_go() { Game.start(); this.paused = false; Input.clear(); this.show(null); },
+  render_help() {
+    const L = a => Input.label(a), k1 = L('up') + L('left') + L('down') + L('right'), k2 = L('p2up') + L('p2left') + L('p2down') + L('p2right');
+    return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">
+      <p><b>Goal.</b> Knock the puck into the slot at the far end. The first player to the target score wins. A puck in your own slot counts for the other player.</p>
+      <p><b>Touch.</b> Put a finger on your half and the mallet follows it. Two players can share one phone, one at each end.</p>
+      <p><b>Mouse.</b> Move the mouse and player 1's mallet follows.</p>
+      <p><b>Keyboard.</b> Player 1 moves with ${k1} and dashes with ${L('act')}. Player 2 moves with ${k2} and dashes with ${L('p2act')}. Against the CPU both sets move your mallet. A dash with no direction held goes for the puck. ${L('pause')} pauses.</p>
+      <p><b>Gamepad.</b> The stick or D-pad moves player 1, A dashes and Start pauses.</p>
+      <p><b>Rules.</b> Your mallet stays in your half. Hit the puck hard and it keeps its speed off the rails. A puck left slow in one half for ${STUCK_T} seconds goes to the other player.</p></div>
+      <button data-i data-act="back" class="go">Got it</button></div>`;
+  },
+  act_back() { this.show(this.paused ? 'pause' : 'main'); },
+  back_help() { this.act_back(); },
+  render_settings() {
+    return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${this.row('sound', 'Sound', SETTINGS.sound ? 'On' : 'Off')}${this.row('fx', 'Puck trail and sparks', SETTINGS.fx ? 'On' : 'Off')}
+      <button data-i data-act="back" class="go">Done</button></div><p class="foot">Turning effects off saves a little power on older phones.</p></div>`;
+  },
+  back_settings() { this.act_back(); },
+  pause() {
+    if (this.screen || !Game.live || Game.done) return;
+    this.paused = true; Ptr.release(); this.show('pause');
+  },
+  render_pause() {
+    const it = [['resume', 'Resume'], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'Restart match'], ['quit', 'Quit to menu']];
+    return `<div class="side"><h2 class="hd">Paused</h2><p class="score">${Game.M.score[0]} : ${Game.M.score[1]}</p><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav></div>`;
+  },
+  back_pause() { this.act_resume(); },
+  act_resume() { this.paused = false; Input.clear(); this.show(null); },
+  act_restart() { this.act_go(); },
+  act_quit() { this.paused = false; Game.idle(); this.show('main'); },
+  render_result() {
+    const M = Game.M, w = M.win, n = Game.names, solo = M.cpu >= 0;
+    const head = solo ? (w === 0 ? 'You win!' : `${n[1]} wins`) : `${n[w]} wins!`;
+    const stats = [['Final score', `${M.score[0]} : ${M.score[1]}`], ['Fastest puck', `${Math.round(M.top * 3.6)} km/h`], ['Longest rally', `${M.bestRally} hits`], ['Hard shots', `${n[0]} ${M.shots[0]}, ${n[1]} ${M.shots[1]}`]];
+    return `<div class="center"><h2 class="hd" style="color:${COL[w]}">${head}</h2>
+      <div class="table">${stats.map(([k, v]) => `<div class="trow"><span class="nm">${k}</span><b>${v}</b></div>`).join('')}</div>
+      <nav class="list row"><button data-i data-act="again"><b>Rematch</b></button><button data-i data-act="setup"><b>Change setup</b></button>${FROM_RESORT ? '<button data-i data-act="resort"><b>Resort</b></button>' : '<button data-i data-act="quit"><b>Menu</b></button>'}</nav></div>`;
+  },
+  act_again() { this.act_go(); },
+  back_result() { this.act_quit(); },
+};
+
+// ---------- main loop
+// frames run at the idle rate (see Loop in shared/core.js) when no match is live and no spark is fading
+const busy = () => View.dirty || Game.animating() || Input.active || Fx.alive > 0;
+function frame(dt) {
+  Input.poll(dt);
+  if (UI.screen) UI.nav();
+  else if (Input.pr('pause')) UI.pause();
+  else if (Game.live && !UI.paused) Game.update(dt);
+  Fx.update(dt);
+  const run = Game.animating();
+  if (View.dirty || run || Fx.alive > 0) {
+    View.dirty = false;
+    drawScene(Game, run ? Game.stepper.alpha : 1);
+    // behind a menu the table is a still picture with a light blur. Browsers without a canvas filter keep it sharp
+    if (UI.screen) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+    else if (Game.live) hud();
+  }
+}
+function hud() {
+  const G = Game, M = G.M;
+  if (M.phase === 'count') {
+    const n = Math.ceil(COUNT_T - M.pt);
+    if (n > 0) banner(NUM[n], '', M.pt - (COUNT_T - n), '#ffffff');
+    pill(G.hint, W / 2, H - 34, 'rgba(6,8,28,0.86)', '#e8f6ff');
+  }
+  if (G.msg) banner(G.msg.text, G.msg.sub, G.msg.t, G.msg.col);
+  if (M.phase === 'play' && M.stuck > STUCK_T - 3) {
+    const n = Math.ceil(STUCK_T - M.stuck); proj((M.stuckSide ? 1 : -1) * HL * 0.25, 0);
+    pill(STUCK_TXT[clamp(n, 1, 3)], PX, PY, 'rgba(255,210,63,0.95)', '#1a1030');
+  }
+}
+
+// boot() runs at the end of this file, the last script
+function boot() {
+  initView(document.getElementById('game'));
+  Input.init(); Ptr.init(cv); UI.init();
+  if (isTouch) Input.last = 'touch';
+  document.getElementById('pause').addEventListener('click', () => { Sfx.unlock(); UI.pause(); });
+  window.__puck = {
+    Game, UI, Input, SETTINGS, View, Fx, Ptr, Match, Mallet, Cpu, CPU_LEVELS, GOAL_OPTS, inHalf, fold,
+    STEP, SUB, HL, HW, PR, MR, GW, CR, VMAX, FRICTION, MREST, WREST, M_PTR, M_KEY, M_DASH, DASH_T, STUCK_V, STUCK_T, COUNT_T, GOAL_T,
+  };
+  // a hidden page runs nothing, its audio is suspended and a live match pauses
+  Loop.start({ frame, busy, hide() { Sfx.hold(true); UI.pause(); }, show() { Sfx.hold(false); } });
+}
+boot();
+
+</script>
+</body>
+</html>

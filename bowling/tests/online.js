@@ -1,19 +1,21 @@
 // bowling/tests/online.js: a host and two guests (one on a phone) play over WebRTC in one browser
 // Checks the lobby codes, guest turns bowled on the guest's own keyboard, the mirror matching the host,
 // a guest dropping out (the CPU takes over), finishing the game, Play again and the host leaving
-// Run from bowling/: node tests/online.js OUTDIR. Expect "online ok". STUN is off, so nothing leaves the machine
+// Run from bowling/: node tests/online.js OUTDIR. Expect "online ok". STUN is off and the tracker is local, so nothing leaves the machine
 const fs = require('fs');
 const { chromium, url, checker, wait, until } = require('../../shared/tests/pw');
+const tracker = require('../../shared/tests/tracker');
 const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 const dbg = [];
 (async () => {
+  const tr = await tracker();
   const br = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const ok = checker(), errs = [];
   const open = async (name, opts) => {
     const pg = await br.newPage(opts);
     pg.on('pageerror', e => errs.push(name + ': ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(name + ': ' + m.text()); });
     await pg.goto(url('index.html')); await pg.waitForFunction(() => window.__bowl);
-    await pg.evaluate(() => { localStorage.clear(); window.__bowl.Net.cfg.ice = []; window.__bowl.Net.cfg.timeoutMs = 3000; });
+    await pg.evaluate(u => { localStorage.clear(); const c = window.__bowl.Net.cfg; c.ice = []; c.trackers = [u]; c.retryMs = 500; c.timeoutMs = 3000; }, tr.url);
     return pg;
   };
   const host = await open('host', { viewport: { width: 1280, height: 720 } });
@@ -30,27 +32,27 @@ const dbg = [];
   };
   await toOnline(host, 'Hana'); await toOnline(ann, 'Ann'); await toOnline(bo, 'Bo');
   await host.screenshot({ path: `${out}/online_01_menu.png` });
-  await host.click('[data-act=host]'); await wait(100);
+  await host.click('[data-act=host]');
+  await until(host, () => window.__bowl.Online.inv && window.__bowl.Online.inv.code, null, 8000, 'room code');
+  const code = await host.evaluate(() => window.__bowl.Online.inv.code);
+  ok(/^\d{6}$/.test(code) && (await host.textContent('.room')).replace(/\D/g, '') === code, `host shows room code ${code}`);
   const link = async (g, n) => {
-    await host.click('[data-act=invite]');
-    await host.waitForSelector('textarea[data-copy]');
-    const code = await host.inputValue('textarea[data-copy]');
-    ok(code.length > 100 && code.length < 3000, `invite code length ${code.length}`);
     await g.click('[data-act=join]'); await wait(100);
-    await g.fill('[data-f=jcode]', code);
-    await g.click('[data-act=mkreply]');
-    await g.waitForSelector('textarea[data-copy]');
-    if (n === 1) { await g.screenshot({ path: `${out}/online_02_guest_reply.png` }); await host.screenshot({ path: `${out}/online_03_host_invite.png` }); }
-    const reply = await g.inputValue('textarea[data-copy]');
-    await host.fill('[data-f=reply]', reply);
-    await host.click('[data-act=accept]');
+    await g.fill('[data-f=jcode]', code.slice(0, 3) + ' ' + code.slice(3));
+    if (n === 1) { await g.screenshot({ path: `${out}/online_02_guest_code.png` }); await host.screenshot({ path: `${out}/online_03_host_room.png` }); }
+    await g.click('[data-act=jgo]');
     await until(host, n => window.__bowl.Online.guests.length === n, n, 8000, 'guest ' + n + ' to join');
     await until(g, () => window.__bowl.Online.jn.open, null, 5000, 'guest open');
   };
-  // a wrong code gives a readable error
+  // a short code and an unknown code give readable errors
   await ann.click('[data-act=join]'); await wait(100);
-  await ann.fill('[data-f=jcode]', 'hello there'); await ann.click('[data-act=mkreply]'); await wait(300);
-  ok(/not a game code|not complete/.test(await ann.evaluate(() => window.__bowl.Online.jn.err)), 'a bad invite code shows an error');
+  await ann.fill('[data-f=jcode]', '12'); await ann.click('[data-act=jgo]'); await wait(300);
+  ok(/6-digit/.test(await ann.evaluate(() => window.__bowl.Online.jn.err)), 'a short code shows an error');
+  await ann.evaluate(() => { window.__bowl.Net.cfg.joinMs = 2000; });
+  await ann.fill('[data-f=jcode]', code === '111111' ? '222222' : '111111'); await ann.click('[data-act=jgo]');
+  await until(ann, () => !window.__bowl.Online.jn.busy && window.__bowl.Online.jn.err, null, 6000, 'unknown code error');
+  ok(/No open game/.test(await ann.evaluate(() => window.__bowl.Online.jn.err)), 'an unknown code shows an error');
+  await ann.evaluate(() => { window.__bowl.Net.cfg.joinMs = 20000; });
   await ann.click('[data-act=omain]'); await wait(100); await ann.click('[data-act=online]'); await wait(100);
   await link(ann, 1); await link(bo, 2);
   await wait(300);

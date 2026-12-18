@@ -267,27 +267,27 @@ const Sfx = (() => {
   }
   let lastKick = 0;
   return {
-    quiet: false,
     unlock() { init(); if (ac && ac.state === 'suspended') ac.resume(); },
     setOn(v) { if (master) master.gain.value = v ? 0.8 : 0; },
+    hold(h) { if (ac) { if (h) ac.suspend(); else ac.resume(); } },
     get ready() { return ok && ac.state === 'running'; },
     kick(p) {
-      if (!ok || this.quiet) return; const t = ac.currentTime; if (t - lastKick < 0.03) return; lastKick = t;
+      if (!ok) return; const t = ac.currentTime; if (t - lastKick < 0.03) return; lastKick = t;
       p = clamp(p, 0.1, 1);
       tone(t, 140 + p * 40, 0.09, 0.35 * p + 0.1, 'sine', 0.45);
       noise(t, 0.05 + p * 0.04, 1800 + p * 900, 0.8, 0.25 * p + 0.06);
     },
-    thud() { if (!ok || this.quiet) return; const t = ac.currentTime; tone(t, 90, 0.14, 0.3, 'sine', 0.6); noise(t, 0.1, 400, 0.7, 0.18); },
-    bounce(p) { if (!ok || this.quiet) return; const t = ac.currentTime; tone(t, 110, 0.06, 0.12 * clamp(p, 0, 1), 'sine', 0.6); },
+    thud() { if (!ok) return; const t = ac.currentTime; tone(t, 90, 0.14, 0.3, 'sine', 0.6); noise(t, 0.1, 400, 0.7, 0.18); },
+    bounce(p) { if (!ok) return; const t = ac.currentTime; tone(t, 110, 0.06, 0.12 * clamp(p, 0, 1), 'sine', 0.6); },
     post() {
-      if (!ok || this.quiet) return; const t = ac.currentTime;
+      if (!ok) return; const t = ac.currentTime;
       [523, 1347, 2210, 3120].forEach((f, i) => tone(t, f, 0.9 - i * 0.18, 0.16 / (i + 1), 'sine'));
       tone(t, 180, 0.2, 0.3, 'triangle', 0.7);
     },
-    net() { if (!ok || this.quiet) return; const t = ac.currentTime; noise(t, 0.35, 2500, 0.4, 0.22, 'highpass'); },
-    catch_() { if (!ok || this.quiet) return; const t = ac.currentTime; tone(t, 160, 0.08, 0.3, 'sine', 0.5); noise(t, 0.06, 900, 1, 0.2); },
+    net() { if (!ok) return; const t = ac.currentTime; noise(t, 0.35, 2500, 0.4, 0.22, 'highpass'); },
+    catch_() { if (!ok) return; const t = ac.currentTime; tone(t, 160, 0.08, 0.3, 'sine', 0.5); noise(t, 0.06, 900, 1, 0.2); },
     whistle(n = 1, long = false) {
-      if (!ok || this.quiet) return; let t = ac.currentTime;
+      if (!ok) return; let t = ac.currentTime;
       for (let i = 0; i < n; i++) {
         const dur = long && i === n - 1 ? 0.9 : 0.22;
         const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 2950;
@@ -298,18 +298,18 @@ const Sfx = (() => {
       }
     },
     ui(k = 0) { if (!ok) return; const t = ac.currentTime; tone(t, k ? 660 : 440, 0.07, 0.12, 'triangle', k ? 1.5 : 1.2); },
-    card() { if (!ok || this.quiet) return; const t = ac.currentTime; noise(t, 1.2, 300, 0.4, 0.25); tone(t, 220, 0.6, 0.06, 'sawtooth', 0.7); },
-    crowd(level) { if (!ok || this.quiet) return; crowdGain.gain.setTargetAtTime(0.035 + level * 0.09, ac.currentTime, 0.4); },
-    roar(level, freq = 900) { if (!ok || this.quiet) return; roarGain.gain.setTargetAtTime(level * 0.42, ac.currentTime, level > 0.3 ? 0.08 : 0.9); roarFilter.frequency.setTargetAtTime(freq, ac.currentTime, 0.2); },
+    card() { if (!ok) return; const t = ac.currentTime; noise(t, 1.2, 300, 0.4, 0.25); tone(t, 220, 0.6, 0.06, 'sawtooth', 0.7); },
+    crowd(level) { if (!ok) return; crowdGain.gain.setTargetAtTime(0.035 + level * 0.09, ac.currentTime, 0.4); },
+    roar(level, freq = 900) { if (!ok) return; roarGain.gain.setTargetAtTime(level * 0.42, ac.currentTime, level > 0.3 ? 0.08 : 0.9); roarFilter.frequency.setTargetAtTime(freq, ac.currentTime, 0.2); },
     ooh() {
-      if (!ok || this.quiet) return; const t = ac.currentTime;
+      if (!ok) return; const t = ac.currentTime;
       const f = noise(t, 1.3, 700, 2.2, 0.35); f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(380, t + 1.2);
     },
     chant() {
-      if (!ok || this.quiet) return; let t = ac.currentTime + 0.05;
+      if (!ok) return; let t = ac.currentTime + 0.05;
       const pat = [0, 0.32, 0.64, 0.86, 1.08];
       for (let r = 0; r < 3; r++) { for (const o of pat) { noise(t + o, 0.05, 1700, 0.6, 0.09, 'bandpass'); noise(t + o + 0.012, 0.05, 2400, 0.6, 0.06, 'bandpass'); } t += 1.6; }
     },
-    silence() { if (!ok || this.quiet) return; crowdGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); roarGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); },
+    silence() { if (!ok) return; crowdGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); roarGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); },
   };
 })();

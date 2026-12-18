@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bumper Bash</title>
+<meta name="description" content="Bumper Bash is a bumper car arena game for the browser. Four cars on a round platform that shrinks. Shove the others off and be the last car standing. One or two players against CPU drivers, with keyboard, gamepad or touch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f6f2ff;--mut:#b9add8;--acc:#ffd23f;--hot:#ff3b6b;--cool:#2ec5ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0b0719;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.menu{position:fixed;inset:0;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,rgba(20,10,38,.93) 0%,rgba(20,10,38,.74) 45%,rgba(20,10,38,.25) 100%)}
+.menu.title{align-items:flex-end;background:linear-gradient(0deg,rgba(20,10,38,.92) 0%,rgba(20,10,38,.4) 55%,rgba(20,10,38,.1) 100%)}
+.menu.setup,.menu.settings{background:linear-gradient(90deg,rgba(20,10,38,.96) 0%,rgba(20,10,38,.88) 48%,rgba(20,10,38,.3) 100%)}
+.menu.result,.menu.help{background:rgba(20,10,38,.86);justify-content:center}
+.title-wrap{padding:0 2vw 6vh;max-width:900px}
+.logo{margin:0;font-weight:900;font-style:italic;line-height:.86;font-size:clamp(58px,12vw,156px);letter-spacing:-.02em;text-transform:uppercase;display:flex;flex-direction:column}
+.logo span:first-child{color:var(--acc);text-shadow:0 0 18px rgba(255,210,63,.5)}
+.logo span:last-child{color:var(--hot);text-shadow:5px 5px 0 #4a0b22,0 0 26px rgba(255,59,107,.6)}
+.logo.small{font-size:clamp(40px,6vw,68px);margin-bottom:24px}
+.tag{font-size:clamp(17px,2vw,22px);color:#ece4ff;margin:18px 0 28px;max-width:36ch}
+.hint{color:var(--mut);font-size:14px;margin:12px 0 0}
+.toresort{margin-left:14px;padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:16px}
+.toresort:hover,.toresort:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.toresort.on{outline:3px solid #fff;outline-offset:3px}
+.press{display:inline-block;min-width:180px;background:var(--acc);color:#1d0f30;font-weight:800;font-size:19px;padding:14px 26px;border-radius:999px;animation:pulse 1.6s ease-in-out infinite}
+.press.on{outline:3px solid #fff;outline-offset:3px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.side{width:min(460px,100%);display:flex;flex-direction:column;justify-content:center;padding:2vh 2vw}
+.side.wide{width:min(580px,100%)}
+.center{margin:auto;width:min(720px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
+.hd{margin:0 0 8px;font-weight:900;font-style:italic;font-size:clamp(30px,4vw,46px);line-height:1.05;text-transform:uppercase}
+.foot{color:var(--mut);font-size:14px;margin:14px 0 0}
+.list{display:flex;flex-direction:column;gap:8px}
+.list.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.list>button,.srow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent;transition:transform .12s,background .12s}
+.list>button b{font-size:21px;font-weight:800}
+.list>button small{color:var(--mut);font-size:14px}
+.list>button.on,.srow.on{background:rgba(255,210,63,.13);border-color:var(--acc);transform:translateX(8px)}
+.list.row>button.on{transform:translateY(-3px)}
+.list>button.on b{color:var(--acc)}
+.list>button.go{align-items:center;margin-top:6px}
+.list>button.go b,.go{color:#1d0f30}
+.go{background:var(--acc)!important;font-weight:800;align-self:flex-start;padding:12px 26px;border-radius:999px;border:2px solid transparent}
+.go.on{outline:3px solid #fff;outline-offset:2px}
+.srow{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px 9px 18px;cursor:pointer}
+.srow>span:first-child{font-weight:700;display:flex;align-items:center;gap:10px}
+.val{display:flex;align-items:center;gap:6px}
+.val b{min-width:8.5em;text-align:center;font-weight:800;color:var(--acc)}
+.arr{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
+.arr:hover{background:rgba(255,255,255,.18)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.help p{margin:0 0 10px;color:#ece4ff;max-width:62ch}
+.help b{color:var(--acc)}
+.table{display:flex;flex-direction:column;gap:6px;width:min(520px,100%)}
+.trow{display:flex;align-items:center;gap:12px;padding:9px 16px;border-radius:12px;background:rgba(255,255,255,.06);font-size:18px}
+.trow:first-child{background:rgba(255,210,63,.16)}
+.trow.me{outline:2px solid var(--cool)}
+.trow .rk{color:var(--mut);font-weight:800;width:1.2em}
+.trow .nm{flex:1;font-weight:700}
+.trow b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.trow small{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.list>button.small{align-self:flex-start;padding:9px 18px;border-radius:999px;background:rgba(255,255,255,.1);border:2px solid transparent;font-weight:800}
+#touch{position:fixed;inset:auto 0 0 0;height:50vh;pointer-events:none}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.35);font-weight:800;touch-action:none}
+.tb[data-a=act]{right:max(4vw,env(safe-area-inset-right));bottom:max(5vh,env(safe-area-inset-bottom));width:112px;height:112px;font-size:20px;background:rgba(46,197,255,.3)}
+.tb.down{background:rgba(255,210,63,.55)}
+#pause{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(20,10,38,.75);font-weight:900;font-size:16px}
+@media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Bumper Bash arena"></canvas>
+<div id="menu" class="menu" hidden></div>
+<button id="pause" hidden aria-label="Pause">II</button>
+<div id="touch" hidden>
+  <button class="tb" data-a="act" aria-label="Boost">Boost</button>
+</div>
+<script>
+'use strict';
+// shared/core.js: what the resort's canvas games have in common
+// helpers, storage under a per-game prefix, input (keyboard, gamepad, touch), Web Audio synth,
+// a fixed-step accumulator, a low-power main loop and a canvas sizing helper
+// Classic script with no dependencies. Load it first. Games add their own sounds and actions on top
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// ---------- storage (every access guarded because storage can be blocked)
+// store('starlight.') gives load(key, default), save(key, value) and settings(defaults)
+function store(prefix) {
+  return {
+    load(k, d) { try { const v = JSON.parse(localStorage.getItem(prefix + k)); return v == null ? d : v; } catch (e) { return d; } },
+    save(k, v) { try { localStorage.setItem(prefix + k, JSON.stringify(v)); } catch (e) { } },
+    // the defaults overlaid with what was saved under 'settings'. Save it back with save('settings', obj)
+    settings(defaults) { return Object.assign({}, defaults, this.load('settings', {})); },
+  };
+}
+
+// ---------- canvas
+// 1.5 keeps text and edges clean on 2x and 3x phone screens while filling 44% fewer pixels than 2 and 75% fewer than 3
+const DPR_CAP = 1.5;
+// sets the backing size from the CSS size. Returns the CSS size and the pixel ratio used
+function fitCanvas(cv, cap = DPR_CAP) {
+  const dpr = Math.min(cap, devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  // assigning width clears the canvas even to the same value, so only do it on a change
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  return { w, h, dpr };
+}
+
+// ---------- input
+// Poll once per frame. Actions are the values of the key map. Gamepad buttons map to the actions named
+// left, right, up, down, act, back and pause (D-pad or left stick, A, B, Start)
+const KEY_NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', NumpadEnter: 'Enter' };
+const keyName = code => KEY_NAMES[code] || code.replace(/^(Key|Digit|Numpad)/, '');
+// keys: {KeyCode: action}. st: a store, so that rebound keys are kept under 'keys'
+function createInput(keys, st) {
+  const I = {
+    keys, actions: [...new Set(Object.values(keys))], over: st ? st.load('keys', {}) : {},
+    // s: held now, p: held at the last poll, held: seconds held. tap latches a press until the next poll
+    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0,
+    init() {
+      for (const a in this.over) this.bind(a, this.over[a], false);
+      addEventListener('keydown', e => {
+        const a = this.keys[e.code]; if (!a) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault(); if (!e.repeat) this.tap[a] = true; this.kb[a] = true; this.last = 'kb';
+      });
+      addEventListener('keyup', e => { const a = this.keys[e.code]; if (a) this.kb[a] = false; });
+      addEventListener('blur', () => { this.kb = {}; this.touch = {}; });
+      // getGamepads() allocates, so it is only called once a pad has announced itself
+      addEventListener('gamepadconnected', () => this.np++);
+      addEventListener('gamepaddisconnected', () => { this.np = Math.max(0, this.np - 1); });
+    },
+    // makes codes the only keys for an action
+    bind(action, codes, save = true) {
+      for (const c in this.keys) if (this.keys[c] === action || codes.includes(c)) delete this.keys[c];
+      for (const c of codes) this.keys[c] = action;
+      if (save && st) { this.over[action] = codes; st.save('keys', this.over); }
+    },
+    // the name of the first key bound to an action, for on-screen hints
+    label(action) { for (const c in this.keys) if (this.keys[c] === action) return keyName(c); return '?'; },
+    poll(dt) {
+      const pad = this.pd; let any = false;
+      for (const a of this.actions) pad[a] = false;
+      const on = a => { pad[a] = true; any = true; };
+      if (this.np) for (const g of navigator.getGamepads()) {
+        if (!g || !g.connected) continue;
+        const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+        if (b(14) || ax < -0.45) on('left');
+        if (b(15) || ax > 0.45) on('right');
+        if (b(12) || ay < -0.45) on('up');
+        if (b(13) || ay > 0.45) on('down');
+        if (b(0)) on('act');
+        if (b(1)) on('back');
+        if (b(9)) on('pause');
+      }
+      if (any) { this.last = 'pad'; Loop.poke(); }
+      this.dtLast = dt; this.active = false;
+      for (const a of this.actions) {
+        this.p[a] = this.s[a];
+        // a tap seen as released at the last poll forces one up-frame first, so pr() still fires
+        if (this.tap[a] && this.p[a] && !this.kb[a] && !this.touch[a]) this.p[a] = false;
+        this.s[a] = !!(this.kb[a] || this.touch[a] || pad[a] || this.tap[a]);
+        if (this.s[a]) this.active = true;
+        this.held[a] = this.s[a] ? (this.held[a] || 0) + dt : 0;
+      }
+      this.tap = {};
+    },
+    pr(a) { return this.s[a] && !this.p[a]; },
+    // a press, then auto-repeat while held (menus and fine adjustment)
+    rep(a) { const h = this.held[a]; return this.pr(a) || (h > 0.35 && Math.floor((h - 0.35) / 0.07) !== Math.floor((h - 0.35 - this.dtLast) / 0.07)); },
+    clear() { this.kb = {}; this.touch = {}; this.tap = {}; for (const a of this.actions) { this.s[a] = this.p[a] = false; this.held[a] = 0; } },
+  };
+  return I;
+}
+
+// ---------- audio (Web Audio, all synthesised)
+// isOn() says whether sound is enabled. A game builds its own named sounds from noise() and tone()
+// Times t are AudioContext seconds, so pass now() or later
+function createSynth(isOn) {
+  let ac = null, out = null, comp = null, buf = null;
+  const live = () => !!ac && ac.state === 'running' && isOn();
+  function env(g, t, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+  return {
+    live,
+    now: () => ac.currentTime,
+    // call from a user gesture. Creates the context once, resumes it if the browser suspended it
+    unlock() {
+      if (!ac) {
+        try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+        comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = isOn() ? 0.7 : 0;
+        comp.connect(out); out.connect(ac.destination);
+        buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const d = buf.getChannelData(0); let b = 0;
+        for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + 0.03 * w) / 1.03; d[i] = b * 3 + w * 0.15; }
+      }
+      if (ac.state === 'suspended') ac.resume();
+    },
+    setOn(v) { if (out) out.gain.value = v ? 0.7 : 0; },
+    // suspends or resumes the context, so a hidden page spends nothing on audio
+    hold(v) { if (ac) v ? ac.suspend() : ac.resume(); },
+    noise(t, dur, freq, q, peak, type = 'bandpass') {
+      const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+      const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ac.createGain(); env(g, t, 0.003, peak, dur);
+      s.connect(f); f.connect(g); g.connect(comp); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    },
+    tone(t, freq, dur, peak, type = 'sine', slide = 0) {
+      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+      const g = ac.createGain(); env(g, t, 0.006, peak, dur); o.connect(g); g.connect(comp); o.start(t); o.stop(t + dur + 0.05);
+    },
+    // a looping low-passed noise (rolling, engines, wind). Silent until its gain is set. Returns {s, f, g}
+    loopNoise(freq) {
+      const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+      const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(comp); s.start();
+      return { s, f, g };
+    },
+  };
+}
+
+// ---------- fixed steps
+// Runs a simulation at a fixed step. alpha (0 to 1) is how far the next step is under way, for interpolated drawing
+// peak is the most steps ever run in one call, which the performance test reads
+class Stepper {
+  constructor(step, max) { this.step = step; this.max = max; this.acc = 0; this.peak = 0; }
+  get alpha() { return this.acc / this.step; }
+  // calls fn once per elapsed step, at most max times, and stops early when fn returns true
+  // Time left over after that is dropped, so a slow frame cannot make the next one slower still
+  run(dt, fn, max = this.max) {
+    this.acc += dt; let n = 0;
+    while (this.acc >= this.step && n < max) { this.acc -= this.step; n++; if (fn()) break; }
+    if (this.acc >= this.step) this.acc = 0;
+    if (n > this.peak) this.peak = n;
+    return n;
+  }
+}
+
+// ---------- main loop
+// start({frame(dt), busy(), hide(), show()})
+// frame runs on requestAnimationFrame while busy() is true or for lingerMs after any key, tap or pad input
+// Otherwise it runs on a timer every idleMs, which keeps menus and quiet moments near zero CPU
+// A hidden page runs nothing. hide and show are optional hooks for pausing the game and audio
+const Loop = {
+  idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
+  o: null, last: 0, until: 0, raf: 0, timer: 0,
+  start(o) {
+    this.o = o; this.until = performance.now() + this.lingerMs;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
+      else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
+    });
+    for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => this.poke(), true);
+    this.next();
+  },
+  // asks for full-rate frames for the next lingerMs, and wakes an idle timer now
+  poke() {
+    this.until = performance.now() + this.lingerMs;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; this.next(); }
+  },
+  next() {
+    if (document.hidden || this.raf || this.timer) return;
+    if (performance.now() < this.until || this.o.busy()) this.raf = requestAnimationFrame(now => this.tick(now));
+    else this.timer = setTimeout(() => this.tick(performance.now()), this.idleMs);
+  },
+  tick(now) {
+    this.raf = this.timer = 0;
+    const dt = Math.min(this.maxDt, Math.max(0, (now - (this.last || now)) / 1000)); this.last = now;
+    this.frames++;
+    // a frame that throws must not stop the loop
+    try { this.o.frame(dt); } finally { this.next(); }
+  },
+};
+
+// base.js: Bumper Bash on top of shared/core.js: storage, settings, key map, input for two local drivers, seeded random numbers and the game's sounds
+
+const ST = store('bumper.');
+const { load, save } = ST;
+
+const SETTINGS = ST.settings({ sound: 1, shake: 1 });
+const saveSettings = () => save('settings', SETTINGS);
+
+const mod = (a, n) => ((a % n) + n) % n;
+const wrapPI = a => mod(a + Math.PI, TAU) - Math.PI;
+// seeded random numbers (mulberry32): starting spots and CPU mistakes repeat for the same seed
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const gaussOf = r => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+
+// ---------- input
+// Player 1 drives with W A S D and boosts with Space. Player 2 drives with the arrow keys and boosts with Enter
+// In a one-player game player 1 may use either set. Menus accept both sets, so Enter and the arrows work there too
+const KEYS = {
+  KeyW: 'up', KeyA: 'left', KeyS: 'down', KeyD: 'right', Space: 'act', KeyF: 'act',
+  ArrowUp: 'up2', ArrowLeft: 'left2', ArrowDown: 'down2', ArrowRight: 'right2', Enter: 'act2', NumpadEnter: 'act2', ShiftRight: 'act2', Slash: 'act2',
+  Backspace: 'back', Escape: 'pause', KeyP: 'pause',
+};
+const Input = createInput(KEYS);
+// pads[0] and pads[1]: the first two connected gamepads as a wanted direction (x, y, length 0..1) and a boost button
+Input.pads = [{ x: 0, y: 0, b: false }, { x: 0, y: 0, b: false }];
+// the floating touch stick for player 1 (Touch in ui.js). x and y are -1..1 in screen directions
+Input.stick = { on: false, id: -1, x: 0, y: 0, ox: 0, oy: 0, cx: 0, cy: 0 };
+// boost key presses latched since the last poll, so a tap shorter than one frame still boosts
+Input.boostTap = [false, false];
+const pollDigital = Input.poll;
+Input.poll = dt => {
+  Input.boostTap[0] = !!Input.tap.act; Input.boostTap[1] = !!Input.tap.act2;
+  pollDigital.call(Input, dt);
+  const P = Input.pads;
+  for (const p of P) { p.x = 0; p.y = 0; p.b = false; }
+  if (!Input.np) return;
+  let k = 0;
+  for (const g of navigator.getGamepads()) {
+    if (!g || !g.connected || k > 1) continue;
+    const p = P[k++], b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+    const dx = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), dy = (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
+    if (dx || dy) { const m = Math.hypot(dx, dy); p.x = dx / m; p.y = dy / m; }
+    else { const m = Math.hypot(ax, ay); if (m > 0.18) { const s = Math.min(1, (m - 0.18) / 0.82) / m; p.x = ax * s; p.y = ay * s; } }
+    // A, RB or RT boosts
+    p.b = !!(b(0) || b(5) || b(7));
+    if (p.x || p.y || p.b) Input.last = 'pad';
+  }
+};
+// fills a human car's input: the direction the driver wants to go (world axes, length 0..1) and the boost button
+// Player 1: W A S D, Space, the touch stick and the first gamepad. Player 2: the arrow keys, Enter and the second gamepad
+// solo: a one-player game, so player 1 also gets the arrow keys, Enter and the second gamepad
+function playerInput(n, solo, out) {
+  const k = Input.kb, P = Input.pads;
+  let x = 0, y = 0, b = false;
+  if (n === 1 || solo) { x += (k.right ? 1 : 0) - (k.left ? 1 : 0); y += (k.down ? 1 : 0) - (k.up ? 1 : 0); }
+  if (n === 2 || solo) { x += (k.right2 ? 1 : 0) - (k.left2 ? 1 : 0); y += (k.down2 ? 1 : 0) - (k.up2 ? 1 : 0); }
+  x = clamp(x, -1, 1); y = clamp(y, -1, 1);
+  const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+  if (n === 1) {
+    b = !!(k.act || Input.touch.act || Input.boostTap[0] || P[0].b || (solo && (k.act2 || Input.boostTap[1] || P[1].b)));
+    const S = Input.stick;
+    if (S.on) { const sm = Math.hypot(S.x, S.y); x = sm > 1 ? S.x / sm : S.x; y = sm > 1 ? S.y / sm : S.y; }
+    const p = P[0].x || P[0].y ? P[0] : solo ? P[1] : null;
+    if (p && (p.x || p.y)) { x = p.x; y = p.y; }
+  } else {
+    b = !!(k.act2 || Input.boostTap[1] || P[1].b);
+    if (P[1].x || P[1].y) { x = P[1].x; y = P[1].y; }
+  }
+  out.x = x; out.y = y; out.b = b;
+  return out;
+}
+
+// ---------- audio: the motor hum of the human cars, bumps, boosts, falls and the round bell
+const Sfx = (() => {
+  const syn = createSynth(() => SETTINGS.sound), { live, now, noise, tone } = syn;
+  let hum = null, lastHit = 0, lastZap = 0;
+  return {
+    unlock: syn.unlock, hold: syn.hold,
+    setOn(v) { syn.setOn(v); if (!v) this.silence(); },
+    blip(h = 1) { if (!live()) return; tone(now(), 520 * h, 0.07, 0.08, 'triangle'); },
+    beep(f, dur = 0.16) { if (!live()) return; tone(now(), f, dur, 0.13, 'square'); },
+    // an electric buzz whose pitch follows speed. v < 0 stops it
+    hum(v, th) {
+      if (!live() || v < 0) { this.stopHum(); return; }
+      if (!hum) {
+        // the core's loop noise supplies the low-pass filter and the gain into the compressor. Its noise is stopped and a saw wave feeds the filter instead
+        const n = syn.loopNoise(500), ac = n.s.context, o = ac.createOscillator();
+        n.s.stop(); o.type = 'sawtooth'; n.f.Q.value = 2; o.connect(n.f); o.start();
+        hum = { o, f: n.f, g: n.g };
+      }
+      const t = now(), k = clamp(v / 14, 0, 1);
+      hum.o.frequency.setTargetAtTime(70 + 150 * k, t, 0.05); hum.f.frequency.setTargetAtTime(420 + 1300 * k, t, 0.06);
+      hum.g.gain.setTargetAtTime(0.02 + 0.05 * Math.max(k, th * 0.5), t, 0.06);
+    },
+    stopHum() { if (hum) { hum.o.stop(); hum.g.disconnect(); hum = null; } },
+    // a rubber bumper hit, v is the closing speed in m/s
+    thud(v) {
+      if (!live()) return; const t = now(); if (t - lastHit < 0.06) return; lastHit = t;
+      const k = clamp(v / 14, 0.12, 1);
+      noise(t, 0.1 + k * 0.18, 160 + 160 * (1 - k), 1, 0.4 * k, 'lowpass'); tone(t, 105 + 60 * k, 0.14, 0.2 * k, 'triangle', 0.5); noise(t, 0.04, 2600, 1.4, 0.12 * k);
+    },
+    zap() {
+      if (!live()) return; const t = now(); if (t - lastZap < 0.08) return; lastZap = t;
+      tone(t, 280, 0.24, 0.07, 'sawtooth', 3.4); noise(t, 0.18, 3400, 2, 0.06);
+    },
+    fall() { if (!live()) return; const t = now(); tone(t, 620, 0.7, 0.1, 'sine', 0.2); noise(t, 0.6, 600, 0.6, 0.12, 'lowpass'); },
+    bell() { if (!live()) return; const t = now(); [880, 1320, 1760].forEach((f, i) => tone(t, f, 0.9 - i * 0.2, 0.09 - i * 0.02, 'sine')); },
+    cheer() { if (!live()) return; const t = now(); [523, 659, 784, 1047].forEach((f, i) => tone(t + 0.2 + i * 0.1, f, 0.28, 0.11, 'triangle')); noise(t + 0.3, 1, 1400, 0.4, 0.1); },
+    silence() { this.stopHum(); },
+  };
+})();
+
+// sim.js: bumper car physics, the round platform that shrinks, rounds and matches, and the CPU drivers
+// Metres and seconds. x runs right and y runs down the screen, like the canvas. The platform centre is (0, 0) and a heading of 0 points along +x
+
+const STEP = 1 / 120;
+const COUNT = 3;          // seconds of countdown before each round
+const NCARS = 4;
+const R0 = 16;            // platform radius at the start of a round
+const SHRINK_T = 30;      // seconds into a round before the edge starts to move in
+const END_T = 2.6;        // seconds between the last fall and the next round
+const FALL_T = 0.9;       // seconds a falling car takes to vanish
+const CREDIT_T = 4;       // a hit up to this many seconds before a fall counts as the knock-off
+// len, wid: body size. r, off: the two collision circles (radius, distance from the centre along the heading)
+// vmax and acc: the motor. turn: steering rate in rad/s. grip: sideways deceleration in m/s^2. roll: coasting deceleration
+// boostV: speed added by a boost, boostMax: the speed limit while it lasts (boostT s), boostCD: seconds before the next one
+// rest: restitution of the rubber bumpers. stun: seconds of low grip after a hard hit, so a struck car slides
+const CAR = { len: 2.5, wid: 1.7, r: 0.85, off: 0.42, vmax: 9, acc: 13, turn: 4.4, grip: 26, roll: 4, boostV: 6.5, boostMax: 15, boostT: 0.45, boostCD: 2.6, rest: 0.75, stun: 0.6, spin: 0.8 };
+// CPU levels. react: seconds between decisions. err: aiming error in radians (standard deviation). edge: metres of margin kept from the rim
+// boost: chance of boosting when lined up at a decision. spd: share of the top speed it drives at
+const LEVELS = [
+  { name: 'Rookie', react: 0.45, err: 0.32, edge: 2.0, boost: 0.15, spd: 0.8 },
+  { name: 'League', react: 0.25, err: 0.16, edge: 3.0, boost: 0.5, spd: 0.92 },
+  { name: 'Pro', react: 0.12, err: 0.06, edge: 3.8, boost: 0.85, spd: 1 },
+];
+const NAMES = ['Sparky', 'Volt', 'Fizz', 'Ziggy'];   // CPU drivers by slot
+const COLORS = ['#ff3b6b', '#2ec5ff', '#ffd23f', '#7cf25a'];
+const ROUND_OPTS = [2, 3];   // round wins needed: best of 3, best of 5
+
+// ---------- the car
+class Car {
+  // human: 0 for a CPU car, otherwise the player number (1 or 2)
+  constructor(i, name, human) {
+    this.i = i; this.name = name; this.color = COLORS[i]; this.human = human; this.spd = 1;
+    this.in = { x: 0, y: 0, b: false };   // the wanted direction (world axes, length 0..1) and the boost button
+    this.x = this.y = this.a = this.vx = this.vy = this.w = this.ox = this.oy = this.oa = 0;
+    this.speed = this.fwd = this.th = 0; this.bPrev = false; this.boostT = 0; this.cd = 0; this.stunT = 0; this.boosted = false;
+    this.alive = true; this.fallT = 0; this.by = null; this.byT = 0;
+    this.wins = 0; this.kos = 0; this.falls = 0;
+    // CPU state: target car, seconds left on it, seconds to the next decision, aiming error, the point it drives at, a boost to press
+    this.tgt = null; this.tgtT = 0; this.think = 0; this.aimErr = 0; this.wantX = 0; this.wantY = 0; this.wantB = false;
+    this.px = this.py = this.pa = 0;   // the pose drawn this frame (render.js)
+  }
+  place(x, y, a) {
+    this.x = this.ox = x; this.y = this.oy = y; this.a = this.oa = a; this.vx = this.vy = this.w = 0; this.speed = this.fwd = this.th = 0;
+    this.alive = true; this.fallT = 0; this.by = null; this.byT = 0; this.boostT = this.cd = this.stunT = 0; this.bPrev = false; this.boosted = false;
+    this.in.x = this.in.y = 0; this.in.b = false; this.tgt = null; this.tgtT = this.think = 0; this.wantX = this.wantY = 0; this.wantB = false;
+  }
+  // one physics step. The car turns toward the wanted direction and drives forward when it faces it
+  // The tyres scrub off sideways speed up to the grip limit, much less while stunned, so a hard hit makes it slide
+  step(dt) {
+    this.ox = this.x; this.oy = this.y; this.oa = this.a;
+    if (!this.alive) {
+      // falling: it drifts on and slows while render.js shrinks and fades it
+      this.fallT += dt; this.x += this.vx * dt; this.y += this.vy * dt; this.vx -= this.vx * 2 * dt; this.vy -= this.vy * 2 * dt; this.a = wrapPI(this.a + this.w * dt);
+      return;
+    }
+    const I = this.in, mag = Math.min(1, Math.hypot(I.x, I.y));
+    if (mag > 0.15) { const d = wrapPI(Math.atan2(I.y, I.x) - this.a), rate = CAR.turn * dt; this.a += clamp(d, -rate, rate); }
+    // spin from a hit, fading out
+    this.a = wrapPI(this.a + this.w * dt); this.w -= this.w * Math.min(1, 5 * dt);
+    const hx = Math.cos(this.a), hy = Math.sin(this.a), nx = -hy, ny = hx;
+    let fwd = this.vx * hx + this.vy * hy, lat = this.vx * nx + this.vy * ny;
+    // throttle grows as the car comes round to face the wanted direction
+    const th = mag > 0.15 ? mag * clamp(((I.x * hx + I.y * hy) / mag) * 1.25, 0, 1) : 0; this.th = th;
+    const vm = this.boostT > 0 ? CAR.boostMax : CAR.vmax * this.spd;
+    if (th > 0.05) { if (fwd < vm) fwd += CAR.acc * th * (1 - Math.max(0, fwd) / vm) * dt; }
+    else fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), CAR.roll * dt);
+    if (fwd > vm) fwd -= (fwd - vm) * Math.min(1, 2.5 * dt);
+    if (I.b && !this.bPrev && this.cd <= 0) { this.boostT = CAR.boostT; this.cd = CAR.boostCD; fwd = Math.max(fwd, 0) + CAR.boostV; this.boosted = true; }
+    this.bPrev = I.b;
+    if (this.boostT > 0) this.boostT -= dt;
+    if (this.cd > 0) this.cd -= dt;
+    const g = (this.stunT > 0 ? 0.22 : 1) * CAR.grip * dt; lat -= clamp(lat, -g, g);
+    if (this.stunT > 0) this.stunT -= dt;
+    this.vx = fwd * hx + lat * nx; this.vy = fwd * hy + lat * ny;
+    this.x += this.vx * dt; this.y += this.vy * dt;
+    this.fwd = fwd; this.speed = Math.hypot(this.vx, this.vy);
+  }
+}
+
+// a car meeting another nose first is heavier (rubber bumper and the driver's push). A car hit on its side or tail is lighter,
+// because its wheels roll or slide that way. f: 1 nose first, 0 side on, -1 tail first
+const hitMass = f => f >= 0 ? 0.8 + 0.55 * f : 0.8 + 0.1 * f;
+
+// ---------- a match: four cars, rounds until one car has `need` round wins
+class Match {
+  // o: { humans (0, 1 or 2), level (CPU level index), need (round wins to take the match), seed, sfx (queue events for sound and effects), count (false skips countdowns) }
+  constructor(o) {
+    this.humans = o.humans || 0; this.level = o.level == null ? 1 : o.level; this.need = o.need || 2; this.rnd = rng(o.seed || 1);
+    this.sfx = !!o.sfx; this.noCount = o.count === false;
+    this.st = new Stepper(STEP, 8); this.ev = []; this.round = 0; this.phase = 'count'; this.t = 0; this.pt = 0; this.R = R0;
+    this.done = false; this.winner = null; this.roundWinner = null; this.shrinking = false;
+    this.cars = [];
+    for (let i = 0; i < NCARS; i++) {
+      const h = i < this.humans ? i + 1 : 0, c = new Car(i, h ? (this.humans > 1 ? 'Player ' + h : 'You') : NAMES[i], h);
+      c.spd = h ? 1 : LEVELS[this.level].spd; this.cars.push(c);
+    }
+    this.newRound();
+  }
+  newRound() {
+    this.round++; this.R = R0; this.phase = this.noCount ? 'play' : 'count'; this.t = this.noCount ? 0 : -COUNT; this.pt = 0; this.roundWinner = null; this.shrinking = false;
+    // the cars start on a ring 9 m out, facing the middle. The spots rotate each round
+    for (const c of this.cars) { const a = ((c.i + this.round - 1) % NCARS) * TAU / NCARS + TAU / 8; c.place(Math.cos(a) * 9, Math.sin(a) * 9, wrapPI(a + Math.PI)); }
+  }
+  update(dt) { this.st.run(dt, () => { this.tick(); }); }
+  // test helper: run simulated seconds, or until the match is over
+  advance(sec) { for (let k = Math.round(sec / STEP); k-- > 0 && !this.done;) this.tick(); }
+  aliveCount() { let n = 0; for (const c of this.cars) if (c.alive) n++; return n; }
+  tick() {
+    const cars = this.cars;
+    if (this.phase === 'over') return;
+    if (this.phase === 'count') {
+      this.t += STEP;
+      if (this.t >= 0) { this.t = 0; this.phase = 'play'; if (this.sfx) this.ev.push({ k: 'go' }); }
+      return;
+    }
+    if (this.phase === 'end') {
+      // the round is decided: everyone coasts to a stop, and a car that rolls off now only falls for show
+      this.pt += STEP;
+      for (const c of cars) { c.in.x = c.in.y = 0; c.in.b = false; if (c.alive || c.fallT < FALL_T) c.step(STEP); }
+      this.collide();
+      for (const c of cars) if (c.alive && c.x * c.x + c.y * c.y > this.R * this.R) { c.alive = false; c.fallT = 0; }
+      if (this.pt >= END_T) {
+        const w = this.roundWinner;
+        if (w && w.wins >= this.need) { this.phase = 'over'; this.done = true; this.winner = w; if (this.sfx) this.ev.push({ k: 'over', car: w }); }
+        else this.newRound();
+      }
+      return;
+    }
+    this.t += STEP;
+    if (this.t > SHRINK_T) {
+      if (!this.shrinking) { this.shrinking = true; if (this.sfx) this.ev.push({ k: 'shrink' }); }
+      this.R = Math.max(0, this.R - (0.3 + 0.025 * (this.t - SHRINK_T)) * STEP);
+    }
+    for (const c of cars) if (c.alive && !c.human) this.drive(c);
+    for (const c of cars) {
+      if (c.alive || c.fallT < FALL_T) c.step(STEP);
+      if (c.boosted) { c.boosted = false; if (this.sfx) this.ev.push({ k: 'boost', car: c }); }
+    }
+    this.collide();
+    // a car whose centre is past the rim falls. The last car to hit it gets the knock-off
+    const R2 = this.R * this.R;
+    for (const c of cars) {
+      if (!c.alive || c.x * c.x + c.y * c.y <= R2) continue;
+      c.alive = false; c.fallT = 0; c.falls++;
+      const by = c.by && c.by !== c && this.t - c.byT < CREDIT_T ? c.by : null;
+      if (by) by.kos++;
+      if (this.sfx) this.ev.push({ k: 'fall', car: c, by });
+    }
+    const n = this.aliveCount();
+    if (n <= 1) {
+      let last = null; for (const c of cars) if (c.alive) last = c;
+      this.phase = 'end'; this.pt = 0; this.roundWinner = last;
+      if (last) last.wins++;
+      if (this.sfx) this.ev.push({ k: 'round', car: last });
+    }
+  }
+  // each car is two circles. Of the four circle pairs between two cars the deepest one makes the contact, so a hit gives one impulse
+  collide() {
+    const cars = this.cars, R2 = CAR.r * 2, off = CAR.off;
+    for (let i = 0; i < NCARS; i++) {
+      const A = cars[i]; if (!A.alive) continue;
+      const ah = Math.cos(A.a), av = Math.sin(A.a);
+      for (let j = i + 1; j < NCARS; j++) {
+        const B = cars[j]; if (!B.alive) continue;
+        if ((B.x - A.x) ** 2 + (B.y - A.y) ** 2 > 9) continue;
+        const bh = Math.cos(B.a), bv = Math.sin(B.a);
+        let pen = 0, nx = 0, ny = 0, sa = 0, sb = 0;
+        for (let oa = -1; oa <= 1; oa += 2) for (let ob = -1; ob <= 1; ob += 2) {
+          const dx = B.x + bh * ob * off - A.x - ah * oa * off, dy = B.y + bv * ob * off - A.y - av * oa * off, dd = Math.hypot(dx, dy);
+          if (R2 - dd > pen) { pen = R2 - dd; nx = dd > 1e-6 ? dx / dd : ah; ny = dd > 1e-6 ? dy / dd : av; sa = oa; sb = ob; }
+        }
+        if (pen <= 0) continue;
+        const ma = hitMass(ah * nx + av * ny), mb = hitMass(-(bh * nx + bv * ny)), ia = 1 / ma, ib = 1 / mb, s = pen / (ia + ib);
+        A.x -= nx * s * ia; A.y -= ny * s * ia; B.x += nx * s * ib; B.y += ny * s * ib;
+        const rel = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
+        if (rel >= 0) continue;
+        const jn = -(1 + CAR.rest) * rel / (ia + ib), dva = jn * ia, dvb = jn * ib;
+        A.vx -= dva * nx; A.vy -= dva * ny; B.vx += dvb * nx; B.vy += dvb * ny;
+        // an impulse off the centre line spins the car: torque is the cross product of the contact point and the impulse
+        const cax = ah * sa * off + nx * CAR.r, cay = av * sa * off + ny * CAR.r, cbx = bh * sb * off - nx * CAR.r, cby = bv * sb * off - ny * CAR.r;
+        A.w = clamp(A.w - (cax * ny - cay * nx) * dva * CAR.spin, -8, 8);
+        B.w = clamp(B.w + (cbx * ny - cby * nx) * dvb * CAR.spin, -8, 8);
+        if (dva > 2.5) A.stunT = Math.max(A.stunT, CAR.stun * Math.min(1, dva / 8));
+        if (dvb > 2.5) B.stunT = Math.max(B.stunT, CAR.stun * Math.min(1, dvb / 8));
+        // credit for a later fall goes to the car that shoved this one
+        if (dvb > 1.5) { B.by = A; B.byT = this.t; }
+        if (dva > 1.5) { A.by = B; A.byT = this.t; }
+        if (this.sfx && -rel > 1.5) this.ev.push({ k: 'bump', v: -rel, x: A.x + cax, y: A.y + cay, a: A, b: B });
+      }
+    }
+  }
+  // the CPU driver. Every `react` seconds it picks a target and a point to drive at, with an aiming error
+  // Every step it checks the rim and turns for the middle when it would run off
+  drive(c) {
+    const lv = LEVELS[this.level], I = c.in, R = this.R, r = this.rnd;
+    c.think -= STEP; c.tgtT -= STEP;
+    if (c.think <= 0) {
+      c.think = lv.react * (0.7 + 0.6 * r());
+      c.aimErr = gaussOf(r) * lv.err;
+      // target: close, near the rim, or leading the match. Keep the same one for a while
+      if (!c.tgt || !c.tgt.alive || c.tgtT <= 0) {
+        let best = Infinity, top = 0; c.tgt = null;
+        for (const q of this.cars) if (q.wins > top) top = q.wins;
+        for (const q of this.cars) {
+          if (q === c || !q.alive) continue;
+          const sc = Math.hypot(q.x - c.x, q.y - c.y) - 6 * Math.hypot(q.x, q.y) / Math.max(R, 1) - (top && q.wins === top ? 3 : 0) + r() * 3;
+          if (sc < best) { best = sc; c.tgt = q; }
+        }
+        c.tgtT = 1.5 + r() * 1.5;
+      }
+      const T = c.tgt;
+      if (T) {
+        const dx = T.x - c.x, dy = T.y - c.y, dist = Math.hypot(dx, dy), lead = clamp(dist / (c.speed + 5), 0, 1.2);
+        const tx = T.x + T.vx * lead, ty = T.y + T.vy * lead, tr = Math.hypot(tx, ty);
+        // hit it from the middle side, so the shove points at the rim
+        const ux = tr > 0.5 ? tx / tr : dx / Math.max(dist, 0.01), uy = tr > 0.5 ? ty / tr : dy / Math.max(dist, 0.01);
+        const back = dist > 5 ? Math.min(3.5, dist * 0.35) : -1;
+        let ax = tx - ux * back, ay = ty - uy * back;
+        const am = Math.hypot(ax, ay), lim = Math.max(R - 1.5, 0.5);
+        if (am > lim) { ax *= lim / am; ay *= lim / am; }
+        // the aiming error turns the line from the car to the aim point
+        const ex = ax - c.x, ey = ay - c.y, ce = Math.cos(c.aimErr), se = Math.sin(c.aimErr);
+        c.wantX = c.x + ex * ce - ey * se; c.wantY = c.y + ex * se + ey * ce;
+        // boost when lined up, in range, and not pointed off the platform
+        const hx = Math.cos(c.a), hy = Math.sin(c.a), lined = (dx * hx + dy * hy) / Math.max(dist, 0.01) > 0.98;
+        const fx = c.x + hx * Math.min(dist, 6), fy = c.y + hy * Math.min(dist, 6);
+        c.wantB = lined && dist > 2.5 && dist < 8 && c.cd <= 0 && fx * fx + fy * fy < (R - 1) * (R - 1) && r() < lv.boost;
+      } else { c.wantX = 0; c.wantY = 0; c.wantB = false; }
+    }
+    let wx = c.wantX - c.x, wy = c.wantY - c.y;
+    // the rim: if the spot 0.5 s ahead is inside the margin and the car is moving outward, head for the middle
+    // A target right in front is ignored here, because the hit will stop the car, unless the rim is very close
+    const d = Math.hypot(c.x, c.y), lx = c.x + c.vx * 0.5, ly = c.y + c.vy * 0.5, vr = (c.x * c.vx + c.y * c.vy) / Math.max(d, 0.01);
+    const T = c.tgt, hx = Math.cos(c.a), hy = Math.sin(c.a);
+    let blocked = false;
+    if (T && T.alive) { const tdx = T.x - c.x, tdy = T.y - c.y, td = Math.hypot(tdx, tdy); blocked = td < 3.2 && tdx * hx + tdy * hy > 0.7 * td; }
+    const margin = Math.max(R - lv.edge, 0);
+    if ((Math.hypot(lx, ly) > margin && vr > 0 && (!blocked || d > R - 1.2)) || d > margin + 0.5 * lv.edge) { wx = -c.x; wy = -c.y; c.wantB = false; }
+    const m = Math.hypot(wx, wy);
+    if (m > 0.01) { I.x = wx / m; I.y = wy / m; } else { I.x = I.y = 0; }
+    I.b = c.wantB; c.wantB = false;
+  }
+  // final standings: round wins, then knock-offs, then fewest falls
+  standings() { return this.cars.slice().sort((a, b) => b.wins - a.wins || b.kos - a.kos || a.falls - b.falls); }
+}
+
+// render.js: the pre-rendered platform and pit, car sprites, sparks, camera and HUD. Everything is drawn in code
+// The floor and the pit are drawn once per screen size onto two offscreen canvases. A frame is two drawImage calls,
+// a clip to the current rim, a ring of bulbs and four small car sprites
+
+let cv, ctx, W = 0, H = 0, DPR = 1;
+const FONT = 'Rubik, system-ui, sans-serif';
+const EXT = R0 + 7;          // half the side of the square of world the pit art covers
+const FENCE = R0 + 5.5;      // radius of the fence around the pit
+const VIEW_MIN = 11;         // the camera never shows less than this radius
+const ART_MAX_PX = 2.2e6;    // pixel budget of the floor art (about 9 MB)
+const BULBS = ['#ffd23f', '#ff3b6b', '#2ec5ff'];
+// z: CSS pixels per metre. ox, oy: the CSS pixel of the world origin, for the HUD labels. still: the picture behind a menu is drawn
+const Cam = { z: 20, ox: 0, oy: 0, shake: 0, snap: true, still: false };
+const Art = { floor: null, pit: null, ppm: 0 };
+
+function initView(c) {
+  cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize);
+  // the art has text in it, so it is drawn again once the web font is ready
+  if (document.fonts) document.fonts.ready.then(() => { Art.ppm = 0; makeArt(); Cam.still = false; });
+}
+function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = false; Cam.snap = true; makeArt(); }
+
+// ---------- platform and pit art. Redrawn only when the needed resolution changes by more than 15%
+function makeArt() {
+  const ppm = Math.min(Math.sqrt(ART_MAX_PX) / (2 * R0), Math.max(8, Math.min(W, H) * DPR / (2 * VIEW_MIN)));
+  if (Art.floor && Math.abs(ppm / Art.ppm - 1) < 0.15) return;
+  if (Art.floor) { Art.floor.width = Art.floor.height = 0; Art.pit.width = Art.pit.height = 0; }
+  Art.ppm = ppm;
+  const r = rng(7);
+  // the floor: a disc of radius R0 with the world origin in the middle
+  const f = document.createElement('canvas'); f.width = f.height = Math.ceil(2 * R0 * ppm);
+  let g = f.getContext('2d'); g.setTransform(ppm, 0, 0, ppm, f.width / 2, f.height / 2);
+  g.fillStyle = '#2a2452'; g.beginPath(); g.arc(0, 0, R0, 0, TAU); g.fill();
+  const sh = g.createRadialGradient(-3, -4, 0, 0, 0, R0); sh.addColorStop(0, 'rgba(160,140,255,0.22)'); sh.addColorStop(1, 'rgba(0,0,0,0.18)');
+  g.fillStyle = sh; g.beginPath(); g.arc(0, 0, R0, 0, TAU); g.fill();
+  // tread plate: short raised dashes in alternating directions
+  g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 0.07; g.lineCap = 'round'; g.beginPath();
+  for (let y = -R0; y <= R0; y += 0.9) for (let x = -R0; x <= R0; x += 0.9) {
+    if (x * x + y * y > (R0 - 1) * (R0 - 1)) continue;
+    const s = ((Math.round(x / 0.9) + Math.round(y / 0.9)) & 1) ? 1 : -1;
+    g.moveTo(x - 0.18, y - 0.18 * s); g.lineTo(x + 0.18, y + 0.18 * s);
+  }
+  g.stroke();
+  // scuffs where cars have spun
+  for (let k = 0; k < 60; k++) {
+    const a = r() * TAU, d = r() * (R0 - 2), rr2 = 0.6 + r() * 1.6;
+    g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 0.12; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, rr2, r() * TAU, r() * TAU + 1.5); g.stroke();
+  }
+  // painted rings and the centre star
+  g.lineWidth = 0.18; g.strokeStyle = 'rgba(255,210,63,0.45)'; g.beginPath(); g.arc(0, 0, 4.6, 0, TAU); g.stroke();
+  g.setLineDash([0.8, 0.8]); g.strokeStyle = 'rgba(255,59,107,0.5)'; g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.stroke(); g.setLineDash([]);
+  g.fillStyle = 'rgba(255,59,107,0.85)'; g.beginPath();
+  for (let k = 0; k < 16; k++) { const a = -Math.PI / 2 + k * TAU / 16, d = k & 1 ? 1.7 : 3.6; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
+  g.closePath(); g.fill();
+  g.fillStyle = '#ffd23f'; g.font = `italic 900 1.5px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BASH', 0, 0.1);
+  // hazard stripes inside the rim
+  for (let k = 0; k < 64; k++) {
+    const a0 = k * TAU / 64; g.strokeStyle = k & 1 ? '#15121f' : '#ffd23f'; g.lineWidth = 0.6;
+    g.beginPath(); g.arc(0, 0, R0 - 0.55, a0, a0 + TAU / 64 + 0.002); g.stroke();
+  }
+  g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 0.08; g.beginPath(); g.arc(0, 0, R0 - 0.08, 0, TAU); g.stroke();
+  // the pit: dark ground far below, the fence and its string lights. Half the floor's resolution, since it is plain
+  const pp = ppm * 0.5, p = document.createElement('canvas'); p.width = p.height = Math.ceil(2 * EXT * pp);
+  g = p.getContext('2d'); g.setTransform(pp, 0, 0, pp, p.width / 2, p.height / 2);
+  g.fillStyle = '#0b0719'; g.fillRect(-EXT, -EXT, 2 * EXT, 2 * EXT);
+  const dp = g.createRadialGradient(0, 0, R0 * 0.6, 0, 0, FENCE); dp.addColorStop(0, 'rgba(0,0,0,0.6)'); dp.addColorStop(1, 'rgba(60,40,120,0.25)');
+  g.fillStyle = dp; g.beginPath(); g.arc(0, 0, FENCE, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.035)'; g.lineWidth = 0.1;
+  for (let d = 3; d < FENCE; d += 2.2) { g.beginPath(); g.arc(0, 0, d, 0, TAU); g.stroke(); }
+  g.strokeStyle = '#3a2f6b'; g.lineWidth = 0.5; g.beginPath(); g.arc(0, 0, FENCE, 0, TAU); g.stroke();
+  const posts = 36;
+  for (let k = 0; k < posts; k++) {
+    const a = k * TAU / posts; g.fillStyle = '#6a5aa8'; g.beginPath(); g.arc(Math.cos(a) * FENCE, Math.sin(a) * FENCE, 0.32, 0, TAU); g.fill();
+    for (let m = 1; m < 4; m++) {
+      const b = a + m * TAU / posts / 4, d = FENCE + 0.55 + Math.sin(m * Math.PI / 4) * 0.25;
+      g.fillStyle = BULBS[(k * 3 + m) % 3]; g.beginPath(); g.arc(Math.cos(b) * d, Math.sin(b) * d, 0.16, 0, TAU); g.fill();
+    }
+  }
+  Art.floor = f; Art.pit = p; Cam.still = false;
+}
+
+// ---------- car sprites: baked once per colour, SPR px per metre, nose pointing along +x
+const SPR = 28, sprites = {};
+function carSprite(c) {
+  const key = c.color + c.i;
+  if (sprites[key]) return sprites[key];
+  const w = Math.ceil((CAR.len + 0.5) * SPR), h = Math.ceil((CAR.wid + 0.5) * SPR), s = document.createElement('canvas'); s.width = w; s.height = h;
+  const g = s.getContext('2d'); g.translate(w / 2, h / 2); g.scale(SPR, SPR); g.lineJoin = 'round';
+  const L = CAR.len / 2, Wd = CAR.wid / 2;
+  const round = (x0, y0, x1, y1, rad) => { g.beginPath(); g.moveTo(x0 + rad, y0); g.arcTo(x1, y0, x1, y1, rad); g.arcTo(x1, y1, x0, y1, rad); g.arcTo(x0, y1, x0, y0, rad); g.arcTo(x0, y0, x1, y0, rad); g.closePath(); };
+  // the rubber bumper all round, then the body
+  round(-L, -Wd, L, Wd, 0.75); g.fillStyle = '#17141f'; g.fill();
+  round(-L + 0.2, -Wd + 0.2, L - 0.2, Wd - 0.2, 0.55); g.fillStyle = c.color; g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.28)'; round(-L + 0.35, -Wd + 0.3, L - 0.35, -Wd + 0.55, 0.12); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.18)'; round(-L + 0.35, Wd - 0.55, L - 0.35, Wd - 0.3, 0.12); g.fill();
+  // the seat and the driver in a white helmet with a dark visor
+  g.fillStyle = '#231a36'; round(-0.85, -0.52, 0.3, 0.52, 0.3); g.fill();
+  g.fillStyle = '#f4f2ff'; g.beginPath(); g.arc(-0.3, 0, 0.34, 0, TAU); g.fill();
+  g.fillStyle = '#1d2a44'; g.beginPath(); g.arc(-0.3, 0, 0.34, -0.9, 0.9); g.lineTo(-0.3, 0); g.closePath(); g.fill();
+  g.strokeStyle = '#111'; g.lineWidth = 0.09; g.beginPath(); g.arc(0.2, 0, 0.28, -1.1, 1.1); g.stroke();
+  // the pole at the back and the number on the bonnet
+  g.fillStyle = '#c9c6d8'; g.beginPath(); g.arc(-0.95, 0, 0.13, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.92)'; g.font = `italic 900 0.62px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.save(); g.translate(0.78, 0); g.rotate(Math.PI / 2); g.fillText(String(c.i + 1), 0, 0.02); g.restore();
+  return sprites[key] = s;
+}
+// sprites have text, so they are rebaked once the web font is ready
+if (document.fonts) document.fonts.ready.then(() => { for (const k in sprites) delete sprites[k]; });
+
+// ---------- sparks and shock rings, from fixed pools so a frame allocates nothing
+const Fx = {
+  p: Array.from({ length: 120 }, () => ({ life: 0, max: 1, x: 0, y: 0, vx: 0, vy: 0, s: 0.14, col: '#fff' })), i: 0,
+  rings: Array.from({ length: 6 }, () => ({ life: 0, x: 0, y: 0, v: 0 })), ri: 0,
+  emit(x, y, vx, vy, life, s, col) { const q = this.p[this.i]; this.i = (this.i + 1) % this.p.length; q.life = q.max = life; q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.s = s; q.col = col; },
+  hit(x, y, v) {
+    const n = Math.min(22, 4 + Math.floor(v * 1.5));
+    for (let k = 0; k < n; k++) { const a = Math.random() * TAU, s = (0.3 + Math.random()) * (2 + v * 0.5); this.emit(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.25 + Math.random() * 0.3, 0.14, k % 3 ? '#ffe27a' : '#ffffff'); }
+    if (v > 6) { const q = this.rings[this.ri]; this.ri = (this.ri + 1) % this.rings.length; q.life = 0.35; q.x = x; q.y = y; q.v = v; }
+  },
+  clear() { for (const q of this.p) q.life = 0; for (const q of this.rings) q.life = 0; },
+  draw(dt) {
+    for (const q of this.rings) {
+      if (q.life <= 0) continue;
+      q.life -= dt; const k = 1 - q.life / 0.35;
+      ctx.globalAlpha = clamp(1 - k, 0, 1) * 0.7; ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.15; ctx.beginPath(); ctx.arc(q.x, q.y, 0.4 + k * q.v * 0.25, 0, TAU); ctx.stroke();
+    }
+    for (const q of this.p) {
+      if (q.life <= 0) continue;
+      q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx -= q.vx * 3 * dt; q.vy -= q.vy * 3 * dt;
+      ctx.globalAlpha = clamp(q.life / q.max, 0, 1); ctx.fillStyle = q.col; ctx.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s);
+    }
+    ctx.globalAlpha = 1;
+  },
+};
+
+// ---------- the arena view. alpha interpolates between the last two physics steps
+function drawView(M, alpha, dt) {
+  const R = M.R, vr = Math.max(R + 3.5, VIEW_MIN), tz = Math.min(W, H * 0.94) / (2 * vr);
+  if (Cam.snap) { Cam.z = tz; Cam.snap = false; } else Cam.z += (tz - Cam.z) * (1 - Math.exp(-dt * 1.5));
+  let sx = 0, sy = 0;
+  if (Cam.shake > 0) { sx = (Math.random() * 2 - 1) * Cam.shake * 0.45; sy = (Math.random() * 2 - 1) * Cam.shake * 0.45; Cam.shake = Math.max(0, Cam.shake - dt * 2.5); }
+  // the platform sits a little below the middle, leaving room for the scoreboard
+  Cam.ox = W / 2 + sx * Cam.z; Cam.oy = H * 0.53 + sy * Cam.z;
+  const z = Cam.z * DPR, cars = M.cars;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0719'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(z, 0, 0, z, Cam.ox * DPR, Cam.oy * DPR);
+  ctx.drawImage(Art.pit, -EXT, -EXT, 2 * EXT, 2 * EXT);
+  for (const c of cars) {
+    c.px = lerp(c.ox, c.x, alpha); c.py = lerp(c.oy, c.y, alpha); c.pa = c.oa + wrapPI(c.a - c.oa) * alpha;
+  }
+  // falling cars go under the platform's edge
+  for (const c of cars) if (!c.alive) drawCar(c);
+  if (R > 0.05) {
+    ctx.fillStyle = '#151233'; ctx.beginPath(); ctx.arc(0, 0.55, R, 0, TAU); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip(); ctx.drawImage(Art.floor, -R0, -R0, 2 * R0, 2 * R0); ctx.restore();
+    drawRim(M);
+  }
+  // boost trails
+  if (dt > 0) for (const c of cars) if (c.alive && c.boostT > 0) {
+    const hx = Math.cos(c.pa), hy = Math.sin(c.pa);
+    Fx.emit(c.px - hx * 1.3, c.py - hy * 1.3, -hx * 3 + (Math.random() - 0.5) * 2, -hy * 3 + (Math.random() - 0.5) * 2, 0.3, 0.2, Math.random() < 0.5 ? '#7fe8ff' : '#ffffff');
+  }
+  Fx.draw(dt);
+  for (const c of cars) if (c.alive) drawCar(c);
+  // the boost ring under each human car: a full ring when ready, an arc filling up while it recharges
+  for (const c of cars) {
+    if (!c.human || !c.alive) continue;
+    const k = c.cd > 0 ? 1 - c.cd / CAR.boostCD : 1;
+    ctx.lineWidth = 0.14; ctx.strokeStyle = k >= 1 ? c.color : 'rgba(255,255,255,0.45)';
+    ctx.globalAlpha = k >= 1 ? 0.9 : 0.6; ctx.beginPath(); ctx.arc(c.px, c.py, 1.75, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+}
+// the rim: a ring of chasing bulbs. Once the edge moves in, a red line pulses with it
+function drawRim(M) {
+  const R = M.R, n = Math.max(12, Math.round(TAU * R / 1.4)), chase = Math.floor(Math.max(M.t, 0) * 6), s = 0.34;
+  if (M.shrinking) { ctx.globalAlpha = 0.5 + 0.4 * Math.sin(M.t * 10); ctx.strokeStyle = '#ff3030'; ctx.lineWidth = 0.22; ctx.beginPath(); ctx.arc(0, 0, R - 0.1, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+  for (let k = 0; k < 3; k++) {
+    ctx.fillStyle = BULBS[k]; ctx.beginPath();
+    for (let i = 0; i < n; i++) { if ((i + chase) % 3 !== k) continue; const a = i * TAU / n; ctx.rect(Math.cos(a) * (R - 0.25) - s / 2, Math.sin(a) * (R - 0.25) - s / 2, s, s); }
+    ctx.fill();
+  }
+}
+function drawCar(c) {
+  let sc = 1;
+  if (!c.alive) { const k = c.fallT / FALL_T; if (k >= 1) return; sc = 1 - 0.65 * k; ctx.globalAlpha = 1 - k; }
+  else { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(c.px + 0.22, c.py + 0.32, CAR.len * 0.54, CAR.wid * 0.56, c.pa, 0, TAU); ctx.fill(); }
+  const s = carSprite(c), sw = s.width / SPR * sc, sh = s.height / SPR * sc;
+  ctx.save(); ctx.translate(c.px, c.py); ctx.rotate(c.pa); ctx.drawImage(s, -sw / 2, -sh / 2, sw, sh); ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+// ---------- HUD (CSS pixels)
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function txt(s, x, y, size, col, align = 'left', italic = true) {
+  ctx.font = `${italic ? 'italic ' : ''}800 ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(12,6,28,0.85)'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+// a big word in the middle (countdown and round messages). age is seconds since it appeared
+function banner(text, sub, age, col, alpha = 1) {
+  const sc = 1 + Math.max(0, 0.25 - age) * 1.6;
+  ctx.save(); ctx.globalAlpha = clamp(age * 5, 0, 1) * alpha; ctx.translate(W / 2, H * 0.4); ctx.scale(sc, sc);
+  const fs = Math.min(100, W / Math.max(5, text.length) * 1.4); txt(text, 0, 0, fs, col, 'center');
+  if (sub) txt(sub, 0, fs * 0.72, Math.max(15, fs * 0.28), '#fff', 'center', false);
+  ctx.restore();
+}
+function prompt(text) {
+  ctx.font = `700 ${W < 600 ? 13 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 28, y = H * 0.74;
+  ctx.fillStyle = 'rgba(16,8,34,0.85)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill(); ctx.fillStyle = '#f4f1ff'; ctx.fillText(text, W / 2, y);
+}
+const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+// strings that change rarely are rebuilt only when their number changes
+const HC = { round: -1, rs: '', sec: -1, ss: '' };
+function hud(G) {
+  const M = G.m, u = clamp(Math.min(W, H) / 20, 13, 24), dim = 'rgba(16,8,34,0.66)';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // P1 and P2 tags over the human cars
+  for (const c of M.cars) {
+    if (!c.human || !c.alive) continue;
+    txt(M.humans > 1 ? (c.human === 1 ? 'P1' : 'P2') : 'YOU', Cam.ox + c.px * Cam.z, Cam.oy + (c.py - 2.2) * Cam.z, u * 0.7, c.color, 'center');
+  }
+  // scoreboard: one row per car with its round wins as pips
+  const bw = u * 8.6, rh = u * 1.3;
+  ctx.fillStyle = dim; rr(10, 10, bw, rh * NCARS + u * 0.5, 12); ctx.fill();
+  for (let i = 0; i < NCARS; i++) {
+    const c = M.cars[i], y = 10 + u * 0.25 + rh * (i + 0.5);
+    ctx.globalAlpha = c.alive || M.phase === 'count' ? 1 : 0.4;
+    ctx.fillStyle = c.color; ctx.beginPath(); ctx.arc(10 + u * 0.8, y, u * 0.34, 0, TAU); ctx.fill();
+    txt(c.name, 10 + u * 1.4, y, u * 0.72, '#fff', 'left', false);
+    for (let k = 0; k < M.need; k++) {
+      ctx.fillStyle = k < c.wins ? '#ffd23f' : 'rgba(255,255,255,0.2)'; ctx.beginPath(); ctx.arc(10 + bw - u * 0.65 - (M.need - 1 - k) * u * 0.78, y, u * 0.26, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  // round and the time before the edge moves
+  if (HC.round !== M.round) { HC.round = M.round; HC.rs = 'ROUND ' + M.round; }
+  const cx = W / 2, top = W < 640 ? 10 + rh * NCARS + u * 1.1 : 10;
+  ctx.fillStyle = dim; rr(cx - u * 4.4, top, u * 8.8, u * 2.4, 12); ctx.fill();
+  txt(HC.rs, cx, top + u * 0.85, u * 0.95, '#fff', 'center');
+  if (M.phase === 'play' && !M.shrinking) {
+    const sec = Math.ceil(SHRINK_T - M.t);
+    if (sec !== HC.sec) { HC.sec = sec; HC.ss = 'Edge moves in ' + sec; }
+    txt(HC.ss, cx, top + u * 1.75, u * 0.62, sec <= 5 ? '#ffb03a' : '#c5b9ef', 'center', false);
+  } else if (M.shrinking) {
+    if ((M.t * 2) % 1 < 0.7) txt('EDGE MOVING IN', cx, top + u * 1.75, u * 0.62, '#ff5a5a', 'center', false);
+  }
+  // who knocked whom off, newest at the top, fading after a few seconds
+  let fy = top + u * 3.2;
+  for (let i = G.feed.length - 1; i >= 0; i--) {
+    const e = G.feed[i]; if (e.age > 5) continue;
+    ctx.globalAlpha = clamp((5 - e.age) * 2, 0, 1); txt(e.text, cx, fy, u * 0.66, e.col, 'center', false); fy += u * 1.05;
+  }
+  ctx.globalAlpha = 1;
+  // messages
+  if (M.phase === 'count') { const n = Math.ceil(-M.t); banner(DIGITS[n], '', 1 - (-M.t - (n - 1)), '#ffd23f'); if (M.round === 1 && G.help) prompt(G.help); }
+  else if (M.phase === 'play' && M.t < 0.8) banner('BUMP!', '', M.t, '#7cf25a', clamp((0.8 - M.t) * 4, 0, 1));
+  else if (G.banner) banner(G.banner.text, G.banner.sub, G.banner.age, G.banner.col, clamp((G.banner.dur - G.banner.age) * 3, 0, 1));
+  // the touch stick under player 1's thumb
+  const S = Input.stick;
+  if (S.on) {
+    const rad = stickR();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(S.ox, S.oy, rad, 0, TAU); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(S.ox + clamp(S.x, -1, 1) * rad, S.oy + clamp(S.y, -1, 1) * rad, rad * 0.42, 0, TAU); ctx.fill();
+  }
+}
+// the touch stick's radius in CSS pixels
+const stickR = () => clamp(Math.min(W, H) * 0.13, 44, 84);
+
+// ui.js: the match flow (rounds, banners, the knock-off feed), menus, touch controls, main loop and boot
+
+const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
+
+// the controls line shown during the first countdown, built from the current key bindings
+function helpText(humans) {
+  const I = Input, p1 = I.label('up') + I.label('left') + I.label('down') + I.label('right'), p2 = I.label('up2') + I.label('left2') + I.label('down2') + I.label('right2');
+  if (I.last === 'touch') return 'Drag on the left side to drive, tap Boost to charge';
+  if (I.last === 'pad') return humans > 1 ? 'Each gamepad: stick to drive, A to boost' : 'Stick to drive, A to boost';
+  if (humans > 1) return `P1: ${p1} and ${I.label('act')} · P2: ${p2} and ${I.label('act2')}`;
+  return `${p1} or ${p2} to drive, ${I.label('act')} to boost`;
+}
+
+// ---------- the current match, and the CPU-only arena shown behind the menus
+const Game = {
+  m: null, demo: null, feed: [], banner: null, lastCount: 0, help: '',
+  start(s) {
+    Sfx.unlock(); this.demo = null; Fx.clear();
+    this.m = new Match({ humans: s.humans, level: s.level, need: ROUND_OPTS[s.rounds], seed: (Math.random() * 1e9) | 0, sfx: true });
+    this.feed.length = 0; this.banner = null; this.lastCount = COUNT + 1; this.help = helpText(s.humans); Cam.snap = true; Cam.shake = 0;
+  },
+  // four CPU cars a few seconds into a round, drawn once as the still picture behind the menus
+  startDemo() {
+    this.m = null; Fx.clear();
+    this.demo = new Match({ humans: 0, level: 1, need: 99, seed: (Math.random() * 1e9) | 0, count: false });
+    this.demo.advance(2.5); Cam.snap = true; Cam.still = false;
+  },
+  update(dt) {
+    const M = this.m, solo = M.humans === 1;
+    for (const c of M.cars) if (c.human) playerInput(c.human, solo, c.in);
+    M.update(dt);
+    for (const e of M.ev) this.event(e);
+    M.ev.length = 0;
+    const cnt = M.phase === 'count' ? Math.ceil(-M.t) : 0;
+    if (cnt !== this.lastCount) { if (cnt > 0) Sfx.beep(520); this.lastCount = cnt; }
+    if (this.banner && (this.banner.age += dt) > this.banner.dur) this.banner = null;
+    for (const e of this.feed) e.age += dt;
+    if (this.feed.length > 6) this.feed.shift();
+    let v = -1, th = 0;
+    if (M.phase === 'play') for (const c of M.cars) if (c.human && c.alive && c.speed > v) { v = c.speed; th = c.th; }
+    Sfx.hum(v, th);
+    if (M.done) UI.finish();
+  },
+  event(e) {
+    const M = this.m;
+    if (e.k === 'go') Sfx.beep(1040, 0.45);
+    else if (e.k === 'bump') { Sfx.thud(e.v); Fx.hit(e.x, e.y, e.v); if (SETTINGS.shake && e.v > 7) Cam.shake = Math.min(1, Cam.shake + (e.v - 6) * 0.07); }
+    else if (e.k === 'boost') Sfx.zap();
+    else if (e.k === 'fall') {
+      Sfx.fall();
+      const c = e.car, you = c.name === 'You';
+      this.feed.push({ text: e.by ? `${e.by.name} knocked ${you ? 'you' : c.name} off` : `${c.name} drove off the edge`, col: (e.by || c).color, age: 0 });
+    } else if (e.k === 'shrink') {
+      Sfx.beep(300, 0.4); this.banner = { text: 'EDGE MOVING', sub: 'The floor is getting smaller', col: '#ff5a5a', age: 0, dur: 1.8 };
+    } else if (e.k === 'round') {
+      Sfx.bell();
+      const c = e.car, last = !!c && c.wins >= M.need, you = !!c && c.name === 'You';
+      this.banner = !c ? { text: 'NO WINNER', sub: 'The last cars fell together', col: '#ffffff', age: 0, dur: END_T }
+        : { text: last ? 'MATCH!' : you ? 'YOU WIN' : c.name.toUpperCase() + ' WINS', sub: last ? (you ? 'You win the match' : c.name + ' wins the match') : 'Round ' + M.round, col: c.color, age: 0, dur: END_T };
+      if (last && c.human) Sfx.cheer();
+    }
+  },
+  draw(dt) {
+    const M = this.m || this.demo;
+    drawView(M, M.st.alpha, dt);
+    if (this.m && !UI.screen) hud(this);
+  },
+};
+
+// ---------- menus
+const UI = {
+  screen: 'title', paused: false, el: null, sel: 0,
+  setup: (() => {
+    const s = Object.assign({ humans: 1, level: 1, rounds: 0 }, load('setup', {}));
+    s.humans = clamp(s.humans | 0, 1, 2); s.level = clamp(s.level | 0, 0, LEVELS.length - 1); s.rounds = clamp(s.rounds | 0, 0, ROUND_OPTS.length - 1); return s;
+  })(),
+  init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },
+  show(name) {
+    this.screen = name; this.sel = 0;
+    if (!name) { this.el.hidden = true; this.el.innerHTML = ''; Touch.show(!!Game.m && !this.paused); return; }
+    this.el.hidden = false; this.el.className = 'menu ' + name; this.el.innerHTML = this['render_' + name]();
+    Touch.show(false); this.focus();
+  },
+  items() { return [...this.el.querySelectorAll('[data-i]')]; },
+  focus() { const it = this.items(); it.forEach((e, i) => e.classList.toggle('on', i === this.sel)); },
+  click(e) {
+    Sfx.unlock();
+    const lr = e.target.closest('[data-lr]'), row = e.target.closest('[data-k]'), b = e.target.closest('[data-act]');
+    if (lr && row) { this.ch(row.dataset.k, +lr.dataset.lr); return; }
+    if (row) { this.ch(row.dataset.k, 1); return; }
+    if (b) this['act_' + b.dataset.act](b);
+  },
+  ch(k, d) {
+    Sfx.blip(0.9);
+    const s = this.setup;
+    if (k === 'humans') s.humans = s.humans === 1 ? 2 : 1;
+    else if (k === 'level') s.level = mod(s.level + d, LEVELS.length);
+    else if (k === 'rounds') s.rounds = mod(s.rounds + d, ROUND_OPTS.length);
+    else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); saveSettings(); }
+    else if (k === 'shake') { SETTINGS.shake = SETTINGS.shake ? 0 : 1; saveSettings(); }
+    if (k === 'humans' || k === 'level' || k === 'rounds') save('setup', s);
+    const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = sel; this.focus();
+  },
+  // menu navigation by keyboard and gamepad (one poll per frame, done in frame()). Both players' keys work here
+  nav() {
+    const it = this.items(); if (!it.length) return;
+    const I = Input;
+    if (I.rep('down') || I.rep('down2')) { this.sel = (this.sel + 1) % it.length; this.focus(); Sfx.blip(0.8); }
+    if (I.rep('up') || I.rep('up2')) { this.sel = (this.sel - 1 + it.length) % it.length; this.focus(); Sfx.blip(0.8); }
+    const cur = it[this.sel], left = I.pr('left') || I.pr('left2'), right = I.pr('right') || I.pr('right2');
+    if (cur && cur.dataset.k && (left || right)) this.ch(cur.dataset.k, left ? -1 : 1);
+    if ((I.pr('act') || I.pr('act2')) && cur) { Sfx.unlock(); if (cur.dataset.k) this.ch(cur.dataset.k, 1); else if (cur.dataset.act) this['act_' + cur.dataset.act](cur); }
+    if ((I.pr('back') || I.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
+  },
+  render_title() {
+    return `<div class="title-wrap"><h1 class="logo"><span>Bumper</span><span>Bash</span></h1>
+      <p class="tag">Four bumper cars, one shrinking platform. Shove the others off and be the last car standing.</p>
+      <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
+      <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
+  },
+  act_play() { Sfx.unlock(); this.show('main'); },
+  render_main() {
+    const it = [['setup', 'Play', 'One or two players against CPU cars'], ['help', 'How to play', 'Controls, boosts and the shrinking edge'], ['settings', 'Settings', 'Sound and screen shake']];
+    if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
+    const st = load('stats', { played: 0, won: 0 });
+    return `<div class="side"><h1 class="logo small"><span>Bumper</span><span>Bash</span></h1>
+      <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
+      <p class="foot">${st.played ? `Matches won on this device: ${st.won} of ${st.played}` : 'No matches played yet on this device'}</p></div>`;
+  },
+  back_main() { this.show('title'); },
+  // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
+  act_resort() { Sfx.silence(); location.href = '../index.html'; },
+  act_setup() { this.show('setup'); },
+  act_menu() { this.show('main'); },
+  act_help() { this.show('help'); },
+  act_settings() { this.show('settings'); },
+  render_setup() {
+    const s = this.setup;
+    const rows = [['humans', 'Drivers', s.humans === 1 ? '1 player' : '2 players'], ['level', 'CPU cars', LEVELS[s.level].name], ['rounds', 'Match', 'Best of ' + (ROUND_OPTS[s.rounds] * 2 - 1)]];
+    return `<div class="side wide"><h2 class="hd">Match</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`).join('')}
+      <button data-i data-act="go" class="go">Start match</button><button data-i data-act="menu" class="small">Back</button></div>
+      <p class="foot">Every round has four cars. CPU drivers fill the empty seats. Two players share the keyboard, or each takes a gamepad.</p></div>`;
+  },
+  back_setup() { this.show('main'); },
+  act_go() { this.paused = false; Game.start(this.setup); Input.clear(); this.show(null); },
+  render_help() {
+    const I = Input, p1 = I.label('up') + ' ' + I.label('left') + ' ' + I.label('down') + ' ' + I.label('right'), p2 = I.label('up2') + ' ' + I.label('left2') + ' ' + I.label('down2') + ' ' + I.label('right2');
+    return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">
+      <p><b>Goal.</b> Knock the other cars off the platform. A car whose middle goes over the edge falls out of the round. The last car left wins the round, and the first to the target number of round wins takes the match.</p>
+      <p><b>Driving.</b> Push the way you want to go. The car turns to face that way and drives. Let go and it rolls to a stop.</p>
+      <p><b>Boost.</b> A short burst of speed. It recharges in under three seconds, and the ring around your car fills up while it does.</p>
+      <p><b>Hits.</b> Nose first hits shove hardest. A car hit on its side or tail flies further, spins and slides for a moment. A car that falls within four seconds of your hit counts as your knock-off.</p>
+      <p><b>The edge.</b> After ${SHRINK_T} seconds the edge starts moving in, faster and faster, so every round ends.</p>
+      <p><b>Keys.</b> Player 1: ${p1} to drive, ${I.label('act')} to boost. Player 2: ${p2} to drive, ${I.label('act2')} to boost. With one player either set works. ${I.label('pause')} pauses.</p>
+      <p><b>Gamepad.</b> Stick or D-pad to drive, A, RB or RT to boost, Start to pause. <b>Touch.</b> Drag anywhere on the left side to drive and tap Boost on the right.</p></div>
+      <button data-i data-act="back" class="go">Got it</button></div>`;
+  },
+  act_back() { this.show(this.paused ? 'pause' : 'main'); },
+  back_help() { this.act_back(); },
+  render_settings() {
+    const rows = [['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'], ['shake', 'Screen shake', SETTINGS.shake ? 'On' : 'Off']];
+    return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Decrease">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Increase">›</button></span></div>`).join('')}
+      <button data-i data-act="back" class="go">Done</button></div></div>`;
+  },
+  back_settings() { this.act_back(); },
+  pause() {
+    if (this.screen || !Game.m || Game.m.done) return;
+    this.paused = true; Sfx.silence(); this.show('pause');
+  },
+  render_pause() {
+    const it = [['resume', 'Resume'], ['restart', 'Restart match'], ['help', 'How to play'], ['settings', 'Settings'], ['quit', 'Quit to menu']];
+    return `<div class="side"><h2 class="hd">Paused</h2><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav></div>`;
+  },
+  back_pause() { this.act_resume(); },
+  act_resume() { this.paused = false; Input.clear(); this.show(null); },
+  act_restart() { this.act_go(); },
+  act_quit() { this.paused = false; Sfx.silence(); Game.startDemo(); this.show('main'); },
+  // the match is over: count it and show the standings (called once by Game.update)
+  finish() {
+    if (this.screen) return;
+    Sfx.silence();
+    const st = load('stats', { played: 0, won: 0 }); st.played++; if (Game.m.winner.human) st.won++; save('stats', st);
+    this.show('result');
+  },
+  render_result() {
+    const M = Game.m, w = M.winner, list = M.standings();
+    const head = w.name === 'You' ? 'You win!' : w.name + ' wins!';
+    return `<div class="center"><h2 class="hd">${head}</h2>
+      <div class="table">${list.map((c, i) => `<div class="trow${c.human ? ' me' : ''}"><span class="rk">${i + 1}</span><i class="dot" style="background:${c.color}"></i><span class="nm">${c.name}</span><small>${c.kos} knock-off${c.kos === 1 ? '' : 's'}</small><b>${c.wins}</b></div>`).join('')}</div>
+      <p class="foot">Round wins on the right. CPU cars: ${LEVELS[M.level].name}.</p>
+      <nav class="list row"><button data-i data-act="go"><b>Rematch</b></button><button data-i data-act="setup"><b>Change match</b></button>${FROM_RESORT ? '<button data-i data-act="resort"><b>Resort</b></button>' : '<button data-i data-act="quit"><b>Menu</b></button>'}</nav></div>`;
+  },
+  back_result() { this.act_quit(); },
+};
+
+// ---------- touch: a floating stick that appears under the thumb on the left side, and a Boost button on the right
+const Touch = {
+  el: null,
+  init() {
+    this.el = document.getElementById('touch');
+    const b = this.el.querySelector('[data-a=act]');
+    const on = e => { e.preventDefault(); Sfx.unlock(); Input.touch.act = true; Input.tap.act = true; Input.last = 'touch'; b.classList.add('down'); try { b.setPointerCapture(e.pointerId); } catch (x) { } };
+    const off = e => { e.preventDefault(); Input.touch.act = false; b.classList.remove('down'); };
+    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+    cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e));
+    cv.addEventListener('pointerup', e => this.up(e)); cv.addEventListener('pointercancel', e => this.up(e));
+    document.getElementById('pause').addEventListener('click', () => { Sfx.unlock(); UI.pause(); });
+  },
+  down(e) {
+    Sfx.unlock();
+    const S = Input.stick;
+    if (UI.screen || !Game.m || e.pointerType === 'mouse' || S.id >= 0 || e.clientX > W * 0.6) return;
+    S.id = e.pointerId; S.on = true; S.ox = S.cx = e.clientX; S.oy = S.cy = e.clientY; S.x = S.y = 0; Input.last = 'touch';
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+  },
+  // the stick's base follows the thumb when it is dragged past the rim, so it never needs re-centring
+  move(e) {
+    const S = Input.stick; if (e.pointerId !== S.id) return;
+    const rad = stickR(); let dx = e.clientX - S.ox, dy = e.clientY - S.oy; const d = Math.hypot(dx, dy);
+    if (d > rad) { S.ox += dx * (1 - rad / d); S.oy += dy * (1 - rad / d); dx = e.clientX - S.ox; dy = e.clientY - S.oy; }
+    S.cx = e.clientX; S.cy = e.clientY; S.x = dx / rad; S.y = dy / rad;
+  },
+  up(e) { if (e.pointerId === Input.stick.id) this.end(); },
+  end() { const S = Input.stick; S.id = -1; S.on = false; S.x = S.y = 0; },
+  show(v) { this.el.hidden = !(v && isTouch); document.getElementById('pause').hidden = !v; if (!v) { this.end(); Input.touch.act = false; } },
+};
+
+// ---------- main loop
+// behind a menu the scene is a still picture with a light blur: the demo arena (never simulated after its start) or the paused or finished match
+// it is drawn once, then again only after resize or startDemo. busy() is false behind a menu, so the loop drops to the idle rate (see Loop in shared/core.js)
+function frame(dt) {
+  Input.poll(dt);
+  if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
+  if (UI.screen) {
+    if (Cam.still) return;
+    Game.draw(0); Cam.still = true;
+    // browsers without a canvas filter skip the blur and keep the sharp picture
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore();
+    return;
+  }
+  Cam.still = false;
+  Game.update(dt);
+  Game.draw(dt);
+}
+
+function boot() {
+  initView(document.getElementById('game'));
+  Input.init(); Touch.init(); UI.init();
+  if (isTouch) Input.last = 'touch';
+  Game.startDemo();
+  window.__bump = { Game, UI, Match, Car, CAR, LEVELS, NAMES, COLORS, ROUND_OPTS, STEP, COUNT, NCARS, R0, SHRINK_T, END_T, FALL_T, CREDIT_T, SETTINGS, Input, Cam, Fx, playerInput, hitMass, helpText };
+  // a hidden page pauses a running match and its audio and runs nothing else
+  Loop.start({ frame, busy: () => !UI.screen, hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
+}
+boot();
+
+</script>
+</body>
+</html>

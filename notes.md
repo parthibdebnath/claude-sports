@@ -1,6 +1,6 @@
 # Notes
 
-Answers to the "let me know my options" parts of `prompt.md`. Newest first.
+Answers to the "let me know my options" parts of `prompt.md`, in the order they were asked.
 
 ## 4. Rally Point (tennis and badminton): what was built, and options
 
@@ -74,9 +74,10 @@ Short answer: it can work without you running a server. The best fit is one play
 6. Only if friends report failures: add the Cloudflare Worker for room codes and TURN credentials. Nothing needs paying for until usage passes the free tiers.
 
 **What was built, and what is left for later**
-- Built: `shared/net.js` with the manual code swap. The host makes an invite code, the friend pastes it and sends back a reply code, the host pastes that. No server of any kind is involved apart from one public STUN server (Google's), which only tells each device its public address.
+- Built: `shared/net.js` with a 6-digit room code. The host's screen shows the code, and each friend types it in. Three public WebTorrent trackers pass the handshake, the same way Trystero does, but written into `net.js` without the library. A public STUN server (Google's) tells each device its public address.
+- The manual copy/paste swap was removed. If all three trackers are down, nobody can join until they return or the list in `Net.cfg.trackers` is changed.
 - Both games use it: one device hosts and runs the game, up to three friends join from their own devices.
-- Decision for now: keep the code swap. Trystero (short room names, with public BitTorrent trackers or Nostr relays doing the code swap automatically) stays an option for later. It would plug into `net.js` as a second way to swap codes, and the games would not change.
+- Decision: no Cloudflare Worker. The trackers see IP addresses and room hashes, and nobody guarantees they stay up.
 - Still not done: a TURN relay, so some strict networks (some mobile carriers, offices) will fail to connect. Same Wi-Fi almost always works.
 - Not planned: a full mesh where every device links to every other one, torrent-swarm style. Game state is only a few kilobytes a second, so a mesh adds links that must agree with each other and gains nothing over one host.
 
@@ -165,3 +166,40 @@ You listed: bowling, tennis, badminton, volleyball, golf, American football, fri
 - Accessibility options shared across games: one-button modes, colour-blind palettes, larger text, slower speeds.
 
 **Suggested order after the hub** (fun, effort and code reuse): bowling, mini golf, tennis (with table tennis and badminton as variants of the same engine), volleyball, darts, then chess. Ice hockey, basketball and American football are larger but can reuse ideas from Sevens Rush.
+
+## 5. More exciting games, all free to build and run
+
+The request: games for web and phones that differ from each other more than tennis and badminton do, at no cost.
+
+**What "fully free" means for these games**
+- Art is drawn in code and sound is synthesised, as in the four built games. No paid assets, libraries or services.
+- Online play uses `shared/net.js` over the free public trackers. There is no TURN relay, so some strict networks (some mobile carriers, offices) cannot connect. Turn-based games cope best, because lag of a few hundred milliseconds does not matter to them.
+- Hosting `site/` needs only a free static host, for example GitHub Pages, Cloudflare Pages or Vercel's Hobby plan. Vercel's Hobby plan is limited to non-commercial use. Check each host's current terms before choosing.
+
+**Racket sports count as one game.** Tennis, badminton, table tennis, squash, padel and pickleball all use one mechanic: move, time the swing, aim with the stick. Build one racket engine with court presets (court size, net height, ball or shuttle drag, walls) and list it on the hub as one attraction. Table tennis is the best first preset: one screen, the fastest rallies and the simplest camera.
+
+**Top picks.** Effort is a rough guess (S small, M medium, L large). "New" marks ideas not in §3.
+
+| Game | What makes it exciting | Phone controls | Players | Reuses | Effort |
+|---|---|---|---|---|---|
+| Air hockey (new) | Fast puck and wall bounces. Two players share one phone, one at each end. | Drag the mallet with a finger | 1–2 local, online | Golf's ball-and-wall collision | S |
+| Bumper car arena (new) | Last car standing, shrinking arena, pickups. Short rounds. | Stick, one button | 1–4 local, online | Racing's `Car` physics | S |
+| Sumo push-out | Four-player chaos, 30-second rounds, ring shrinks. | Stick, one button | 1–4 local, online | None | S |
+| Downhill ski or snowboard | Endless course generated from a seed, gates, jumps, a daily seed for a shared challenge. | One thumb steers | 1 | Racing's seeded `rng` | S |
+| Athletics party pack | Sprint, hurdles, long jump and javelin as one attraction with a medal table. | Tap rhythm and timing | 1–4 local | None | S per event |
+| Arcade ice hockey 3v3 | Boards, body checks, slapshots, a goalie. You listed hockey. | Stick, two buttons | 1–4 local, online | Sevens Rush team AI and keeper ideas | M |
+| Basketball 2v2 or 3v3 | Dunks, blocks, shot timing. | Stick, two buttons | 1–4 local, online | Sevens Rush team AI ideas | M |
+| Dodgeball | Catch to knock a thrower out, team elimination. | Stick, two buttons | 1–4 local, online | None | S–M |
+| Car football (new) | Cars push a large ball into goals, boost pads. Needs its own name and look. | Stick, boost button | 1–4 local, online | Racing's `Car`, Sevens Rush goal rules | M |
+| Pinball (new) | Fits the resort arcade theme. Tables drawn in code. | Tap left and right halves for the flippers | 1, hot-seat | Golf's collision, plus gravity and flippers | S–M |
+| Pool or billiards | Satisfying physics, turn-based, the most reliable online game without TURN. | Drag to aim and set power | 1–2 hot-seat, online | Golf's ball physics and CPU planner idea | M |
+| Disc golf (new) | Frisbee as a course game: curve the disc around trees, wind. | Drag to aim, swipe for curve | 1–4 hot-seat | Golf's holes, scoring and CPU planner | S–M |
+| Curling | Slide stones and sweep. Turn-based. | Drag to throw, tap fast to sweep | 1–2 local, online | Bowling's sliding physics | S–M |
+| Water slide race (new) | Resort theme. Lean through tubes and drops in a pseudo-3D view. | Tilt or stick | 1–4 local | Sevens Rush perspective camera idea | M |
+
+**Games from your list that are weaker fits**
+- American football: many players, set plays and many rules. Plays are hard to call with touch controls. Effort L.
+- Ultimate frisbee: plays much like Sevens Rush without dribbling. Disc golf gives frisbee a more distinct game for less work.
+- Volleyball: a good fit, but it can share the racket engine's net and timing code, so build it after that engine.
+
+**Suggested order** (most fun per unit of effort, and code reuse): air hockey, bumper car arena, the racket engine with table tennis first, arcade ice hockey, pool, disc golf, then chess.

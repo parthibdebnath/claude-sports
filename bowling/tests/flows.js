@@ -88,11 +88,12 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.click('[data-act=quit]'); await wait(100);
   ok(await screen() === 'main' && await pg.evaluate(() => window.__bowl.Game.players.length === 0), 'Quit returns to the main menu');
 
-  // opened from the resort: the menu offers the way back
+  // the copy inside the resort (window.RESORT, set by resort/build.js): the menu offers the way back
   const p2 = await br.newPage(); p2.on('pageerror', e => errs.push(e.message));
-  await p2.goto(url('index.html', '?from=resort')); await p2.waitForFunction(() => window.__bowl);
+  await p2.addInitScript(() => { window.RESORT = 1; });
+  await p2.goto(url('index.html')); await p2.waitForFunction(() => window.__bowl);
   await p2.keyboard.press('Enter'); await wait(150);
-  ok(!!(await p2.$('[data-act=resort]')), 'resort link shows with ?from=resort');
+  ok(!!(await p2.$('[data-act=resort]')), 'resort link shows in the resort copy');
 
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs));
   console.log(ok.fails.length ? `flows FAILED (${ok.fails.length})` : 'flows ok');

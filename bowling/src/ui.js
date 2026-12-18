@@ -3,7 +3,7 @@
 const COLORS = ['#ff4f8b', '#3fb6ff', '#ffd23f', '#6ee37a'];
 const CPU_NAMES = ['Nova', 'Juniper', 'Orbit', 'Maple'];
 const SLOT_KINDS = ['Human', 'CPU · Rookie', 'CPU · League', 'CPU · Pro', 'Off'];
-const FROM_RESORT = /[?&]from=resort\b/.test(location.search);
+const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 const GUIDES = ['Off', 'Near', 'Full'];
 
 const AIMING = new Set(['pos', 'aim', 'spin', 'power']);
@@ -12,7 +12,7 @@ const mine = P => !!P && P.cpu < 0 && (P.rid || '') === (Net.role === 'guest' ? 
 
 // ---------- one game of ten frames for 1 to 4 bowlers
 const Game = {
-  players: [], cur: 0, lane: new Lane(), phase: 'idle', pt: 0, t: 0, acc: 0, msg: null, fast: false, meterT: 0, power: 0, before: null, frameBefore: 0,
+  players: [], cur: 0, lane: new Lane(), phase: 'idle', pt: 0, t: 0, st: new Stepper(STEP, 16), camMoving: false, ents: [], gd: { y0: NaN, ang: 0, spin: 0, path: null }, msg: null, fast: false, meterT: 0, power: 0, before: null, frameBefore: 0,
   cpuShot: null, drop: 0, camX: -5.4, camZ: 2.3, gid: 0, sent: false, notice: null,
   // slots: [{k: 0 human, 1-3 CPU level + 1, i: setup slot (fixes the colour and CPU name), rid: online guest id, name}]
   start(slots) {
@@ -70,12 +70,8 @@ const Game = {
       this.power = clamp((this.pt - 1.0) / 0.5, 0, 1) * s.power;
       if (this.pt > 1.5 || this.fast) { P.y0 = s.y0; P.ang = s.ang; P.spin = s.spin; this.release(s.y0, s.ang, s.spin, s.power); }
     } else if (ph === 'roll') {
-      this.acc += dt; let n = 0;
-      while ((this.acc >= STEP || this.fast) && n < (this.fast ? 4000 : 48)) {
-        this.lane.step(); this.acc -= STEP; n++;
-        if (this.lane.settled() || this.lane.t > 10) break;
-      }
-      if (this.acc > STEP * 4) this.acc = 0;
+      // fast (tests) plays up to 4000 steps in one call
+      this.st.run(this.fast ? 4000 * STEP : dt, () => { this.lane.step(); return this.lane.settled() || this.lane.t > 10; }, this.fast ? 4000 : undefined);
       this.sounds();
       const b = this.lane.ball;
       Sfx.roll(b && !b.done ? clamp(Math.hypot(b.vx, b.vy) / 9, 0, 1) : 0, b && b.gutter);
@@ -93,7 +89,7 @@ const Game = {
   sweep() { this.drop = clamp(1 - this.pt / 0.45, 0, 1); for (const p of this.lane.pins) p.z = this.drop * 0.7; },
   release(y0, ang, spin, power) {
     this.before = this.lane.standing(); this.power = power;
-    this.lane.throwBall(y0, ang, spin, power); Sfx.release(); this.acc = 0;
+    this.lane.throwBall(y0, ang, spin, power); Sfx.release(); this.st.acc = 0;
     this.go('roll');
   },
   sounds() {
@@ -154,14 +150,15 @@ const Game = {
     else if (ph === 'settle' || ph === 'result') { tx = 11.6; tz = 1.3; }
     const k = this.fast ? 1 : 1 - Math.exp(-dt * (ph === 'roll' ? 6 : 3));
     this.camX += (tx - this.camX) * k; this.camZ += (tz - this.camZ) * k;
+    this.camMoving = Math.abs(tx - this.camX) + Math.abs(tz - this.camZ) > 0.01;
   },
   draw(dt) {
     setCam(this.camX, this.camZ, 18.6);
     const lane = this.lane, P = this.P, ph = this.phase;
     drawAlley(this.t, lane);
     // pins and ball, far to near
-    const ents = lane.pins.filter(p => p.state !== 'gone');
-    const b = lane.ball;
+    const ents = this.ents, b = lane.ball;
+    ents.length = 0; for (const p of lane.pins) if (p.state !== 'gone') ents.push(p);
     // a ball in the pit is out of sight
     if (b && b.x < L.pit + 0.2) ents.push({ ball: b, x: b.x });
     ents.sort((a, c) => c.x - a.x);
@@ -176,7 +173,12 @@ const Game = {
       if (aiming && hand) { const [hx, hy, u] = hand; drawHeldBall(hx, hy + 4 * u, 10.8 * u, P.color); }
     }
     // the guide goes on top: it marks the floor in front of the bowler
-    if (aiming && SETTINGS.guide && ph !== 'intro' && ph !== 'sweep' && (P.cpu < 0 || this.pt > 0.3)) drawGuide(Lane.path(P.y0, P.ang, P.spin, 0.75, L.len, 12), P.color, SETTINGS.guide === 2 ? L.len : 6.2);
+    if (aiming && SETTINGS.guide && ph !== 'intro' && ph !== 'sweep' && (P.cpu < 0 || this.pt > 0.3)) {
+      // the path is recomputed only when the aim changes
+      const g = this.gd;
+      if (g.y0 !== P.y0 || g.ang !== P.ang || g.spin !== P.spin) { g.y0 = P.y0; g.ang = P.ang; g.spin = P.spin; g.path = Lane.path(P.y0, P.ang, P.spin, 0.75, L.len, 12); }
+      drawGuide(g.path, P.color, SETTINGS.guide === 2 ? L.len : 6.2);
+    }
   },
 };
 
@@ -254,13 +256,13 @@ const UI = {
     Game.fast = false; Game.start(s); this.paused = false; this.show(null);
   },
   render_help() {
-    const k = isTouch ? { lr: '◀ ▶', ok: 'Roll', back: '↺' } : { lr: '← →', ok: 'Space', back: 'Backspace' };
+    const k = isTouch ? { lr: '◀ ▶', ok: 'Roll', back: '↺' } : { lr: Input.label('left') + ' ' + Input.label('right'), ok: Input.label('act'), back: Input.label('back') };
     return `<div class="side wide"><h2 class="hd">How to bowl</h2><div class="help">
       <p><b>1. Stand.</b> ${k.lr} moves you across the approach. ${k.ok} to set.</p>
       <p><b>2. Aim.</b> ${k.lr} turns your line. The dots show where the ball starts out. ${k.ok} to set.</p>
       <p><b>3. Curve.</b> ${k.lr} sets the spin. The ball skids on the oily first part of the lane, then hooks on the dry end. ${k.ok} to set.</p>
       <p><b>4. Swing.</b> Hold ${k.ok}: the power meter rises and falls. Let go to bowl. Slower balls curve more.</p>
-      <p>${k.back} steps back. ${isTouch ? 'The pause button' : 'Esc'} pauses. A gamepad works too: stick or D-pad, A, B and Start.</p>
+      <p>${k.back} steps back. ${isTouch ? 'The pause button' : Input.label('pause')} pauses. A gamepad works too: stick or D-pad, A, B and Start.</p>
       <p><b>Scoring.</b> Ten frames, two balls each. A strike (all ten with the first ball) scores 10 plus your next two balls. A spare (all ten with two) scores 10 plus your next ball. Strike or spare in the tenth frame and you get bonus balls. A perfect game is 300.</p>
       <p><b>Tip.</b> Aim for the pocket, just beside the head pin on the side your ball curves in from.</p></div>
       <button data-i data-act="back" class="go">Got it</button></div>`;
@@ -327,20 +329,35 @@ const Touch = {
 };
 
 // ---------- main loop
-let lastT = 0;
-function frame(now) {
-  requestAnimationFrame(frame);
-  const dt = Math.min(0.05, Math.max(0, (now - (lastT || now)) / 1000)); lastT = now;
-  Input.dtLast = dt; Input.poll(dt);
+// frames run at the idle rate (see Loop in shared/core.js) when nothing on screen moves
+const STILL = new Set(['pos', 'aim', 'spin']);
+function busy() {
+  if (Confetti.list.length) return true;
+  if (UI.paused || !Game.players.length || Game.phase === 'over') return false;
+  if (Net.role || Game.camMoving || Input.active) return true;
+  return !STILL.has(Game.phase) && !(Game.phase === 'power' && Game.meterT < 0);
+}
+function frame(dt) {
+  Input.poll(dt);
   if (UI.screen) UI.nav();
   else {
     if (Input.pr('pause')) UI.pause();
     else if (Game.players.length && !UI.paused) Game.update(dt);
   }
+  // behind a menu the alley is a still picture with a light blur. Online games keep drawing, because the host's game runs on
+  // it is drawn once, then again after a resize, a change of players or phase (a quit, a new game) or while confetti falls
+  const still = !!UI.screen && !Net.role, sk = Game.players.length + Game.phase;
+  if (still && Cam.still === sk && !Confetti.list.length) return;
+  Cam.still = still ? sk : null;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (Game.players.length) Game.draw(dt);
-  else { Game.t += dt; setCam(-5.4 + Math.sin(Game.t * 0.15) * 0.6, CAM_Z, 18.6); drawAlley(Game.t, Game.lane); for (const p of [...Game.lane.pins].reverse()) drawPin(p); }
-  if (Game.players.length && !UI.screen) hud(dt);
+  else {
+    Game.t += dt; setCam(-5.4 + Math.sin(Game.t * 0.15) * 0.6, CAM_Z, 18.6); drawAlley(Game.t, Game.lane);
+    const pins = Game.lane.pins; for (let i = pins.length - 1; i >= 0; i--) drawPin(pins[i]);
+  }
+  // browsers without a canvas filter skip the blur and keep the sharp picture
+  if (still) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+  else if (Game.players.length && !UI.screen) hud(dt);
   Confetti.draw(dt);
 }
 function hud(dt) {
@@ -351,7 +368,7 @@ function hud(dt) {
   if (G.msg && (ph === 'result')) banner(G.msg.text, G.msg.sub, G.pt, G.msg.col);
   if (G.notice && (G.notice.t -= dt) > 0) notice(G.notice.text);
   if (!P) return;
-  const dev = Input.last, ok = dev === 'touch' ? 'Roll' : dev === 'pad' ? 'A' : 'Space', lr = dev === 'touch' ? '◀ ▶' : dev === 'pad' ? 'D-pad' : '← →';
+  const dev = Input.last, ok = dev === 'touch' ? 'Roll' : dev === 'pad' ? 'A' : Input.label('act'), lr = dev === 'touch' ? '◀ ▶' : dev === 'pad' ? 'D-pad' : Input.label('left') + ' ' + Input.label('right');
   const mw = Math.min(260, W * 0.5), mx = 18, my = H - (isTouch ? 190 : 92);
   if (Online.hostPaused) prompt(`${Online.hostName()} paused the game`);
   else if (P.cpu >= 0 && (ph === 'cpu')) prompt(`${P.name} (CPU ${CPU_LEVELS[P.cpu].name}) is bowling`);
@@ -369,6 +386,7 @@ function boot() {
   initView(document.getElementById('game'));
   Input.init(); Touch.init(); UI.init(); Online.init();
   Game.lane.rack(FULL);
-  window.__bowl = { Game, UI, Online, Net, Lane, L, scoreCard, frameState, isSplit, cpuThrow, cpuPlan, SETTINGS, Input, SPOTS, mine };
-  requestAnimationFrame(frame);
+  window.__bowl = { Game, UI, Online, Net, Lane, L, scoreCard, frameState, isSplit, cpuThrow, cpuPlan, SETTINGS, Input, SPOTS, mine, Loop };
+  // a hidden page pauses a running game and its audio and runs nothing else
+  Loop.start({ frame, busy, hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
 }

@@ -4,7 +4,7 @@
 // The host runs the real Match. Each guest sends its controller state and draws a mirror Match
 // that is never ticked: host snapshots (about 30 a second) overwrite it, drawn BUF_MS behind with
 // interpolation. One-off things (sounds, banners, particles, goals) travel as timed events
-// Message types (t): in (guest input), s (snapshot), fx (events), start, end, quit. See handoff.md
+// Message types (t): in (guest input), s (snapshot), fx (events), start, end, quit, cup (bracket). See handoff.md
 const SNAP_HZ = 30, IN_HZ = 60, BUF_MS = 100, PN = 15;
 const SET_TYPES = ['kickoff', 'throw', 'corner', 'goalkick', 'free', 'pen'];
 const POSES = [null, 'plane', 'knee'];
@@ -16,38 +16,43 @@ const r2 = v => Math.round((+v || 0) * 100) / 100;
 const Online = {
   role: null,           // null, 'host' or 'guest'
   guests: new Map(),    // host: id -> { id, name, dev }
-  inv: null,            // host: the invite on screen { id, code } or { busy } or { err }
-  j: null,              // guest: lobby state { busy, reply, open, err, msg }
+  inv: null,            // host: the room code on screen { code } or { busy } or { err }
+  j: null,              // guest: lobby state { busy, open, err, msg }
   mid: 0,               // match number: snapshots and events of an older match are ignored
   name: 'Player',
   ok() { return typeof Net === 'object' && Net.supported(); },
   get cap() { return this.role === 'host' && !!M && !!M.online; },
 
   // ---------------------------------------------------------- host
-  startHosting() { Net.host(); this.role = 'host'; this.guests.clear(); this.inv = null; this.sent = []; },
+  // open a room on the trackers. Friends join with its 6-digit code until hosting stops
+  async startHosting() {
+    this.role = 'host'; this.guests.clear(); this.inv = { busy: true }; this.sent = [];
+    try { const code = await Net.host(); if (this.role === 'host') this.inv = { code }; }
+    catch (e) { if (this.role === 'host') this.inv = { err: e.message }; }
+    this.rerender();
+  },
   stopHosting() { if (this.role) Net.close(); this.role = null; this.guests.clear(); this.inv = null; },
   devs() { return this.role === 'host' ? [...this.guests.values()].map(g => g.dev) : []; },
-  async invite() {
-    if (this.inv && this.inv.id) Net.cancelInvite(this.inv.id);
-    this.inv = { busy: true }; this.rerender('invite');
-    try { const r = await Net.invite(); if (this.role === 'host') this.inv = { id: r.id, code: r.code }; else Net.cancelInvite(r.id); }
-    catch (e) { this.inv = { err: e.message || 'Could not make an invite' }; }
-    this.rerender('copy');
-  },
-  async accept() {
-    const el = $('#rcode'), code = el ? el.value.trim() : '';
-    if (!this.inv || !this.inv.code) return;
-    if (!code) { this.status('Paste the reply code first', true); return; }
-    this.status('Connecting…');
-    try { await Net.accept(code); this.inv.msg = 'Connecting…'; }
-    catch (e) { this.status(e.message || 'That code did not work', true); }
-  },
   // a new match on the host: tell every guest what to build
   broadcastStart(m) {
     this.mid++; m.online = true; m.mid = this.mid; this.sacc = 1; this.fx = []; this.lastB = null; this.lastT = null; this.ng = 0; this.sent = [];
-    m.ctrls.forEach((c, i) => { c.nid = i; if (c.dev.type === 'net') c.dev.seen = c.dev.remote.c.slice(); });
-    const o = { home: m.teams[0].ti, away: m.teams[1].ti, forms: m.teams.map(t => FORMATIONS.indexOf(t.form)), minutes: m.halfLen / 30, offside: m.offOn, weather: m.weather, ctrls: m.ctrls.map(c => ({ side: c.team.side, who: c.dev.type === 'net' ? c.dev.gid : 'h' })) };
-    Net.send({ t: 'start', mid: this.mid, o });
+    m.ctrls.forEach(c => { if (c.dev.type === 'net') c.dev.seen = c.dev.remote.c.slice(); });
+    Net.send({ t: 'start', mid: this.mid, o: this.startOpts(m) });
+  },
+  // what a guest needs to build its mirror of the match as it is now
+  startOpts(m) {
+    return { home: m.teams[0].ti, away: m.teams[1].ti, forms: m.teams.map(t => FORMATIONS.indexOf(t.form)), minutes: m.halfLen / 30, offside: m.offOn, weather: m.weather, mode: m.mode,
+      ctrls: m.ctrls.map(c => ({ side: c.team.side, who: c.dev.type === 'net' ? c.dev.gid : 'h', nid: c.nid })) };
+  },
+  // a guest connected while a match is running: it takes a CPU player on the side with fewer humans (cup and training: the
+  // one human side) and gets the whole state at once. Snapshots already carry everything else. Goals so far travel with start
+  joinLate(g) {
+    const m = M; if (!m || !m.online || m.result) return false;
+    const o = m.opts || {}, side = m.mode === 'cup' || m.mode === 'training' ? o.userSide || 0 : m.teams[1].humans.length <= m.teams[0].humans.length ? 1 : 0;
+    m.addCtrl(side, g.dev); g.dev.seen = g.dev.remote.c.slice();
+    Net.send({ t: 'start', mid: m.mid, o: this.startOpts(m), g: m.goals.slice(0, this.ng), k: Math.round(performance.now()) }, { to: g.id });
+    m.toast = { text: g.name + ' joined', sub: 'takes over a CPU player', t: 0, dur: 3, col: '#27e0ff' };
+    return true;
   },
   // called every frame while the host's online match exists, paused or not
   hostStep(m, dt) {
@@ -79,7 +84,7 @@ const Online = {
       st: st ? [SET_TYPES.indexOf(st.type), st.team.side, st.ready ? 1 : 0, ix(st.taker)] : 0,
       so: m.so ? [m.so.k, m.so.turn] : 0,
       ol: m.offLine ? [r2(m.offLine.x), r2(m.offLine.px), r2(m.offLine.py), r2(m.offLine.t)] : 0,
-      cp: m.ctrls.map(c => [c.nid, ix(c.player)]), p: pl,
+      cp: m.ctrls.map(c => [c.nid, ix(c.player), c.team.side]), p: pl,
     };
   },
   // a guest's controller goes back to the CPU (guest left, or the host's match dropped it)
@@ -95,9 +100,9 @@ const Online = {
     const nm = String(name || '').trim() || 'Guest ' + (this.guests.size + 1);
     const dev = new Device('net-' + id, 'net', nm); dev.gid = id;
     this.guests.set(id, { id, name: nm, dev });
-    if (this.inv && this.inv.id === id) this.inv = null;
     UI.toastMsg(nm + ' joined');
-    this.rerender('invite');
+    if (!this.joinLate(this.guests.get(id))) UI.sendCup(id);
+    this.rerender();
   },
   guestLeft(id) {
     const g = this.guests.get(id); if (!g) return;
@@ -116,24 +121,28 @@ const Online = {
   // ---------------------------------------------------------- guest
   async join() {
     const code = ($('#jcode') || {}).value || '', nm = (($('#gname') || {}).value || '').trim().slice(0, 12);
-    if (!code.trim()) { this.j = { err: 'Paste the invite code from the host first' }; return this.rerender('jreply'); }
     if (nm) { this.name = nm; try { localStorage.setItem('sevensrush.name', nm); } catch (e) { } }
-    this.j = { busy: true }; this.rerender('jreply');
-    try { const reply = await Net.join(code, this.name); this.role = 'guest'; this.j = { reply }; }
-    catch (e) { this.role = null; this.j = { err: e.message || 'That code did not work' }; }
-    this.rerender('copy');
+    // the role is set first: the host's first messages can arrive before join() resolves
+    this.role = 'guest'; this.j = { busy: true }; this.rerender('jgo');
+    try { await Net.join(code, this.name); if (this.role === 'guest') this.j = { open: true }; }
+    catch (e) { if (this.role !== 'guest') return; this.role = null; this.j = { err: e.message }; }
+    this.rerender();
   },
-  leave() { if (this.role) Net.close(); this.role = null; this.j = null; this.bar(''); },
+  leave() { if (this.role) Net.close(); this.role = null; this.j = null; UI.cup = null; this.bar(''); },
   me() {
     if (!this.mdev) { this.mdev = new Device('me', isTouch ? 'touch' : 'kbA', 'You'); this.cnt = [0, 0, 0, 0, 0, 0]; this.seq = 0; this.iacc = 0; }
     return this.mdev;
   },
-  buildMirror(o, mid) {
+  // k (late joiners only): host time of the join. A snapshot made before it lacks this guest's controller and may still arrive
+  buildMirror(o, mid, goals, k) {
     const me = this.me(); if (isTouch) touchDevice();
-    const ctrls = o.ctrls.map((c, i) => ({ side: c.side, dev: c.who === Net.id ? me : new Device('ghost' + i, 'net', '') }));
-    DEMO = null; Sfx.quiet = false;
-    M = new Match({ home: o.home, away: o.away, forms: o.forms, minutes: o.minutes, offside: o.offside, weather: o.weather, ctrls, mode: 'exhibition', polls: false });
-    M.mirror = true; M.mid = mid; M.banner = null; M.toast = null; M.ctrls.forEach((c, i) => c.nid = i);
+    const ctrls = o.ctrls.map((c, i) => { const nid = Number.isInteger(c.nid) ? c.nid : i; return { side: c.side === 1 ? 1 : 0, nid, dev: c.who === Net.id ? me : new Device('ghost' + nid, 'net', '') }; });
+    DEMO = null;
+    // the mode only changes what the mirror shows (shoot-out tally, a half pitch in training). It is never ticked
+    const mode = ['shootout', 'training', 'cup'].includes(o.mode) ? o.mode : 'exhibition';
+    M = new Match({ home: o.home, away: o.away, forms: o.forms, minutes: o.minutes, offside: o.offside, weather: o.weather, ctrls, mode, polls: false });
+    M.mirror = true; M.mid = mid; M.banner = null; M.toast = null; this.dead = new Set(); this.kMin = +k || 0;
+    if (Array.isArray(goals)) M.goals = goals.map(g => ({ side: g.side, name: String(g.name), min: g.min }));
     if (M.ctrls.some(c => c.dev === me) && SETTINGS.helpSeen < 3) { M.helpCard = 9; SETTINGS.helpSeen++; saveSettings(); }
     this.mid = mid; this.buf = []; this.fxq = []; this.off = null; this.lastAt = performance.now(); this.pz = 0;
     View.snap = true; UI.paused = false; UI.fromPause = false; UI.hide();
@@ -162,7 +171,7 @@ const Online = {
     Net.send({ t: 'in', s: ++this.seq, x: live ? r2(s.x) : 0, y: live ? r2(s.y) : 0, b, c: this.cnt }, { fast: true });
   },
   guestSnap(s) {
-    if (!M || !M.mirror || s.mid !== this.mid || !Array.isArray(s.p) || s.p.length !== M.players.length * PN) return;
+    if (!M || !M.mirror || s.mid !== this.mid || s.k <= this.kMin || !Array.isArray(s.p) || s.p.length !== M.players.length * PN || !Array.isArray(s.cp)) return;
     const now = performance.now(), o = now - s.k;
     // clock offset: the lowest delay seen, allowed to creep up slowly so drift cannot strand it
     this.off = this.off == null || o < this.off ? o : this.off + (o - this.off) * 0.01;
@@ -214,15 +223,19 @@ const Online = {
     r.face = D.r[3]; r.card = D.r[4] === 1 ? 'Y' : D.r[4] === 2 ? 'R' : null;
     if (A !== C) { r.vx = (rc[0] - ra[0]) / dts; r.vy = (rc[1] - ra[1]) / dts; }
     m.phase = D.ph; m.pt = L(A.pt, C.pt); m.clock = L(A.c, C.c); m.half = D.h; m.addedMin = D.am;
+    // attacking directions follow from the half, or in a shoot-out from whose turn it is (the kicker always attacks +x)
+    m.teams[0].dir = D.so ? (D.so[1] === 0 ? 1 : -1) : D.h === 2 ? -1 : 1; m.teams[1].dir = -m.teams[0].dir;
     m.teams[0].score = D.sc[0]; m.teams[1].score = D.sc[1];
     m.excite = D.ex; m.shake = D.sh; m.flash = D.fl; m.scorer = P[D.sco] || null;
     if (D.st) { const s = m.set || (m.set = {}); s.type = SET_TYPES[D.st[0]]; s.team = m.teams[D.st[1]]; s.ready = !!D.st[2]; s.taker = P[D.st[3]] || null; s.x = b.x; s.y = b.y; if (!s.taker) m.set = null; } else m.set = null;
     if (D.so) { const s = m.so || (m.so = { n: [0, 0] }); s.k = D.so[0]; s.turn = D.so[1]; } else m.so = null;
     m.offLine = D.ol ? { x: D.ol[0], px: D.ol[1], py: D.ol[2], t: D.ol[3] } : null;
     for (const p of P) p.ctrl = null;
+    // a controller the mirror does not know yet is a guest who joined mid-match. One that was dropped stays dropped
+    for (const e of D.cp) if (!this.dead.has(e[0]) && (e[2] === 0 || e[2] === 1) && !m.ctrls.some(c => c.nid === e[0])) m.addCtrl(e[2], new Device('ghost' + e[0], 'net', ''), e[0]);
     for (const c of m.ctrls.slice()) {
       const e = D.cp.find(e => e[0] === c.nid);
-      if (!e) { this.dropCtrl(m, c.dev); continue; }
+      if (!e) { this.dead.add(c.nid); this.dropCtrl(m, c.dev); continue; }
       c.player = P[e[1]] || null; if (c.player) c.player.ctrl = c;
     }
   },
@@ -250,7 +263,17 @@ const Online = {
     setTimeout(() => { if (M === m) { UI.lastMatch = m; UI.paused = true; m.banner = null; m.toast = null; this.bar(''); UI.show('result'); } }, 600);
   },
   // the host ended the match but is still hosting
+  // the host's cup bracket. Rebuilt field by field, because the bracket screen indexes TEAMS with it
+  guestCup(c) {
+    const ok = t => Number.isInteger(t) && !!TEAMS[t], n = v => (+v || 0) | 0;
+    if (!c || !ok(c.user) || !Array.isArray(c.rounds) || c.rounds.length > 3) return;
+    const rounds = c.rounds.map(r => Array.isArray(r) ? r.filter(mt => Array.isArray(mt) && ok(mt[0]) && ok(mt[1])).map(mt => { const x = mt[2]; return [mt[0], mt[1], x && Array.isArray(x.s) ? { s: [n(x.s[0]), n(x.s[1])], p: Array.isArray(x.p) ? [n(x.p[0]), n(x.p[1])] : null, w: x.w === 1 ? 1 : 0 } : null]; }) : null);
+    UI.cup = { user: c.user, rounds, r: clamp(n(c.r), 0, 2), out: !!c.out, won: !!c.won };
+    // a guest in the middle of the match keeps playing. The bracket waits for the next break
+    if (!M || !M.mirror || M.result) UI.show('bracket');
+  },
   guestQuit() {
+    UI.cup = null;
     if (M && M.mirror) { M = null; UI.paused = false; UI.ensureDemo(); }
     this.bar(''); this.j = { open: true, msg: 'The host ended the match. Waiting for the next one' }; UI.show('join');
   },
@@ -267,11 +290,10 @@ const Online = {
   },
 
   // ---------------------------------------------------------- lobby screens
-  status(t, err) { const el = $('#nstat'); if (el) { el.textContent = t; el.classList.toggle('err', !!err); } },
-  // redraw the lobby without losing what the player typed or pasted
+  // redraw the lobby without losing what the player typed
   rerender(act) {
     const sc = UI.screen; if (sc !== 'host' && sc !== 'join' && sc !== 'ctrl') return;
-    const keep = {}; document.querySelectorAll('#menu textarea:not([readonly]), #menu input').forEach(e => { keep[e.id] = e.value; });
+    const keep = {}; document.querySelectorAll('#menu input').forEach(e => { keep[e.id] = e.value; });
     const cur = UI.items[UI.focus], a = act || (cur && cur.dataset.act);
     UI.show(sc);
     for (const id in keep) { const e = document.getElementById(id); if (e) e.value = keep[id]; }
@@ -283,57 +305,53 @@ const Online = {
     this.pingT = 1;
     for (const p of Net.peers()) { const el = document.getElementById('ping-' + p.id); if (el) el.textContent = p.rtt ? p.rtt + ' ms' : '…'; }
   },
-  copy(id) {
-    const el = document.getElementById(id); if (!el) return;
-    const sel = () => { el.focus(); el.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } UI.toastMsg(ok ? 'Copied' : (isTouch ? 'Selected: copy it from the menu' : 'Selected: press Ctrl+C to copy')); };
-    try { navigator.clipboard.writeText(el.value).then(() => UI.toastMsg('Copied'), sel); } catch (e) { sel(); }
-  },
   // merged into UI (ui.js) before boot: these run with this = UI
   ui: {
     render_online() {
       const ok = Online.ok();
       return `<div class="side"><h2 class="hd">Online</h2><nav class="list">
         ${ok ? `<button data-i data-act="host"><b>Host a game</b><small>Your device runs the match · up to 3 friends join</small></button>
-        <button data-i data-act="join"><b>Join a game</b><small>Paste an invite code from the host</small></button>` : ''}
+        <button data-i data-act="join"><b>Join a game</b><small>Enter the 6-digit code from the host</small></button>` : ''}
         <button data-i data-act="tomain"><b>Back</b></button></nav>
-        <p class="foot">${ok ? 'Everyone plays on their own device. Swap two codes through any chat app, then the devices talk directly. Works best on the same Wi-Fi or a good connection.' : 'This browser cannot make direct connections, so online play is not available here.'}</p></div>`;
+        <p class="foot">${ok ? 'Everyone plays on their own device. The host shares a 6-digit code, then the devices talk directly. Works best on the same Wi-Fi or a good connection.' : 'This browser cannot make direct connections, so online play is not available here.'}</p></div>`;
     },
     act_online() { this.show('online'); },
-    act_host() { Online.startHosting(); this.sel.mode = 'online'; this.show('host'); },
+    act_host() { Online.startHosting(); this.sel.online = true; this.sel.mode = 'exhibition'; this.show('host'); },
     act_join() { Online.leave(); Online.j = null; this.show('join'); },
     render_host() {
       const gs = [...Online.guests.values()], inv = Online.inv, full = gs.length >= Net.cfg.maxGuests, ms = id => { const r = Math.round(Net.rtt(id)); return r ? r + ' ms' : '…'; };
       const gl = gs.length ? gs.map(g => `<div><b>${esc(g.name)}</b><small id="ping-${esc(g.id)}">${ms(g.id)}</small><button data-i data-act="kick" data-id="${esc(g.id)}">Remove</button></div>`).join('') : '<p class="sub">No one has joined yet.</p>';
-      let iv = '';
-      if (inv && inv.busy) iv = '<p class="nstat">Making an invite code…</p>';
-      else if (inv && inv.code) iv = `<label for="icode">1. Send this invite code to your friend</label>
-        <div class="cbox"><textarea id="icode" readonly spellcheck="false">${esc(inv.code)}</textarea><button data-i data-act="copy" data-copy="icode">Copy</button></div>
-        <label for="rcode">2. Paste the reply code they send back</label>
-        <div class="cbox"><textarea id="rcode" placeholder="Reply code" spellcheck="false" autocomplete="off"></textarea><button data-i data-act="accept">Connect</button></div>`;
-      const st = inv && (inv.err || inv.msg) || '';
+      const c = inv && inv.code, iv = c ? `<p class="sub">Friends choose Online, then Join a game, and enter this code${full ? '. The game is full' : ''}</p><p class="rcode" id="rcode">${esc(c.slice(0, 3) + ' ' + c.slice(3))}</p>` : '';
+      const st = inv && inv.busy ? 'Opening a room…' : inv && inv.err || '';
       return `<div class="center"><h2 class="hd">Host a game</h2>
-        <p class="sub">Your device runs the match. Up to ${Net.cfg.maxGuests} friends join from their own devices, one invite each. The codes are long: copy and paste the whole thing.</p>
-        <div class="net"><div class="gl">${gl}</div>${iv}<p class="nstat${inv && inv.err ? ' err' : ''}" id="nstat">${esc(st)}</p></div>
-        <div class="row-btns">${full ? '' : `<button data-i data-act="invite">${inv && inv.code ? 'New invite' : 'Invite a player'}</button>`}<button data-i data-act="hteams" class="go">Choose teams</button><button data-i data-act="hstop">Stop hosting</button></div></div>`;
+        <p class="sub">Your device runs the match. Up to ${Net.cfg.maxGuests} friends join from their own devices.</p>
+        <div class="net">${iv}<div class="gl">${gl}</div><p class="nstat${inv && inv.err ? ' err' : ''}" id="nstat">${esc(st)}</p></div>
+        <div class="row-btns">${inv && inv.err ? '<button data-i data-act="hretry">Try again</button>' : ''}<button data-i data-act="hteams" class="go">Choose teams</button><button data-i data-act="hstop">Stop hosting</button></div></div>`;
     },
-    act_invite() { Online.invite(); },
-    act_accept() { Online.accept(); },
-    act_copy(el) { Online.copy(el.dataset.copy); },
+    act_hretry() { Online.startHosting(); this.show('host'); },
     act_kick(el) { Net.kick(el.dataset.id); },
-    act_hteams() { this.sel.mode = 'online'; this.show('teams'); },
-    act_hstop() { Online.stopHosting(); this.sel.mode = 'exhibition'; this.show('online'); },
+    // the lobby also opens over a paused match (pause menu > Invite players): only the room code and the guest list apply then
+    act_hteams() { if (M && M.online) return this.toastMsg('A match is in progress'); this.show('omode'); },
+    act_hstop() { if (M && M.online) return this.toastMsg('Use End match in the pause menu'); Online.stopHosting(); this.sel.online = false; this.sel.mode = 'exhibition'; this.show('online'); },
+    render_omode() {
+      const it = [['exhibition', 'Quick match', 'Two teams, timed halves'], ['cup', 'Cup', 'Eight clubs, three rounds. Everyone plays for one club'], ['shootout', 'Penalty shoot-out', 'Straight to the spot'], ['training', 'Training', 'Practise finishing together against a keeper']];
+      return `<div class="side"><h2 class="hd">Online · game mode</h2><nav class="list">
+        ${it.map(([k, t, s]) => `<button data-i data-act="omode" data-m="${k}"><b>${t}</b><small>${s}</small></button>`).join('')}
+        <button data-i data-act="omback"><b>Back</b></button></nav></div>`;
+    },
+    act_omode(el) { const k = el.dataset.m; this.sel.mode = k; this.show(k === 'cup' || k === 'training' ? 'cupteam' : 'teams'); },
+    act_omback() { this.show('host'); },
     render_join() {
       const j = Online.j || {};
-      const st = j.err || j.msg || (j.busy ? 'Reading the invite…' : j.open ? 'Connected. Waiting for the host to start the match' : j.reply ? 'Send the reply code to the host, then wait here' : '');
+      const st = j.err || j.msg || (j.busy ? 'Looking for the game…' : j.open ? 'Connected. Waiting for the host to start the match' : '');
       const form = j.open ? '' : `<label for="gname">Your name</label><input id="gname" maxlength="12" value="${esc(Online.name)}" autocomplete="off" spellcheck="false">
-        <label for="jcode">1. Paste the invite code from the host</label>
-        <div class="cbox"><textarea id="jcode" placeholder="Invite code" spellcheck="false" autocomplete="off"></textarea><button data-i data-act="jreply">Make reply</button></div>
-        ${j.reply ? `<label for="rcode">2. Send this reply code back to the host</label><div class="cbox"><textarea id="rcode" readonly spellcheck="false">${esc(j.reply)}</textarea><button data-i data-act="copy" data-copy="rcode">Copy</button></div>` : ''}`;
+        <label for="jcode">The host's 6-digit code</label>
+        <div class="cbox"><input id="jcode" class="jcode" inputmode="numeric" maxlength="7" placeholder="000 000" autocomplete="off" spellcheck="false"><button data-i data-act="jgo">${j.busy ? 'Joining…' : 'Join'}</button></div>`;
       return `<div class="center"><h2 class="hd">Join a game</h2>
         <div class="net">${form}<p class="nstat${j.err ? ' err' : ''}" id="nstat">${esc(st)}</p></div>
         <div class="row-btns"><button data-i data-act="jleave">${j.open ? 'Leave' : 'Back'}</button></div></div>`;
     },
-    act_jreply() { Online.join(); },
+    act_jgo() { if (!(Online.j && Online.j.busy)) Online.join(); },
     act_jleave() { Online.leave(); this.show('online'); },
     act_gleave() { Online.leave(); M = null; this.paused = false; this.fromPause = false; this.ensureDemo(); this.show('online'); },
   },
@@ -345,12 +363,9 @@ for (const n of FX_M) { const f = Match.prototype[n]; Match.prototype[n] = funct
 try { Online.name = (localStorage.getItem('sevensrush.name') || '').slice(0, 12) || 'Player'; } catch (e) { }
 
 if (typeof Net === 'object') {
+  Net.cfg.app = 'sevens-rush';
   Net.on('peer', (id, name) => { if (Online.role === 'host') Online.guestJoined(id, name); });
   Net.on('open', () => { if (Online.role === 'guest') { Online.j = { open: true }; Online.rerender(); } });
-  Net.on('fail', id => {
-    if (Online.role === 'host' && Online.inv && Online.inv.id === id) { Online.inv = { err: 'That link failed. Make a new invite and try again' }; Online.rerender('invite'); }
-    if (Online.role === 'guest') { Online.leave(); Online.j = { err: 'Could not connect. Ask the host for a new invite' }; Online.rerender(); }
-  });
   Net.on('leave', (id, why) => {
     if (Online.role === 'host') Online.guestLeft(id);
     else if (Online.role === 'guest') Online.hostGone(why === 'timeout' ? 'Lost the connection to the host' : 'The host left');
@@ -361,7 +376,8 @@ if (typeof Net === 'object') {
     if (Online.role !== 'guest') return;
     if (m.t === 's') Online.guestSnap(m);
     else if (m.t === 'fx' && M && M.mirror && m.mid === Online.mid && Array.isArray(m.e)) Online.fxq.push(m);
-    else if (m.t === 'start' && m.o) Online.buildMirror(m.o, m.mid);
+    else if (m.t === 'start' && m.o) Online.buildMirror(m.o, m.mid, m.g, m.k);
+    else if (m.t === 'cup') Online.guestCup(m.cup);
     else if (m.t === 'end') Online.guestEnd(m);
     else if (m.t === 'quit') Online.guestQuit();
   });

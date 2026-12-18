@@ -11,29 +11,27 @@ const Online = {
   ev: [], snaps: [], rt: 0, sendT: 0, aimT: 0, hostPaused: false, lastGid: -1, hostNm: 'Host', flash: '',
   guests: [],        // host: [{id, name}] in the order they joined
   cpu: [4, 4, 4],    // host: extra CPU bowlers (SLOT_KINDS index, 4 is off)
-  inv: null,         // host: the open invite {id, code, reply, err, busy}
-  jn: { code: '', reply: '', err: '', busy: false, open: false }, // guest: the join steps
+  inv: null,         // host: the room {code}, or {busy} while it opens, or {err}
+  jn: { code: '', err: '', busy: false, open: false }, // guest: the join form
   name: load('name', ''),
 
   init() {
+    Net.cfg.app = 'bowling';
     Net.on('peer', (id, name) => {
       if (Net.role !== 'host') return;
       const nm = (name || 'Guest').trim() || 'Guest';
       this.guests.push({ id, name: nm });
-      if (this.inv) this.inv = null;
       Net.send({ t: 'hello', name: this.myName() }, { to: id });
       if (Game.players.length) { Game.notice = { text: nm + ' is watching', t: 3 }; this.pushState(); }
       this.refresh('lobby');
     });
     Net.on('open', () => { this.jn.open = true; this.refresh('joinscr'); });
-    Net.on('fail', () => { if (Net.role === 'guest') { this.jn.err = 'Could not connect. Check the codes, or try on the same Wi-Fi'; this.refresh('joinscr'); } else if (this.inv) { this.inv.err = 'Could not connect to that player. Make a new invite'; this.refresh('lobby'); } });
     Net.on('leave', id => Net.role === 'guest' || id === 'h' ? this.hostGone() : this.guestGone(id));
     Net.on('msg', (m, from) => Net.role === 'host' ? this.hostRecv(m, from) : this.guestRecv(m));
     // keep typed text when a menu redraws
     UI.el.addEventListener('input', e => {
       const f = e.target.dataset && e.target.dataset.f; if (!f) return;
       if (f === 'name') { this.name = e.target.value.slice(0, 16); save('name', this.name); }
-      else if (f === 'reply' && this.inv) this.inv.reply = e.target.value;
       else if (f === 'jcode') this.jn.code = e.target.value;
     });
     Object.assign(UI, this.screens);
@@ -42,12 +40,6 @@ const Online = {
   hostName() { return Net.role === 'host' ? this.myName() : this.hostNm; },
   refresh(screen) { if (UI.screen === screen) { const sel = UI.sel; UI.el.innerHTML = UI['render_' + screen](); UI.sel = Math.min(sel, UI.items().length - 1); UI.focus(); } },
   chCpu(j, d) { const n = SLOT_KINDS.length; let v = this.cpu[j]; do { v = (v + d + n) % n; } while (v === 0); this.cpu[j] = v; },
-  async copy(text, btn) {
-    let ok = false;
-    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { }
-    if (!ok) { const ta = UI.el.querySelector('[data-copy]'); if (ta) { ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e) { } } }
-    if (btn) { btn.querySelector('b').textContent = ok ? 'Copied' : 'Select and copy it'; }
-  },
 
   // ---------- host
   pushState() {
@@ -99,7 +91,6 @@ const Online = {
     this.refresh('lobby');
   },
   start() {
-    if (this.inv) { Net.cancelInvite(this.inv.id); this.inv = null; }
     const slots = [{ k: 0, i: 0, name: this.myName() }];
     this.guests.slice(0, 3).forEach((g, j) => slots.push({ k: 0, i: j + 1, rid: g.id, name: g.name }));
     this.cpu.forEach((k, j) => { if (k !== 4 && slots.length < 4) slots.push({ k, i: slots.length }); });
@@ -109,7 +100,7 @@ const Online = {
     const slots = Game.players.map(p => ({ k: p.cpu < 0 ? 0 : p.cpu + 1, i: COLORS.indexOf(p.color), rid: p.rid, name: p.name }));
     Game.fast = false; Game.start(slots); UI.paused = false; UI.show(null);
   },
-  leave() { Net.close(); this.guests = []; this.inv = null; this.jn = { code: '', reply: '', err: '', busy: false, open: false }; this.hostPaused = false; this.snaps = []; this.lastGid = -1; },
+  leave() { Net.close(); this.guests = []; this.inv = null; this.jn = { code: '', err: '', busy: false, open: false }; this.hostPaused = false; this.snaps = []; this.lastGid = -1; },
 
   // ---------- guest
   sendThrow(P, pw) { Net.send({ t: 'throw', y0: P.y0, ang: P.ang, spin: P.spin, pw }); },
@@ -203,67 +194,52 @@ const Online = {
         ${f ? `<p class="flash">${esc(f)}</p>` : ''}
         <label class="fld"><span>Your name</span><input data-f="name" maxlength="16" autocomplete="off" placeholder="Bowler" value="${esc(Online.name)}"></label>
         <nav class="list"><button data-i data-act="host"><b>Host a game</b><small>Your device runs the game. Invite up to three friends</small></button>
-        <button data-i data-act="join"><b>Join a game</b><small>Paste the invite code a friend sent you</small></button>
+        <button data-i data-act="join"><b>Join a game</b><small>Enter the 6-digit code from the host</small></button>
         <button data-i data-act="omain"><b>Back</b></button></nav>
-        <p class="foot">Each friend joins with a code you swap by message, one each way. Devices on the same Wi-Fi connect most easily. Some mobile and office networks block direct links.</p></div>`;
+        <p class="foot">Friends join with a 6-digit code from the host. Devices on the same Wi-Fi connect most easily. Some mobile and office networks block direct links.</p></div>`;
     },
     back_online() { this.act_omain(); },
     act_omain() { if (Net.role) Online.leave(); this.show('main'); },
-    act_host() { Net.host(); Online.guests = []; Online.inv = null; this.show('lobby'); },
+    // open a room on the trackers. Friends join with its code until the host closes the lobby
+    async act_host() {
+      Online.guests = []; Online.inv = { busy: true }; this.show('lobby');
+      try { const code = await Net.host(); if (Net.role === 'host') Online.inv = { code }; }
+      catch (e) { if (Online.inv) Online.inv = { err: e.message }; }
+      Online.refresh('lobby');
+    },
     render_lobby() {
       const O = Online, rows = [`<div class="srow"><span><i class="dot" style="background:${COLORS[0]}"></i>${esc(O.myName())}</span><span class="val"><b>Host</b></span></div>`];
       O.guests.slice(0, 3).forEach((g, j) => rows.push(`<div class="srow"><span><i class="dot" style="background:${COLORS[j + 1]}"></i>${esc(g.name)}</span><span class="val"><small class="ping">${Math.round(Net.rtt(g.id))} ms</small><button class="arr" data-i data-act="kick" data-id="${g.id}" aria-label="Remove ${esc(g.name)}">×</button></span></div>`));
       const free = 4 - rows.length;
       O.cpu.slice(0, free).forEach((v, j) => rows.push(`<div class="srow" data-i data-k="cpu${j}"><span><i class="dot" style="background:${COLORS[rows.length]}"></i>Extra bowler</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${SLOT_KINDS[v]}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`));
-      const I = O.inv;
-      let inv = '';
-      if (I && I.code) inv = `<div class="code"><p>1. Send this invite code to your friend</p><textarea readonly data-copy rows="3">${I.code}</textarea>
-          <button data-i data-act="copy" class="small"><b>Copy invite</b></button>
-          <p>2. Paste the reply code they send back</p><textarea data-f="reply" rows="3" placeholder="Reply code">${esc(I.reply || '')}</textarea>
-          <button data-i data-act="accept" class="small"><b>${I.busy ? 'Connecting…' : 'Connect'}</b></button>${I.err ? `<p class="err">${esc(I.err)}</p>` : ''}</div>`;
-      else if (I && I.err) inv = `<p class="err">${esc(I.err)}</p>`;
-      const canInvite = O.guests.length + (I && I.code ? 1 : 0) < 3;
-      return `<div class="side wide"><h2 class="hd">Host a game</h2><div class="list set">${rows.join('')}</div>
-        ${inv}
-        <nav class="list">${canInvite && !(I && I.code) ? `<button data-i data-act="invite"><b>${I && I.busy ? 'Making an invite…' : 'Invite a player'}</b><small>Makes a code for one friend</small></button>` : ''}
+      const I = O.inv || {};
+      const inv = I.code ? `<div class="code"><p>Friends choose Online, then Join a game, and enter this code${O.guests.length >= 3 ? '. The game is full' : ''}</p><p class="room">${esc(I.code.slice(0, 3) + ' ' + I.code.slice(3))}</p></div>`
+        : I.busy ? '<p class="wait">Opening a room…</p>' : I.err ? `<p class="err">${esc(I.err)}</p>` : '';
+      return `<div class="side wide"><h2 class="hd">Host a game</h2>${inv}<div class="list set">${rows.join('')}</div>
+        <nav class="list">${I.err ? '<button data-i data-act="host"><b>Try again</b></button>' : ''}
         <button data-i data-act="ostart" class="go"><b>Start game</b></button>
         <button data-i data-act="omain"><b>Close</b></button></nav></div>`;
     },
     back_lobby() { this.act_omain(); },
-    async act_invite() {
-      if (Online.inv && Online.inv.busy) return;
-      Online.inv = { busy: true }; Online.refresh('lobby');
-      try { const r = await Net.invite(); Online.inv = { id: r.id, code: r.code, reply: '' }; }
-      catch (e) { Online.inv = { err: e.message }; }
-      Online.refresh('lobby');
-    },
-    act_copy(btn) { const ta = this.el.querySelector('[data-copy]'); if (ta) Online.copy(ta.value, btn); },
-    async act_accept() {
-      const I = Online.inv; if (!I || I.busy) return;
-      I.busy = true; I.err = ''; Online.refresh('lobby');
-      try { await Net.accept(I.reply); } catch (e) { I.err = e.message; I.busy = false; Online.refresh('lobby'); }
-    },
     act_kick(btn) { Net.kick(btn.dataset.id); },
     act_ostart() { Online.start(); },
     // back to the lobby from the result screen: guests wait there too
     act_lobby() { Net.send({ t: 'lobby' }); Game.players = []; Game.phase = 'idle'; Game.lane.rack(FULL); this.paused = false; this.show('lobby'); },
-    act_join() { Online.jn = { code: '', reply: '', err: '', busy: false, open: false }; this.show('joinscr'); },
+    act_join() { Online.jn = { code: '', err: '', busy: false, open: false }; this.show('joinscr'); },
     render_joinscr() {
       const J = Online.jn;
-      let body;
-      if (J.open) body = `<p class="ok">Connected to ${esc(Online.hostNm)}. Waiting for them to start the game.</p>`;
-      else if (J.reply) body = `<div class="code"><p>Send this reply code back to the host</p><textarea readonly data-copy rows="3">${J.reply}</textarea>
-          <button data-i data-act="copy" class="small"><b>Copy reply</b></button><p class="wait">Waiting for the host to connect…</p></div>`;
-      else body = `<div class="code"><p>Paste the invite code from the host</p><textarea data-f="jcode" rows="3" placeholder="Invite code">${esc(J.code)}</textarea>
-          <button data-i data-act="mkreply" class="small"><b>${J.busy ? 'Working…' : 'Make my reply'}</b></button></div>`;
+      const body = J.open ? `<p class="ok">Connected to ${esc(Online.hostNm)}. Waiting for them to start the game.</p>`
+        : `<div class="code"><p>The host's 6-digit code</p><input data-f="jcode" class="room" inputmode="numeric" maxlength="7" placeholder="000 000" autocomplete="off" spellcheck="false" value="${esc(J.code)}">
+          <button data-i data-act="jgo" class="small"><b>${J.busy ? 'Joining…' : 'Join'}</b></button></div>`;
       return `<div class="side wide"><h2 class="hd">Join a game</h2>${body}${J.err ? `<p class="err">${esc(J.err)}</p>` : ''}
         <nav class="list"><button data-i data-act="omain"><b>Leave</b></button></nav></div>`;
     },
     back_joinscr() { this.act_omain(); },
-    async act_mkreply() {
+    // resolves once linked. The 'open' event has already switched the screen to "Connected"
+    async act_jgo() {
       const J = Online.jn; if (J.busy) return;
       J.busy = true; J.err = ''; Online.refresh('joinscr');
-      try { J.reply = await Net.join(J.code, Online.myName()); } catch (e) { J.err = e.message; }
+      try { await Net.join(J.code, Online.myName()); } catch (e) { J.err = e.message; }
       J.busy = false; Online.refresh('joinscr');
     },
   },

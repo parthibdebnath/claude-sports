@@ -7,7 +7,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `sevens-rush/`: a seven-a-side arcade football game in plain JavaScript on a 2D canvas: no framework, no runtime dependencies, no image or audio files (art is drawn in code, sound is synthesised with Web Audio).
 - `bowling/`: "Starlight Lanes", ten-pin bowling built the same way. One build output, `bowling/index.html`.
 - `courts/`: "Rally Point", tennis and badminton in one game (the sport is a setting, `?sport=tennis|badminton` picks it). One build output, `courts/index.html`. Local play only so far (vs CPU, two players, watch).
-- `shared/net.js`: online play between devices (WebRTC, one device hosts). Both games concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`) and a static server (`serve.js`) that the other tests reuse.
+- `golf/`: "Lantern Links", nine-hole mini golf for 1 to 4 players, built the same way. One build output, `golf/index.html`. No online play and no `shared/net.js` in its build.
+- `racing/`: "Apex Circuit", top-down track racing built the same way. One person against CPU drivers, two on one screen, or up to four online through `shared/net.js`. One build output, `racing/index.html`.
+- `airhockey/`: "Glow Puck", air hockey against the CPU or for two players on one device. One build output, `airhockey/index.html`. No online play.
+- `discgolf/`: "Pinewind", nine-hole disc golf for 1 to 4 players with CPU throwers. One build output, `discgolf/index.html`. No online play.
+- `bumper/`: "Bumper Bash", a bumper car arena where the last car on the platform wins the round, 1 or 2 people plus CPU drivers. One build output, `bumper/index.html`. No online play.
+- `shared/net.js`: online play between devices (WebRTC, one device hosts). Sevens Rush, bowling and racing concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`), a static server (`serve.js`) that the other tests reuse and the performance test (`perf.js`).
+- `shared/core.js`: what canvas games have in common (input, audio synth, storage, loop, canvas sizing). Every game except Sevens Rush and Rally Point concatenates it first. See "Shared core" below.
 - `resort/`: the hub page (`resort/src/index.html`) and `resort/build.js`, which assembles hub plus games into `site/` (generated, gitignored).
 - `handoff.md`: the detailed reference: architecture, ball/AI/keeper internals, tuning values, deploy procedure and known traps. Read the relevant section before changing game logic. Keep it up to date when behaviour changes.
 - `notes.md`: answers to the owner's "let me know my options" questions (surfaces, online play, more games).
@@ -38,13 +44,14 @@ node tests/stats.js 8 [diff]   # aggregate CPU-v-CPU stats (healthy ranges are i
 node tests/diff.js             # difficulty levels should rank in order
 node tests/keys.js OUTDIR      # key rebinding
 node tests/train.js OUTDIR     # training mode
-node tests/mobile.js OUTDIR    # iPhone landscape + touch
+node tests/mobile.js OUTDIR    # iPhone landscape and portrait, touch stick and buttons, expect "mobile ok"
 node tests/human.js OUTDIR     # one scripted keyboard player
 node tests/twop.js OUTDIR [coop]
 node tests/setpiece.js         # set-piece aim and arrow-vs-kick agreement, expect "all set pieces ok"
 node tests/clock.js 12         # added time, injuries, half lengths
 node tests/offside.js 8        # offside rulings, then CPU matches with offside on and off
 node tests/online.js OUTDIR     # host plus two guests (one a phone) playing online in one browser
+node tests/online_modes.js OUTDIR  # online shoot-out, training, cup and a guest joining mid-match
 ```
 
 - By default the tests load `../index.html`, so run `node build.js` first. Set `GAME_URL` to test `web/` or the live site.
@@ -55,15 +62,26 @@ node tests/online.js OUTDIR     # host plus two guests (one a phone) playing onl
 ### Bowling, online play and the resort
 
 ```bash
-node bowling/build.js                    # bowling/src + shared/net.js -> bowling/index.html
-node resort/build.js [--no-games]        # rebuilds both games (unless --no-games), then assembles site/
+node bowling/build.js                    # shared/core.js + bowling/src + shared/net.js -> bowling/index.html
+node golf/build.js                       # golf/src -> golf/index.html
+node racing/build.js                     # shared/core.js + racing/src + shared/net.js -> racing/index.html
+node airhockey/build.js                  # airhockey/src -> airhockey/index.html
+node discgolf/build.js                   # discgolf/src -> discgolf/index.html
+node bumper/build.js                     # bumper/src -> bumper/index.html
+node resort/build.js [--no-games]        # rebuilds every game (unless --no-games), then assembles site/
 node shared/tests/serve.js site 8080     # try the whole resort at http://127.0.0.1:8080/
 
 # run from the folder named in each comment
 node tests/logic.js [N]                  # bowling/: scoring, splits, physics, CPU levels; expect "logic ok"
 node tests/flows.js OUTDIR               # bowling/: menus and a real keyboard game; expect "flows ok"
 node tests/online.js OUTDIR              # bowling/: host plus two guests in one browser; expect "online ok"
+node tests/logic.js [N]                  # golf/: scoring, physics, rules, CPU levels, takes minutes, expect "logic ok"
+node tests/flows.js OUTDIR               # golf/: menus, keyboard and mouse strokes, a full round, expect "flows ok"
+node tests/logic.js [seeds]              # racing/: tracks, lap counting, collisions, CPU races and levels, expect "logic ok"
+node tests/flows.js OUTDIR               # racing/: menus and a real keyboard race, expect "flows ok"
+# airhockey/, discgolf/ and bumper/ have no tests yet, and racing's tests do not cover two players or online play
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
+node shared/tests/perf.js bowling [budget flags]  # repo root, after the build: 4x CPU throttle, frame times and idle CPU against the budget in handoff.md
 node resort/tests/hub.js OUTDIR          # repo root, after resort/build.js: hub, links both ways, phone; expect "hub ok"
 
 node courts/build.js                     # courts/src -> courts/index.html
@@ -72,7 +90,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 ```
 
 - These tests find Playwright through `shared/tests/pw.js`: the `PW` env var, then a normal `require`, then `sevens-rush/node_modules/playwright`. Each exits non-zero on failure.
-- Online tests set `Net.cfg.ice = []`, so no STUN request leaves the machine, and launch Chromium with `--disable-features=WebRtcHideLocalIpsWithMdns` so local candidates connect.
+- Online tests start the local tracker `shared/tests/tracker.js` and set `Net.cfg.ice = []`, so no request leaves the machine, and launch Chromium with `--disable-features=WebRtcHideLocalIpsWithMdns` so local candidates connect.
 
 ## Architecture essentials
 
@@ -82,22 +100,50 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
   - `sim.js`: `Ball` / `Player` / `Team` / `Match`. Physics, AI, rules, set pieces and replays all live here.
   - `render.js`: perspective camera (`proj()` writes the globals `PX/PY/PK`), procedural sprites, HUD.
   - `ui.js`: DOM menus, touch controls, the main loop.
-- **Fixed-step loop.** The step is `STEP=1/120` s, with at most 14 steps per frame. Rendering interpolates between steps. There are two matches: `M`, the real one, and `DEMO`, the muted CPU match behind the menus.
+- **Fixed-step loop.** The step is `STEP=1/120` s, with at most 14 steps per frame. Rendering interpolates between steps. There are two matches: `M`, the real one, and `DEMO`, the muted CPU match behind the menus. `DEMO` is never ticked: behind the menus it is drawn once as a blurred still picture, and so is a paused offline match under a menu (`View.still`). While the picture is still and no input came for 1.5 s, frames drop to a 66 ms timer, and a key or tap wakes them (`wake()` in `ui.js`).
+- **Phones.** The touch stick floats under the thumb, the buttons rename themselves by context, and a portrait match waits behind the rotate prompt. The canvas scale is capped at 1.5 on touch devices. Details and values are in `handoff.md` → "Touch controls and low power". Keep new per-frame drawing cheap: cache gradients and text, and allocate nothing in `drawWorld`.
 - **Input polling rule.** Poll each device exactly once per consumer step. `Match.tick` polls when `polls` is true, and `UI.update` polls only while a menu is showing. When a menu sits over a live match, set `UI.paused=true`. If both poll, presses are lost (this was a real bug).
 - **Key labels.** Every on-screen key hint must come from `keyFor()` / `moveLabel()`, because bindings can be changed. Never hard-code key names.
 - **Match phases.** A match moves through `set`, `play`, `stop`, `goal`, `replay`, `half`, `end` and `so` (shoot-out). Set pieces have a sub-state `ready` before the taker acts.
 - **Units.** Coordinates are metres: `x` runs along the pitch (±32), `y` across it (±21) and `z` is up. Team `dir` (±1) is the direction it attacks, and it flips at half time.
 - **Weather.** Rain and snow change physics multipliers (ball friction, bounce, slide distance, player `grip`) as well as the visuals. Night is visual only.
 - **Set pieces.** `Match.setPlan()` is shared by the aim arrow (`drawSetAim`) and the kick (`takeSet`). Change both through it, never one side alone.
-- **Debug hook.** `window.__game` exposes `M`, `DEMO`, `UI`, `View` and `SETTINGS`. Tests drive matches with `M.tick()`, set `UI.paused=true`, and skip replays with `M.endReplay()`. `Match.dbg` counts kicks and passes by kind.
+- **Debug hook.** `window.__game` exposes `M`, `DEMO`, `UI`, `View`, `SETTINGS`, `Online` and `Net`. Tests drive matches with `M.tick()`, set `UI.paused=true`, and skip replays with `M.endReplay()`. `Match.dbg` counts kicks and passes by kind.
 - **localStorage.** Keys are `sevensrush.settings`, `sevensrush.sel` and `sevensrush.keys`. Every access is wrapped in try/catch.
+
+### Lantern Links (golf)
+
+- Same classic-script style. Build order is `../shared/core.js` → base → holes → sim → render → ui, and `ui.js` calls `boot()` last. `src/base.js` holds golf's storage prefix, settings, key map and `Sfx` on top of the shared core. There is no `shared/net.js`.
+- `sim.js` holds the ball physics (`Ball`, step `1/240` s, metres, `y` down the page), `prepareHole`, scoring and the CPU (`Planner` tries shots on the real physics, `cpuShot` adds the level's error from `CPU_LEVELS`). `holes.js` holds the nine hole definitions.
+- A stroke is a plain `{angle, power}` applied only by `Game.shoot` (`applyShot` in `sim.js`), so an online mode can send it. Moving obstacles have whole-tick periods, and `h.cycle` is their common period, so a CPU plan repeats every cycle.
+- Debug hook `window.__golf`. localStorage keys start with `golf.`. Details and tuning are in `handoff.md`.
+
+### Apex Circuit (racing)
+
+- Same classic-script style. Build order is `../shared/core.js` → base → sim → render → `../shared/net.js` → ui → online, and `online.js` calls `boot()` last.
+- `base.js` builds racing's layer from the shared core: `store('racing.')`, `SETTINGS`, `Input` (the core's, plus analog gamepad steering, a Y reset and a second gamepad for player 2), `playerInput(out, who)`, `dirPr`/`dirRep`/`keyLab`, `Sfx` (engine and tyre voices), and the seeded `rng`, `gaussOf`, `hashStr`, `mod`, `wrapPI`. The core's `gauss` is unseeded, so the seeded one is `gaussOf`.
+- `sim.js` holds `TRACKS`, `Track` (closed spline, walls at `wallD`), `Car` (fixed step `1/120` s), `Race` (checkpoint laps through `cpAdvance`, CPU drivers, collisions, `humans` people on `HUMAN_SLOTS`) and `LEVELS`. Metres, `x` right, `y` down.
+- A car is driven by a small object `{st, th, br}` (`car.in`). `playerInput()` fills it for each person on the device, `Race.drive` for CPU cars, and on the host `Online.hostRecv` for each guest. `car.local` marks cars driven from this device.
+- Two on one device: W A S D and R are player 1, the arrows and / are player 2, and one person uses both sets. `drawView(..., focus2)` frames both cars.
+- Online: the host runs the Race, and guests send `in` and draw from `s` snapshots 80 ms behind. `Net.cfg.app` is `'racing'`. Messages are in `handoff.md`.
+- Track art is pre-rendered once per track (`makeArt`), and only one track's art is kept in memory.
+- Debug hook `window.__race` (includes `Online` and `Net`). localStorage keys start with `racing.`.
+
+### Glow Puck, Pinewind and Bumper Bash
+
+- Same classic-script style on the shared core, with no `shared/net.js`. Build order is `../shared/core.js` → base → (Pinewind: holes) → sim → render → ui, and `ui.js` calls `boot()` last.
+- Glow Puck (`airhockey/`): step `1/240` s with 4 substeps, `x` along the table. Each pointer drives the mallet of the half it lands in, so two people share one phone. Debug hook `window.__puck`, storage prefix `airhockey.`.
+- Pinewind (`discgolf/`): step `1/240` s, `z` up. A throw is a plain `{angle, power, curve}` applied only by `Game.throw` (`applyThrow`). The CPU `Planner` samples throws on the real flight. Debug hook `window.__disc`, storage prefix `discgolf.`.
+- Bumper Bash (`bumper/`): step `1/120` s. A car is driven by `car.in` `{x, y, b}` in world axes. A car whose centre leaves the platform is out, and the edge moves in after 30 s. Debug hook `window.__bump`, storage prefix `bumper.`.
+- Details and tuning values for all three are in `handoff.md`.
 
 ### Starlight Lanes (bowling)
 
-- Same classic-script style. Build order is core → sim → render → `../shared/net.js` → ui → online, and `online.js` calls `boot()` last.
+- Same classic-script style. Build order is `../shared/core.js` → base → sim → render → `../shared/net.js` → ui → online, and `online.js` calls `boot()` last. `base.js` builds the game's storage, key map, `Input` and `Sfx` from the shared core.
 - `sim.js` holds the lane physics (`Lane`, step `1/240` s, metres with `x` down the lane), `scoreCard`/`frameState`, `isSplit` and the CPU (`cpuPlan` picks a line, `cpuThrow` adds per-level error from `CPU_LEVELS`).
 - `Game` in `ui.js` runs the turn phases: `intro`, `pos`, `aim`, `spin`, `power` (the four aiming phases), `roll`, `settle`, `result`, `sweep`, `cpu`, `over`.
 - `Input` latches a key tap (`tap`) so a press shorter than one frame still counts.
+- Frames run at about 15 per second while nothing moves (`busy()` in `ui.js`), and not at all while the page is hidden. Anything new that animates on screen must make `busy()` true.
 - Debug hook `window.__bowl`. localStorage keys start with `starlight.`.
 
 ### Rally Point (tennis and badminton)
@@ -107,21 +153,30 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - Humans press Hit or Lob *before* the ball arrives (`P.ready`); the stroke fires when the ball enters reach. Swing assist hits for a human who did not press. The stick at contact aims (left/right, and deep/short relative to the player's end).
 - `Match` phases: `intro`, `serve`, `toss`, `rally`, `dead`, `fault`, `over`. Scoring lives in `TennisScore` / `BadScore`.
 - Devices are polled once per frame in `Game.update`, then `Match.control()` reads them once per frame; physics runs per step. Debug hook `window.__courts`. localStorage keys start with `rallypoint.`.
+- It has its own `src/core.js` and does not load `shared/core.js` or `shared/net.js`.
+
+### Shared core (`shared/core.js`)
+
+- A classic script with no dependencies, loaded first. It declares globals, so a game must not redeclare `TAU`, `clamp`, `lerp`, `rnd`, `gauss`, `isTouch`, `store`, `DPR_CAP`, `fitCanvas`, `createInput`, `keyName`, `createSynth`, `Stepper` or `Loop`.
+- Games do not load it unless they list it in their build. Sevens Rush has its own `engine.js` and does not use it.
+- Games built on it are low power by default (bowling is the first): the backing store is capped at `DPR_CAP` (1.5), frames drop to the idle rate when `busy()` is false, a hidden page runs nothing, and per-frame gradients and `shadowBlur` are replaced by cached sprites. Budgets and the test are in `handoff.md` under "Performance budget".
 
 ### Online play (`shared/net.js`)
 
 - Star topology. The host runs the game, guests send only inputs, and the host sends state on every phase change plus snapshots 30 times a second. Guests draw about 80 ms behind the newest snapshot.
-- Signalling is a manual code swap: host invite code, guest reply code. There is no server apart from a public STUN server, and no TURN relay. Short room codes (Trystero or a Cloudflare Worker) are a possible later change. Details and trade-offs are in `notes.md` §2.
+- Joining takes one 6-digit room code. Public WebTorrent trackers (`Net.cfg.trackers`) pass the WebRTC handshake, then the devices talk directly. Each game sets `Net.cfg.app` so codes do not cross games. There is no server of our own and no TURN relay. Details are in `handoff.md`, trade-offs in `notes.md` §2.
+- Online tests use the local tracker `shared/tests/tracker.js` and `Net.cfg.ice = []`, so nothing leaves the machine.
 - Two channels per link: `r` (reliable) and `u` (unreliable, for snapshots). Send with `Net.send(m, {fast, to})`.
 - The host validates every guest message (right player, right phase, clamped values). A guest that drops becomes a CPU player. If the host leaves, guests get a notice.
+- Sevens Rush online covers quick match, cup, shoot-out and training, and a guest may join a running match (it takes a CPU player). `UI.sel.online` marks a hosted game and `UI.sel.mode` is the real mode. Add human controllers with `Match.addCtrl`, never by pushing to `ctrls`. See `handoff.md` for the messages and the mid-match join.
 - A player belongs to this device when `mine(P)` (bowling) is true. Remote players carry the guest's `rid`.
 
 ### Resort
 
-- Each game is a separate page. The hub links to `<game>/index.html?from=resort`, and with that query each game shows "← Resort" on its title and "Back to the resort" in its menu, both going to `../index.html`. Keep `index.html` in these links: `file://` has no folder index. The hub loads no game code, and leaving a game frees all of its memory.
+- Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` adds `<script>window.RESORT = 1</script>` to each game page it copies into `site/`, and with that flag (`FROM_RESORT`) each game shows "← Resort" on its title and "Back to the resort" in its menu, both going to `../index.html`. The standalone builds have no flag and no resort link. Keep `index.html` in these links: `file://` has no folder index. The hub loads no game code, and leaving a game frees all of its memory.
 - The hub's art is drawn once per resize, with no animation loop. Gamepads are polled only while one is connected.
-- Add a game: append it to `GAMES` in `resort/src/index.html` (with an art function; `href` overrides the link, as the Tennis and Badminton cards both open `courts/`), copy its build in `resort/build.js`, and extend `resort/tests/hub.js`.
-- `sevens-rush/build-web.js` keeps dotfiles in `web/` (`.vercel/` links the Vercel project, `.gitignore`); `resort/build.js` does not copy them into `site/`.
+- Add a game: append it to `GAMES` in `resort/src/index.html` (with an art function. `href` overrides the link, as the Tennis and Badminton cards both open `courts/` with `?sport=`), add its folder to `ONE_FILE` in `resort/build.js`, and extend `resort/tests/hub.js`.
+- `sevens-rush/build-web.js` keeps dotfiles in `web/` (`.vercel/` links the Vercel project, `.gitignore`). `resort/build.js` does not copy them into `site/`.
 
 ## Build quirks
 

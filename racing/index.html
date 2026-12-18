@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apex Circuit</title>
+<meta name="description" content="Apex Circuit is a top-down track racing game for the browser. Race CPU drivers over three circuits, with grip, drift, kerbs and grass run-off. Two players can share one screen, or up to four race online. Plays with keyboard, gamepad or touch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f4f1ff;--mut:#b4abcf;--acc:#ffd23f;--hot:#ff6a2b;--cool:#46e6ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0b0f18;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.menu{position:fixed;inset:0;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,rgba(8,12,24,.93) 0%,rgba(8,12,24,.74) 45%,rgba(8,12,24,.25) 100%)}
+.menu.title{align-items:flex-end;background:linear-gradient(0deg,rgba(8,12,24,.92) 0%,rgba(8,12,24,.4) 55%,rgba(8,12,24,.1) 100%)}
+.menu.setup,.menu.settings{background:linear-gradient(90deg,rgba(8,12,24,.96) 0%,rgba(8,12,24,.88) 48%,rgba(8,12,24,.3) 100%)}
+.menu.result,.menu.help{background:rgba(8,12,24,.86);justify-content:center}
+.title-wrap{padding:0 2vw 6vh;max-width:900px}
+.logo{margin:0;font-weight:900;font-style:italic;line-height:.86;font-size:clamp(58px,12vw,156px);letter-spacing:-.02em;text-transform:uppercase;display:flex;flex-direction:column}
+.logo span:first-child{color:var(--ink);text-shadow:0 0 18px rgba(70,230,255,.45)}
+.logo span:last-child{color:var(--hot);text-shadow:5px 5px 0 #4a1d0a,0 0 26px rgba(255,106,43,.6)}
+.logo.small{font-size:clamp(40px,6vw,68px);margin-bottom:24px}
+.tag{font-size:clamp(17px,2vw,22px);color:#e6e0ff;margin:18px 0 28px;max-width:36ch}
+.hint{color:var(--mut);font-size:14px;margin:12px 0 0}
+.toresort{margin-left:14px;padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:16px}
+.toresort:hover,.toresort:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.toresort.on{outline:3px solid #fff;outline-offset:3px}
+.press{display:inline-block;min-width:180px;background:var(--acc);color:#1a1030;font-weight:800;font-size:19px;padding:14px 26px;border-radius:999px;animation:pulse 1.6s ease-in-out infinite}
+.press.on{outline:3px solid #fff;outline-offset:3px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.side{width:min(460px,100%);display:flex;flex-direction:column;justify-content:center;padding:2vh 2vw}
+.side.wide{width:min(580px,100%)}
+.center{margin:auto;width:min(720px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
+.hd{margin:0 0 8px;font-weight:900;font-style:italic;font-size:clamp(30px,4vw,46px);line-height:1.05;text-transform:uppercase}
+.foot{color:var(--mut);font-size:14px;margin:14px 0 0}
+.list{display:flex;flex-direction:column;gap:8px}
+.list.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.list>button,.srow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent;transition:transform .12s,background .12s}
+.list>button b{font-size:21px;font-weight:800}
+.list>button small{color:var(--mut);font-size:14px}
+.list>button.on,.srow.on{background:rgba(255,210,63,.13);border-color:var(--acc);transform:translateX(8px)}
+.list.row>button.on{transform:translateY(-3px)}
+.list>button.on b{color:var(--acc)}
+.list>button.go{align-items:center;margin-top:6px}
+.list>button.go b,.go{color:#1a1030}
+.go{background:var(--acc)!important;font-weight:800;align-self:flex-start;padding:12px 26px;border-radius:999px;border:2px solid transparent}
+.go.on{outline:3px solid #fff;outline-offset:2px}
+.srow{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px 9px 18px;cursor:pointer}
+.srow>span:first-child{font-weight:700;display:flex;align-items:center;gap:10px}
+.val{display:flex;align-items:center;gap:6px}
+.val b{min-width:8.5em;text-align:center;font-weight:800;color:var(--acc)}
+.arr{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
+.arr:hover{background:rgba(255,255,255,.18)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.help p{margin:0 0 10px;color:#e6e0ff;max-width:62ch}
+.help b{color:var(--acc)}
+.best{margin:0;color:var(--acc);font-weight:800;font-size:20px}
+.info{margin:10px 0 0;color:#e6e0ff;font-size:15px}
+.info b{color:var(--acc)}
+.table{display:flex;flex-direction:column;gap:6px;width:min(520px,100%)}
+.trow{display:flex;align-items:center;gap:12px;padding:9px 16px;border-radius:12px;background:rgba(255,255,255,.06);font-size:18px}
+.trow:first-child{background:rgba(255,210,63,.16)}
+.trow.me{outline:2px solid var(--cool)}
+.trow .rk{color:var(--mut);font-weight:800;width:1.2em}
+.trow .nm{flex:1;font-weight:700}
+.trow b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.trow small{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.list>button.small,.code>button.small{align-self:flex-start;padding:9px 18px;border-radius:999px;background:rgba(255,255,255,.1);border:2px solid transparent;font-weight:800}
+.code>button.small.on{border-color:var(--acc)}
+.fld{display:flex;flex-direction:column;gap:4px;margin:0 0 14px;font-weight:700}
+.fld input,.code input{font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 12px;-webkit-user-select:text;user-select:text;touch-action:auto}
+.fld input:focus,.code input:focus{outline:none;border-color:var(--acc)}
+.code{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.code p{margin:6px 0 0;font-weight:700}
+.room{font-size:48px;font-weight:800;line-height:1.1;letter-spacing:.12em;color:var(--acc);-webkit-user-select:text;user-select:text}
+.code p.room{margin:0}
+.code input.room{font-size:24px;color:var(--ink);max-width:200px}
+.err{color:#ff8a8a;font-weight:700;margin:8px 0}
+.ok{color:#7dff7a;font-weight:700;margin:12px 0}
+.wait,.ping{color:var(--mut)}
+.ping{font-size:13px;margin-right:6px}
+.flash{background:rgba(255,210,63,.15);border:2px solid var(--acc);border-radius:10px;padding:8px 12px;font-weight:700;margin:0 0 12px}
+.menu.lobby,.menu.joinscr{background:linear-gradient(90deg,rgba(8,12,24,.96) 0%,rgba(8,12,24,.88) 48%,rgba(8,12,24,.3) 100%)}
+#touch{position:fixed;inset:auto 0 0 0;height:50vh;pointer-events:none}
+.tb{position:absolute;pointer-events:auto;width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);font-weight:800;font-size:22px;touch-action:none}
+.tb.down{background:rgba(255,210,63,.5)}
+.tb[data-a=left]{left:max(3vw,env(safe-area-inset-left));bottom:max(4vh,env(safe-area-inset-bottom))}
+.tb[data-a=right]{left:calc(max(3vw,env(safe-area-inset-left)) + 98px);bottom:max(4vh,env(safe-area-inset-bottom))}
+.tb[data-a=up]{right:max(3vw,env(safe-area-inset-right));bottom:max(4vh,env(safe-area-inset-bottom));width:108px;height:108px;font-size:19px;background:rgba(110,227,122,.3)}
+.tb[data-a=down]{right:calc(max(3vw,env(safe-area-inset-right)) + 122px);bottom:max(4vh,env(safe-area-inset-bottom));width:84px;height:84px;font-size:15px;background:rgba(255,79,94,.3)}
+.tb[data-a=reset]{right:calc(max(3vw,env(safe-area-inset-right)) + 14px);bottom:calc(max(4vh,env(safe-area-inset-bottom)) + 122px);width:54px;height:54px;font-size:22px}
+#pause{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(14,18,34,.75);font-weight:900;font-size:16px}
+@media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Apex Circuit race track"></canvas>
+<div id="menu" class="menu" hidden></div>
+<button id="pause" hidden aria-label="Pause">II</button>
+<div id="touch" hidden>
+  <button class="tb" data-a="left" aria-label="Steer left">◀</button>
+  <button class="tb" data-a="right" aria-label="Steer right">▶</button>
+  <button class="tb" data-a="down" aria-label="Brake">Brake</button>
+  <button class="tb" data-a="up" aria-label="Accelerate">Gas</button>
+  <button class="tb" data-a="reset" aria-label="Reset car">↺</button>
+</div>
+<script>
+'use strict';
+// shared/core.js: what the resort's canvas games have in common
+// helpers, storage under a per-game prefix, input (keyboard, gamepad, touch), Web Audio synth,
+// a fixed-step accumulator, a low-power main loop and a canvas sizing helper
+// Classic script with no dependencies. Load it first. Games add their own sounds and actions on top
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// ---------- storage (every access guarded because storage can be blocked)
+// store('starlight.') gives load(key, default), save(key, value) and settings(defaults)
+function store(prefix) {
+  return {
+    load(k, d) { try { const v = JSON.parse(localStorage.getItem(prefix + k)); return v == null ? d : v; } catch (e) { return d; } },
+    save(k, v) { try { localStorage.setItem(prefix + k, JSON.stringify(v)); } catch (e) { } },
+    // the defaults overlaid with what was saved under 'settings'. Save it back with save('settings', obj)
+    settings(defaults) { return Object.assign({}, defaults, this.load('settings', {})); },
+  };
+}
+
+// ---------- canvas
+// 1.5 keeps text and edges clean on 2x and 3x phone screens while filling 44% fewer pixels than 2 and 75% fewer than 3
+const DPR_CAP = 1.5;
+// sets the backing size from the CSS size. Returns the CSS size and the pixel ratio used
+function fitCanvas(cv, cap = DPR_CAP) {
+  const dpr = Math.min(cap, devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  // assigning width clears the canvas even to the same value, so only do it on a change
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  return { w, h, dpr };
+}
+
+// ---------- input
+// Poll once per frame. Actions are the values of the key map. Gamepad buttons map to the actions named
+// left, right, up, down, act, back and pause (D-pad or left stick, A, B, Start)
+const KEY_NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', NumpadEnter: 'Enter' };
+const keyName = code => KEY_NAMES[code] || code.replace(/^(Key|Digit|Numpad)/, '');
+// keys: {KeyCode: action}. st: a store, so that rebound keys are kept under 'keys'
+function createInput(keys, st) {
+  const I = {
+    keys, actions: [...new Set(Object.values(keys))], over: st ? st.load('keys', {}) : {},
+    // s: held now, p: held at the last poll, held: seconds held. tap latches a press until the next poll
+    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0,
+    init() {
+      for (const a in this.over) this.bind(a, this.over[a], false);
+      addEventListener('keydown', e => {
+        const a = this.keys[e.code]; if (!a) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault(); if (!e.repeat) this.tap[a] = true; this.kb[a] = true; this.last = 'kb';
+      });
+      addEventListener('keyup', e => { const a = this.keys[e.code]; if (a) this.kb[a] = false; });
+      addEventListener('blur', () => { this.kb = {}; this.touch = {}; });
+      // getGamepads() allocates, so it is only called once a pad has announced itself
+      addEventListener('gamepadconnected', () => this.np++);
+      addEventListener('gamepaddisconnected', () => { this.np = Math.max(0, this.np - 1); });
+    },
+    // makes codes the only keys for an action
+    bind(action, codes, save = true) {
+      for (const c in this.keys) if (this.keys[c] === action || codes.includes(c)) delete this.keys[c];
+      for (const c of codes) this.keys[c] = action;
+      if (save && st) { this.over[action] = codes; st.save('keys', this.over); }
+    },
+    // the name of the first key bound to an action, for on-screen hints
+    label(action) { for (const c in this.keys) if (this.keys[c] === action) return keyName(c); return '?'; },
+    poll(dt) {
+      const pad = this.pd; let any = false;
+      for (const a of this.actions) pad[a] = false;
+      const on = a => { pad[a] = true; any = true; };
+      if (this.np) for (const g of navigator.getGamepads()) {
+        if (!g || !g.connected) continue;
+        const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+        if (b(14) || ax < -0.45) on('left');
+        if (b(15) || ax > 0.45) on('right');
+        if (b(12) || ay < -0.45) on('up');
+        if (b(13) || ay > 0.45) on('down');
+        if (b(0)) on('act');
+        if (b(1)) on('back');
+        if (b(9)) on('pause');
+      }
+      if (any) { this.last = 'pad'; Loop.poke(); }
+      this.dtLast = dt; this.active = false;
+      for (const a of this.actions) {
+        this.p[a] = this.s[a];
+        // a tap seen as released at the last poll forces one up-frame first, so pr() still fires
+        if (this.tap[a] && this.p[a] && !this.kb[a] && !this.touch[a]) this.p[a] = false;
+        this.s[a] = !!(this.kb[a] || this.touch[a] || pad[a] || this.tap[a]);
+        if (this.s[a]) this.active = true;
+        this.held[a] = this.s[a] ? (this.held[a] || 0) + dt : 0;
+      }
+      this.tap = {};
+    },
+    pr(a) { return this.s[a] && !this.p[a]; },
+    // a press, then auto-repeat while held (menus and fine adjustment)
+    rep(a) { const h = this.held[a]; return this.pr(a) || (h > 0.35 && Math.floor((h - 0.35) / 0.07) !== Math.floor((h - 0.35 - this.dtLast) / 0.07)); },
+    clear() { this.kb = {}; this.touch = {}; this.tap = {}; for (const a of this.actions) { this.s[a] = this.p[a] = false; this.held[a] = 0; } },
+  };
+  return I;
+}
+
+// ---------- audio (Web Audio, all synthesised)
+// isOn() says whether sound is enabled. A game builds its own named sounds from noise() and tone()
+// Times t are AudioContext seconds, so pass now() or later
+function createSynth(isOn) {
+  let ac = null, out = null, comp = null, buf = null;
+  const live = () => !!ac && ac.state === 'running' && isOn();
+  function env(g, t, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+  return {
+    live,
+    now: () => ac.currentTime,
+    // call from a user gesture. Creates the context once, resumes it if the browser suspended it
+    unlock() {
+      if (!ac) {
+        try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+        comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = isOn() ? 0.7 : 0;
+        comp.connect(out); out.connect(ac.destination);
+        buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const d = buf.getChannelData(0); let b = 0;
+        for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + 0.03 * w) / 1.03; d[i] = b * 3 + w * 0.15; }
+      }
+      if (ac.state === 'suspended') ac.resume();
+    },
+    setOn(v) { if (out) out.gain.value = v ? 0.7 : 0; },
+    // suspends or resumes the context, so a hidden page spends nothing on audio
+    hold(v) { if (ac) v ? ac.suspend() : ac.resume(); },
+    noise(t, dur, freq, q, peak, type = 'bandpass') {
+      const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+      const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ac.createGain(); env(g, t, 0.003, peak, dur);
+      s.connect(f); f.connect(g); g.connect(comp); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    },
+    tone(t, freq, dur, peak, type = 'sine', slide = 0) {
+      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+      const g = ac.createGain(); env(g, t, 0.006, peak, dur); o.connect(g); g.connect(comp); o.start(t); o.stop(t + dur + 0.05);
+    },
+    // a looping low-passed noise (rolling, engines, wind). Silent until its gain is set. Returns {s, f, g}
+    loopNoise(freq) {
+      const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+      const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(comp); s.start();
+      return { s, f, g };
+    },
+  };
+}
+
+// ---------- fixed steps
+// Runs a simulation at a fixed step. alpha (0 to 1) is how far the next step is under way, for interpolated drawing
+// peak is the most steps ever run in one call, which the performance test reads
+class Stepper {
+  constructor(step, max) { this.step = step; this.max = max; this.acc = 0; this.peak = 0; }
+  get alpha() { return this.acc / this.step; }
+  // calls fn once per elapsed step, at most max times, and stops early when fn returns true
+  // Time left over after that is dropped, so a slow frame cannot make the next one slower still
+  run(dt, fn, max = this.max) {
+    this.acc += dt; let n = 0;
+    while (this.acc >= this.step && n < max) { this.acc -= this.step; n++; if (fn()) break; }
+    if (this.acc >= this.step) this.acc = 0;
+    if (n > this.peak) this.peak = n;
+    return n;
+  }
+}
+
+// ---------- main loop
+// start({frame(dt), busy(), hide(), show()})
+// frame runs on requestAnimationFrame while busy() is true or for lingerMs after any key, tap or pad input
+// Otherwise it runs on a timer every idleMs, which keeps menus and quiet moments near zero CPU
+// A hidden page runs nothing. hide and show are optional hooks for pausing the game and audio
+const Loop = {
+  idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
+  o: null, last: 0, until: 0, raf: 0, timer: 0,
+  start(o) {
+    this.o = o; this.until = performance.now() + this.lingerMs;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
+      else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
+    });
+    for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => this.poke(), true);
+    this.next();
+  },
+  // asks for full-rate frames for the next lingerMs, and wakes an idle timer now
+  poke() {
+    this.until = performance.now() + this.lingerMs;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; this.next(); }
+  },
+  next() {
+    if (document.hidden || this.raf || this.timer) return;
+    if (performance.now() < this.until || this.o.busy()) this.raf = requestAnimationFrame(now => this.tick(now));
+    else this.timer = setTimeout(() => this.tick(performance.now()), this.idleMs);
+  },
+  tick(now) {
+    this.raf = this.timer = 0;
+    const dt = Math.min(this.maxDt, Math.max(0, (now - (this.last || now)) / 1000)); this.last = now;
+    this.frames++;
+    // a frame that throws must not stop the loop
+    try { this.o.frame(dt); } finally { this.next(); }
+  },
+};
+
+// base.js: Apex Circuit on top of shared/core.js: storage, settings, key map, input, seeded random numbers and the game's sounds
+
+const ST = store('racing.');
+const { load, save } = ST;
+
+const SETTINGS = ST.settings({ sound: 1, units: 0 });
+const saveSettings = () => save('settings', SETTINGS);
+
+const mod = (a, n) => ((a % n) + n) % n;
+const wrapPI = a => mod(a + Math.PI, TAU) - Math.PI;
+// seeded random numbers (mulberry32): scenery, grids and CPU personalities repeat for the same seed
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const gaussOf = r => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+
+// ---------- input
+// Menus use the digital actions. Driving reads the keyboard and touch state plus the gamepad's analog values (Input.pad)
+// W A S D and R belong to player 1, the arrow keys and / to player 2. With one player on the device both sets drive the car,
+// and the menus take both sets too (dirPr, dirRep)
+const KEYS = {
+  KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down', KeyR: 'reset',
+  ArrowLeft: 'left2', ArrowRight: 'right2', ArrowUp: 'up2', ArrowDown: 'down2', Slash: 'reset2', NumpadDecimal: 'reset2',
+  Space: 'act', Enter: 'act', NumpadEnter: 'act', Backspace: 'back', Escape: 'pause', KeyP: 'pause',
+};
+const Input = createInput(KEYS);
+const dirPr = a => Input.pr(a) || Input.pr(a + '2');
+const dirRep = a => Input.rep(a) || Input.rep(a + '2');
+// the key name for on-screen hints. The core spells the slash key as a word
+const keyLab = a => { const s = Input.label(a); return s === 'Slash' ? '/' : s; };
+// pad: every gamepad together (one player). pads[0] and pads[1]: the first and second gamepad (two players)
+Input.pad = { ax: 0, th: 0, br: 0 };
+Input.pads = [{ ax: 0, th: 0, br: 0 }, { ax: 0, th: 0, br: 0 }];
+const pollDigital = Input.poll;
+// one gamepad's reading added to q: the D-pad wins over the stick, otherwise the stick furthest from centre
+function padAdd(q, dp, st, th, br) {
+  if (dp) q.ax = dp; else if (Math.abs(st) > Math.abs(q.ax)) q.ax = st;
+  q.th = Math.max(q.th, th); q.br = Math.max(q.br, br);
+}
+// on top of the core's digital poll: Y resets the car, and the stick and triggers steer, accelerate and brake
+// D-pad is full lock, RT or A is the throttle, LT or B the brake. Y on the second gamepad is player 2's reset
+Input.poll = dt => {
+  pollDigital.call(Input, dt);
+  const an = Input.pad, ps = Input.pads;
+  an.ax = an.th = an.br = 0; ps[0].ax = ps[0].th = ps[0].br = ps[1].ax = ps[1].th = ps[1].br = 0;
+  let reset = false, reset2 = false, k = 0;
+  if (Input.np) for (const g of navigator.getGamepads()) {
+    if (!g || !g.connected) continue;
+    const b = i => g.buttons[i] && g.buttons[i].pressed, v = i => g.buttons[i] ? g.buttons[i].value : 0, ax = g.axes[0] || 0;
+    if (b(3)) { if (k) reset2 = true; else reset = true; }
+    const dp = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), st = Math.abs(ax) > 0.12 ? Math.sign(ax) * (Math.abs(ax) - 0.12) / 0.88 : 0;
+    const th = Math.max(v(7), b(0) ? 1 : 0), br = Math.max(v(6), b(1) || b(2) ? 1 : 0);
+    padAdd(an, dp, st, th, br); padAdd(ps[Math.min(k, 1)], dp, st, th, br);
+    k++;
+  }
+  if (reset) Input.s.reset = true;
+  if (reset2) Input.s.reset2 = true;
+  if (reset || reset2 || an.ax || an.th || an.br) Input.last = 'pad';
+};
+// the small per-step object a car is driven with: steer -1..1 (right is positive), throttle 0..1, brake 0..1
+// who: left out for the only player on the device (every key set, touch and every gamepad),
+// 0 for player 1 of two (W A S D, touch, first gamepad), 1 for player 2 (arrow keys, second gamepad)
+const NO_TOUCH = {};
+function playerInput(out, who) {
+  const I = Input, k = I.kb, t = who === 1 ? NO_TOUCH : I.touch, p = who == null ? I.pad : I.pads[who];
+  const key = a => who === 1 ? k[a + '2'] : who === 0 ? k[a] : k[a] || k[a + '2'];
+  let st = ((key('right') || t.right) ? 1 : 0) - ((key('left') || t.left) ? 1 : 0);
+  if (p.ax) st = p.ax;
+  out.st = st; out.th = Math.max((key('up') || t.up) ? 1 : 0, p.th); out.br = Math.max((key('down') || t.down) ? 1 : 0, p.br);
+  return out;
+}
+
+// ---------- audio: one engine voice and one tyre voice for the player's car
+const Sfx = (() => {
+  const syn = createSynth(() => SETTINGS.sound), { live, now, noise, tone } = syn;
+  let eng = null, sq = null, lastHit = 0;
+  return {
+    unlock: syn.unlock, hold: syn.hold,
+    setOn(v) { syn.setOn(v); if (!v) this.silence(); },
+    blip(h = 1) { if (!live()) return; tone(now(), 520 * h, 0.07, 0.08, 'triangle'); },
+    beep(f, dur = 0.16) { if (!live()) return; tone(now(), f, dur, 0.14, 'square'); },
+    // engine pitch follows speed with five gears, so it rises and drops on each shift. v < 0 stops it
+    engine(v, th) {
+      if (!live() || v < 0) { this.stopEngine(); return; }
+      if (!eng) {
+        // the core's loop noise supplies the low-pass filter and the gain into the compressor. Its noise is stopped and two oscillators feed the filter instead
+        const n = syn.loopNoise(380), ac = n.s.context, o1 = ac.createOscillator(), o2 = ac.createOscillator(), g2 = ac.createGain();
+        n.s.stop();
+        o1.type = 'sawtooth'; o2.type = 'square'; n.f.Q.value = 1.2; g2.gain.value = 0.35;
+        o1.connect(n.f); o2.connect(g2); g2.connect(n.f); o1.start(); o2.start();
+        eng = { o1, o2, f: n.f, g: n.g };
+      }
+      const gear = Math.min(4, Math.floor(v / 12)), rpm = clamp(0.12 + 0.68 * (v - gear * 12) / 12 + 0.2 * th, 0, 1), t = now(), fr = 38 + 120 * rpm;
+      eng.o1.frequency.setTargetAtTime(fr, t, 0.04); eng.o2.frequency.setTargetAtTime(fr * 0.5, t, 0.04);
+      eng.f.frequency.setTargetAtTime(380 + 1500 * rpm, t, 0.05); eng.g.gain.setTargetAtTime(0.05 + 0.06 * th, t, 0.05);
+    },
+    stopEngine() { if (eng) { eng.o1.stop(); eng.o2.stop(); eng.g.disconnect(); eng = null; } },
+    // tyre squeal: level 0..1
+    squeal(level) {
+      if (!live() || (!sq && level < 0.02)) { if (sq && !live()) this.stopSqueal(); return; }
+      if (!sq) { sq = syn.loopNoise(1900); sq.f.type = 'bandpass'; sq.f.Q.value = 4; }
+      sq.g.gain.setTargetAtTime(level * 0.13, now(), 0.04);
+    },
+    stopSqueal() { if (sq) { sq.s.stop(); sq.g.disconnect(); sq = null; } },
+    thud(v) {
+      if (!live()) return; const t = now(); if (t - lastHit < 0.12) return; lastHit = t;
+      const k = clamp(v / 25, 0.15, 1); noise(t, 0.12 + k * 0.2, 140 + 120 * (1 - k), 1, 0.35 * k, 'lowpass'); noise(t, 0.05, 2400, 1.5, 0.1 * k);
+    },
+    lap() { if (!live()) return; const t = now(); [659, 988].forEach((f, i) => tone(t + i * 0.1, f, 0.18, 0.1, 'triangle')); },
+    finish() { if (!live()) return; const t = now(); [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.11, f, 0.3, 0.12, 'triangle')); noise(t + 0.2, 1.0, 1400, 0.4, 0.1); },
+    silence() { this.stopEngine(); this.stopSqueal(); },
+  };
+})();
+
+// sim.js: tracks (closed splines), car physics, walls, lap counting by checkpoints, CPU drivers and the Race
+// Metres and seconds: x runs right and y runs down the screen, like the canvas, and a heading of 0 points along +x
+// A track point's normal is (-ty, tx), the right-hand side of the driver, and lateral offset d is positive along it
+
+const STEP = 1 / 120;
+const COUNT = 3;            // seconds of countdown
+const NCARS = 6;
+const G0 = 9.81;
+const CAR = { wb: 2.6, len: 4.4, wid: 2.0, r: 1.05, off: 1.0, vmax: 62, acc: 26, brk: 38, vrev: 12, racc: 10 };
+// road, kerb, run-off: grip multiplier, engine power, extra linear drag
+const SURF = [{ grip: 1.45, pow: 1, drag: 0 }, { grip: 1.3, pow: 1, drag: 0.05 }, { grip: 0.62, pow: 0.55, drag: 0.55 }];
+// CPU levels: spd scales the speed the driver asks for, err is the standard deviation of its sideways wobble in metres
+const LEVELS = [{ name: 'Rookie', spd: 0.80, err: 1.6 }, { name: 'Club', spd: 0.91, err: 0.9 }, { name: 'Pro', spd: 0.985, err: 0.3 }];
+const NAMES = ['Nova', 'Vega', 'Rook', 'Dash', 'Kestrel', 'Mako'];   // CPU drivers. People are "You", "Player 1" and "Player 2", or their online names
+const COLORS = ['#ff4f5e', '#3fb6ff', '#ffd23f', '#6ee37a', '#ff8a3d', '#c58bff'];
+
+// Track definitions: control points of a closed Catmull-Rom spline, half the road width, and the look of the scenery
+const TRACKS = [
+  {
+    id: 'harbour', name: 'Harbour Loop', sub: 'Wide and fast, with a long seaside sweep', half: 8,
+    ctrl: [[0, 0], [90, -6], [180, -8], [255, 15], [300, 68], [285, 128], [225, 150], [165, 128], [112, 139], [75, 180], [15, 195], [-52, 172], [-82, 112], [-68, 45]],
+    theme: { out: '#235a39', grass: '#3f9150', road: '#3b3e47', dust: '#cfe8c0', wallA: '#cfd3da', wallB: '#d8262f', feature: 'water', scenery: ['round', 'round', 'pine'] },
+  },
+  {
+    id: 'pine', name: 'Pine Ridge', sub: 'Tight and twisty through the pines', half: 7,
+    ctrl: [[0, 0], [90, -19], [172, -52], [248, -38], [278, 22], [225, 71], [158, 68], [128, 120], [172, 172], [240, 188], [262, 240], [202, 285], [105, 270], [38, 232], [-38, 240], [-112, 202], [-131, 128], [-82, 60]],
+    theme: { out: '#16392a', grass: '#2f7345', road: '#383b44', dust: '#b9d6a8', wallA: '#cfd3da', wallB: '#e0912a', feature: 'water', scenery: ['pine', 'pine', 'pine', 'round', 'rock'] },
+  },
+  {
+    id: 'mesa', name: 'Mesa Run', sub: 'A long desert straight and hot corners', half: 7.5,
+    ctrl: [[0, 0], [120, -8], [240, -8], [338, 22], [390, 90], [368, 165], [312, 210], [250, 215], [215, 262], [155, 300], [55, 280], [-8, 225], [-82, 214], [-150, 161], [-150, 75], [-90, 22]],
+    theme: { out: '#8f5632', grass: '#d6a368', road: '#4a4650', dust: '#e9c993', wallA: '#efe1c3', wallB: '#c4552b', feature: 'mesa', scenery: ['cactus', 'rock', 'rock', 'cactus'] },
+  },
+];
+
+function catmull(p0, p1, p2, p3, t) {
+  const t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+  return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])];
+}
+const wrapHalf = (x, L) => mod(x + L / 2, L) - L / 2;
+const maxSteer = (v, grip) => Math.min(0.5, 1.3 * G0 * grip * CAR.wb / Math.max(v * v, 1));
+
+// ---------- track: the centreline resampled every ~4 m, with walls at a fixed distance from it
+class Track {
+  constructor(def) {
+    this.def = def; this.id = def.id; this.name = def.name; this.half = def.half; this.kerb = 1.1; this.K = 16; this.art = null; this.mini = null; this.line = null;
+    const c = def.ctrl, k = c.length, dense = [];
+    for (let i = 0; i < k; i++) for (let j = 0; j < 40; j++) dense.push(catmull(c[(i + k - 1) % k], c[i], c[(i + 1) % k], c[(i + 2) % k], j / 40));
+    const dn = dense.length, cum = new Float64Array(dn + 1);
+    for (let i = 0; i < dn; i++) { const a = dense[i], b = dense[(i + 1) % dn]; cum[i + 1] = cum[i] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
+    const L = cum[dn], n = Math.round(L / 4), px = new Float64Array(n), py = new Float64Array(n);
+    for (let i = 0, j = 0; i < n; i++) {
+      const t = i * L / n; while (cum[j + 1] < t) j++;
+      const f = (t - cum[j]) / (cum[j + 1] - cum[j]), a = dense[j], b = dense[(j + 1) % dn];
+      px[i] = a[0] + (b[0] - a[0]) * f; py[i] = a[1] + (b[1] - a[1]) * f;
+    }
+    const tx = new Float64Array(n), ty = new Float64Array(n), nx = new Float64Array(n), ny = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = (i + n - 1) % n, b = (i + 1) % n, dx = px[b] - px[a], dy = py[b] - py[a], l = Math.hypot(dx, dy);
+      tx[i] = dx / l; ty[i] = dy / l; nx[i] = -ty[i]; ny[i] = tx[i];
+    }
+    Object.assign(this, { n, L, ds: L / n, px, py, tx, ty, nx, ny });
+    // tightest corner radius (heading change over three points), and the closest two parts of the track that are far apart along it
+    const ang = new Float64Array(n); let kmax = 0;
+    for (let i = 0; i < n; i++) { const a = (i + n - 1) % n, b = (i + 1) % n; ang[i] = wrapPI(Math.atan2(ty[b], tx[b]) - Math.atan2(ty[a], tx[a])) / 2; }
+    for (let i = 0; i < n; i++) kmax = Math.max(kmax, Math.abs(ang[(i + n - 1) % n] + ang[i] + ang[(i + 1) % n]) / (3 * this.ds));
+    let gap = 1e9; const far = Math.ceil(90 / this.ds);
+    for (let i = 0; i < n; i++) for (let j = i + far; j <= Math.min(n - 1, n - far + i); j++) { const d = Math.hypot(px[i] - px[j], py[i] - py[j]); if (d < gap) gap = d; }
+    this.minR = 1 / Math.max(kmax, 1e-6); this.gap = gap;
+    // the walls sit 4 m of grass beyond the kerb, or closer where the track is tight, so the offset curves never fold over
+    this.wallD = Math.min(this.half + this.kerb + 4, this.minR - 5, gap / 2 - 2);
+    this.minX = Math.min(...px); this.maxX = Math.max(...px); this.minY = Math.min(...py); this.maxY = Math.max(...py);
+    // checkpoints: index 0 is the start/finish line at s = 0
+    this.segLen = L / this.K; this.cpS = Array.from({ length: this.K }, (_, i) => i * this.segLen);
+  }
+  // nearest point on the centreline, searched from a hint index so it costs a few dozen tests. Fills o:
+  // i segment index, s distance along the track, d signed lateral offset, tx/ty tangent, cx/cy the point
+  near(x, y, hint, W, o) {
+    const n = this.n, px = this.px, py = this.py; let best = 1e18, bi = 0, bt = 0;
+    for (let k = -W; k <= W; k++) {
+      const i = (hint + k + n) % n, j = i + 1 === n ? 0 : i + 1, ax = px[i], ay = py[i], ex = px[j] - ax, ey = py[j] - ay;
+      let t = ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const qx = ax + ex * t - x, qy = ay + ey * t - y, dd = qx * qx + qy * qy;
+      if (dd < best) { best = dd; bi = i; bt = t; }
+    }
+    // a car that lost its hint (placed far away) gets a search of the whole loop
+    const lim = this.wallD + 12;
+    if (best > lim * lim && W < n >> 1) return this.near(x, y, hint, n >> 1, o);
+    const j = bi + 1 === n ? 0 : bi + 1, ex = px[j] - px[bi], ey = py[j] - py[bi], l = Math.hypot(ex, ey), cx = px[bi] + ex * bt, cy = py[bi] + ey * bt;
+    o.i = bi; o.s = (bi + bt) * this.ds; o.tx = ex / l; o.ty = ey / l; o.cx = cx; o.cy = cy;
+    o.d = ((x - cx) * -o.ty + (y - cy) * o.tx >= 0 ? 1 : -1) * Math.sqrt(best);
+    return o;
+  }
+  // a spot s metres along the track and lat metres to its right
+  at(s, lat) {
+    const i = mod(Math.round(s / this.ds), this.n);
+    return { i, x: this.px[i] + this.nx[i] * lat, y: this.py[i] + this.ny[i] * lat, a: Math.atan2(this.ty[i], this.tx[i]), s: i * this.ds };
+  }
+  // the racing line and the speed the CPU wants along it, built once per track
+  getLine() { return this.line || (this.line = buildLine(this)); }
+}
+const TRACK_CACHE = [];
+function getTrack(i) { return TRACK_CACHE[i] || (TRACK_CACHE[i] = new Track(TRACKS[i])); }
+
+// Racing line: relax each point toward the straight line between its neighbours (the shortest path inside the road),
+// smooth it a little, then ask for the speed its curvature allows and propagate braking and acceleration limits around the loop
+function buildLine(T) {
+  const m = T.n, mo = T.half - 2.4, o = new Float64Array(m), { px, py, nx, ny } = T;
+  for (let it = 0; it < 500; it++) for (let i = 0; i < m; i++) {
+    const a = (i + m - 1) % m, b = (i + 1) % m;
+    const v = ((px[a] + nx[a] * o[a] + px[b] + nx[b] * o[b]) / 2 - px[i]) * nx[i] + ((py[a] + ny[a] * o[a] + py[b] + ny[b] * o[b]) / 2 - py[i]) * ny[i];
+    o[i] = clamp(o[i] + (v - o[i]) * 0.6, -mo, mo);
+  }
+  for (let it = 0; it < 12; it++) { const q = o.slice(); for (let i = 0; i < m; i++) o[i] = 0.25 * q[(i + m - 1) % m] + 0.5 * q[i] + 0.25 * q[(i + 1) % m]; }
+  const lx = new Float64Array(m), ly = new Float64Array(m);
+  for (let i = 0; i < m; i++) { lx[i] = px[i] + nx[i] * o[i]; ly[i] = py[i] + ny[i] * o[i]; }
+  const kap = new Float64Array(m), K = 2;
+  for (let i = 0; i < m; i++) {
+    const a = (i + m - K) % m, c = (i + K) % m;
+    const t0 = Math.atan2(ly[i] - ly[a], lx[i] - lx[a]), t1 = Math.atan2(ly[c] - ly[i], lx[c] - lx[i]);
+    kap[i] = Math.abs(wrapPI(t1 - t0)) / ((Math.hypot(lx[i] - lx[a], ly[i] - ly[a]) + Math.hypot(lx[c] - lx[i], ly[c] - ly[i])) / 2);
+  }
+  const ks = new Float64Array(m); for (let i = 0; i < m; i++) ks[i] = (kap[(i + m - 1) % m] + kap[i] + kap[(i + 1) % m]) / 3;
+  const gc = 0.85 * G0 * SURF[0].grip, vt = new Float64Array(m);
+  for (let i = 0; i < m; i++) vt[i] = Math.min(52, Math.sqrt(gc / Math.max(ks[i], 1e-4)));
+  for (let rep = 0; rep < 3; rep++) {
+    for (let q = 2 * m - 1; q >= 0; q--) { const i = q % m, j = (i + 1) % m; vt[i] = Math.min(vt[i], Math.sqrt(vt[j] * vt[j] + 2 * 17 * T.ds)); }
+    for (let q = 0; q < 2 * m; q++) { const i = q % m, j = (i + 1) % m; vt[j] = Math.min(vt[j], Math.sqrt(vt[i] * vt[i] + 2 * 12 * T.ds)); }
+  }
+  return { off: o, lx, ly, vt };
+}
+
+// ---------- checkpoints: a lap counts only when every checkpoint is passed in order, forward, so cutting or reversing gains nothing
+// c.cpn counts checkpoints passed (0 = the start line has not been crossed yet). Returns 0 nothing, 1 checkpoint, 2 lap completed, 3 start line crossed
+function cpAdvance(c, s, T) {
+  const L = T.L, ds = wrapHalf(s - c.sPrev, L); let ev = 0;
+  if (ds > 0) {
+    const next = c.cpn % T.K, a = mod(T.cpS[next] - c.sPrev, L);
+    if (a <= ds) { ev = next === 0 ? (c.cpn > 0 ? 2 : 3) : 1; c.cpn++; }
+  }
+  c.sPrev = s; return ev;
+}
+const lapsDone = (c, T) => c.cpn >= 1 ? Math.floor((c.cpn - 1) / T.K) : 0;
+// total distance for ordering cars: checkpoints passed plus the distance beyond the last one. Negative on the grid
+function progOf(c, T) {
+  const last = mod(c.cpn - 1, T.K);
+  return (c.cpn - 1) * T.segLen + clamp(wrapHalf(c.s - T.cpS[last], T.L), -T.segLen, T.segLen);
+}
+
+// ---------- the car
+class Car {
+  constructor(name, color, human) {
+    // local: a person drives it from this device (its sounds and banners play here). rid: the online guest who drives it
+    // hitMax: the hardest wall or car hit since the host last sent it to that guest
+    this.name = name; this.color = color; this.human = !!human; this.auto = false; this.local = !!human; this.rid = ''; this.hitMax = 0;
+    this.x = this.y = this.a = this.vx = this.vy = this.steer = this.ox = this.oy = this.oa = 0;
+    this.hint = 0; this.in = { st: 0, th: 0, br: 0 }; this.q = { i: 0, s: 0, d: 0, tx: 1, ty: 0, cx: 0, cy: 0 };
+    this.d = 0; this.s = 0; this.surf = 0; this.slip = 0; this.fwd = 0; this.speed = 0; this.wall = 0; this.hitV = 0; this.touched = false;
+    this.cpn = 0; this.sPrev = 0; this.lapStart = 0; this.laps = []; this.best = Infinity; this.fin = 0; this.prog = 0; this.place = 0; this.slot = 0;
+    this.stuckT = 0; this.wrongT = 0; this.resets = 0; this.offT = 0; this.offMax = 0; this.skill = 1; this.err = 0; this.av = 0; this.sk = null;
+  }
+  // put the car on the track, s metres along and lat metres to its right, at rest and pointing along the track
+  putAt(T, s, lat) {
+    const p = T.at(s, lat);
+    this.x = this.ox = p.x; this.y = this.oy = p.y; this.a = this.oa = p.a; this.vx = this.vy = 0; this.steer = 0; this.fwd = this.speed = 0;
+    this.hint = p.i; this.sPrev = this.s = p.s; this.d = lat; this.stuckT = this.wrongT = 0; this.sk = null;
+  }
+  // one physics step. Heading turns with speed and steering, the tyres pull the car's sideways speed to zero up to a grip limit,
+  // so past the limit the car slides (understeer on the brakes, oversteer on the throttle) and a yaw correction stops it spinning
+  step(T, dt) {
+    const q = this.q, I = this.in;
+    this.ox = this.x; this.oy = this.y; this.oa = this.a;
+    T.near(this.x, this.y, this.hint, 10, q); this.hint = q.i;
+    const ad = Math.abs(q.d), su = ad <= T.half ? 0 : ad <= T.half + T.kerb ? 1 : 2, S = SURF[su]; this.surf = su;
+    const st = clamp(I.st, -1, 1), th = clamp(I.th, 0, 1), br = clamp(I.br, 0, 1);
+    const rate = (Math.abs(st) < Math.abs(this.steer) ? 9 : 5) * dt;
+    this.steer += clamp(st - this.steer, -rate, rate);
+    let hx = Math.cos(this.a), hy = Math.sin(this.a), nx = -hy, ny = hx;
+    let fwd = this.vx * hx + this.vy * hy, lat = this.vx * nx + this.vy * ny;
+    const G = G0 * S.grip * (1 - 0.3 * br) * (1 - 0.2 * th * Math.abs(this.steer));
+    let w = fwd * Math.tan(this.steer * maxSteer(fwd, S.grip)) / CAR.wb;
+    if (fwd > 2) w += 2.8 * Math.atan2(lat, fwd);
+    this.a = wrapPI(this.a + clamp(w, -3.2, 3.2) * dt);
+    hx = Math.cos(this.a); hy = Math.sin(this.a); nx = -hy; ny = hx;
+    fwd = this.vx * hx + this.vy * hy; lat = this.vx * nx + this.vy * ny;
+    this.slip = Math.abs(lat);
+    if (th > 0) { if (fwd >= -0.5) fwd += CAR.acc * th * S.pow * Math.max(0, 1 - fwd / CAR.vmax) * dt; else fwd += CAR.brk * dt; }
+    else if (br > 0) {
+      if (fwd > 0.5) fwd -= Math.min(fwd, CAR.brk * br * Math.min(1, S.grip / 1.45) * dt);
+      else fwd = Math.max(-CAR.vrev, fwd - CAR.racc * br * dt);
+    }
+    fwd -= fwd * (0.05 + S.drag + 0.0007 * Math.abs(fwd)) * dt;
+    const m = G * dt; lat -= clamp(lat, -m, m);
+    this.vx = fwd * hx + lat * nx; this.vy = fwd * hy + lat * ny;
+    this.x += this.vx * dt; this.y += this.vy * dt;
+    this.fwd = fwd; this.speed = Math.hypot(this.vx, this.vy);
+    this.wall = 0; this.bound(T);
+  }
+  // keep both ends of the car inside the walls: push it back and remove the velocity going into the wall, with a little scrape drag
+  bound(T) {
+    const q = this.q;
+    for (let k = 0; k < 2; k++) {
+      const o = k ? -CAR.off : CAR.off;
+      T.near(this.x + Math.cos(this.a) * o, this.y + Math.sin(this.a) * o, this.hint, 6, q);
+      const pen = Math.abs(q.d) + CAR.r - T.wallD;
+      if (pen > 0) {
+        const sg = q.d > 0 ? 1 : -1, ox = -q.ty * sg, oy = q.tx * sg;
+        this.x -= ox * pen; this.y -= oy * pen;
+        const vn = this.vx * ox + this.vy * oy;
+        if (vn > 0) { this.vx -= 1.3 * vn * ox; this.vy -= 1.3 * vn * oy; if (vn > this.hitV) this.hitV = vn; }
+        this.vx *= 0.994; this.vy *= 0.994; this.wall = 1;
+      }
+    }
+  }
+  // refresh where the car is on the track (after all pushes this tick)
+  refresh(T) { const q = this.q; T.near(this.x, this.y, this.hint, 10, q); this.hint = q.i; this.s = q.s; this.d = q.d; this.speed = Math.hypot(this.vx, this.vy); }
+}
+
+// ---------- a race: six cars, a countdown, laps, positions and the CPU drivers
+// grid slots of the people, in car order: the first starts fourth, the second third, then sixth and fifth
+const HUMAN_SLOTS = [3, 2, 5, 4];
+class Race {
+  // o: { laps, level (CPU level index), humans (people drive the first this many cars, 0 to 4), names (their names),
+  //      human (older form of humans: 1), seed, count (false skips the countdown), sfx (queue sound events) }
+  constructor(T, o) {
+    this.T = T; this.laps = o.laps || 3; this.level = o.level == null ? 1 : o.level; this.sfx = !!o.sfx; this.rnd = rng(o.seed || 1);
+    this.t = o.count === false ? 0 : -COUNT; this.phase = this.t < 0 ? 'count' : 'race'; this.st = new Stepper(STEP, 8); this.done = false; this.ev = [];
+    // human: the first person's car. humans: every car a person started with. lead: the leading person still racing (CPU catch-up)
+    this.human = null; this.humans = []; this.lead = null;
+    const nh = clamp(o.humans != null ? o.humans : o.human ? 1 : 0, 0, HUMAN_SLOTS.length);
+    const r = this.rnd, slots = [0, 1, 2, 3, 4, 5];
+    for (let i = 5; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+    for (let k = 0; k < nh; k++) slots.splice(slots.indexOf(HUMAN_SLOTS[k]), 1);
+    this.cars = [];
+    for (let k = 0; k < NCARS; k++) {
+      const human = k < nh, name = human ? (o.names && o.names[k]) || (k ? 'Player ' + (k + 1) : 'You') : NAMES[k], c = new Car(name, COLORS[k], human);
+      c.slot = human ? HUMAN_SLOTS[k] : slots.pop(); c.skill = 1 + (r() - 0.5) * 0.03;
+      const row = c.slot >> 1, col = c.slot & 1;
+      c.putAt(T, T.L - 7 - row * 9 - col * 4.5, col ? 3.2 : -3.2);
+      c.refresh(T); c.sPrev = c.s; c.prog = progOf(c, T);
+      if (human) this.humans.push(c);
+      this.cars.push(c);
+    }
+    this.human = this.humans[0] || null;
+    this.order = this.cars.slice(); this.rank();
+    T.getLine();
+  }
+  update(dt) { this.st.run(dt, () => { this.tick(); }); }
+  // test helper: run simulated seconds, or until the race is over
+  advance(sec) { for (let k = Math.round(sec / STEP); k-- > 0 && !this.done;) this.tick(); }
+  tick() {
+    const T = this.T, cars = this.cars;
+    if (this.t < 0) { this.t += STEP; if (this.t >= 0) { this.t = 0; this.phase = 'race'; if (this.sfx) this.ev.push({ k: 'go' }); } return; }
+    this.t += STEP;
+    for (const c of cars) {
+      if (!c.human || c.auto || c.fin) this.drive(c, c.fin ? 0.5 : 1);
+      c.step(T, STEP);
+    }
+    this.carcar();
+    for (const c of cars) {
+      if (c.touched) { c.touched = false; c.bound(T); }
+      c.refresh(T);
+      if (c.surf === 2) { c.offT += STEP; if (c.offT > c.offMax) c.offMax = c.offT; } else c.offT = 0;
+      if (c.hitV > 2) { if (c.hitV > c.hitMax) c.hitMax = c.hitV; if (this.sfx && c.local) this.ev.push({ k: 'wall', v: c.hitV }); }
+      c.hitV = 0;
+      const e = cpAdvance(c, c.s, T);
+      if (e === 2) {
+        const lt = this.t - c.lapStart; c.lapStart = this.t; c.laps.push(lt); const nb = lt < c.best; if (nb) c.best = lt;
+        const fin = lapsDone(c, T) >= this.laps && !c.fin;
+        if (fin) c.fin = this.t;
+        if (this.sfx) this.ev.push({ k: fin ? 'finish' : 'lap', car: c, time: lt, best: nb });
+      }
+      this.stuck(c);
+    }
+    this.rank();
+    // over when every car has finished, or 10 s after the last person still driving finished
+    if (!this.done) {
+      let all = true, people = 0, open = 0, last = 0;
+      for (const c of cars) { if (!c.fin) all = false; if (c.human) { people++; if (c.fin) last = Math.max(last, c.fin); else open++; } }
+      if (all || (people && !open && this.t - last > 10) || this.t > 1500) { this.done = true; this.phase = 'over'; }
+    }
+  }
+  // cars are two circles each. Overlaps are pushed apart equally and the closing speed is bounced (restitution 0.35)
+  carcar() {
+    const cars = this.cars, R2 = CAR.r * 2;
+    for (let i = 0; i < NCARS; i++) {
+      const A = cars[i], ah = Math.cos(A.a), av = Math.sin(A.a);
+      for (let j = i + 1; j < NCARS; j++) {
+        const B = cars[j]; if ((A.x - B.x) ** 2 + (A.y - B.y) ** 2 > 36) continue;
+        const bh = Math.cos(B.a), bv = Math.sin(B.a);
+        for (let oa = -1; oa <= 1; oa += 2) for (let ob = -1; ob <= 1; ob += 2) {
+          const dx = B.x + bh * ob * CAR.off - A.x - ah * oa * CAR.off, dy = B.y + bv * ob * CAR.off - A.y - av * oa * CAR.off, dd = Math.hypot(dx, dy);
+          if (dd >= R2) continue;
+          const nx = dd > 1e-6 ? dx / dd : 1, ny = dd > 1e-6 ? dy / dd : 0, pen = R2 - dd;
+          A.x -= nx * pen / 2; A.y -= ny * pen / 2; B.x += nx * pen / 2; B.y += ny * pen / 2; A.touched = B.touched = true;
+          const rel = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
+          if (rel < 0) {
+            const jv = -1.35 * rel / 2; A.vx -= jv * nx; A.vy -= jv * ny; B.vx += jv * nx; B.vy += jv * ny;
+            if (rel < -2) {
+              if (-rel > A.hitMax) A.hitMax = -rel;
+              if (-rel > B.hitMax) B.hitMax = -rel;
+              if (this.sfx && (A.local || B.local)) this.ev.push({ k: 'bump', v: -rel });
+            }
+          }
+        }
+      }
+    }
+  }
+  // a car that sits still on the grass, against a wall or facing backwards is put back on the road. CPU cars also reset when facing the wrong way for long
+  stuck(c) {
+    const q = c.q, cosd = Math.cos(c.a) * q.tx + Math.sin(c.a) * q.ty;
+    if (c.speed < 2 && (c.surf === 2 || c.wall || cosd < 0)) c.stuckT += STEP; else c.stuckT = Math.max(0, c.stuckT - STEP * 2);
+    if (!c.human && cosd < -0.2) c.wrongT += STEP; else c.wrongT = 0;
+    if (c.stuckT > (c.human ? 3 : 2) || c.wrongT > 4) this.reset(c);
+  }
+  reset(c) {
+    c.resets++; c.putAt(this.T, c.s - 4, 0); c.refresh(this.T); c.sPrev = c.s;
+    if (this.sfx) this.ev.push({ k: 'reset', car: c });
+  }
+  rank() {
+    const T = this.T, o = this.order;
+    for (const c of this.cars) c.prog = progOf(c, T);
+    o.sort((a, b) => a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.prog - a.prog);
+    for (let i = 0; i < o.length; i++) o[i].place = i + 1;
+    this.lead = null;
+    for (const c of o) if (c.human && !c.fin) { this.lead = c; break; }
+  }
+  // the CPU driver. Pure pursuit toward a point on the racing line, speed from the line's speed plan scaled by the level
+  drive(c, k) {
+    const T = this.T, ln = T.line, lv = LEVELS[this.level], n = T.n, I = c.in, r = this.rnd;
+    const hx = Math.cos(c.a), hy = Math.sin(c.a), nx = -hy, ny = hx, fwd = c.vx * hx + c.vy * hy;
+    // other cars close ahead and beside: move over, and lift if one is slower and close
+    let tgt = 0, slow = -1;
+    for (const q of this.cars) {
+      if (q === c) continue;
+      const rx = q.x - c.x, ry = q.y - c.y, ah = rx * hx + ry * hy;
+      if (ah > -2.5 && ah < 16) {
+        const la = rx * nx + ry * ny;
+        if (Math.abs(la) < 2.9) {
+          const sg = Math.abs(la) > 0.3 ? (la > 0 ? 1 : -1) : (c.d > 0 ? 1 : -1);
+          tgt = -sg * 3.2;
+          if (ah > 0 && ah < 7 && Math.abs(la) < 1.8) slow = q.speed + 1.5;
+        }
+      }
+    }
+    c.av += clamp(tgt - c.av, -4 * STEP, 4 * STEP);
+    c.err += (-c.err / 2) * STEP + lv.err * Math.sqrt(STEP) * gaussOf(r);
+    const i = c.hint, j = (i + Math.floor((5 + 0.32 * Math.max(fwd, 0)) / T.ds) + 1) % n;
+    const lim = T.half - 1.5, off = clamp(c.err + c.av, -lim - ln.off[j], lim - ln.off[j]);
+    const tx = ln.lx[j] + T.nx[j] * off, ty = ln.ly[j] + T.ny[j] * off;
+    const ang = wrapPI(Math.atan2(ty - c.y, tx - c.x) - c.a), ld = Math.hypot(tx - c.x, ty - c.y);
+    const dsr = Math.atan(CAR.wb * 2 * Math.sin(ang) / Math.max(ld, 3));
+    let st = clamp(dsr / maxSteer(Math.max(fwd, 0), SURF[0].grip), -1, 1);
+    // catch-up against the leading person still racing: up to 2.5% faster when far behind, slower when far ahead
+    let cu = 1; const h = this.lead; if (h) cu += clamp((h.prog - c.prog) / 200, -1, 1) * 0.025;
+    let tv = Math.min(ln.vt[(i + 2) % n], ln.vt[(i + 4) % n], ln.vt[j]) * lv.spd * c.skill * k * cu;
+    if (Math.abs(c.d) > T.half + T.kerb) tv = Math.min(tv, 18);
+    if (slow >= 0) tv = Math.min(tv, slow);
+    // facing away from the road: turn round slowly
+    if (Math.abs(ang) > 1.9) { st = ang > 0 ? 1 : -1; tv = Math.min(tv, 9); }
+    const dv = tv - fwd;
+    I.st = st; I.th = dv > 0 ? Math.min(1, dv / 3) : 0; I.br = dv < -1.5 ? Math.min(1, -dv / 8) : 0;
+  }
+  // finishing order: finished cars by time, then the rest by distance
+  results() {
+    const first = this.order[0], out = [];
+    for (const c of this.order) out.push({ car: c, place: c.place, time: c.fin, gap: c.fin && first.fin ? c.fin - first.fin : 0 });
+    return out;
+  }
+}
+
+// render.js: the pre-rendered track art, cars, smoke and skid marks, camera and HUD. Everything is drawn in code
+// The track art is drawn once per track onto an offscreen canvas. Each frame is one drawImage of it plus six small car sprites
+
+let cv, ctx, W = 0, H = 0, DPR = 1;
+const ART_MAX_PX = 4.2e6;   // pixel budget of one track's art (about 17 MB), which sets its resolution
+// still: the picture behind a menu is drawn and needs no redraw (frame in ui.js)
+const Cam = { x: 0, y: 0, z: 8, snap: true, still: false };
+const FONT = 'Rubik, system-ui, sans-serif';
+
+function initView(c) { cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize); }
+function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = false; }
+const camBase = () => Math.min(H / (isTouch ? 58 : 84), W / (isTouch ? 90 : 120));
+
+// ---------- track art
+function makeArt(T) {
+  if (T.art) return T.art;
+  const th = T.def.theme, r = rng(hashStr(T.id)), n = T.n, { px, py, nx, ny, tx, ty } = T;
+  const pad = T.wallD + 28, ox = Math.floor(T.minX - pad), oy = Math.floor(T.minY - pad);
+  const w = Math.ceil(T.maxX + pad) - ox, h = Math.ceil(T.maxY + pad) - oy, ppm = Math.min(6, Math.sqrt(ART_MAX_PX / (w * h)));
+  const c = document.createElement('canvas'); c.width = Math.ceil(w * ppm); c.height = Math.ceil(h * ppm);
+  const g = c.getContext('2d'); g.setTransform(ppm, 0, 0, ppm, -ox * ppm, -oy * ppm);
+  const A = { cv: c, g, ox, oy, w: c.width / ppm, h: c.height / ppm, ppm }; T.art = A;
+  const path = off => { g.beginPath(); for (let i = 0; i < n; i++) { const x = px[i] + nx[i] * off, y = py[i] + ny[i] * off; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); };
+  const stroke = (off, width, col, dash) => { path(off); g.lineWidth = width; g.strokeStyle = col; g.setLineDash(dash || []); g.stroke(); };
+  const md = (x, y) => { let b = 1e18; for (let i = 0; i < n; i++) { const dx = px[i] - x, dy = py[i] - y, d = dx * dx + dy * dy; if (d < b) b = d; } return Math.sqrt(b); };
+  const blob = (x, y, rx, ry, rot, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fill(); };
+  g.lineJoin = 'round'; g.lineCap = 'butt';
+  g.fillStyle = th.out; g.fillRect(ox, oy, A.w, A.h);
+  // the drivable corridor: grass (or sand) up to the walls, with mown stripes and some blotches
+  stroke(0, 2 * (T.wallD + 1), th.grass); stroke(0, 2 * T.wallD, 'rgba(255,255,255,0.045)', [12, 12]);
+  for (let k = 0; k < 420; k++) {
+    const i = (r() * n) | 0, off = (r() * 2 - 1) * T.wallD;
+    blob(px[i] + nx[i] * off, py[i] + ny[i] * off, 0.8 + r() * 2.4, 0.8 + r() * 2.4, 0, r() < 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)');
+  }
+  // kerbs (white with red blocks), then the road on top
+  stroke(0, 2 * (T.half + T.kerb), '#f1f1f1'); stroke(0, 2 * (T.half + T.kerb), '#d8262f', [2.5, 2.5]);
+  stroke(0, 2 * T.half, th.road);
+  for (let k = 0; k < 1500; k++) {
+    const i = (r() * n) | 0, off = (r() * 2 - 1) * T.half;
+    g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)'; g.fillRect(px[i] + nx[i] * off, py[i] + ny[i] * off, 0.35, 0.35);
+  }
+  // the rubbered-in racing line, and the white edge lines
+  const ln = T.getLine(); g.beginPath();
+  for (let i = 0; i < n; i++) { if (i) g.lineTo(ln.lx[i], ln.ly[i]); else g.moveTo(ln.lx[i], ln.ly[i]); }
+  g.closePath(); g.lineWidth = 4.2; g.strokeStyle = 'rgba(0,0,0,0.09)'; g.setLineDash([]); g.stroke();
+  stroke(T.half - 0.5, 0.22, 'rgba(255,255,255,0.85)'); stroke(-(T.half - 0.5), 0.22, 'rgba(255,255,255,0.85)');
+  // grid boxes and the chequered finish line at s = 0
+  for (let slot = 0; slot < NCARS; slot++) {
+    const row = slot >> 1, col = slot & 1, p = T.at(T.L - 7 - row * 9 - col * 4.5, col ? 3.2 : -3.2);
+    g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 0.15; g.strokeRect(-2.4, -1.4, 4.8, 2.8); g.restore();
+  }
+  const p0 = T.at(0, 0), sq = 1.4, cols = Math.floor(2 * T.half / sq);
+  g.save(); g.translate(p0.x, p0.y); g.rotate(p0.a);
+  for (let rw = 0; rw < 2; rw++) for (let k = 0; k < cols; k++) { g.fillStyle = (rw + k) % 2 ? '#101114' : '#f4f4f4'; g.fillRect(-sq + rw * sq, -cols * sq / 2 + k * sq, sq, sq); }
+  g.restore();
+  // barriers: dark shadow, light wall with coloured blocks
+  for (const sg of [1, -1]) { stroke(sg * (T.wallD + 1.5), 1.8, 'rgba(0,0,0,0.25)'); stroke(sg * (T.wallD + 0.5), 1, th.wallA); stroke(sg * (T.wallD + 0.5), 1, th.wallB, [4, 4]); }
+  // a lake (or a mesa) in the open ground furthest from the track
+  let fx = 0, fy = 0, fr = 0, fa = r() * Math.PI;
+  { let best = 0; for (let y = T.minY; y <= T.maxY; y += 10) for (let x = T.minX; x <= T.maxX; x += 10) { const d = md(x, y); if (d > best) { best = d; fx = x; fy = y; } } fr = Math.min(55, best - T.wallD - 5); }
+  const frx = fr, fry = fr * 0.7;
+  if (fr >= 12) {
+    if (th.feature === 'water') {
+      blob(fx, fy, frx + 2.5, fry + 2.5, fa, '#d8c690'); blob(fx, fy, frx, fry, fa, '#2b7fb8'); blob(fx - frx * 0.08, fy - fry * 0.1, frx * 0.82, fry * 0.78, fa, '#3a95cf');
+      g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 0.25;
+      for (let k = 0; k < 14; k++) { const a = r() * TAU, d = r() * 0.6, x = fx + Math.cos(a) * frx * d, y = fy + Math.sin(a) * fry * d; g.beginPath(); g.moveTo(x - 2, y); g.lineTo(x + 2, y); g.stroke(); }
+    } else {
+      blob(fx + 4, fy + 6, frx, fry, fa, 'rgba(0,0,0,0.3)'); blob(fx, fy, frx, fry, fa, '#6f3f25'); blob(fx - 2, fy - 3, frx * 0.84, fry * 0.8, fa, '#a8693f'); blob(fx - 3, fy - 4, frx * 0.5, fry * 0.45, fa, '#bf8150');
+    }
+  } else fr = 0;
+  // a grandstand just beyond the wall at the start line, on whichever side has room
+  let stand = null;
+  for (const sg of [1, -1]) {
+    const cx = p0.x + nx[p0.i] * sg * (T.wallD + 8), cy = p0.y + ny[p0.i] * sg * (T.wallD + 8); let ok = true;
+    for (const u of [-22, 0, 22]) for (const v of [-4.5, 4.5]) if (md(cx + tx[p0.i] * u + nx[p0.i] * sg * v, cy + ty[p0.i] * u + ny[p0.i] * sg * v) < T.wallD + 3.5) ok = false;
+    if (!ok) continue;
+    stand = { x: cx, y: cy };
+    g.save(); g.translate(cx, cy); g.rotate(p0.a);
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(-20.5, -2.5, 44, 9); g.fillStyle = '#b9bfcc'; g.fillRect(-22, -4.5, 44, 9);
+    const cols2 = ['#e64a5a', '#f2c744', '#4aa3e6', '#f4f4f4', '#6ee37a', '#ff8a3d'];
+    for (let k = 0; k < 280; k++) { g.fillStyle = cols2[(r() * cols2.length) | 0]; g.fillRect(-21.5 + r() * 43, -4 + r() * 8, 0.5, 0.5); }
+    g.fillStyle = th.wallB; g.fillRect(-22, sg > 0 ? -4.5 : 3.3, 44, 1.2);
+    g.restore(); break;
+  }
+  // scenery outside the walls: at most one item per 6 m cell
+  const items = [], cells = new Set();
+  for (let tr = 0; tr < 4200 && items.length < 700; tr++) {
+    const x = ox + r() * A.w, y = oy + r() * A.h, d = md(x, y);
+    if (d < T.wallD + 3.2 || (d > T.wallD + 14 && r() < 0.5)) continue;
+    if (fr && Math.hypot(x - fx, y - fy) < Math.max(frx, fry) + 6) continue;
+    if (stand && Math.hypot(x - stand.x, y - stand.y) < 28) continue;
+    const key = ((x / 6) | 0) + ',' + ((y / 6) | 0); if (cells.has(key)) continue; cells.add(key);
+    items.push({ x, y, k: th.scenery[(r() * th.scenery.length) | 0], s: 1.8 + r() * 2.2, a: r() * TAU });
+  }
+  g.fillStyle = 'rgba(0,0,0,0.22)';
+  for (const it of items) { g.beginPath(); g.arc(it.x + it.s * 0.5, it.y + it.s * 0.6, it.s * (it.k === 'rock' ? 0.9 : 1), 0, TAU); g.fill(); }
+  const desert = th.feature === 'mesa';
+  for (const it of items) {
+    const { x, y, s } = it;
+    if (it.k === 'round') { blob(x, y, s, s, 0, '#2f7a3b'); blob(x - s * 0.15, y - s * 0.15, s * 0.78, s * 0.78, 0, '#3b9248'); blob(x - s * 0.3, y - s * 0.3, s * 0.4, s * 0.4, 0, '#59b45f'); }
+    else if (it.k === 'pine') { blob(x, y, s, s, 0, '#14452c'); blob(x, y, s * 0.7, s * 0.7, 0, '#1c5c39'); blob(x, y, s * 0.38, s * 0.38, 0, '#2a7a4a'); }
+    else if (it.k === 'rock') {
+      for (let pass = 0; pass < 2; pass++) {
+        const k = pass ? 0.6 : 1; g.fillStyle = pass ? (desert ? '#b8724a' : '#a9acb5') : (desert ? '#9a5a38' : '#8a8d96'); g.beginPath();
+        for (let v = 0; v < 7; v++) { const a = it.a + v * TAU / 7, rr2 = s * k * (0.7 + 0.3 * ((v * 37 + (x | 0)) % 5) / 4); const px2 = x - pass * s * 0.12 + Math.cos(a) * rr2, py2 = y - pass * s * 0.12 + Math.sin(a) * rr2; if (v) g.lineTo(px2, py2); else g.moveTo(px2, py2); }
+        g.closePath(); g.fill();
+      }
+    } else {
+      blob(x, y, s * 0.45, s * 0.45, 0, '#3f7a34'); blob(x - s * 0.1, y - s * 0.1, s * 0.25, s * 0.25, 0, '#5a9a48');
+      for (let v = 0; v < 3; v++) { const a = it.a + v * 2.1; blob(x + Math.cos(a) * s * 0.55, y + Math.sin(a) * s * 0.55, s * 0.24, s * 0.24, 0, '#3f7a34'); }
+    }
+  }
+  g.setLineDash([]); g.lineCap = 'round'; g.strokeStyle = 'rgba(12,12,16,0.22)'; g.lineWidth = 0.38;
+  makeMini(T);
+  return A;
+}
+// free the big canvas of every track except the one in use
+function releaseArt(except) {
+  for (const T of TRACK_CACHE) if (T && T !== except && T.art) { T.art.cv.width = T.art.cv.height = 0; T.art = null; }
+}
+// the small map for the HUD
+function makeMini(T) {
+  const size = 160, pad = 8, bw = T.maxX - T.minX, bh = T.maxY - T.minY, sc = (size - pad * 2) / Math.max(bw, bh);
+  const c = document.createElement('canvas'); c.width = Math.ceil(bw * sc + pad * 2); c.height = Math.ceil(bh * sc + pad * 2);
+  const g = c.getContext('2d'); g.lineJoin = 'round';
+  g.beginPath(); for (let i = 0; i < T.n; i++) { const x = pad + (T.px[i] - T.minX) * sc, y = pad + (T.py[i] - T.minY) * sc; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath();
+  g.lineWidth = 7; g.strokeStyle = 'rgba(8,12,24,0.75)'; g.stroke(); g.lineWidth = 3.6; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.stroke();
+  const x0 = pad + (T.px[0] - T.minX) * sc, y0 = pad + (T.py[0] - T.minY) * sc; g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x0, y0, 4, 0, TAU); g.fill();
+  T.mini = { cv: c, sc, pad };
+}
+
+// ---------- car sprites: baked once per colour, 16 px per metre, nose pointing along +x
+const SPR = 16, sprites = {};
+function carSprite(col) {
+  if (sprites[col]) return sprites[col];
+  const w = Math.ceil((CAR.len + 0.8) * SPR), h = Math.ceil((CAR.wid + 0.8) * SPR), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.translate(w / 2, h / 2); g.scale(SPR, SPR); g.lineJoin = 'round';
+  g.fillStyle = '#0e0e12'; for (const sx of [1.3, -1.35]) for (const sy of [-1, 1]) g.fillRect(sx - 0.46, sy > 0 ? 0.74 : -1.18, 0.92, 0.44);
+  const body = () => { g.beginPath(); g.moveTo(2.2, 0); g.lineTo(2.0, 0.5); g.lineTo(1.35, 0.78); g.lineTo(0.6, 0.84); g.lineTo(-0.9, 0.95); g.lineTo(-1.9, 0.9); g.lineTo(-2.15, 0.6); g.lineTo(-2.15, -0.6); g.lineTo(-1.9, -0.9); g.lineTo(-0.9, -0.95); g.lineTo(0.6, -0.84); g.lineTo(1.35, -0.78); g.lineTo(2.0, -0.5); g.closePath(); };
+  body(); g.fillStyle = col; g.fill(); g.lineWidth = 0.08; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(-1.9, -0.17, 3.9, 0.34);
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(-2.15, -0.95, 0.1, 1.9);
+  g.fillStyle = '#17202e'; g.beginPath(); g.moveTo(0.75, 0.45); g.lineTo(0.2, 0.62); g.lineTo(-0.95, 0.6); g.lineTo(-1.15, 0.4); g.lineTo(-1.15, -0.4); g.lineTo(-0.95, -0.6); g.lineTo(0.2, -0.62); g.lineTo(0.75, -0.45); g.closePath(); g.fill();
+  g.fillStyle = '#3a5170'; g.beginPath(); g.moveTo(0.6, 0.36); g.lineTo(0.15, 0.5); g.lineTo(-0.2, 0.48); g.lineTo(-0.2, -0.1); g.lineTo(0.6, -0.1); g.closePath(); g.fill();
+  g.fillStyle = '#101216'; g.fillRect(-2.3, -1.02, 0.42, 2.04); g.fillRect(2.0, -0.85, 0.28, 1.7);
+  g.fillStyle = '#ffe9a8'; g.fillRect(1.9, -0.55, 0.14, 0.26); g.fillRect(1.9, 0.29, 0.14, 0.26);
+  g.fillStyle = '#7a1218'; g.fillRect(-2.14, -0.62, 0.1, 0.28); g.fillRect(-2.14, 0.34, 0.1, 0.28);
+  return sprites[col] = c;
+}
+
+// ---------- smoke, dust and skid marks
+const Fx = {
+  p: Array.from({ length: 90 }, () => ({ life: 0, max: 1, x: 0, y: 0, vx: 0, vy: 0, r: 1, col: '#fff' })), i: 0,
+  emit(x, y, vx, vy, life, r, col) { const q = this.p[this.i]; this.i = (this.i + 1) % this.p.length; q.life = q.max = life; q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.r = r; q.col = col; },
+  // call once per frame for each car that is near the camera
+  car(T, c, x, y, a, dt) {
+    const ca = Math.cos(a), sa = Math.sin(a), skid = c.surf !== 2 && c.speed > 7 && (c.slip > 2.6 || (c.in.br > 0.85 && c.fwd > 18));
+    if (skid) {
+      const w0x = x - ca * 1.3 - sa * 0.85, w0y = y - sa * 1.3 + ca * 0.85, w1x = x - ca * 1.3 + sa * 0.85, w1y = y - sa * 1.3 - ca * 0.85, g = T.art.g;
+      if (c.sk) { g.beginPath(); g.moveTo(c.sk[0], c.sk[1]); g.lineTo(w0x, w0y); g.moveTo(c.sk[2], c.sk[3]); g.lineTo(w1x, w1y); g.stroke(); }
+      c.sk = [w0x, w0y, w1x, w1y];
+    } else c.sk = null;
+    const rate = skid ? 40 : c.surf === 2 && c.speed > 5 ? 50 : 0;
+    if (rate) {
+      c.fxAcc = (c.fxAcc || 0) + dt * rate;
+      while (c.fxAcc >= 1) {
+        c.fxAcc -= 1;
+        this.emit(x - ca * 1.6 + (Math.random() - 0.5) * 1.4, y - sa * 1.6 + (Math.random() - 0.5) * 1.4, -c.vx * 0.15 + (Math.random() - 0.5) * 2, -c.vy * 0.15 + (Math.random() - 0.5) * 2, 0.5 + Math.random() * 0.4, 0.5, skid ? '#e8e8ee' : T.def.theme.dust);
+      }
+    }
+  },
+  draw(dt) {
+    for (const q of this.p) {
+      if (q.life <= 0) continue;
+      q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.r += dt * 2.4;
+      ctx.globalAlpha = 0.45 * clamp(q.life / q.max, 0, 1); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  },
+};
+
+// ---------- the race view. focus is the car the camera follows. alpha interpolates between the last two physics steps
+// focus2: a second person's car on the same screen. The camera frames both and zooms out to at most CAM_OUT of the normal scale
+// Past that, focus (the leader) stays in view and the HUD points an arrow at focus2 (offArrow)
+const CAM_OUT = 0.45, CAM_EDGE = 14;    // CAM_EDGE: metres kept between a framed car and the edge of the screen
+const POSES = Array.from({ length: NCARS }, () => ({ x: 0, y: 0, a: 0 }));
+function drawView(R, focus, alpha, dt, focus2) {
+  const T = R.T, A = T.art, cars = R.cars, base = camBase();
+  for (let k = 0; k < cars.length; k++) { const c = cars[k], p = POSES[k]; p.x = lerp(c.ox, c.x, alpha); p.y = lerp(c.oy, c.y, alpha); p.a = c.oa + wrapPI(c.a - c.oa) * alpha; }
+  const pf = POSES[cars.indexOf(focus)];
+  let tx = pf.x + focus.vx * 0.3, ty = pf.y + focus.vy * 0.3, tz = base * (1 - 0.16 * clamp(focus.speed / 55, 0, 1));
+  if (focus2) {
+    const p2 = POSES[cars.indexOf(focus2)], bx = p2.x + focus2.vx * 0.3, by = p2.y + focus2.vy * 0.3, m = CAM_EDGE;
+    tz = clamp(Math.min(W / (Math.abs(bx - tx) + 2 * m), H / (Math.abs(by - ty) + 2 * m)), base * CAM_OUT, tz);
+    // the middle of the two cars, moved toward the leader as far as needed to keep it on screen
+    const hw = Math.max(0, W / tz / 2 - m), hh = Math.max(0, H / tz / 2 - m);
+    tx = clamp((tx + bx) / 2, tx - hw, tx + hw); ty = clamp((ty + by) / 2, ty - hh, ty + hh);
+  }
+  if (Cam.snap) { Cam.x = tx; Cam.y = ty; Cam.z = tz; Cam.snap = false; }
+  else { const k = 1 - Math.exp(-dt * 5); Cam.x += (tx - Cam.x) * k; Cam.y += (ty - Cam.y) * k; Cam.z += (tz - Cam.z) * (1 - Math.exp(-dt * (focus2 ? 3 : 2))); }
+  const z = Cam.z * DPR;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = T.def.theme.out; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(z, 0, 0, z, cv.width / 2 - Cam.x * z, cv.height / 2 - Cam.y * z);
+  ctx.drawImage(A.cv, A.ox, A.oy, A.w, A.h);
+  const vw = W / Cam.z / 2 + 8, vh = H / Cam.z / 2 + 8;
+  for (let k = 0; k < cars.length; k++) { const p = POSES[k]; if (Math.abs(p.x - Cam.x) < vw + 30 && Math.abs(p.y - Cam.y) < vh + 30) Fx.car(T, cars[k], p.x, p.y, p.a, dt); }
+  Fx.draw(dt);
+  for (let k = 0; k < cars.length; k++) {
+    const c = cars[k], p = POSES[k]; if (c === focus || c === focus2 || Math.abs(p.x - Cam.x) > vw || Math.abs(p.y - Cam.y) > vh) continue;
+    drawCar(c, p);
+  }
+  if (focus2) drawCar(focus2, POSES[cars.indexOf(focus2)]);
+  drawCar(focus, pf);
+}
+function drawCar(c, p) {
+  ctx.save(); ctx.translate(p.x + 0.5, p.y + 0.6); ctx.rotate(p.a); ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(-2.2, -1.05, 4.4, 2.1); ctx.restore();
+  const s = carSprite(c.color), sw = s.width / SPR, sh = s.height / SPR;
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.drawImage(s, -sw / 2, -sh / 2, sw, sh);
+  if (c.in.br > 0.1 && c.fwd > 1) { ctx.fillStyle = '#ff2a2a'; ctx.fillRect(-2.2, -0.7, 0.3, 0.36); ctx.fillRect(-2.2, 0.34, 0.3, 0.36); }
+  ctx.restore();
+}
+
+// ---------- HUD
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function txt(s, x, y, size, col, align = 'left', italic = true) {
+  ctx.font = `${italic ? 'italic ' : ''}800 ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(8,12,24,0.85)'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+function fmtTime(t) { if (!(t >= 0) || t === Infinity) return '-:--.-'; const m = Math.floor(t / 60); return m + ':' + (t - m * 60 < 10 ? '0' : '') + (t - m * 60).toFixed(1); }
+function fmtLap(t) { if (!(t >= 0) || t === Infinity) return '-:--.--'; const m = Math.floor(t / 60); return m + ':' + (t - m * 60 < 10 ? '0' : '') + (t - m * 60).toFixed(2); }
+const ordinal = n => n + (['st', 'nd', 'rd'][n - 1] || 'th');
+// a big word in the middle (countdown, lap and finish messages). age is seconds since it appeared
+function banner(text, sub, age, col, alpha = 1) {
+  const sc = 1 + Math.max(0, 0.25 - age) * 1.6;
+  ctx.save(); ctx.globalAlpha = clamp(age * 5, 0, 1) * alpha; ctx.translate(W / 2, H * 0.36); ctx.scale(sc, sc);
+  const fs = Math.min(110, W / Math.max(5, text.length) * 1.4); txt(text, 0, 0, fs, col, 'center');
+  if (sub) txt(sub, 0, fs * 0.72, Math.max(15, fs * 0.28), '#fff', 'center', false);
+  ctx.restore();
+}
+function prompt(text, y = H * 0.72) {
+  ctx.font = `700 ${W < 600 ? 13 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 28;
+  ctx.fillStyle = 'rgba(14,18,34,0.85)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill(); ctx.fillStyle = '#f4f1ff'; ctx.fillText(text, W / 2, y);
+}
+const kmh = c => Math.round(c.speed * (SETTINGS.units ? 2.237 : 3.6));
+// the HUD for the people on this device (G.locals: one, or two sharing the screen)
+function hud(G) {
+  const R = G.race, L = G.locals, P = L[0], two = L.length > 1, T = R.T, u = clamp(Math.min(W, H) / 18, 15, 32), dim = 'rgba(10,14,26,0.62)';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // position and lap, one box per person. With two, each box has its car's colour on the left edge, the name and the speed
+  const bw0 = u * (two ? 7.6 : 5.6), bh = u * 3.2;
+  for (let j = 0; j < L.length; j++) {
+    const c = L[j], x = 10, y = 10 + j * (bh + 8), lap = Math.min(R.laps, lapsDone(c, T) + 1);
+    ctx.fillStyle = dim; rr(x, y, bw0, bh, 12); ctx.fill();
+    txt(String(c.place), x + u * 0.7, y + u * 1.1, u * 2, '#ffd23f'); txt(ordinal(c.place).slice(String(c.place).length) + ' / ' + NCARS, x + u * 1.7 + (c.place > 9 ? u * 0.9 : 0), y + u * 1.3, u * 0.75, '#b4abcf');
+    txt(`LAP ${lap} / ${R.laps}`, x + u * 0.7, y + u * 2.5, u * 0.85, '#fff');
+    if (two) {
+      ctx.fillStyle = c.color; rr(x + 3, y + 10, 5, bh - 20, 2.5); ctx.fill();
+      txt(c.name, x + bw0 - u * 0.5, y + u * 1.1, u * 0.62, c.color, 'right', false);
+      txt(kmh(c) + (SETTINGS.units ? ' mph' : ' km/h'), x + bw0 - u * 0.5, y + u * 2.5, u * 0.62, '#fff', 'right', false);
+    }
+  }
+  // time, and the best lap of the people here (or the record on this device)
+  const cx = W / 2; ctx.fillStyle = dim; rr(cx - u * 3.4, 10, u * 6.8, u * 2.5, 12); ctx.fill();
+  txt(fmtTime(Math.max(R.t, 0)), cx, 10 + u * 0.95, u * 1.3, '#fff', 'center');
+  let pb = Infinity; for (const c of L) if (c.best < pb) pb = c.best;
+  const best = G.bestLap(T.id);
+  txt(pb < Infinity ? 'BEST ' + fmtLap(pb) : best ? 'RECORD ' + fmtLap(best) : 'NO LAP YET', cx, 10 + u * 1.95, u * 0.62, '#b4abcf', 'center', false);
+  // minimap. Cars driven from this device are white dots ringed in their colour
+  const mi = T.mini, ms = clamp(W * 0.17, 100, 170) / 160, mw = mi.cv.width * ms, mh = mi.cv.height * ms, mx = W - mw - 64, my = 10;
+  ctx.fillStyle = dim; rr(mx - 4, my - 4, mw + 8, mh + 8, 10); ctx.fill(); ctx.drawImage(mi.cv, mx, my, mw, mh);
+  for (const c of R.cars) {
+    const x = mx + (mi.pad + (c.x - T.minX) * mi.sc) * ms, y = my + (mi.pad + (c.y - T.minY) * mi.sc) * ms, me = c.local;
+    ctx.fillStyle = me ? '#fff' : c.color; ctx.beginPath(); ctx.arc(x, y, me ? 5 : 3.4, 0, TAU); ctx.fill();
+    if (me) { ctx.lineWidth = 2; ctx.strokeStyle = c.color; ctx.stroke(); }
+  }
+  // speed, for one person (two have it in their boxes)
+  if (!two) {
+    const bw = u * 7, by = H - (isTouch ? u * 1.6 : u * 2.4);
+    txt(String(kmh(P)), W / 2 - u * 0.2, by - u * 0.3, u * 2.1, '#fff', 'right'); txt(SETTINGS.units ? 'mph' : 'km/h', W / 2 + u * 0.1, by - u * 0.15, u * 0.8, '#b4abcf', 'left');
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(W / 2 - bw / 2, by + u * 0.75, bw, 7, 3.5); ctx.fill();
+    ctx.fillStyle = P.speed > 46 ? '#ff6a2b' : '#46e6ff'; rr(W / 2 - bw / 2, by + u * 0.75, Math.max(7, bw * clamp(P.speed / 55, 0, 1)), 7, 3.5); ctx.fill();
+  } else for (const c of L) offArrow(c);
+  // messages
+  if (R.t < 0) { const n = Math.ceil(-R.t); banner(String(n), '', 1 - (-R.t - (n - 1)), '#ffd23f'); }
+  else if (R.t < 0.9) banner('GO!', '', R.t, '#6ee37a', clamp((0.9 - R.t) * 4, 0, 1));
+  else if (G.banner) banner(G.banner.text, G.banner.sub, G.banner.age, G.banner.col, clamp((G.banner.dur - G.banner.age) * 3, 0, 1));
+  for (let j = 0; j < L.length; j++) {
+    const c = L[j], q = c.q, who = two ? c.name + ': ' : '', wrong = Math.cos(c.a) * q.tx + Math.sin(c.a) * q.ty < -0.3 && c.speed > 4 && !c.fin;
+    if (wrong) { if ((R.t * 2) % 1 < 0.7) txt(who + 'WRONG WAY', W / 2, H * 0.2 + j * u * 1.6, u * (two ? 1.1 : 1.5), '#ff5a5a', 'center'); }
+    else if (c.stuckT > 1.2 && !c.fin) prompt(who + resetHint(two ? j : -1) + ' to get back on the road', H * 0.72 + j * 40);
+  }
+  // online notices: a player who left, the host's pause, a stalled link
+  const note = G.hold || (G.notice ? G.notice.text : '');
+  if (note) prompt(note, 10 + u * 2.5 + 28);
+}
+// how to reset, for the device in use. j: -1 for the only person here, 0 or 1 for player 1 or 2 of two
+function resetHint(j) {
+  if (j < 0) return Input.last === 'touch' ? 'Tap the reset button' : Input.last === 'pad' ? 'Press Y' : 'Press ' + keyLab('reset');
+  if (Input.last === 'pad' && Input.np > j) return 'Press Y on gamepad ' + (j + 1);
+  return 'Press ' + keyLab(j ? 'reset2' : 'reset');
+}
+// an arrow at the edge of the screen pointing at a car outside it, in the car's colour, with its name
+function offArrow(c) {
+  const sx = W / 2 + (c.x - Cam.x) * Cam.z, sy = H / 2 + (c.y - Cam.y) * Cam.z, m = 34;
+  if (sx > 0 && sx < W && sy > 0 && sy < H) return;
+  const ex = clamp(sx, m, W - m), ey = clamp(sy, m, H - m), a = Math.atan2(sy - ey, sx - ex);
+  ctx.save(); ctx.translate(ex, ey); ctx.rotate(a);
+  ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-10, -12); ctx.lineTo(-5, 0); ctx.lineTo(-10, 12); ctx.closePath();
+  ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(8,12,24,0.85)'; ctx.stroke(); ctx.fillStyle = c.color; ctx.fill();
+  ctx.restore();
+  txt(c.name, ex - Math.cos(a) * 34, ey - Math.sin(a) * 34, 13, c.color, 'center', false);
+}
+
+// net.js: device-to-device play over WebRTC for the resort games
+// One player's device is the host and runs the game. Up to 3 guests connect straight to it (a star)
+// Each link has two data channels: 'r' is reliable and ordered (events, lobby, results), 'u' is unreliable and unordered (inputs, snapshots)
+// Joining takes one 6-digit room code. Public WebTorrent trackers carry the handshake: the host waits in the room the code names,
+// a guest announces a WebRTC offer there, the tracker passes it to the host, and the host's answer comes back the same way
+// After that the devices talk directly. A guest closes its tracker links once connected. The host keeps them open so more guests can join
+// Defines one global, Net. Messages are plain objects with a type field t. Types starting with _ are internal
+const Net = (() => {
+  const cfg = {
+    // STUN finds each device's public address. Tests set ice to [] so nothing leaves the machine
+    ice: [{ urls: 'stun:stun.l.google.com:19302' }],
+    // all three relayed an offer and an answer when checked in December 2026. None promises uptime, so all are used at once
+    trackers: ['wss://tracker.openwebtorrent.com', 'wss://tracker.webtorrent.dev', 'wss://tracker.novage.com.ua'],
+    app: 'resort',    // each game sets its own name, so a code only finds a host of the same game
+    gatherMs: 4000,   // longest wait for address gathering before an offer or answer is sent anyway
+    reachMs: 8000,    // longest wait for the first tracker reply
+    joinMs: 20000,    // longest wait for a guest to find the host and connect
+    retryMs: 3000,    // a guest repeats its offer this often until the host answers
+    timeoutMs: 8000,  // a link with no message for this long is dropped
+    pingMs: 1000,
+    maxGuests: 3,
+  };
+  const peers = new Map(); // id -> {id, pc, r, u, open, last, rtt, name}
+  const pending = new Map(); // host side: links still opening
+  const answered = new Set(); // host side: offer ids already answered. Each offer arrives once per tracker
+  const handlers = {};
+  let role = null, myId = '', hostPeer = null, pingTimer = 0, nextId = 1, joining = null, myName = '';
+  // tracker state: open sockets, this device's tracker id, the room and its code, a session number that stale callbacks check
+  let socks = [], selfId = '', room = '', code = '', sess = 0, annTimer = 0, onReach = null, wait = null;
+
+  const emit = (ev, ...a) => { for (const f of handlers[ev] || []) { try { f(...a); } catch (e) { console.error(e); } } };
+  const supported = () => typeof RTCPeerConnection === 'function' && typeof WebSocket === 'function';
+  const AL = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => AL[b % AL.length]).join('');
+  // the only use of Math.random here, so a test can choose the code
+  const newCode = () => String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
+  // the tracker room for a code: 20 hex characters from FNV-1a, salted with the game name
+  function roomOf(c) {
+    const s = cfg.app + ':' + c; let o = '';
+    for (let k = 0; o.length < 20; k++) { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); o += (h >>> 0).toString(16).padStart(8, '0'); }
+    return o.slice(0, 20);
+  }
+  // wait until the browser has found its addresses (no trickle: the offer or answer must hold everything)
+  function gathered(pc) {
+    return new Promise(res => {
+      if (pc.iceGatheringState === 'complete') return res();
+      const t = setTimeout(res, cfg.gatherMs);
+      pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+    });
+  }
+
+  // ---------- trackers
+  function tsend(sk, m) { if (sk.ws.readyState === 1) sk.ws.send(JSON.stringify(Object.assign({ action: 'announce', info_hash: room, peer_id: selfId }, m))); }
+  // open every tracker. hello(sk) runs when one opens, onMsg(sk, m) for each reply about the current room
+  function track(hello, onMsg) {
+    const s = sess;
+    const dial = url => {
+      if (s !== sess) return;
+      let ws; try { ws = new WebSocket(url); } catch (e) { return; }
+      const sk = { ws }; socks.push(sk);
+      ws.onopen = () => { if (s === sess) hello(sk); };
+      ws.onmessage = e => { if (s !== sess) return; let m; try { m = JSON.parse(e.data); } catch (er) { return; } if (m && m.info_hash === room) onMsg(sk, m); };
+      // a host keeps its room open: try a lost tracker again later
+      ws.onclose = () => { socks = socks.filter(x => x !== sk); if (s === sess && role === 'host') setTimeout(() => dial(url), 15000); };
+    };
+    cfg.trackers.forEach(dial);
+  }
+  function untrack() {
+    sess++; onReach = null;
+    if (annTimer) { clearInterval(annTimer); annTimer = 0; }
+    for (const sk of socks) { try { sk.ws.close(); } catch (e) { } }
+    socks = [];
+  }
+  // host: a reply from a tracker. The first one per room says how many devices are in it. Offers are guests asking to join
+  async function hostMsg(sk, m) {
+    if (!sk.seen && m.interval) { sk.seen = true; if (onReach) onReach((m.complete | 0) + (m.incomplete | 0)); }
+    const o = m.offer;
+    if (!o || o.type !== 'offer' || typeof o.sdp !== 'string' || typeof m.offer_id !== 'string' || typeof m.peer_id !== 'string' || answered.has(m.offer_id)) return;
+    answered.add(m.offer_id);
+    // a full room stays silent: the guest's join times out with a message that covers it
+    if (peers.size + pending.size >= cfg.maxGuests) return;
+    const id = 'g' + (nextId++) + rid(4), p = makePeer(id);
+    pending.set(id, p);
+    p.pc.addEventListener('datachannel', e => wire(p, e.channel));
+    setTimeout(() => { if (!p.open) drop(p, 'timeout'); }, cfg.joinMs);
+    try {
+      await p.pc.setRemoteDescription({ type: 'offer', sdp: o.sdp });
+      await p.pc.setLocalDescription(await p.pc.createAnswer());
+      await gathered(p.pc);
+    } catch (e) { drop(p, 'bad'); return; }
+    if (!p.dead) tsend(sk, { to_peer_id: m.peer_id, offer_id: m.offer_id, answer: { type: 'answer', sdp: p.pc.localDescription.sdp } });
+  }
+
+  // ---------- one link
+  function makePeer(id) {
+    const pc = new RTCPeerConnection({ iceServers: cfg.ice });
+    const p = { id, pc, r: null, u: null, open: false, last: performance.now(), rtt: 0, name: '' };
+    pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') drop(p, 'lost'); });
+    return p;
+  }
+  function wire(p, ch) {
+    ch.binaryType = 'arraybuffer';
+    if (ch.label === 'r') p.r = ch; else p.u = ch;
+    ch.onmessage = e => recv(p, e.data);
+    ch.onopen = () => checkOpen(p);
+    ch.onclose = () => drop(p, 'closed');
+    if (ch.readyState === 'open') checkOpen(p);
+  }
+  function checkOpen(p) {
+    if (p.open || !p.r || !p.u || p.r.readyState !== 'open' || p.u.readyState !== 'open') return;
+    p.open = true; p.last = performance.now();
+    if (role === 'host') { pending.delete(p.id); peers.set(p.id, p); raw(p, { t: '_hi', id: p.id }); }
+    else { hostPeer = p; raw(p, { t: '_name', name: myName }); }
+    startPing();
+    if (p.q) { const q = p.q; p.q = null; q.forEach(d => recv(p, d)); }
+  }
+  function recv(p, data) {
+    // the other side can open both channels and send before this side has seen its second channel open: hold those messages
+    if (!p.open) { (p.q || (p.q = [])).push(data); return; }
+    let m; try { m = JSON.parse(data); } catch (e) { return; }
+    p.last = performance.now();
+    switch (m.t) {
+      case '_ping': raw(p, { t: '_pong', s: m.s }); return;
+      case '_pong': p.rtt = performance.now() - m.s; return;
+      case '_hi': myId = m.id; emit('open', m.id); if (wait) wait.ok(); return;
+      case '_name': p.name = String(m.name || '').slice(0, 16); emit('peer', p.id, p.name); return;
+      case '_bye': drop(p, 'left'); return;
+    }
+    emit('msg', m, p.id);
+  }
+  function raw(p, m, fast) {
+    const ch = fast ? p.u : p.r;
+    if (!ch || ch.readyState !== 'open') return false;
+    // a congested unreliable channel would only delay newer snapshots: skip instead
+    if (fast && ch.bufferedAmount > 64 * 1024) return false;
+    try { ch.send(JSON.stringify(m)); return true; } catch (e) { return false; }
+  }
+  function drop(p, why) {
+    if (p.dead) return; p.dead = true;
+    try { p.pc.close(); } catch (e) { }
+    pending.delete(p.id);
+    const was = peers.delete(p.id) || p === hostPeer;
+    if (p === hostPeer) hostPeer = null;
+    if (was && p.open) emit('leave', p.id, why);
+    else if (p === joining && wait) wait.no('Could not connect to the host. Some networks block direct links between devices');
+  }
+  function startPing() {
+    if (pingTimer) return;
+    pingTimer = setInterval(() => {
+      const now = performance.now();
+      for (const p of all()) { if (now - p.last > cfg.timeoutMs) { drop(p, 'timeout'); continue; } raw(p, { t: '_ping', s: now }); }
+    }, cfg.pingMs);
+  }
+  const all = () => role === 'host' ? [...peers.values()] : hostPeer ? [hostPeer] : [];
+  const NO_REACH = 'Could not reach the game servers. Check the internet connection and try again';
+
+  return {
+    cfg, supported,
+    get role() { return role; },
+    get id() { return myId; },
+    get code() { return code; },
+    get count() { return peers.size; },
+    peers: () => [...peers.values()].map(p => ({ id: p.id, name: p.name, rtt: Math.round(p.rtt) })),
+    rtt(id) { const p = role === 'host' ? peers.get(id) : hostPeer; return p ? p.rtt : 0; },
+    on(ev, f) { (handlers[ev] = handlers[ev] || []).push(f); return () => this.off(ev, f); },
+    off(ev, f) { handlers[ev] = (handlers[ev] || []).filter(g => g !== f); },
+    // ---------- host
+    // open a room. Resolves with its 6-digit code once a tracker has it. A code already in use is swapped for another
+    async host() {
+      this.close(); role = 'host'; myId = 'h'; selfId = rid(20);
+      const s = sess, hello = sk => tsend(sk, { numwant: 1, offers: [] });
+      for (let tries = 0; tries < 4; tries++) {
+        code = newCode(); room = roomOf(code);
+        const n = await new Promise(res => {
+          const t = setTimeout(() => res(-1), cfg.reachMs);
+          onReach = k => { clearTimeout(t); onReach = null; res(k); };
+          if (!socks.length) track(hello, hostMsg);
+          else for (const sk of socks) { sk.seen = false; hello(sk); }
+        });
+        if (s !== sess) throw new Error('Stopped hosting');
+        if (n < 0) { this.close(); throw new Error(NO_REACH); }
+        if (n <= 1) break; // only this device is in the room
+      }
+      // trackers forget a device that stays quiet for a few minutes
+      annTimer = setInterval(() => { for (const sk of socks) hello(sk); }, 60000);
+      return code;
+    },
+    kick(id) { const p = peers.get(id); if (p) { raw(p, { t: '_bye' }); setTimeout(() => drop(p, 'kicked'), 100); } },
+    // ---------- guest
+    // find the host with this code and connect. Resolves once the link is open
+    async join(c, name) {
+      c = String(c || '').replace(/\D/g, '');
+      if (c.length !== 6) throw new Error('Enter the 6-digit code from the host');
+      this.close(); role = 'guest'; myName = name || ''; selfId = rid(20); code = c; room = roomOf(c);
+      const s = sess, p = makePeer('h'); joining = p;
+      wire(p, p.pc.createDataChannel('r', { ordered: true }));
+      wire(p, p.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 }));
+      await p.pc.setLocalDescription(await p.pc.createOffer());
+      await gathered(p.pc);
+      if (s !== sess) throw new Error('Stopped joining');
+      const oid = rid(20), offer = { type: 'offer', sdp: p.pc.localDescription.sdp };
+      const hello = sk => tsend(sk, { numwant: 1, offers: [{ offer_id: oid, offer }] });
+      return new Promise((ok, no) => {
+        let reached = false, got = false;
+        const timers = [
+          // the tracker passes each offer to one random device in the room, which may be another guest still joining: so repeat it
+          setInterval(() => { if (!got) for (const sk of socks) hello(sk); }, cfg.retryMs),
+          setTimeout(() => { if (!reached) wait.no(NO_REACH); }, cfg.reachMs),
+          setTimeout(() => wait.no(got ? 'Could not connect to the host. Some networks block direct links between devices' : 'No open game with that code. Check the code with the host. The game may also be full'), cfg.joinMs),
+        ];
+        const end = () => { timers.forEach(clearTimeout); timers.forEach(clearInterval); wait = null; sess++; for (const sk of socks) { try { sk.ws.close(); } catch (e) { } } socks = []; };
+        wait = {
+          ok: () => { end(); ok(); },
+          no: msg => { end(); this.close(); no(new Error(msg)); },
+          stop: end,
+        };
+        track(hello, (sk, m) => {
+          reached = true;
+          const a = m.answer;
+          if (got || !a || m.offer_id !== oid || a.type !== 'answer' || typeof a.sdp !== 'string') return;
+          got = true;
+          p.pc.setRemoteDescription({ type: 'answer', sdp: a.sdp }).catch(() => { if (wait) wait.no('Could not connect to the host. Try again'); });
+        });
+      });
+    },
+    // ---------- both
+    // guests always send to the host. The host sends to one guest (to) or all of them
+    send(m, opts) {
+      const fast = opts && opts.fast, to = opts && opts.to;
+      if (role === 'guest') return hostPeer ? raw(hostPeer, m, fast) : false;
+      if (role !== 'host') return false;
+      if (to) { const p = peers.get(to); return p ? raw(p, m, fast) : false; }
+      for (const p of peers.values()) raw(p, m, fast);
+      return true;
+    },
+    // leave or stop hosting. A join still in progress never settles
+    close() {
+      for (const p of all()) { raw(p, { t: '_bye' }); }
+      const list = [...all(), ...pending.values()]; if (joining) list.push(joining);
+      if (wait) { wait.stop(); wait = null; }
+      untrack();
+      setTimeout(() => { for (const p of list) drop(p, 'closed'); }, 50);
+      peers.clear(); pending.clear(); answered.clear(); hostPeer = null; joining = null; role = null; myId = ''; code = ''; room = '';
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = 0; }
+    },
+  };
+})();
+
+// ui.js: the game flow (setup, race, results), menus, touch controls and the main loop. boot() is at the end of online.js
+
+const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
+const LAP_OPTS = [2, 3, 5];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- the current race, and the CPU-only race that runs behind the menus
+// locals: the cars driven from this device (one, two sharing the screen, or a guest's own car online)
+// notice: a timed message such as a player leaving. hold: a message that stays while it applies (online: host paused, link stalled)
+const Game = {
+  race: null, demo: null, locals: [], banner: null, notice: null, hold: '', lastCount: 0, newBest: false, best: load('best', {}),
+  bestLap(id) { return this.best[id] || 0; },
+  // s: the setup {track, laps (LAP_OPTS index), level}
+  // o: { players (people on this device, 1 or 2), names (online: one per person), rids (online: each person's guest id, '' for the host), me (this device's id), seed }
+  start(s, o = {}) {
+    Sfx.unlock(); const T = getTrack(s.track); releaseArt(T); makeArt(T);
+    const n = o.names ? o.names.length : o.players || 1;
+    this.demo = null;
+    const R = this.race = new Race(T, { laps: LAP_OPTS[s.laps], level: s.level, humans: n, names: o.names || (n > 1 ? ['Player 1', 'Player 2'] : null), seed: o.seed || ((Math.random() * 1e9) | 0), sfx: true });
+    if (o.rids) for (let k = 0; k < R.cars.length; k++) { const c = R.cars[k]; c.rid = o.rids[k] || ''; c.local = c.human && c.rid === (o.me || ''); }
+    this.locals = R.cars.filter(c => c.local); R.human = this.locals[0];
+    Cam.snap = true; this.banner = this.notice = null; this.hold = ''; this.lastCount = COUNT + 1; this.newBest = false;
+  },
+  startDemo(i) {
+    const T = getTrack(i); releaseArt(T); makeArt(T);
+    this.race = null; this.locals = []; this.demo = new Race(T, { laps: 999, level: 1, humans: 0, seed: (Math.random() * 1e9) | 0, count: false });
+    Cam.snap = true; Cam.still = false;
+  },
+  // one frame of the race. A guest only draws it: Online.guestTick has already placed the cars from the host's snapshots
+  update(dt) {
+    const R = this.race, L = this.locals, two = L.length > 1;
+    if (Net.role !== 'guest') {
+      if (two) { playerInput(L[0].in, 0); playerInput(L[1].in, 1); } else playerInput(L[0].in);
+      if (R.phase === 'race') {
+        if ((Input.pr('reset') || (!two && Input.pr('reset2'))) && !L[0].fin) R.reset(L[0]);
+        if (two && Input.pr('reset2') && !L[1].fin) R.reset(L[1]);
+      }
+      R.update(dt);
+      for (const e of R.ev) this.event(e);
+      R.ev.length = 0;
+    }
+    const cnt = R.t < 0 ? Math.ceil(-R.t) : 0;
+    if (cnt !== this.lastCount) { if (cnt > 0) Sfx.beep(520); else if (Net.role === 'guest') Sfx.beep(1040, 0.5); this.lastCount = cnt; }
+    if (this.banner && (this.banner.age += dt) > this.banner.dur) this.banner = null;
+    if (this.notice && (this.notice.t -= dt) <= 0) this.notice = null;
+    // one engine voice and one tyre voice. With two people they follow the faster car still racing
+    let P = L[0]; if (two && !L[1].fin && (L[0].fin || L[1].speed > L[0].speed)) P = L[1];
+    Sfx.engine(P.fin ? -1 : P.speed, P.in.th);
+    Sfx.squeal(P.surf !== 2 && P.speed > 7 ? clamp((P.slip - 2) / 5, 0, 1) : 0);
+    if (R.phase === 'over') UI.finish();
+  },
+  // e.place and e.n (laps done) come with a guest's lap message, because its snapshots trail the host
+  event(e) {
+    const R = this.race, c = e.car;
+    if (e.k === 'go') Sfx.beep(1040, 0.5);
+    else if (e.k === 'bump' || e.k === 'wall') Sfx.thud(e.v);
+    else if (e.k === 'lap' || e.k === 'finish') {
+      const place = e.place || R.cars.filter(q => q.fin).length, done = e.n || lapsDone(c, R.T);
+      if (c.rid && Net.role === 'host') Online.lap(c, e, place);
+      if (!c.local) return;
+      const id = R.T.id, prev = this.best[id] || 0, improved = e.time < (prev || Infinity), record = improved && prev > 0;
+      if (improved) { this.best[id] = e.time; save('best', this.best); }
+      if (record) this.newBest = true;
+      const who = this.locals.length > 1 ? c.name + '  ' : '';
+      if (e.k === 'finish') {
+        this.banner = { text: place === 1 ? 'WINNER!' : 'FINISH!', sub: who + ordinal(place) + ' place', col: place === 1 ? '#ffd23f' : '#ffffff', age: 0, dur: 4 }; Sfx.finish();
+      } else {
+        const left = R.laps - done;
+        this.banner = { text: left === 1 ? 'FINAL LAP' : 'LAP ' + done, sub: who + fmtLap(e.time) + (record ? '  New best lap!' : ''), col: record ? '#6ee37a' : '#46e6ff', age: 0, dur: 2.4 }; Sfx.lap();
+      }
+    }
+  },
+  draw(dt) {
+    const R = this.race || this.demo, L = this.locals;
+    if (!this.race) drawView(R, R.cars[0], R.st.alpha, dt);
+    else if (L.length > 1) {
+      // the camera keeps the leader in view: the person still racing, otherwise the better placed
+      let F = L[0], F2 = L[1];
+      if ((F.fin && !F2.fin) || (!F.fin === !F2.fin && F2.place < F.place)) { F = L[1]; F2 = L[0]; }
+      drawView(R, F, R.st.alpha, dt, F2);
+    } else drawView(R, L[0], R.st.alpha, dt);
+    if (this.race && !UI.screen) hud(this);
+  },
+};
+
+// ---------- menus
+const srow = ([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`;
+const UI = {
+  screen: 'title', paused: false, el: null, sel: 0,
+  setup: (() => {
+    const s = Object.assign({ track: 0, laps: 1, level: 1 }, load('setup', {}));
+    s.track = clamp(s.track | 0, 0, TRACKS.length - 1); s.laps = clamp(s.laps | 0, 0, LAP_OPTS.length - 1); s.level = clamp(s.level | 0, 0, LEVELS.length - 1); return s;
+  })(),
+  players: clamp(load('players', 1) | 0, 1, 2),   // people racing on this device, kept apart from the setup
+  init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },
+  show(name) {
+    this.screen = name; this.sel = 0;
+    if (!name) { this.el.hidden = true; this.el.innerHTML = ''; Touch.show(!!Game.race && !this.paused); return; }
+    this.el.hidden = false; this.el.className = 'menu ' + name; this.el.innerHTML = this['render_' + name]();
+    Touch.show(false); this.focus();
+  },
+  items() { return [...this.el.querySelectorAll('[data-i]')]; },
+  focus() { const it = this.items(); it.forEach((e, i) => e.classList.toggle('on', i === this.sel)); },
+  click(e) {
+    Sfx.unlock();
+    const lr = e.target.closest('[data-lr]'), row = e.target.closest('[data-k]'), b = e.target.closest('[data-act]');
+    if (lr && row) { this.ch(row.dataset.k, +lr.dataset.lr); return; }
+    if (row) { this.ch(row.dataset.k, 1); return; }
+    if (b) this['act_' + b.dataset.act](b);
+  },
+  ch(k, d) {
+    Sfx.blip(0.9);
+    if (k === 'track') this.setup.track = mod(this.setup.track + d, TRACKS.length);
+    else if (k === 'laps') this.setup.laps = mod(this.setup.laps + d, LAP_OPTS.length);
+    else if (k === 'level') this.setup.level = mod(this.setup.level + d, LEVELS.length);
+    else if (k === 'players') { this.players = 3 - this.players; save('players', this.players); }
+    else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); saveSettings(); }
+    else if (k === 'units') { SETTINGS.units = SETTINGS.units ? 0 : 1; saveSettings(); }
+    if (k === 'track' || k === 'laps' || k === 'level') save('setup', this.setup);
+    const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = sel; this.focus();
+  },
+  // menu navigation by keyboard (both key sets) and gamepad (one poll per frame, done in frame())
+  nav() {
+    const it = this.items(); if (!it.length) return;
+    if (dirRep('down')) { this.sel = (this.sel + 1) % it.length; this.focus(); Sfx.blip(0.8); }
+    if (dirRep('up')) { this.sel = (this.sel - 1 + it.length) % it.length; this.focus(); Sfx.blip(0.8); }
+    const cur = it[this.sel];
+    if (cur && cur.dataset.k && (dirPr('left') || dirPr('right'))) this.ch(cur.dataset.k, dirPr('left') ? -1 : 1);
+    if (Input.pr('act') && cur) { Sfx.unlock(); if (cur.dataset.k) this.ch(cur.dataset.k, 1); else if (cur.dataset.act) this['act_' + cur.dataset.act](cur); }
+    if ((Input.pr('back') || Input.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
+  },
+  render_title() {
+    return `<div class="title-wrap"><h1 class="logo"><span>Apex</span><span>Circuit</span></h1>
+      <p class="tag">Top-down track racing. Five CPU drivers, three circuits, one chequered flag.</p>
+      <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
+      <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
+  },
+  act_play() { Sfx.unlock(); this.show('main'); },
+  render_main() {
+    const it = [['setup', 'Race', 'Pick a circuit, laps, CPU level and one or two players'], ['host', 'Host online race', 'Your device runs the race. Up to three friends join'],
+      ['join', 'Join with code', 'Enter the 6-digit code from the host'], ['help', 'How to drive', 'Controls, grip and lap rules'], ['settings', 'Settings', 'Sound and speed units']];
+    if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
+    const laps = TRACKS.map(t => [t.name, Game.bestLap(t.id)]).filter(x => x[1]), f = Online.flash; Online.flash = '';
+    return `<div class="side"><h1 class="logo small"><span>Apex</span><span>Circuit</span></h1>${f ? `<p class="flash">${esc(f)}</p>` : ''}
+      <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
+      <p class="foot">${laps.length ? 'Best laps on this device: ' + laps.map(x => x[0] + ' ' + fmtLap(x[1])).join(' · ') : 'No laps set yet on this device'}</p></div>`;
+  },
+  back_main() { this.show('title'); },
+  // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
+  act_resort() { Sfx.silence(); location.href = '../index.html'; },
+  act_setup() { this.show('setup'); },
+  act_menu() { this.show('main'); },
+  act_help() { this.show('help'); },
+  act_settings() { this.show('settings'); },
+  render_setup() {
+    const s = this.setup, T = getTrack(s.track), best = Game.bestLap(T.id), two = this.players === 2;
+    const rows = [['track', 'Circuit', TRACKS[s.track].name], ['laps', 'Laps', LAP_OPTS[s.laps] + ' laps'], ['level', 'CPU drivers', LEVELS[s.level].name], ['players', 'Players', two ? '2 players' : '1 player']];
+    const foot = two ? `Player 1 drives with ${keyLab('up')} ${keyLab('left')} ${keyLab('down')} ${keyLab('right')} and resets with ${keyLab('reset')}. Player 2 drives with ${keyLab('up2')} ${keyLab('left2')} ${keyLab('down2')} ${keyLab('right2')} and resets with ${keyLab('reset2')}. With two gamepads, the second one drives player 2.`
+      : 'You start fourth of six. Grass slows every car and the walls stop it.';
+    return `<div class="side wide"><h2 class="hd">Race</h2><div class="list set">${rows.map(srow).join('')}
+      <button data-i data-act="go" class="go">Start race</button><button data-i data-act="menu" class="small">Back</button></div>
+      <p class="info">${TRACKS[s.track].sub}. <b>${(T.L / 1000).toFixed(2)} km</b> a lap. ${best ? 'Your best lap: <b>' + fmtLap(best) + '</b>' : 'No lap time yet'}</p>
+      <p class="foot">${foot}</p></div>`;
+  },
+  back_setup() { this.show('main'); },
+  act_go() {
+    if (Net.role === 'host') { Online.start(); return; }
+    this.paused = false; Game.start(this.setup, { players: this.players }); Input.clear(); this.show(null);
+  },
+  render_help() {
+    const k = isTouch ? { st: 'the ◀ ▶ buttons', gas: 'Gas', brk: 'Brake', rst: '↺', pz: 'The pause button' }
+      : { st: `${keyLab('left')} ${keyLab('right')} or ${keyLab('left2')} ${keyLab('right2')}`, gas: `${keyLab('up')} or ${keyLab('up2')}`, brk: `${keyLab('down')} or ${keyLab('down2')}`, rst: keyLab('reset'), pz: keyLab('pause') };
+    return `<div class="side wide"><h2 class="hd">How to drive</h2><div class="help">
+      <p><b>Steer</b> with ${k.st}. <b>Accelerate</b> with ${k.gas}. <b>Brake</b> with ${k.brk}, and keep holding it once stopped to reverse.</p>
+      <p><b>Grip.</b> Tyres only hold so much. Brake before the corner, not in it. Too much speed or throttle mid-corner and the car slides wide. Ease off and it grips again.</p>
+      <p><b>Kerbs</b> are fine to clip. <b>Grass</b> slows you to a crawl and the walls beyond it cost speed. ${k.rst} puts you back on the road, and the game does it for you if you stay stuck.</p>
+      <p><b>Laps</b> count only when you pass every checkpoint in order. Cutting across or driving backwards gains nothing, and the WRONG WAY warning shows when you face the wrong direction.</p>
+      <p><b>Two players</b> share one screen and keyboard. Player 1 uses ${keyLab('up')} ${keyLab('left')} ${keyLab('down')} ${keyLab('right')} and ${keyLab('reset')}, player 2 the arrow keys and ${keyLab('reset2')}. <b>Online</b>, one device hosts and shows a 6-digit code, and up to three friends join with it.</p>
+      <p>${k.pz} pauses. A gamepad works too: stick or D-pad to steer, RT or A for gas, LT or B for brake, Y to reset, Start to pause.</p></div>
+      <button data-i data-act="back" class="go">Got it</button></div>`;
+  },
+  // help and settings return to the pause menu during a race. A guest's race goes on under its menu, so it is not paused
+  act_back() { this.show(this.paused || (Net.role === 'guest' && Game.race && Game.race.phase !== 'over') ? 'pause' : 'main'); },
+  back_help() { this.act_back(); },
+  render_settings() {
+    const rows = [['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'], ['units', 'Speed units', SETTINGS.units ? 'mph' : 'km/h']];
+    return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Decrease">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Increase">›</button></span></div>`).join('')}
+      <button data-i data-act="back" class="go">Done</button></div></div>`;
+  },
+  back_settings() { this.act_back(); },
+  // the host's pause stops the race for everyone. A guest's menu leaves the race running and its car coasting
+  pause() {
+    if (this.screen || !Game.race || Game.race.phase === 'over') return;
+    this.paused = Net.role !== 'guest'; Sfx.silence(); this.show('pause');
+  },
+  render_pause() {
+    const g = Net.role === 'guest', it = g ? [['resume', 'Back to the race'], ['help', 'How to drive'], ['settings', 'Settings'], ['quit', 'Leave the race']]
+      : [['resume', 'Resume'], ['restart', 'Restart race'], ['help', 'How to drive'], ['settings', 'Settings'], ['quit', Net.role === 'host' ? 'End the online race' : 'Quit to menu']];
+    const foot = g ? 'The race goes on while this menu is open.' : Net.role === 'host' ? 'Everyone else is paused too.' : '';
+    return `<div class="side"><h2 class="hd">${g ? 'Menu' : 'Paused'}</h2><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav>${foot ? `<p class="foot">${foot}</p>` : ''}</div>`;
+  },
+  back_pause() { this.act_resume(); },
+  act_resume() { this.paused = false; Input.clear(); this.show(null); },
+  act_restart() { this.act_go(); },
+  act_quit() { if (Net.role) Online.leave(); this.paused = false; Sfx.silence(); Game.startDemo(this.setup.track); this.show('main'); },
+  // the race is over: show the results (called once by Game.update, and by a guest's 'over' message)
+  finish() { if (this.screen) return; if (Net.role === 'host') Online.over(); Sfx.silence(); this.show('result'); },
+  render_result() {
+    const R = Game.race, L = Game.locals, P = L[0], res = R.results(), best = Game.bestLap(R.T.id);
+    let head;
+    if (L.length > 1) { const top = L[0].place < L[1].place ? L[0] : L[1]; head = !top.fin ? 'Race over' : top.place === 1 ? top.name + ' wins!' : top.name + ' finishes ahead'; }
+    else head = !P.fin ? 'Race over' : P.place === 1 ? 'You win!' : 'You finished ' + ordinal(P.place);
+    const nav = Net.role === 'guest' ? `<p class="foot">Waiting for ${esc(Online.hostNm)} to start another race</p><nav class="list row"><button data-i data-act="quit"><b>Leave</b></button></nav>`
+      : Net.role === 'host' ? '<nav class="list row"><button data-i data-act="go"><b>Race again</b></button><button data-i data-act="lobby"><b>Back to the lobby</b></button><button data-i data-act="quit"><b>End online race</b></button></nav>'
+      : `<nav class="list row"><button data-i data-act="go"><b>Race again</b></button><button data-i data-act="setup"><b>Change circuit</b></button>${FROM_RESORT ? '<button data-i data-act="resort"><b>Resort</b></button>' : '<button data-i data-act="quit"><b>Menu</b></button>'}</nav>`;
+    return `<div class="center"><h2 class="hd">${esc(head)}</h2>
+      ${Game.newBest ? '<p class="best">New best lap on this circuit!</p>' : ''}
+      <div class="table">${res.map(({ car, place, time, gap }) => `<div class="trow${car.local ? ' me' : ''}"><span class="rk">${place}</span><i class="dot" style="background:${car.color}"></i><span class="nm">${esc(car.name)}</span><small>${car.best < Infinity ? 'best ' + fmtLap(car.best) : ''}</small><b>${time ? (place === 1 ? fmtLap(time) : '+' + gap.toFixed(1)) : 'DNF'}</b></div>`).join('')}</div>
+      <p class="foot">${R.T.name}, ${R.laps} laps. ${best ? 'Your best lap here: ' + fmtLap(best) : ''}</p>${nav}</div>`;
+  },
+  // Back on the results ends only an offline race. Online, leaving takes a button
+  back_result() { if (!Net.role) this.act_quit(); },
+};
+
+// ---------- touch controls (player 1, or the only player)
+const Touch = {
+  el: null,
+  init() {
+    this.el = document.getElementById('touch');
+    for (const b of this.el.querySelectorAll('[data-a]')) {
+      const a = b.dataset.a;
+      const on = e => { e.preventDefault(); Sfx.unlock(); Input.touch[a] = true; Input.tap[a] = true; Input.last = 'touch'; b.classList.add('down'); try { b.setPointerCapture(e.pointerId); } catch (x) { } };
+      const off = e => { e.preventDefault(); Input.touch[a] = false; b.classList.remove('down'); };
+      b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+    }
+    document.getElementById('pause').addEventListener('click', () => UI.pause());
+  },
+  show(v) { this.el.hidden = !(v && isTouch); document.getElementById('pause').hidden = !v; },
+};
+
+// ---------- main loop
+// behind a menu the scene is a still picture with a light blur: the demo race (never simulated) or the paused or finished race
+// it is drawn once, then again only after resize or startDemo. busy() is false behind a menu, so the loop drops to the idle rate (see Loop in shared/core.js)
+// Online, the network work runs every frame, menus or not. A guest's race also keeps drawing behind its menu, because it goes on
+const onlineRace = () => !!Net.role && !!Game.race && Game.race.phase !== 'over';
+const busy = () => !UI.screen || (Net.role === 'guest' && onlineRace());
+function frame(dt) {
+  Input.poll(dt);
+  if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
+  const live = onlineRace();
+  if (live) Online.update(dt);
+  if (UI.screen && !(live && Net.role === 'guest')) {
+    if (Cam.still) return;
+    Game.draw(0); Cam.still = true;
+    // browsers without a canvas filter skip the blur and keep the sharp picture
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore();
+    return;
+  }
+  Cam.still = false;
+  if (!live) Game.update(dt);
+  Game.draw(dt);
+}
+
+// online.js: Apex Circuit between devices. One device hosts and runs the race (physics, laps, collisions, CPU drivers)
+// Guests send their controls and draw the race from the host's snapshots, about 80 ms behind. Transport: Net, from shared/net.js
+// Host to guests: hello, go (a race starts), s (every car, fast, 30 a second), lap (to the guest whose car completed a lap), over, note, lobby
+// Guests to host: in (controls and a reset counter, fast, 30 a second). Every message except hello and lobby carries the race number g
+
+const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
+const SNAP_HZ = 30, INTERP_DELAY = 0.08, QUIET_MS = 500, STALE_MS = 1000;
+
+const Online = {
+  guests: [],        // host: [{id, name, rs (last reset counter seen), seen (time of the last controls)}] in the order they joined
+  inv: null,         // host: the room {code}, or {busy} while it opens, or {err}
+  jn: { code: '', err: '', busy: false, open: false },   // guest: the join form
+  name: load('name', ''), hostNm: 'Host', flash: '',
+  gid: 0,            // the race number. Messages about another race are ignored
+  sendT: 0, rs: 0, snaps: [], rt: 0, lastSnap: 0, hostPaused: false,
+
+  init() {
+    Net.cfg.app = 'racing';
+    Net.on('peer', (id, name) => {
+      if (Net.role !== 'host') return;
+      const nm = (String(name || '').trim() || 'Guest').slice(0, 16);
+      this.guests.push({ id, name: nm, rs: 0, seen: 0 });
+      Net.send({ t: 'hello', name: this.myName() }, { to: id });
+      if (Game.race) Game.notice = { text: nm + ' joined and races from the next start', t: 4 };
+      this.refresh('lobby');
+    });
+    Net.on('open', () => { this.jn.open = true; this.refresh('joinscr'); });
+    Net.on('leave', id => Net.role === 'guest' || id === 'h' ? this.hostGone() : this.guestGone(id));
+    Net.on('msg', (m, from) => { if (!m || typeof m !== 'object') return; if (Net.role === 'host') this.hostRecv(m, from); else if (Net.role === 'guest') this.guestRecv(m); });
+    // keep typed text when a menu redraws, and let Enter in the code field join
+    UI.el.addEventListener('input', e => {
+      const f = e.target.dataset && e.target.dataset.f; if (!f) return;
+      if (f === 'name') { this.name = e.target.value.slice(0, 16); save('name', this.name); }
+      else if (f === 'jcode') this.jn.code = e.target.value;
+    });
+    UI.el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.f === 'jcode') UI.act_jgo(); });
+    Object.assign(UI, this.screens);
+  },
+  myName() { return (this.name || '').trim().slice(0, 16) || (Net.role === 'guest' ? 'Guest' : 'Host'); },
+  refresh(screen) { if (UI.screen === screen) { const sel = UI.sel; UI.el.innerHTML = UI['render_' + screen](); UI.sel = Math.max(0, Math.min(sel, UI.items().length - 1)); UI.focus(); } },
+  // the car a guest drives in the current race, while a person drives it
+  carOf(id) { const R = Game.race; if (R) for (const c of R.cars) if (c.human && c.rid === id) return c; return null; },
+  // called by frame() every frame of an online race, behind menus too
+  update(dt) {
+    if (Net.role === 'guest') { this.guestTick(dt); if (!UI.screen) Game.update(dt); }
+    else { if (!UI.screen) Game.update(dt); this.hostTick(dt); }
+  },
+
+  // ---------- host
+  // a race with the host in car 0 and each guest (up to three) in the next cars. CPU drivers fill the rest
+  start() {
+    const S = UI.setup, seed = ((Math.random() * 1e9) | 0) || 1, gs = this.guests.slice(0, 3), now = performance.now();
+    const names = [this.myName()].concat(gs.map(g => g.name)), rids = [''].concat(gs.map(g => g.id));
+    for (const g of gs) { g.rs = 0; g.seen = now; }
+    this.gid++; this.sendT = 0;
+    Net.send({ t: 'go', g: this.gid, trk: S.track, laps: S.laps, lv: S.level, seed, n: names, rid: rids });
+    Game.start(S, { names, rids, me: '', seed });
+    UI.paused = false; Input.clear(); UI.show(null);
+  },
+  hostTick(dt) {
+    const R = Game.race, now = performance.now();
+    // a guest that has gone quiet (a hidden page or a stalled link) lets go of its controls
+    for (const g of this.guests) if (now - g.seen > QUIET_MS) { const c = this.carOf(g.id); if (c) c.in.st = c.in.th = c.in.br = 0; }
+    if ((this.sendT += dt) < 1 / SNAP_HZ || !Net.count) return;
+    this.sendT = 0;
+    // per car: x, y, heading, vx, vy, forward speed, slip, surface, brake, checkpoints, place, finish time, best lap, stuck time, hardest hit
+    Net.send({
+      t: 's', g: this.gid, rt: r3(R.t), p: UI.paused ? 1 : 0,
+      c: R.cars.map(c => { const h = c.hitMax; c.hitMax = 0; return [r2(c.x), r2(c.y), r3(c.a), r2(c.vx), r2(c.vy), r1(c.fwd), r1(c.slip), c.surf, r2(c.in.br), c.cpn, c.place, r3(c.fin), c.best < Infinity ? r3(c.best) : 0, r1(c.stuckT), r1(h)]; }),
+    }, { fast: true });
+  },
+  // controls from a guest: only for its own car in the current race, clamped. A changed reset counter is one press of reset
+  hostRecv(m, from) {
+    if (m.t !== 'in' || m.g !== this.gid) return;
+    const g = this.guests.find(q => q.id === from), c = this.carOf(from), R = Game.race;
+    if (!g || !c) return;
+    const num = (v, a, b) => clamp(+v || 0, a, b);
+    c.in.st = num(m.st, -1, 1); c.in.th = num(m.th, 0, 1); c.in.br = num(m.br, 0, 1); g.seen = performance.now();
+    const rs = m.rs | 0;
+    if (rs !== g.rs) { g.rs = rs; if (R.phase === 'race' && !c.fin && !UI.paused) R.reset(c); }
+  },
+  // a guest's car completed a lap or finished (from Game.event)
+  lap(c, e, place) { Net.send({ t: 'lap', g: this.gid, k: e.k, time: r3(e.time), n: lapsDone(c, Game.race.T), place }, { to: c.rid }); },
+  // the final order, from UI.finish. Per car: place, finish time (0 for none), best lap (0 for none), name
+  over() { const R = Game.race; Net.send({ t: 'over', g: this.gid, c: R.cars.map(c => [c.place, r3(c.fin), c.best < Infinity ? r3(c.best) : 0, c.name]) }); },
+  // a guest dropped: a CPU driver takes over its car for the rest of the race
+  guestGone(id) {
+    const g = this.guests.find(q => q.id === id), c = this.carOf(id);
+    this.guests = this.guests.filter(q => q.id !== id);
+    if (c) {
+      c.human = false; c.rid = ''; c.name += ' (CPU)';
+      const text = (g ? g.name : 'A driver') + ' left. The CPU drives for them';
+      Game.notice = { text, t: 4 }; Net.send({ t: 'note', g: this.gid, text });
+    }
+    this.refresh('lobby');
+  },
+  leave() { Net.close(); this.guests = []; this.inv = null; this.jn = { code: '', err: '', busy: false, open: false }; this.snaps = []; this.hostPaused = false; Game.hold = ''; },
+
+  // ---------- guest
+  guestRecv(m) {
+    const R = Game.race;
+    if (m.t === 'hello') { this.hostNm = String(m.name || 'Host').slice(0, 16); this.refresh('joinscr'); }
+    else if (m.t === 'go') this.begin(m);
+    else if (m.t === 'lobby') { Sfx.silence(); Game.startDemo(UI.setup.track); UI.paused = false; this.jn.open = true; UI.show('joinscr'); }
+    else if (!R || m.g !== this.gid) return;
+    else if (m.t === 's') this.snap(m);
+    else if (m.t === 'lap') Game.event({ k: m.k === 'finish' ? 'finish' : 'lap', car: R.human, time: +m.time || 0, n: m.n | 0, place: m.place | 0 });
+    else if (m.t === 'note') Game.notice = { text: String(m.text || '').slice(0, 80), t: 4 };
+    else if (m.t === 'over' && Array.isArray(m.c)) {
+      m.c.forEach((q, k) => { const c = R.cars[k]; if (!c || !Array.isArray(q)) return; c.place = q[0] | 0; c.fin = +q[1] || 0; c.best = +q[2] || Infinity; c.name = String(q[3] || c.name).slice(0, 24); });
+      R.order.sort((a, b) => a.place - b.place); R.done = true; R.phase = 'over';
+      UI.paused = false; Sfx.silence(); UI.show('result');
+    }
+  },
+  // a race starts: build the same grid as the host, with this device's car as the one it drives
+  begin(m) {
+    const names = Array.isArray(m.n) ? m.n.slice(0, HUMAN_SLOTS.length).map(s => String(s).slice(0, 16)) : [], rids = Array.isArray(m.rid) ? m.rid.map(String) : [];
+    if (!names.length || !rids.slice(0, names.length).includes(Net.id)) return;
+    const S = { track: clamp(m.trk | 0, 0, TRACKS.length - 1), laps: clamp(m.laps | 0, 0, LAP_OPTS.length - 1), level: clamp(m.lv | 0, 0, LEVELS.length - 1) };
+    this.gid = m.g; this.snaps = []; this.rt = -COUNT; this.rs = 0; this.sendT = 0; this.hostPaused = false; this.lastSnap = performance.now();
+    Game.start(S, { names, rids, me: Net.id, seed: (m.seed | 0) || 1 });
+    UI.paused = false; Input.clear(); UI.show(null); Loop.poke();
+  },
+  snap(m) {
+    if (!Array.isArray(m.c) || typeof m.rt !== 'number') return;
+    const s = this.snaps, last = s[s.length - 1];
+    if (last && m.rt < last.rt) return;   // an older snapshot that arrived late
+    s.push(m); if (s.length > 90) s.splice(0, s.length - 60);
+    this.hostPaused = !!m.p; this.lastSnap = performance.now();
+    const R = Game.race, q = m.c[R.cars.indexOf(R.human)];
+    if (q && q[14] > 2 && !UI.screen) Sfx.thud(q[14]);
+  },
+  // send this device's controls, then place every car from the snapshots
+  guestTick(dt) {
+    const R = Game.race, P = R.human;
+    if (UI.screen) P.in.st = P.in.th = P.in.br = 0;
+    else { playerInput(P.in); if (Input.pr('reset') || Input.pr('reset2')) this.rs++; }
+    if ((this.sendT += dt) >= 1 / SNAP_HZ) { this.sendT = 0; Net.send({ t: 'in', g: this.gid, st: r2(P.in.st), th: r2(P.in.th), br: r2(P.in.br), rs: this.rs }, { fast: true }); }
+    this.interp(dt);
+    const stale = performance.now() - this.lastSnap > STALE_MS;
+    Game.hold = this.hostPaused ? this.hostNm + ' paused the race' : stale ? 'Waiting for ' + this.hostNm : '';
+  },
+  // draw the race INTERP_DELAY behind the newest snapshot, blending the two either side
+  // the cars' previous pose (ox, oy, oa) is set to the same values, so drawView's step blending has no effect here
+  interp(dt) {
+    const s = this.snaps; if (!s.length) return;
+    const last = s[s.length - 1], target = last.rt - INTERP_DELAY;
+    this.rt = Math.abs(this.rt + dt - target) > 0.3 ? target : this.rt + dt + (target - this.rt - dt) * 0.1;
+    let i = 0; while (i < s.length - 2 && s[i + 1].rt <= this.rt) i++;
+    const a = s[i], b = s[Math.min(i + 1, s.length - 1)], k = b.rt > a.rt ? clamp((this.rt - a.rt) / (b.rt - a.rt), 0, 1) : 1;
+    if (i > 2) s.splice(0, i - 2);
+    const R = Game.race, cars = R.cars;
+    R.t = this.rt; R.phase = this.rt < 0 ? 'count' : 'race';
+    for (let j = 0; j < cars.length; j++) {
+      const A = a.c[j], B = b.c[j], c = cars[j]; if (!A || !B) continue;
+      c.x = c.ox = lerp(A[0], B[0], k); c.y = c.oy = lerp(A[1], B[1], k); c.a = c.oa = A[2] + wrapPI(B[2] - A[2]) * k;
+      c.vx = B[3]; c.vy = B[4]; c.fwd = B[5]; c.slip = B[6]; c.surf = B[7]; if (!c.local) c.in.br = B[8];
+      c.cpn = B[9]; c.place = B[10]; c.fin = B[11]; c.best = B[12] || Infinity; c.stuckT = B[13];
+    }
+    // its own car's place on the track, for the wrong-way warning (refresh also sets its speed)
+    R.human.refresh(R.T);
+    for (const c of cars) if (c !== R.human) c.speed = Math.hypot(c.vx, c.vy);
+  },
+  // the host closed the race, left or removed this device
+  hostGone() {
+    if (Net.role === 'host') return;
+    const was = !!Game.race || this.jn.open;
+    this.leave();
+    if (!was) return;
+    UI.paused = false; Sfx.silence(); Game.startDemo(UI.setup.track); this.flash = 'The host left the race'; UI.show('main');
+  },
+
+  // ---------- menus (merged into UI)
+  screens: {
+    // open a room on the trackers. Friends join with its code until the host closes the lobby
+    async act_host() {
+      Online.guests = []; Online.inv = Net.supported() ? { busy: true } : { err: 'This browser cannot connect to other devices' }; this.show('lobby');
+      if (!Net.supported()) return;
+      try { const code = await Net.host(); if (Net.role === 'host') Online.inv = { code }; }
+      catch (e) { if (Online.inv) Online.inv = { err: e.message }; }
+      Online.refresh('lobby');
+    },
+    render_lobby() {
+      const O = Online, S = this.setup, I = O.inv || {};
+      const rows = [`<div class="srow"><span><i class="dot" style="background:${COLORS[0]}"></i>${esc(O.myName())}</span><span class="val"><b>Host</b></span></div>`];
+      O.guests.slice(0, 3).forEach((g, j) => rows.push(`<div class="srow"><span><i class="dot" style="background:${COLORS[j + 1]}"></i>${esc(g.name)}</span><span class="val"><small class="ping">${Math.round(Net.rtt(g.id))} ms</small><button class="arr" data-i data-act="kick" data-id="${esc(g.id)}" aria-label="Remove ${esc(g.name)}">×</button></span></div>`));
+      const set = [['track', 'Circuit', TRACKS[S.track].name], ['laps', 'Laps', LAP_OPTS[S.laps] + ' laps'], ['level', 'CPU drivers', LEVELS[S.level].name]];
+      const inv = I.code ? `<div class="code"><p>Friends choose Join with code and enter this code${O.guests.length >= 3 ? '. The race is full' : ''}</p><p class="room">${esc(I.code.slice(0, 3) + ' ' + I.code.slice(3))}</p></div>`
+        : I.busy ? '<p class="wait">Opening a room…</p>' : I.err ? `<p class="err">${esc(I.err)}</p>` : '';
+      return `<div class="side wide"><h2 class="hd">Host online race</h2>${inv}
+        <label class="fld"><span>Your name</span><input data-f="name" maxlength="16" autocomplete="off" placeholder="Driver" value="${esc(O.name)}"></label>
+        <div class="list set">${rows.join('')}${set.map(srow).join('')}</div>
+        <nav class="list">${I.err && Net.supported() ? '<button data-i data-act="host"><b>Try again</b></button>' : ''}
+        ${I.code ? '<button data-i data-act="ostart" class="go"><b>Start race</b></button>' : ''}
+        <button data-i data-act="omain"><b>Close</b></button></nav>
+        <p class="foot">CPU drivers fill the empty cars. Devices on the same Wi-Fi connect most easily. Some mobile and office networks block direct links.</p></div>`;
+    },
+    back_lobby() { this.act_omain(); },
+    act_kick(btn) { Net.kick(btn.dataset.id); },
+    act_ostart() { Online.start(); },
+    act_omain() { if (Net.role) Online.leave(); this.show('main'); },
+    // from the host's results: everyone goes back to waiting while the host changes the circuit
+    act_lobby() { Net.send({ t: 'lobby' }); Sfx.silence(); Game.startDemo(this.setup.track); this.paused = false; this.show('lobby'); },
+    act_join() { Online.jn = { code: '', err: '', busy: false, open: false }; this.show('joinscr'); },
+    render_joinscr() {
+      const J = Online.jn;
+      if (!Net.supported()) return `<div class="side wide"><h2 class="hd">Join with code</h2><p class="err">This browser cannot connect to other devices</p><nav class="list"><button data-i data-act="omain"><b>Back</b></button></nav></div>`;
+      const body = J.open ? `<p class="ok">Connected to ${esc(Online.hostNm)}. Waiting for them to start the race.</p>`
+        : `<label class="fld"><span>Your name</span><input data-f="name" maxlength="16" autocomplete="off" placeholder="Driver" value="${esc(Online.name)}"></label>
+          <div class="code"><p>The host's 6-digit code</p><input data-f="jcode" class="room" inputmode="numeric" maxlength="7" placeholder="000 000" autocomplete="off" spellcheck="false" value="${esc(J.code)}">
+          <button data-i data-act="jgo" class="small"><b>${J.busy ? 'Joining…' : 'Join'}</b></button></div>`;
+      return `<div class="side wide"><h2 class="hd">Join with code</h2>${body}${J.err ? `<p class="err">${esc(J.err)}</p>` : ''}
+        <nav class="list"><button data-i data-act="omain"><b>Leave</b></button></nav></div>`;
+    },
+    back_joinscr() { this.act_omain(); },
+    // resolves once linked. The 'open' event has already switched the screen to "Connected"
+    async act_jgo() {
+      const J = Online.jn; if (J.busy || J.open) return;
+      J.busy = true; J.err = ''; Online.refresh('joinscr');
+      try { await Net.join(J.code, Online.myName()); } catch (e) { J.err = e.message; }
+      J.busy = false; Online.refresh('joinscr');
+    },
+  },
+};
+
+// boot() runs here, at the end of the last script
+function boot() {
+  initView(document.getElementById('game'));
+  Input.init(); Touch.init(); UI.init(); Online.init();
+  Game.startDemo(UI.setup.track);
+  window.__race = { Game, UI, Online, Net, Race, Car, Track, TRACKS, getTrack, buildLine, cpAdvance, lapsDone, progOf, wrapHalf, LEVELS, CAR, STEP, COUNT, NCARS, SETTINGS, Input, Cam, playerInput };
+  // a hidden page pauses a running race and its audio and runs nothing else. Online, a guest's car coasts meanwhile
+  Loop.start({ frame, busy, hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
+}
+boot();
+
+</script>
+</body>
+</html>

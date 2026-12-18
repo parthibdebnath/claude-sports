@@ -29,7 +29,9 @@ const { chromium } = require('playwright');
    if(m.phase!=='set') return {err:'set piece taken by itself'};
    const ax=Math.cos(tk.face), ay=Math.sin(tk.face), pw=0.55;
    const pl=m.setPlan(kind,ax,ay,pw);
-   m.takeSet(kind,ax,ay,pw,false);
+   // a shot's designed spread (gauss() in doShot) sometimes moves it more than 1.5 m off the arrow's line, so switch it off: this checks the aim, not the spread
+   const g=window.gauss; if(pl.mode==='shot') window.gauss=()=>0;
+   m.takeSet(kind,ax,ay,pw,false); window.gauss=g;
    const out={type,kind,mode:pl.mode,aimErr:+err.toFixed(3),drift:+drift.toFixed(3)};
    if(pl.mode==='pass') { out.target = m.ball.passTarget===pl.q || (!pl.q && !m.ball.passTarget); return out; }
    if(pl.mode==='shot') { const bl=m.ball; for(let k=0;k<600 && Math.abs(bl.x)<P.HL;k++) m.integrateBall(STEP); out.miss=+Math.abs(bl.y-pl.ty).toFixed(2); out.target = Math.sign(bl.x)===d && out.miss<1.5; return out; }

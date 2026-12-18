@@ -90,15 +90,8 @@ class Match {
     this.players = [...t0.players, ...t1.players];
     if (this.mode === 'training') for (const p of t1.players) if (!p.gk) { p.off = true; p.gone = true; p.x = p.px = 999; }
     // humans
-    this.ctrls = [];
-    const cols = ['#27e0ff', '#ffd23f', '#ff5fa2', '#8dff5a'];
-    (o.ctrls || []).forEach((c, i) => {
-      const t = this.teams[c.side];
-      const ctl = { dev: c.dev, team: t, player: null, col: cols[i % 4], label: 'P' + (i + 1), after: null, swT: 0, idle: 0 };
-      t.humans.push(ctl); this.ctrls.push(ctl);
-    });
-    // online guests' controllers live outside Devices, so menus never read them: the match polls them itself
-    this.ndevs = this.ctrls.map(c => c.dev).filter(d => d.type === 'net');
+    this.ctrls = []; this.ndevs = []; this.nctl = 0;
+    (o.ctrls || []).forEach(c => this.addCtrl(c.side, c.dev, c.nid));
     this.ref = { x: 0, y: -8, px: 0, py: -8, vx: 0, vy: 0, face: 0, anim: 0, card: null, cardT: 0 };
     this.halfLen = (o.minutes || SETTINGS.minutes) * 30;
     this.clock = 0; this.half = 1; this.time = 0; this.pt = 0; this.phase = 'set';
@@ -130,6 +123,18 @@ class Match {
       this.startSet('kickoff', this.teams[this.firstKick], 0, 0);
       if (this.mode !== 'demo') { const wl = { day: 'Sunny afternoon', night: 'Under the floodlights', rain: 'Pouring rain', snow: 'Snow on the pitch' }[this.weather]; this.say(t0.def.name + '  v  ' + t1.def.name, wl + ' · ' + (o.minutes || SETTINGS.minutes) + ' minute match', '#ffd23f', 2.4, true); }
     }
+  }
+
+  // adds a human controller. nid numbers it (online guests mirror the host's numbers, so a late joiner
+  // or a dropped controller never shifts the others). Online guests' controllers live outside Devices,
+  // so menus never read them: the match polls them itself (ndevs)
+  addCtrl(side, dev, nid) {
+    const t = this.teams[side], i = nid != null ? nid : this.nctl, cols = ['#27e0ff', '#ffd23f', '#ff5fa2', '#8dff5a'];
+    const ctl = { dev, team: t, player: null, col: cols[i % 4], label: 'P' + (i + 1), nid: i, after: null, swT: 0, idle: 0 };
+    this.nctl = Math.max(this.nctl, i + 1);
+    t.humans.push(ctl); this.ctrls.push(ctl);
+    if (dev.type === 'net') this.ndevs.push(dev);
+    return ctl;
   }
 
   // ---------------------------------------------------------- helpers

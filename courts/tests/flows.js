@@ -13,7 +13,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 
   await pg.goto(url('index.html')); await pg.waitForFunction(() => window.__courts); await wait(400);
   await pg.evaluate(() => localStorage.clear());
-  ok(!(await pg.$('.toresort')), 'no resort button without ?from=resort');
+  ok(!(await pg.$('.toresort')), 'no resort button when the game is opened on its own');
   await key('Enter');
   ok(await pg.evaluate(() => document.querySelector('.on').dataset.act) === 'cpu', '"Play the CPU" is selected first on the main menu');
   // the sport row changes with left and right from the keyboard
@@ -97,10 +97,11 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(s.live || s.ph === 'dead' || s.ph === 'fault', 'Period serves for Player 2: ' + JSON.stringify(s));
   await pg.screenshot({ path: `${out}/c08_two_served.png` });
 
-  // the resort link
+  // the copy inside the resort (window.RESORT, set by resort/build.js) shows the way back
   const pr = await br.newPage({ viewport: { width: 1000, height: 700 } }); watch(pr, 'resort');
-  await pr.goto(url('index.html', '?from=resort&sport=badminton')); await pr.waitForFunction(() => window.__courts); await wait(300);
-  ok(!!(await pr.$('.toresort')), '?from=resort shows the way back');
+  await pr.addInitScript(() => { window.RESORT = 1; });
+  await pr.goto(url('index.html', '?sport=badminton')); await pr.waitForFunction(() => window.__courts); await wait(300);
+  ok(!!(await pr.$('.toresort')), 'the resort copy shows the way back');
   ok(await pr.evaluate(() => __courts.SETTINGS.sport) === 1, '?sport=badminton picks badminton');
   await pr.keyboard.press('Enter'); await wait(300);
   ok(!!(await pr.$('[data-act=resort]')), 'the main menu offers Back to the resort');

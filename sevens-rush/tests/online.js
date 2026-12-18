@@ -1,12 +1,14 @@
 // tests/online.js: three pages (a host and two guests) link through the online lobby and play
-// Run: node tests/online.js OUTDIR   Nothing leaves the machine: STUN is off and mDNS hiding is disabled
+// Run: node tests/online.js OUTDIR   Nothing leaves the machine: STUN is off, mDNS hiding is disabled and the tracker is local
 // Checks: the lobby flow, guest input moving its player on the host, the guest mirror matching the
 // host's snapshots, events arriving, host pause, a guest dropping (CPU takes over) and the host dropping
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
+const tracker = require('../../shared/tests/tracker');
 const URL = process.env.GAME_URL || 'file://' + path.resolve(__dirname, '../index.html');
 const OUT = process.argv[2] || '.';
 (async () => {
+  const tr = await tracker();
   const br = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns', '--autoplay-policy=no-user-gesture-required'] });
   const errs = [];
   let ok = true; const check = (c, msg) => { console.log((c ? 'ok   ' : 'FAIL ') + msg); if (!c) ok = false; };
@@ -14,7 +16,7 @@ const OUT = process.argv[2] || '.';
     const c = await br.newContext(ctx || { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     const p = await c.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message));
     await p.goto(URL); await p.waitForTimeout(400);
-    await p.evaluate(() => { Net.cfg.ice = []; Net.cfg.timeoutMs = 2500; SETTINGS.minutes = 2; SETTINGS.helpSeen = 3; });
+    await p.evaluate(url => { Net.cfg.ice = []; Net.cfg.trackers = [url]; Net.cfg.retryMs = 500; Net.cfg.timeoutMs = 2500; SETTINGS.minutes = 2; SETTINGS.helpSeen = 3; }, tr.url);
     await p.click('[data-act=start]', { force: true }); await p.click('[data-act=online]');
     return p;
   };
@@ -23,35 +25,38 @@ const OUT = process.argv[2] || '.';
   const g2 = await open('bo', { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const shot = (p, f) => p.screenshot({ path: path.join(OUT, f) });
 
-  // ---------- lobby: the host invites, each guest pastes and replies, the host pastes the reply
+  // ---------- lobby: the host opens a room, each guest types its 6-digit code
   await host.click('[data-act=host]');
+  await host.waitForFunction(() => __game.Online.inv && __game.Online.inv.code, null, { timeout: 15000 });
+  const code = await host.evaluate(() => __game.Online.inv.code);
+  check(/^\d{6}$/.test(code) && (await host.$eval('#rcode', e => e.textContent)).replace(/\D/g, '') === code, 'host shows a 6-digit room code ' + code);
+  // a wrong code fails with a message and leaves the form usable
+  await g1.click('[data-act=join]');
+  await g1.evaluate(() => { Net.cfg.joinMs = 2000; });
+  await g1.fill('#jcode', code === '111111' ? '222222' : '111111'); await g1.click('[data-act=jgo]');
+  await g1.waitForFunction(() => __game.Online.j && __game.Online.j.err, null, { timeout: 8000 });
+  check(/No open game/.test(await g1.evaluate(() => __game.Online.j.err)) && await g1.evaluate(() => __game.Online.role === null), 'a wrong code shows an error');
+  await g1.evaluate(() => { Net.cfg.joinMs = 20000; });
+  // typing in a code box must not reach the game's keys
+  await g1.focus('#jcode'); await g1.keyboard.press('KeyK'); await g1.keyboard.press('Escape');
+  check(await g1.evaluate(() => __game.UI.screen === 'join' && !KB.size), 'typing in a code box does not drive the menus');
   const link = async (g, name) => {
-    await host.click('[data-act=invite]');
-    await host.waitForFunction(() => { const e = document.querySelector('#icode'); return e && e.value.length > 50; }, null, { timeout: 15000 });
-    const inv = await host.$eval('#icode', e => e.value);
-    await g.click('[data-act=join]');
-    await g.fill('#gname', name); await g.fill('#jcode', inv); await g.click('[data-act=jreply]');
-    await g.waitForFunction(() => { const e = document.querySelector('#rcode'); return e && e.value.length > 50; }, null, { timeout: 15000 });
-    const reply = await g.$eval('#rcode', e => e.value);
-    if (name === 'Bo') await shot(g, 'online_lobby_phone_reply.png');
-    await host.fill('#rcode', reply); await host.click('[data-act=accept]');
+    if (await g.evaluate(() => __game.UI.screen !== 'join')) await g.click('[data-act=join]');
+    await g.fill('#gname', name); await g.fill('#jcode', code.slice(0, 3) + ' ' + code.slice(3));
+    if (name === 'Bo') await shot(g, 'online_lobby_phone_code.png');
+    await g.click('[data-act=jgo]');
     await host.waitForFunction(n => [...__game.Online.guests.values()].some(x => x.name === n), name, { timeout: 15000 });
     await g.waitForFunction(() => __game.Online.j && __game.Online.j.open, null, { timeout: 15000 });
-    console.log(name, 'linked: invite', inv.length, 'chars, reply', reply.length, 'chars');
+    console.log(name, 'linked with code', code);
   };
   await link(g1, 'Ann'); await link(g2, 'Bo');
   await host.waitForTimeout(1300);
-  await host.click('[data-act=invite]');
-  await host.waitForFunction(() => { const e = document.querySelector('#icode'); return e && e.value.length > 50; }, null, { timeout: 15000 });
   await shot(host, 'online_lobby_host.png'); await shot(g2, 'online_lobby_phone_waiting.png');
   const pings = await host.$$eval('.gl small', l => l.map(e => e.textContent));
   check(pings.length === 2 && pings.every(t => /ms/.test(t)), 'host lobby lists both guests with ping ' + JSON.stringify(pings));
-  // typing in a code box must not reach the game's keys
-  await host.focus('#rcode'); await host.keyboard.press('KeyK'); await host.keyboard.press('Escape');
-  check(await host.evaluate(() => __game.UI.screen === 'host' && !KB.size), 'typing in a code box does not drive the menus');
 
   // ---------- teams and sides: host on kbA at home, Ann at home with the host, Bo away
-  await host.click('[data-act=hteams]'); await host.click('[data-act=toctrl]');
+  await host.click('[data-act=hteams]'); await host.click('[data-act=omode][data-m=exhibition]'); await host.click('[data-act=toctrl]');
   const ids = await host.evaluate(() => [...__game.Online.guests.values()].map(g => g.dev.id));
   await host.click(`.dev[data-dev="${ids[0]}"] [data-slot="0"]`);
   await host.click(`.dev[data-dev="${ids[1]}"] [data-slot="2"]`);
