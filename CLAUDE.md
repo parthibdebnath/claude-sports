@@ -186,4 +186,4 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 Deploying is manual and outward-facing: republish the claude.ai artifact from `index.html`, and deploy `web/` to the public production domain `sevens-rush.vercel.app`. Follow the step-by-step procedure, including the SHA-1 verification, in `handoff.md` → Deploying. Confirm with the user before deploying.
 
-The resort (`site/`) has no deploy target yet. Choosing one, for example a new Vercel project that serves `site/`, is the owner's decision.
+The whole resort is live at **https://claude-sports-resort.vercel.app** (Vercel project `claude-sports-resort`, `prj_7M7ckst4ILcMXAjM7yIMsvaEUXSf`). Vercel builds it from the GitHub repo with `node resort/build.js --no-games` and serves `site/`, so push the rebuilt game outputs first, then redeploy. The project is not linked to the repo, so a push does not deploy by itself. See `handoff.md` → Deploying.

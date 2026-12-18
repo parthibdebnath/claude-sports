@@ -226,6 +226,15 @@ Also take screenshots and look at them. Several real bugs were only visible that
 
 Copy from a JSON-escaped view of each file (`json.dumps(line)[1:-1]` per line) so the escaping is exact. Write non-ASCII characters either raw or as `\uXXXX` JSON escapes. Mind `\\n` in template literals, `\\'` in strings, and `\"` in `ui.js`. If a git integration is ever connected to the Vercel project, prefer it over all of this.
 
+**The resort (all games).** Live at https://claude-sports-resort.vercel.app (Vercel project `claude-sports-resort`, id `prj_7M7ckst4ILcMXAjM7yIMsvaEUXSf`, team `team_OXp8Z7TwquYNCJTVB3vUqGjT`). Vercel builds from GitHub, so no file content passes through the agent:
+1. Rebuild with `node resort/build.js`, run the tests, and commit and push the rebuilt outputs (`*/index.html`, `sevens-rush/web/`). The Vercel build runs `--no-games` and only copies what is committed. It needs no install step.
+2. Call the Vercel MCP `create_deployment` with `name: "claude-sports-resort"`, `target: "production"` and `gitSource: {type: "github", org: "parthibdebnath", repo: "claude-sports", ref: "main"}`. The project's saved settings (build `node resort/build.js --no-games`, output `site`, no framework) carry over.
+3. Check: `curl -s https://claude-sports-resort.vercel.app/<path> | sha1sum` against the same file in a local `site/`, then load every page in a browser and check for errors.
+
+The project is not linked to the repo, so a push does not deploy by itself. The `*-parthibdebnaths-projects.vercel.app` URLs are behind Vercel's login. The production domain is public.
+
+`sevens-rush.vercel.app` is the older standalone copy of Sevens Rush and is updated separately (above). The resort's `sevens-rush/` is always the current build.
+
 ## Tuning reference (current values)
 
 - Match length defaults to 4 minutes. The clock maps 4 real minutes to 90 game minutes and stops during kick-off setup, goals, replays and half time.
