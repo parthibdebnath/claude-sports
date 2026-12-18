@@ -50,7 +50,7 @@ const dbg = [];
   ok(/6-digit/.test(await ann.evaluate(() => window.__bowl.Online.jn.err)), 'a short code shows an error');
   await ann.evaluate(() => { window.__bowl.Net.cfg.joinMs = 2000; });
   await ann.fill('[data-f=jcode]', code === '111111' ? '222222' : '111111'); await ann.click('[data-act=jgo]');
-  await until(ann, () => !window.__bowl.Online.jn.busy && window.__bowl.Online.jn.err, null, 6000, 'unknown code error');
+  await until(ann, () => !window.__bowl.Online.jn.busy && window.__bowl.Online.jn.err, null, 12000, 'unknown code error'); // address gathering (up to cfg.gatherMs) comes before the join timer starts
   ok(/No open game/.test(await ann.evaluate(() => window.__bowl.Online.jn.err)), 'an unknown code shows an error');
   await ann.evaluate(() => { window.__bowl.Net.cfg.joinMs = 20000; });
   await ann.click('[data-act=omain]'); await wait(100); await ann.click('[data-act=online]'); await wait(100);
@@ -128,8 +128,12 @@ const dbg = [];
     if (s === 'over') break;
     if (s === 'a') {
       await until(ann, () => ['pos', 'aim', 'spin', 'power'].includes(window.__bowl.Game.phase) && window.__bowl.mine(window.__bowl.Game.P), null, 5000, 'Ann turn on her device');
+      // count rolls rather than watch the phase: in fast mode the host's own frame loop can finish the throw
+      // and reach the next 'pos' between two polls
+      const rolls = () => host.evaluate(() => window.__bowl.Game.players.reduce((n, p) => n + p.rolls.length, 0));
+      const before = await rolls();
       await ann.evaluate(() => { const { Game, Online } = window.__bowl; Game.sent = true; Online.sendThrow({ y0: 0.1, ang: -0.01, spin: -0.4 }, 0.72); });
-      await until(host, () => window.__bowl.Game.phase !== 'pos' && window.__bowl.Game.phase !== 'power', null, 5000, 'the host to take the throw');
+      await until(host, n => window.__bowl.Game.players.reduce((k, p) => k + p.rolls.length, 0) > n || window.__bowl.Game.phase === 'roll', before, 5000, 'the host to take the throw');
     }
   }
   await until(ann, () => window.__bowl.UI.screen === 'result', null, 8000, 'the result screen on the guest');
