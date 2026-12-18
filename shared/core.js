@@ -37,8 +37,41 @@ function fitCanvas(cv, cap = DPR_CAP) {
 // ---------- input
 // Poll once per frame. Actions are the values of the key map. Gamepad buttons map to the actions named
 // left, right, up, down, act, back and pause (D-pad or left stick, A, B, Start)
-const KEY_NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', NumpadEnter: 'Enter' };
-const keyName = code => KEY_NAMES[code] || code.replace(/^(Key|Digit|Numpad)/, '');
+const KEY_NAMES = {
+  ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', NumpadEnter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'R-Shift',
+  Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", Backslash: '\\',
+};
+const keyName = code => KEY_NAMES[code] || code.replace(/^Numpad/, 'Num ').replace(/^(Key|Digit)/, '');
+
+// ---------- the resort's control standard (CONTROLS.md at the repo root). Every game builds its key map from KEYSET with
+// stdKeys(), so a key means the same thing in every game. Roles: a = main action (gamepad A), b = second action or step back (B),
+// x and y = extra actions (X, Y), hold = held modifier such as sprint (RB), l and r = a left/right pair such as switch player or curve (LB, RB)
+// solo: what a one-player game accepts (both halves of the keyboard plus the J K L I face-button cluster), in label order
+const KEYSET = {
+  p1: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], a: ['Space', 'KeyF'], b: ['KeyG'], x: ['KeyR'], y: ['KeyT'], hold: ['ShiftLeft'], l: ['KeyQ'], r: ['KeyE'] },
+  p2: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], a: ['Period', 'Enter', 'NumpadEnter', 'Numpad1'], b: ['Slash', 'Numpad2'], x: ['Comma', 'Numpad3'], y: ['Semicolon', 'Numpad5'], hold: ['ShiftRight', 'Numpad0'], l: ['Quote'], r: ['Backslash'] },
+  // the right-hand cluster, laid out like a gamepad's face buttons: player 1's in a two-player game, everyone's in a one-player game
+  extra: { a: ['KeyJ'], b: ['KeyK'], x: ['KeyL'], y: ['KeyI'] },
+};
+KEYSET.solo = {};
+for (const r of Object.keys(KEYSET.p1)) {
+  const dir = ['up', 'down', 'left', 'right'].includes(r);
+  // label order: Space for a, then the face-button cluster (J K L I), then player 1's and player 2's keys
+  KEYSET.solo[r] = dir ? [...KEYSET.p2[r], ...KEYSET.p1[r]] : r === 'a' ? ['Space', 'KeyJ', 'KeyF', ...KEYSET.p2.a] : [...(KEYSET.extra[r] || []), ...KEYSET.p1[r], ...KEYSET.p2[r]];
+}
+// a game's key map from roles: {action: role}. two: player 2's action name (a => a + '2'), for games two people play on one keyboard.
+// shared: actions both players' keys drive (menus). extra: {KeyCode: action} mnemonic additions such as R for reset, listed first so
+// hints show them. A mnemonic may only use a key whose role the game leaves unused. Esc and P always pause, Backspace always goes back
+function stdKeys(roles, two, shared = [], extra = {}) {
+  const k = {}, add = (codes, a) => { for (const c of codes) if (!(c in k)) k[c] = a; };
+  for (const c in extra) add([c], extra[c]);
+  add(['Escape', 'KeyP'], 'pause'); add(['Backspace'], 'back');
+  for (const [a, role] of Object.entries(roles)) {
+    if (!two || shared.includes(a)) { add(KEYSET.solo[role], a); continue; }
+    add(KEYSET.p1[role], a); add(KEYSET.extra[role] || [], a); add(KEYSET.p2[role], two(a));
+  }
+  return k;
+}
 // keys: {KeyCode: action}. st: a store, so that rebound keys are kept under 'keys'
 function createInput(keys, st) {
   const I = {

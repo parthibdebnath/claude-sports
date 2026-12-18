@@ -7,10 +7,8 @@ const SETTINGS = ST.settings({ sound: 1, guide: 2 });
 const saveSettings = () => save('settings', SETTINGS);
 
 // Golf is turn based, so every device drives the same set of actions
-const KEYS = {
-  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  Space: 'act', Enter: 'act', NumpadEnter: 'act', KeyJ: 'act', Backspace: 'back', KeyX: 'back', KeyK: 'back', Escape: 'pause', KeyP: 'pause',
-};
+// keys follow the resort's control standard (CONTROLS.md, KEYSET in shared/core.js)
+const KEYS = stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', back: 'b' });
 const Input = createInput(KEYS, ST);
 
 const Sfx = (() => {

@@ -18,13 +18,11 @@ const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h 
 
 // ---------- input
 // Menus use the digital actions. Driving reads the keyboard and touch state plus the gamepad's analog values (Input.pad)
-// W A S D and R belong to player 1, the arrow keys and / to player 2. With one player on the device both sets drive the car,
+// W A S D and R (reset) belong to player 1, the arrow keys and ; (reset) to player 2. With one player on the device both sets drive the car,
 // and the menus take both sets too (dirPr, dirRep)
-const KEYS = {
-  KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down', KeyR: 'reset',
-  ArrowLeft: 'left2', ArrowRight: 'right2', ArrowUp: 'up2', ArrowDown: 'down2', Slash: 'reset2', NumpadDecimal: 'reset2',
-  Space: 'act', Enter: 'act', NumpadEnter: 'act', Backspace: 'back', Escape: 'pause', KeyP: 'pause',
-};
+// keys follow the resort's control standard (CONTROLS.md, KEYSET in shared/core.js)
+// R is the mnemonic reset key for player 1 (the standard X key, which racing leaves unused)
+const KEYS = stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', reset: 'y', act: 'a', back: 'b' }, a => a + '2', ['act', 'back'], { KeyR: 'reset' });
 const Input = createInput(KEYS);
 const dirPr = a => Input.pr(a) || Input.pr(a + '2');
 const dirRep = a => Input.rep(a) || Input.rep(a + '2');
@@ -51,7 +49,7 @@ Input.poll = dt => {
     const b = i => g.buttons[i] && g.buttons[i].pressed, v = i => g.buttons[i] ? g.buttons[i].value : 0, ax = g.axes[0] || 0;
     if (b(3)) { if (k) reset2 = true; else reset = true; }
     const dp = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), st = Math.abs(ax) > 0.12 ? Math.sign(ax) * (Math.abs(ax) - 0.12) / 0.88 : 0;
-    const th = Math.max(v(7), b(0) ? 1 : 0), br = Math.max(v(6), b(1) || b(2) ? 1 : 0);
+    const th = Math.max(v(7), b(0) ? 1 : 0), br = Math.max(v(6), b(1) ? 1 : 0);
     padAdd(an, dp, st, th, br); padAdd(ps[Math.min(k, 1)], dp, st, th, br);
     k++;
   }

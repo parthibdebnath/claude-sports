@@ -244,7 +244,7 @@ const UI = {
     return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">
       <p><b>Goal.</b> Sink the ball in as few strokes as you can over nine holes. A ball still out at ${OVER} strokes over par is picked up and scores par plus ${OVER}.</p>
       <p><b>${pt ? 'Touch' : 'Mouse'}.</b> Press anywhere and drag back, like a slingshot. The ball goes the opposite way and a longer drag is a harder putt. Release to putt, or drag back to where you started to cancel.</p>
-      <p><b>Keyboard or gamepad.</b> ← → turn the aim, ↑ ↓ set the power, Space (A on a gamepad) putts. Esc (Start) pauses.</p>
+      <p><b>Keyboard or gamepad.</b> ${Input.label('left')} ${Input.label('right')} turn the aim, ${Input.label('up')} ${Input.label('down')} set the power, ${Input.label('act')} (A on a gamepad) putts. ${Input.label('pause')} (Start) pauses.</p>
       <p><b>Terrain.</b> Sand grips the ball. Arrows on the grass show a slope. Water costs one stroke and the ball goes back to where you last putted from. Windmills and sliders are timing shots.</p>
       <p><b>The cup.</b> A ball that rolls over the cup slowly drops in. A fast one skips across.</p>
       <p><b>Dotted line.</b> Shows your shot and its first bounce. It ignores slopes, sand and moving parts. Change it in Settings.</p></div>
@@ -334,7 +334,7 @@ function hud() {
   if (ph === 'cpu') prompt(`${P.name} (CPU ${CPU_LEVELS[P.cpu].name}) is lining up`);
   else if (dev === 'touch' || dev === 'mouse') prompt(`${P.name}: drag back to aim, release to putt`);
   else if (dev === 'pad') prompt(`${P.name}: D-pad aim and power · A to putt`);
-  else prompt(`${P.name}: ← → aim · ↑ ↓ power · Space to putt`);
+  else prompt(`${P.name}: ${Input.label('left')} ${Input.label('right')} aim · ${Input.label('up')} ${Input.label('down')} power · ${Input.label('act')} to putt`);
   meter(compact ? (W - mw) / 2 : 16, compact ? H - 62 : H - 24, mw, 10, G.pow, `Power ${Math.round(G.pow * 100)}%`, P.color);
 }
 

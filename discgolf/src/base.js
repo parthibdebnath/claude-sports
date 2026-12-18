@@ -8,11 +8,8 @@ const SETTINGS = ST.settings({ sound: 1, guide: 1 });
 const saveSettings = () => save('settings', SETTINGS);
 
 // Disc golf is turn based, so every device drives the same set of actions. cl and cr bend the throw left and right
-const KEYS = {
-  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  KeyQ: 'cl', KeyE: 'cr', Space: 'act', Enter: 'act', NumpadEnter: 'act', KeyJ: 'act', Backspace: 'back', KeyX: 'back', KeyK: 'back',
-  Escape: 'pause', KeyP: 'pause',
-};
+// keys follow the resort's control standard (CONTROLS.md, KEYSET in shared/core.js)
+const KEYS = stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', back: 'b', cl: 'l', cr: 'r' });
 const Input = createInput(KEYS, ST);
 const pollCore = Input.poll;
 // on top of the core's poll: the shoulder buttons LB and RB are the curve actions. Setting s after the core's poll

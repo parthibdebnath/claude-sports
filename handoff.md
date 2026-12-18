@@ -302,6 +302,12 @@ Guests draw the lane about 80 ms behind the newest `ln` snapshot, interpolating 
 | `flows.js OUTDIR` | title, settings saved, help, setup slots, a real keyboard turn (move, aim, step back, hold power), pause freezing the clock, a fast-forwarded game to the result screen, best score saved, Play again, Quit, and the resort link with `window.RESORT` set. Expect `flows ok`. |
 | `online.js OUTDIR` | a host, a desktop guest and a phone guest link through the real lobby (including a bad code), play a frame each on their own keyboards, compare score cards on all three, compare the guest's lane with the host's after a throw, drop the phone (CPU takes over), finish, Play again and the host leaving. Expect `online ok`. |
 
+## Controls across the resort
+
+`CONTROLS.md` is the standard: every action has a role (a, b, x, y, hold, l / r), and the role fixes its keys, gamepad buttons and touch position. `KEYSET` and `stdKeys()` in `shared/core.js` implement it for the games on the shared core. Sevens Rush (`KEYMAPS` in `engine.js`) and Rally Point (`KEYMAPS` in `courts/src/core.js`) copy the same keys. `node shared/tests/controls.js` loads every built game and checks its real key map.
+
+Changes made when the standard was introduced (December 2026): Sevens Rush's Space moved from sprint to pass (sprint is Shift only), and player 1's C/V/B/F alternates became F/G/R/T. Rally Point's lob left Shift, X and the triggers (now K or G, B on a gamepad). Bowling, golf and Pinewind dropped X as back (K, G or Backspace). Glow Puck's and Bumper Bash's player 2 act moved from right Shift to . or Enter. Apex Circuit's player 2 reset moved from / to ;, and gamepad X no longer brakes. Saved Sevens Rush rebinds still win over the defaults.
+
 ## Rally Point (tennis and badminton)
 
 `courts/` is one game with two sports, built like the others (plain JS on a canvas, classic scripts, art in code, Web Audio). The sport is a setting (`SETTINGS.sport`), and `?sport=tennis` or `?sport=badminton` picks it, which is how the hub's two cards open the same page.
@@ -406,7 +412,7 @@ Load order: `../shared/core.js` → base → sim → render → `../shared/net.j
 
 **Shared core use.** `fitCanvas` sizes the canvas (backing store capped at `DPR_CAP`). Each `Race` has a `Stepper(STEP, 8)` (`race.st`), and `drawView` interpolates with `race.st.alpha`. `Loop` runs `frame(dt)`. Behind any menu (main menu, pause, results) `busy()` is false and the scene is a still picture: `frame()` draws it once, blurs the canvas into itself with `ctx.filter = blur(2 CSS px)`, and sets `Cam.still`. `resize()` and `startDemo()` clear it. The demo race is never simulated. It shows the grid of the selected track. A browser without canvas `filter` support draws it without blur. A hidden page pauses the race and suspends audio. The engine voice reuses the filter and gain of `loopNoise` with its noise source stopped, because the core exposes no compressor node. `gaussOf(r)` is the seeded normal draw for the CPU wobble, the core's `gauss` uses `Math.random`. Check it with `node shared/tests/perf.js racing`. Exception: behind a menu `busy()` stays true for a guest's online race, which goes on and keeps drawing. A host's menu pauses the race for everyone and shows the still picture, while the network work still runs every frame.
 
-**Players and input.** W A S D and R are player 1 (`left`, `right`, `up`, `down`, `reset`). The arrow keys and / (or numpad .) are player 2 (`left2`, `right2`, `up2`, `down2`, `reset2`). With one person on the device, `playerInput(out)` reads both key sets, touch and every gamepad, so the single-player controls are unchanged. With two, `playerInput(out, 0)` reads W A S D, touch and the first gamepad, and `playerInput(out, 1)` reads the arrows and the second gamepad. Y on the second gamepad is `reset2`. Menus take both sets through `dirPr` and `dirRep`. Hints use `keyLab()`. The "Players" choice is saved as `racing.players`, apart from `racing.setup`.
+**Players and input.** Keys follow `CONTROLS.md` (`stdKeys` in `base.js`). W A S D are player 1 (`left`, `right`, `up`, `down`), with `reset` on R (a mnemonic extra), T or I. The arrow keys are player 2 (`left2`, `right2`, `up2`, `down2`), with `reset2` on ; (or Num 5). With one person on the device, `playerInput(out)` reads both key sets, touch and every gamepad, so the single-player controls are unchanged. With two, `playerInput(out, 0)` reads W A S D, touch and the first gamepad, and `playerInput(out, 1)` reads the arrows and the second gamepad. Y on the second gamepad is `reset2`. Menus take both sets through `dirPr` and `dirRep`. Hints use `keyLab()`. The "Players" choice is saved as `racing.players`, apart from `racing.setup`.
 
 **People in a race.** `new Race(T, {humans, names})` makes the first `humans` cars (0 to 4) people, on grid slots `HUMAN_SLOTS` 3, 2, 5, 4. `human: true` still means one. `race.humans` lists them. `race.human` is this device's first car (set by `Game.start`). `race.lead` is the leading person still racing, and the CPU catch-up uses it. `car.local` marks cars driven from this device: only they queue wall and bump sounds and get lap banners. `car.rid` is an online guest's peer id. `car.hitMax` keeps the hardest hit since the host last sent it. The race ends when every car has finished, 10 s after the last person still driving finishes, or at 1500 s.
 
@@ -466,7 +472,7 @@ Each CPU car also has a skill factor of 1 plus or minus 1.5%. The person starts 
 **Known limits.**
 - The art canvas is upscaled about 1.5 to 2.3 times on large screens, so fine detail is soft.
 - Guests have no prediction. Their own car reacts about 80 ms plus the one-way latency after a key.
-- Two players on one keyboard need the keyboard to report both key sets at once. The `Slash` key sits elsewhere on non-US layouts.
+- Two players on one keyboard need the keyboard to report both key sets at once. Keys are read by physical position (`e.code`), so `Slash` and `Semicolon` are the keys in those places on any layout, even where the printed symbol differs.
 - Gamepads are assigned in the browser's gamepad order.
 - No tests cover two players or online play. A `tests/online.js` modelled on bowling's would.
 - Best laps from `logic.js` (CPU, one seed): Harbour Loop 30.3 s, Pine Ridge 47.0 s, Mesa Run 39.7 s. Mean finish times by level: Rookie 91.1 s, Club 81.2 s, Pro 76.2 s.
@@ -534,7 +540,7 @@ First version. Nothing has been built, run or tested yet.
 
 - Classic scripts, one shared scope. Build order is `../shared/core.js` → base → sim → render → ui, and `ui.js` calls `boot()` last. No `shared/net.js`, no online play. One build output, `bumper/index.html` (`node bumper/build.js`).
 - `base.js`: `store('bumper.')`, `SETTINGS` {sound, shake}, `KEYS`, `Input`, `playerInput`, `Sfx`, seeded `rng` and `gaussOf`, `mod`, `wrapPI`.
-  - Player 1 drives with W A S D and boosts with Space or F. Player 2 uses the arrows and Enter, right Shift or `/`. In a one-player game player 1 may use both sets. Menus accept both sets.
+  - Keys follow `CONTROLS.md`. Player 1 drives with W A S D and boosts with Space or F (or J). Player 2 uses the arrows and boosts with . or Enter (Num 1). In a one-player game player 1 may use both sets. Menus accept both sets.
   - `Input.pads[0..1]` are the first two gamepads as analog direction plus boost (A, RB or RT). `Input.stick` is the floating touch stick. `Input.boostTap` latches a boost tap shorter than one frame.
   - Cars are driven from `Input.kb` and the per-pad values, never from `Input.s`, so one pad cannot steer both cars.
 - `sim.js`: `Car` and `Match`, fixed step `1/120` s (at most 8 per frame), metres, `x` right, `y` down, platform centre at (0, 0), radius `R0` 16 m.

@@ -127,7 +127,7 @@ const UI = {
     rows.push(tennis ? this.row('tlen', 'Match', TLEN[SETTINGS.tlen].name) : this.row('blen', 'Match', BLEN[SETTINGS.blen].name));
     if (tennis) rows.push(this.row('surf', 'Surface', SURFACES[SETTINGS.surf].name));
     if (this.mode === 'cpu') rows.push(this.row('cpu', 'Opponent', `${CPU_NAMES[SETTINGS.cpu]} · ${CPU_LV[SETTINGS.cpu].name}`));
-    const foot = this.mode === 'two' ? 'Player 1 (near end): W A S D, F to hit, G to lob, or gamepad 1. Player 2 (far end): arrows, . to hit, / to lob, or gamepad 2.'
+    const foot = this.mode === 'two' ? 'Player 1 (near end): W A S D, Space or F to hit, G to lob, or gamepad 1. Player 2 (far end): arrows, . or Enter to hit, / to lob, or gamepad 2.'
       : this.mode === 'cpu' ? LEVEL_SUB[SETTINGS.cpu] + '.' + (tennis ? ' ' + surfNote() : '') : 'Maple (Hard) plays Orbit (Medium).';
     return `<div class="side wide"><h2 class="hd">${this.mode === 'two' ? 'Two players' : this.mode === 'watch' ? 'Watch' : 'Play the CPU'}</h2><div class="list set">${rows.join('')}
       <button data-i data-act="go" class="go">Start match</button></div><p class="foot">${foot}</p></div>`;
@@ -136,7 +136,7 @@ const UI = {
   act_go() { Game.start(this.mode); this.paused = false; this.show(null); },
   render_help() {
     const t = sportId() === 'tennis';
-    const k = isTouch ? { mv: 'the joystick (drag anywhere on the left)', hit: 'Hit', lob: 'Lob' } : { mv: 'the arrows or W A S D', hit: 'Space, F or J', lob: 'Shift, G or K' };
+    const k = isTouch ? { mv: 'the joystick (drag anywhere on the left)', hit: 'Hit', lob: 'Lob' } : { mv: 'the arrows or W A S D', hit: 'Space or J', lob: 'K' };
     return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">
       <p><b>Move</b> with ${k.mv}. A gamepad works too: stick, A to hit, B to lob, Start to pause.</p>
       <p><b>Swing early.</b> Press ${k.hit} before the ball reaches you: your player gets ready and hits when it arrives. The longer you are ready, the more power (watch the meter), but you move slower while you wait.</p>

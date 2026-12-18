@@ -9,11 +9,8 @@ const saveSettings = () => save('settings', SETTINGS);
 
 // Player 1 has its own key set and the gamepad (the core maps a pad to up, down, left, right, act, back, pause)
 // Player 2 has a second key set. Menus accept both sets
-const KEYS = {
-  KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', Space: 'act', KeyF: 'act',
-  ArrowUp: 'p2up', ArrowDown: 'p2down', ArrowLeft: 'p2left', ArrowRight: 'p2right', Enter: 'p2act', NumpadEnter: 'p2act', ShiftRight: 'p2act',
-  Escape: 'pause', KeyP: 'pause', Backspace: 'back', KeyX: 'back',
-};
+// keys follow the resort's control standard (CONTROLS.md, KEYSET in shared/core.js)
+const KEYS = stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', back: 'b' }, a => 'p2' + a, ['back']);
 const Input = createInput(KEYS, ST);
 
 const Sfx = (() => {

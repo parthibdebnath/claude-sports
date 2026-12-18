@@ -21,6 +21,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Keep everything original. Sevens Rush was inspired by an existing game's genre, but it must not take that game's name, assets or look, and new games follow the same rule.
 
+## Guidelines for every session
+
+Read these before changing anything. They keep ten games built by different sessions feeling like one resort.
+
+1. **Orient first.** Read this file, `prompt.md` (the owner's roadmap), `notes.md` (options already given) and the `handoff.md` section of the game you are touching. Run `git log --oneline -10`: other sessions and the owner commit here too, sometimes as patches.
+2. **Controls follow `CONTROLS.md`.** Every action gets a role (a main, b second or back, x and y extras, hold, l / r pair). Build key maps with `stdKeys()`, so Space and J are always the main action, K always the second, Shift only ever sprint-style holding, Esc/P/Start pause, and two people on one keyboard split into W A S D + Space/F/G and arrows + . / Enter. Hints read the real binding, never a hard-coded key name. Add every new game to `shared/tests/controls.js`.
+3. **Menus look and work alike.** Title screen, then main menu, then setup, then the game. Enter, Space or A confirms. Esc, Backspace or B goes back. Pause opens a menu with Resume, How to play, Settings, Restart and Quit. A result screen offers Play again. With `window.RESORT` set, show "← Resort" on the title and "Back to the resort" in the main menu (links to `../index.html`). Copy the HTML and CSS shell of an existing game rather than inventing new styles.
+4. **Low power on every device.** Build canvas games on `shared/core.js`: canvas scale capped at `DPR_CAP`, a fixed-step `Stepper`, and the idle-rate `Loop` with an honest `busy()`. Draw static scenery once into cached layers, and allocate nothing per frame. One self-contained `index.html` per game, ideally under about 100 KB, with no image or audio files and no runtime dependencies. Check with `shared/tests/perf.js`.
+5. **A game is done when it is tested.** Each game needs a `tests/logic.js` (rules, physics and CPU, headless where possible) and a `tests/flows.js` (menus and a real keyboard game, a phone with touch, the resort link, no console errors). Run them, plus `shared/tests/controls.js` and `resort/tests/hub.js`, and look at the screenshots before committing. Try to break things: rapid presses, pause mid-action, phones in both orientations.
+6. **Adding a game.** Give it its own folder with `build.js` and `src/`, a card in `GAMES` in `resort/src/index.html` with drawn art, an entry in `ONE_FILE` in `resort/build.js`, and checks in `resort/tests/hub.js` and `shared/tests/controls.js`. Then add a section here and in `handoff.md`.
+7. **Builds are committed.** Edit `src/`, rebuild with `node resort/build.js`, and commit the sources and the rebuilt outputs together. The deployed site copies committed outputs only.
+8. **Write it down.** Update `handoff.md` (how it works, tuning values, traps) and this file when behaviour changes. When the owner asks for options, write them in `notes.md`, not in chat. Only ask the owner about permissions or outward-facing steps; make the other decisions and record them.
+9. **Deploy only when asked.** Follow "Deploying" below. Check the live files against the build afterwards.
+
 ## Commands
 
 Run from `sevens-rush/`:
@@ -81,6 +95,7 @@ node tests/logic.js [seeds]              # racing/: tracks, lap counting, collis
 node tests/flows.js OUTDIR               # racing/: menus and a real keyboard race, expect "flows ok"
 # airhockey/, discgolf/ and bumper/ have no tests yet, and racing's tests do not cover two players or online play
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
+node shared/tests/controls.js            # repo root, after the builds: every game's key map follows CONTROLS.md; expect "controls ok"
 node shared/tests/perf.js bowling [budget flags]  # repo root, after the build: 4x CPU throttle, frame times and idle CPU against the budget in handoff.md
 node resort/tests/hub.js OUTDIR          # repo root, after resort/build.js: hub, links both ways, phone; expect "hub ok"
 
@@ -124,7 +139,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - `base.js` builds racing's layer from the shared core: `store('racing.')`, `SETTINGS`, `Input` (the core's, plus analog gamepad steering, a Y reset and a second gamepad for player 2), `playerInput(out, who)`, `dirPr`/`dirRep`/`keyLab`, `Sfx` (engine and tyre voices), and the seeded `rng`, `gaussOf`, `hashStr`, `mod`, `wrapPI`. The core's `gauss` is unseeded, so the seeded one is `gaussOf`.
 - `sim.js` holds `TRACKS`, `Track` (closed spline, walls at `wallD`), `Car` (fixed step `1/120` s), `Race` (checkpoint laps through `cpAdvance`, CPU drivers, collisions, `humans` people on `HUMAN_SLOTS`) and `LEVELS`. Metres, `x` right, `y` down.
 - A car is driven by a small object `{st, th, br}` (`car.in`). `playerInput()` fills it for each person on the device, `Race.drive` for CPU cars, and on the host `Online.hostRecv` for each guest. `car.local` marks cars driven from this device.
-- Two on one device: W A S D and R are player 1, the arrows and / are player 2, and one person uses both sets. `drawView(..., focus2)` frames both cars.
+- Two on one device: W A S D are player 1 (reset R or T), the arrows are player 2 (reset ;), and one person uses both sets. `drawView(..., focus2)` frames both cars.
 - Online: the host runs the Race, and guests send `in` and draw from `s` snapshots 80 ms behind. `Net.cfg.app` is `'racing'`. Messages are in `handoff.md`.
 - Track art is pre-rendered once per track (`makeArt`), and only one track's art is kept in memory.
 - Debug hook `window.__race` (includes `Online` and `Net`). localStorage keys start with `racing.`.
@@ -157,7 +172,8 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### Shared core (`shared/core.js`)
 
-- A classic script with no dependencies, loaded first. It declares globals, so a game must not redeclare `TAU`, `clamp`, `lerp`, `rnd`, `gauss`, `isTouch`, `store`, `DPR_CAP`, `fitCanvas`, `createInput`, `keyName`, `createSynth`, `Stepper` or `Loop`.
+- A classic script with no dependencies, loaded first. It declares globals, so a game must not redeclare `TAU`, `clamp`, `lerp`, `rnd`, `gauss`, `isTouch`, `store`, `DPR_CAP`, `fitCanvas`, `createInput`, `keyName`, `KEYSET`, `stdKeys`, `createSynth`, `Stepper` or `Loop`.
+- `KEYSET` and `stdKeys()` are the control standard (`CONTROLS.md`). Every game on the core builds its `KEYS` with `stdKeys()`.
 - Games do not load it unless they list it in their build. Sevens Rush has its own `engine.js` and does not use it.
 - Games built on it are low power by default (bowling is the first): the backing store is capped at `DPR_CAP` (1.5), frames drop to the idle rate when `busy()` is false, a hidden page runs nothing, and per-frame gradients and `shadowBlur` are replaced by cached sprites. Budgets and the test are in `handoff.md` under "Performance budget".
 

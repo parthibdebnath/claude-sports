@@ -523,7 +523,8 @@ function shade(h, f) { const c = hexRgb(h); const m = v => clamp(Math.round(f < 
 // ============================================================
 const KB = new Set();
 const KEYMAPS = {
-  kbA: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], pass: ['KeyJ', 'KeyC'], shoot: ['KeyK', 'KeyV'], lob: ['KeyL', 'KeyB'], thru: ['KeyI', 'KeyF'], sprint: ['ShiftLeft', 'Space'], swit: ['KeyQ', 'KeyE'] },
+  // the resort's control standard (CONTROLS.md): pass is the main action (A), shoot B, lob X, through ball Y, sprint the held modifier
+  kbA: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], pass: ['KeyJ', 'Space', 'KeyF'], shoot: ['KeyK', 'KeyG'], lob: ['KeyL', 'KeyR'], thru: ['KeyI', 'KeyT'], sprint: ['ShiftLeft'], swit: ['KeyQ', 'KeyE'] },
   kbB: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], pass: ['Period', 'Numpad1'], shoot: ['Slash', 'Numpad2'], lob: ['Comma', 'Numpad3'], thru: ['Semicolon', 'Numpad5'], sprint: ['ShiftRight', 'Numpad0'], swit: ['Quote', 'Numpad4'] },
 };
 const DEFAULT_KEYS = JSON.parse(JSON.stringify(KEYMAPS));

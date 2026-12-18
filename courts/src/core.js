@@ -20,14 +20,15 @@ const saveSettings = () => save('settings', SETTINGS);
 // ---------- keyboard: one shared set of held keys, plus taps latched until the next frame
 const KB = new Set(), TAPS = new Set();
 const KEYMAPS = {
+  // the resort's control standard (CONTROLS.md): hit is the main action (A), lob the second (B)
   // solo: every key works. Two players on one keyboard split it in two
-  kb: { up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], hit: ['Space', 'KeyJ', 'KeyF', 'Period'], lob: ['ShiftLeft', 'ShiftRight', 'KeyK', 'KeyG', 'Slash'] },
-  kbA: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], hit: ['KeyF', 'KeyC'], lob: ['KeyG', 'KeyV'] },
-  kbB: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], hit: ['Period', 'Numpad1', 'KeyK'], lob: ['Slash', 'Numpad2', 'KeyL'] },
+  kb: { up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], hit: ['Space', 'KeyJ', 'KeyF', 'Period', 'Enter', 'NumpadEnter', 'Numpad1'], lob: ['KeyK', 'KeyG', 'Slash', 'Numpad2'] },
+  kbA: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], hit: ['Space', 'KeyF', 'KeyJ'], lob: ['KeyG', 'KeyK'] },
+  kbB: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], hit: ['Period', 'Enter', 'NumpadEnter', 'Numpad1'], lob: ['Slash', 'Numpad2'] },
 };
 const MENU_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'back', Backspace: 'back' };
 const GAME_CODES = new Set([...Object.values(KEYMAPS).flatMap(m => Object.values(m).flat()), 'Escape', 'KeyP', 'Enter', 'Backspace', 'Tab']);
-const KEY_NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Period: '.', Slash: '/', Numpad1: 'Num 1', Numpad2: 'Num 2' };
+const KEY_NAMES = { Space: 'Space', Enter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Period: '.', Slash: '/', Numpad1: 'Num 1', Numpad2: 'Num 2' };
 const keyLabel = c => KEY_NAMES[c] || (c.startsWith('Key') ? c.slice(3) : c);
 // the first key of an action, for on-screen hints
 function keyFor(type, a) {
@@ -59,7 +60,7 @@ class Device {
         const b = n => g.buttons[n] && g.buttons[n].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
         if (Math.hypot(ax, ay) > 0.22) { x += ax; y += ay; }
         x += (b(15) ? 1 : 0) - (b(14) ? 1 : 0); y += (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
-        s.hit = s.hit || b(0) || b(7); s.lob = s.lob || b(1) || b(2) || b(6);
+        s.hit = s.hit || b(0); s.lob = s.lob || b(1);
       }
     } else {
       const m = KEYMAPS[this.type], on = a => m[a].some(c => down.has(c));

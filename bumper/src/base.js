@@ -16,13 +16,10 @@ function rng(seed) {
 const gaussOf = r => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
 
 // ---------- input
-// Player 1 drives with W A S D and boosts with Space. Player 2 drives with the arrow keys and boosts with Enter
+// Player 1 drives with W A S D and boosts with Space or F. Player 2 drives with the arrow keys and boosts with . or Enter
 // In a one-player game player 1 may use either set. Menus accept both sets, so Enter and the arrows work there too
-const KEYS = {
-  KeyW: 'up', KeyA: 'left', KeyS: 'down', KeyD: 'right', Space: 'act', KeyF: 'act',
-  ArrowUp: 'up2', ArrowLeft: 'left2', ArrowDown: 'down2', ArrowRight: 'right2', Enter: 'act2', NumpadEnter: 'act2', ShiftRight: 'act2', Slash: 'act2',
-  Backspace: 'back', Escape: 'pause', KeyP: 'pause',
-};
+// keys follow the resort's control standard (CONTROLS.md, KEYSET in shared/core.js)
+const KEYS = stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', back: 'b' }, a => a + '2', ['back']);
 const Input = createInput(KEYS);
 // pads[0] and pads[1]: the first two connected gamepads as a wanted direction (x, y, length 0..1) and a boost button
 Input.pads = [{ x: 0, y: 0, b: false }, { x: 0, y: 0, b: false }];
