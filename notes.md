@@ -2,6 +2,19 @@
 
 Answers to the "let me know my options" parts of `prompt.md`. Newest first.
 
+## 4. Rally Point (tennis and badminton): what was built, and options
+
+Built: one game, `courts/`, with both racket sports, and a card for each in the resort hub. One player against three CPU levels, two players on one keyboard or two gamepads, or watch two CPUs. Tennis has hard, clay and grass courts, and they play differently: clay bounces higher and slower, grass skids low and fast. Badminton is indoors with a shuttle that slows hard in the air. Real scoring for both (deuce and advantage, tiebreaks, sets; rally scoring to 11 or 21 with a cap). Touch controls on phones. About 90 KB, and the court and stadium are drawn once per resize, so each frame draws only the players, the ball and the scoreboard.
+
+Further options, not built:
+- Online play through `shared/net.js` (the host runs the match, the guest sends stick and buttons). This is the natural next step, because both games already use it.
+- Doubles, two against two, for four local players.
+- Changing ends after odd games (tennis) and at 11 (badminton).
+- A line-review replay ("challenge") for close calls.
+- Table tennis, squash and pickleball. They can reuse the same flight model, solver and CPU with new court sizes and bounce values.
+- A career or tour mode: a ladder of CPU opponents with different styles (serve-and-volley, baseliner).
+- Wind for outdoor tennis, as a surface-and-weather option.
+
 ## 1. Do the pitch surfaces change the physics?
 
 Yes, rain and snow do. Floodlights (night) are visual only and play exactly like a sunny day. The weather is picked in Settings → Pitch & weather (or at random). Everything lives in the `Match` constructor in `sevens-rush/src/sim.js`.

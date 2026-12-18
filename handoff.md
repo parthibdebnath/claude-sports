@@ -269,6 +269,41 @@ Guests draw the lane about 80 ms behind the newest `ln` snapshot, interpolating 
 | `flows.js OUTDIR` | title, settings saved, help, setup slots, a real keyboard turn (move, aim, step back, hold power), pause freezing the clock, a fast-forwarded game to the result screen, best score saved, Play again, Quit, and the resort link with `?from=resort`. Expect `flows ok`. |
 | `online.js OUTDIR` | a host, a desktop guest and a phone guest link through the real lobby (including a bad code), play a frame each on their own keyboards, compare score cards on all three, compare the guest's lane with the host's after a throw, drop the phone (CPU takes over), finish, Play again and the host leaving. Expect `online ok`. |
 
+## Rally Point (tennis and badminton)
+
+`courts/` is one game with two sports, built like the others (plain JS on a canvas, classic scripts, art in code, Web Audio). The sport is a setting (`SETTINGS.sport`), and `?sport=tennis` or `?sport=badminton` picks it, which is how the hub's two cards open the same page.
+
+```
+courts/
+  src/
+    core.js     helpers, load/save (keys start with rallypoint.), SETTINGS, KEYMAPS (kb solo, kbA and kbB for two players), Device, Input (menus), Touch (joystick + Hit/Lob), Sfx
+    sim.js      SPORTS, SURFACES, TLEN/BLEN match lengths, CPU_LV, flight(), simFlight(), solveShot(), TennisScore, BadScore, Player, Match (rules, serve, hitting, CPU)
+    render.js   camera (setCam/proj/fitCam), cached court+stadium and net layers, players, ball or shuttle, scoreboard, banners, prompts
+    ui.js       Game (the match and the demo match behind the menus), UI (DOM menus), the frame loop, boot()
+    shell.html  HTML and CSS; build.js inlines the JS at /*__GAME__*/
+  build.js      -> index.html (single file, about 90 KB)
+  tests/        headless.js (loads sim.js in Node), logic.js, flows.js
+```
+
+**Physics.** Metres; `x` across, `y` along (net at 0, the near player on `y < 0`), `z` up. `flight()` is the single step for everything (1/240 s): quadratic drag (`k`, tiny for a tennis ball, 0.19 for a shuttle so it slows to about 7 m/s), a topspin dip, the net (a tape clip may dribble over), and either a bounce (tennis, surface `e` and `mu`) or a landing (shuttle). Surfaces: hard (true bounce), clay (slower, higher: longer rallies), grass (low and fast).
+
+**Shots.** `solveShot` bisects launch speed at a fixed angle until the ball lands on the target, then steepens until it clears the net by the shot's margin; for a shuttle out of range it flattens a steep shot instead (drag makes the best angle well under 45°). Shot kinds: tennis `drive`, `smash`, `lob`, `drop`; badminton `smash`, `drive`, `clear`, `drop`, `netshot`, `lift`. The target comes from the stick (or the CPU's choice); scatter grows with a poor contact (distance and height), power and an assisted swing.
+
+**Hitting.** A human presses Hit or Lob before the ball arrives (`P.ready`, moving at 40% speed while charging, power builds over 0.5 s, gives up after 1.6 s). `tryHit` fires when the ball is in reach and at the sweet spot, about to leave reach, about to bounce, or moving away. Swing assist (default on) hits for a human who did not press, weaker and less accurate. The CPU always swings when the ball is in its zone.
+
+**Rules.** Tennis: the serve must land in the diagonal box (`inBox`); a net cord that lands in is a let; two faults lose the point; a ball must bounce before the receiver can return a serve; volleys are allowed in the rally; a second bounce or a ball reaching the fence after a good bounce wins the point. Badminton: rally scoring, serve from the right on an even score into the diagonal court beyond the short service line (singles: up to the back line), lands in or out. Scoring: `TennisScore` (15/30/40, deuce and advantage, tiebreak at N-all with the serve changing after one point and then every two, sets) and `BadScore` (to 11 or 21, two clear, cap 15 or 30, best of 1 or 3). The ends do not change.
+
+**CPU** (`CPU_LV`: Easy, Medium, Hard). It waits its reaction time after the opponent's shot, predicts the flight with `findContact` (the same `flight()`), stands a forearm's length beside the chosen contact point, and picks a shot from the opponent's position (`cpuChoose`): away from them, lobs or passing shots against a net player, the odd drop shot, and the better CPUs come in behind short balls. Tuning targets (`tests/logic.js` prints a sample): Medium-v-Medium tennis rallies average about 10–15 shots, badminton about 15–20; Hard beats Easy nearly always.
+
+**Tests** (run from `courts/` after `node build.js`):
+
+| Script | What it checks |
+| --- | --- |
+| `logic.js [N]` | Node only: tennis calls, deuce/advantage, break/set/match point, tiebreak serve order, sets; badminton rally scoring, two clear, the cap; the solver's accuracy; serve in/fault/double fault/let, long/wide/line-is-in/net; badminton service court; every match length finishes with no NaN; Hard beats Easy. Expect `logic ok`. |
+| `flows.js OUTDIR` | menus and the sport row, a keyboard serve, a real ready-and-swing that sends the ball back, pause, a fast-forwarded match to the result screen, Play again, two players on one keyboard (F does not serve for Player 2, Period does), `?from=resort&sport=…`, a phone's joystick and Hit button. Expect `flows ok`. |
+
+**Not done yet:** online play (the `shared/net.js` host model would fit: the host runs `Match`, guests send stick and buttons), doubles, changing ends, a ball-tracking line review, and sound checked by a person.
+
 ## Online play: `shared/net.js`
 
 Shared by both games and concatenated into their builds. WebRTC with a star topology: the host links to each guest, up to 3. Each link has two data channels: `r` (reliable, ordered) and `u` (unreliable, `maxRetransmits: 0`, for snapshots).
@@ -283,11 +318,11 @@ Shared by both games and concatenated into their builds. WebRTC with a star topo
 
 ## The resort hub
 
-`resort/src/index.html` is one self-contained page: a night sky with a small stadium, a card for each open game (Sevens Rush, Starlight Lanes) and smaller "coming soon" cards (Tennis, Badminton, Volleyball, Golf, Gridiron, Ultimate, Hockey, Racing, Chess). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
+`resort/src/index.html` is one self-contained page: a night sky with a small stadium, a card for each open game (Sevens Rush, Starlight Lanes, and Tennis and Badminton, which both open Rally Point in `courts/`) and smaller "coming soon" cards (Volleyball, Golf, Gridiron, Ultimate, Hockey, Racing, Chess). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
 
 **Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html?from=resort`, and with that query each game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu, both going to `../index.html`. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
 
-**Build.** `node resort/build.js` rebuilds Sevens Rush's `web/` and bowling's `index.html` (skip that with `--no-games`), then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`) and `bowling/index.html`. About 313 KB in total. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
+**Build.** `node resort/build.js` rebuilds Sevens Rush's `web/` and bowling's `index.html` (skip that with `--no-games`), and Rally Point's `courts/index.html`, then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`, without its dotfiles), `bowling/index.html` and `courts/index.html`. About 400 KB in total. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
 
 **Deploy.** The resort has no deploy target yet. A natural choice is a new Vercel project serving `site/`. That is the owner's decision, and `sevens-rush.vercel.app` stays as it is.
 

@@ -16,15 +16,15 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.goto(url); await pg.waitForFunction(() => window.__resort);
   await wait(300); await pg.screenshot({ path: `${out}/hub_01_desktop.png`, fullPage: true });
   const info = await pg.evaluate(() => ({ open: document.querySelectorAll('#open .card').length, soon: document.querySelectorAll('#soon .card').length, blank: [...document.querySelectorAll('.card canvas')].filter(c => !c.width).length }));
-  ok(info.open === 2 && info.soon >= 8, `two open games and the coming-soon list: ${info.open} + ${info.soon}`);
+  ok(info.open === 4 && info.soon >= 6, `four open games and the coming-soon list: ${info.open} + ${info.soon}`);
   ok(info.blank === 0, 'every card has its art drawn');
   // the night sky sits behind the page, so nothing in front of it may paint a background
   ok(await pg.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgba(0, 0, 0, 0)' && document.getElementById('sky').width > 0), 'the sky canvas is drawn and not covered');
-  ok(!reqs.some(u => /sevens-rush|bowling/.test(u)), 'the hub loads no game files');
+  ok(!reqs.some(u => /sevens-rush|bowling|courts/.test(u)), 'the hub loads no game files');
 
   // coming soon: a note, no navigation
-  await pg.click('[data-soon=Tennis]'); await wait(250);
-  ok(await pg.evaluate(() => document.getElementById('toast').classList.contains('on') && /Tennis/.test(document.getElementById('toast').textContent)), 'a coming-soon card says so');
+  await pg.click('[data-soon=Golf]'); await wait(250);
+  ok(await pg.evaluate(() => document.getElementById('toast').classList.contains('on') && /Golf/.test(document.getElementById('toast').textContent)), 'a coming-soon card says so');
   ok(pg.url() === url, 'a coming-soon card does not navigate');
 
   // keyboard from a fresh load: the first press picks the first game, then arrows move by position
@@ -67,11 +67,23 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.waitForFunction(() => window.__resort);
   ok(pg.url() === url + 'index.html', 'Sevens Rush returns to the hub');
 
+  // Rally Point: each card opens its own sport, and both ways back reach the hub
+  for (const sp of ['tennis', 'badminton']) {
+    await pg.click(`[data-id=${sp}]`);
+    await pg.waitForURL(new RegExp(`courts/index\\.html\\?from=resort&sport=${sp}`)); await pg.waitForFunction(() => window.__courts);
+    await wait(300);
+    ok(await pg.evaluate(s => window.__courts.SPORTS[['tennis', 'badminton'][window.__courts.SETTINGS.sport]].id === s, sp), `the ${sp} card opens Rally Point on ${sp}`);
+    await pg.screenshot({ path: `${out}/hub_07_${sp}_title.png` });
+    await pg.click('.toresort');
+    await pg.waitForFunction(() => window.__resort);
+    ok(await pg.evaluate(s => document.querySelector(`[data-id=${s}]`).classList.contains('last'), sp), `back at the hub, ${sp} is remembered as the last game`);
+  }
+
   // the site opened from disk (file://): folder links do not resolve there, so every link names index.html
   const fp = await br.newPage({ viewport: { width: 1280, height: 800 } });
   fp.on('pageerror', e => errs.push('file: ' + e.message));
   await fp.goto('file:///' + path.resolve(__dirname, '../../site/index.html').replace(/\\/g, '/')); await fp.waitForFunction(() => window.__resort);
-  for (const [id, hook] of [['sevens-rush', '__game'], ['bowling', '__bowl']]) {
+  for (const [id, hook] of [['sevens-rush', '__game'], ['bowling', '__bowl'], ['tennis', '__courts']]) {
     await fp.click(`[data-id=${id}]`);
     const loaded = await fp.waitForFunction(h => !!window[h], hook, { timeout: 8000 }).then(() => true, () => false);
     ok(loaded, `from disk, the ${id} card opens the game`);

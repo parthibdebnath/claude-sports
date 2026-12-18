@@ -6,6 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `sevens-rush/`: a seven-a-side arcade football game in plain JavaScript on a 2D canvas: no framework, no runtime dependencies, no image or audio files (art is drawn in code, sound is synthesised with Web Audio).
 - `bowling/`: "Starlight Lanes", ten-pin bowling built the same way. One build output, `bowling/index.html`.
+- `courts/`: "Rally Point", tennis and badminton in one game (the sport is a setting, `?sport=tennis|badminton` picks it). One build output, `courts/index.html`. Local play only so far (vs CPU, two players, watch).
 - `shared/net.js`: online play between devices (WebRTC, one device hosts). Both games concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`) and a static server (`serve.js`) that the other tests reuse.
 - `resort/`: the hub page (`resort/src/index.html`) and `resort/build.js`, which assembles hub plus games into `site/` (generated, gitignored).
 - `handoff.md`: the detailed reference: architecture, ball/AI/keeper internals, tuning values, deploy procedure and known traps. Read the relevant section before changing game logic. Keep it up to date when behaviour changes.
@@ -64,6 +65,10 @@ node tests/flows.js OUTDIR               # bowling/: menus and a real keyboard g
 node tests/online.js OUTDIR              # bowling/: host plus two guests in one browser; expect "online ok"
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
 node resort/tests/hub.js OUTDIR          # repo root, after resort/build.js: hub, links both ways, phone; expect "hub ok"
+
+node courts/build.js                     # courts/src -> courts/index.html
+node tests/logic.js [N]                  # courts/: scoring, line calls, serve rules, solver, CPU matches (plain Node, no browser); expect "logic ok"
+node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and swing, pause, two players, result, resort link, phone; expect "flows ok"
 ```
 
 - These tests find Playwright through `shared/tests/pw.js`: the `PW` env var, then a normal `require`, then `sevens-rush/node_modules/playwright`. Each exits non-zero on failure.
@@ -95,6 +100,14 @@ node resort/tests/hub.js OUTDIR          # repo root, after resort/build.js: hub
 - `Input` latches a key tap (`tap`) so a press shorter than one frame still counts.
 - Debug hook `window.__bowl`. localStorage keys start with `starlight.`.
 
+### Rally Point (tennis and badminton)
+
+- Classic scripts, build order core → sim → render → ui, and `ui.js` calls `boot()` last. `sim.js` has no DOM access, so `tests/headless.js` runs it in Node through `vm`.
+- `flight()` is the one integration step (`STEP=1/240`, drag, topspin dip, net, bounce or shuttle landing). The live ball, the CPU's prediction (`findContact`) and the shot solver (`solveShot`) all use it, so a solved shot lands where it was aimed (within centimetres) before the deliberate scatter is added. Change ball physics only inside `flight()`.
+- Humans press Hit or Lob *before* the ball arrives (`P.ready`); the stroke fires when the ball enters reach. Swing assist hits for a human who did not press. The stick at contact aims (left/right, and deep/short relative to the player's end).
+- `Match` phases: `intro`, `serve`, `toss`, `rally`, `dead`, `fault`, `over`. Scoring lives in `TennisScore` / `BadScore`.
+- Devices are polled once per frame in `Game.update`, then `Match.control()` reads them once per frame; physics runs per step. Debug hook `window.__courts`. localStorage keys start with `rallypoint.`.
+
 ### Online play (`shared/net.js`)
 
 - Star topology. The host runs the game, guests send only inputs, and the host sends state on every phase change plus snapshots 30 times a second. Guests draw about 80 ms behind the newest snapshot.
@@ -107,7 +120,8 @@ node resort/tests/hub.js OUTDIR          # repo root, after resort/build.js: hub
 
 - Each game is a separate page. The hub links to `<game>/index.html?from=resort`, and with that query each game shows "← Resort" on its title and "Back to the resort" in its menu, both going to `../index.html`. Keep `index.html` in these links: `file://` has no folder index. The hub loads no game code, and leaving a game frees all of its memory.
 - The hub's art is drawn once per resize, with no animation loop. Gamepads are polled only while one is connected.
-- Add a game: append it to `GAMES` in `resort/src/index.html` (with an art function), copy its build in `resort/build.js`, and extend `resort/tests/hub.js`.
+- Add a game: append it to `GAMES` in `resort/src/index.html` (with an art function; `href` overrides the link, as the Tennis and Badminton cards both open `courts/`), copy its build in `resort/build.js`, and extend `resort/tests/hub.js`.
+- `sevens-rush/build-web.js` keeps dotfiles in `web/` (`.vercel/` links the Vercel project, `.gitignore`); `resort/build.js` does not copy them into `site/`.
 
 ## Build quirks
 

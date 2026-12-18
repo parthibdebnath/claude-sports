@@ -5,7 +5,9 @@ const { minify } = require(T + 'terser');
 const CleanCSS = require(T + 'clean-css');
 (async () => {
   const out = path.join(__dirname, 'web');
-  fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out);
+  // Clear old build files but keep dotfiles (web/.vercel links the Vercel project, web/.gitignore).
+  fs.mkdirSync(out, { recursive: true });
+  for (const f of fs.readdirSync(out)) if (!f.startsWith('.')) fs.rmSync(path.join(out, f), { recursive: true, force: true });
   // net.js is shared with the other resort games and has to load first
   const names = ['net', 'engine', 'sim', 'render', 'online', 'ui'], tags = [];
   for (const n of names) {
@@ -20,5 +22,5 @@ const CleanCSS = require(T + 'clean-css');
   html = html.replace(/\n\s+/g, '\n');
   fs.writeFileSync(path.join(out, 'index.html'), html);
   for (const f of ['index.html', 'style.css']) { const p = path.join(out, f); fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/"/g, "'")); }
-  for (const f of fs.readdirSync(out)) console.log(f, fs.statSync(path.join(out, f)).size);
+  for (const f of fs.readdirSync(out)) if (!f.startsWith('.')) console.log(f, fs.statSync(path.join(out, f)).size);
 })();

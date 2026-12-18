@@ -64,9 +64,11 @@ footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
 const GAMES = [
   { id: 'sevens-rush', name: 'Sevens Rush', sub: 'Seven-a-side arcade football', tags: ['1–4 players', 'Online', 'Cup'], bg: '#1f6b3a', art: football },
   { id: 'bowling', name: 'Starlight Lanes', sub: 'Ten-pin bowling under neon', tags: ['1–4 players', 'Online', 'CPU bowlers'], bg: '#2a1650', art: bowling },
+  // Rally Point plays both racket sports; the card picks which one it opens with
+  { id: 'tennis', href: 'courts/index.html?from=resort&sport=tennis', name: 'Tennis', sub: 'Rally Point · hard, clay or grass', tags: ['1–2 players', 'CPU rivals'], bg: '#2f7d4f', art: tennis },
+  { id: 'badminton', href: 'courts/index.html?from=resort&sport=badminton', name: 'Badminton', sub: 'Rally Point · shuttle duels indoors', tags: ['1–2 players', 'CPU rivals'], bg: '#355a9c', art: badminton },
 ];
 const SOON = [
-  ['Tennis', 'Rallies on grass and clay', '#2f7d4f', tennis], ['Badminton', 'Fast shuttle duels', '#355a9c', badminton],
   ['Volleyball', 'Beach two-on-two', '#d39a4a', volleyball], ['Golf', 'Nine holes of trouble', '#3d8a3a', golf],
   ['Gridiron', 'American football plays', '#4b6b2c', gridiron], ['Ultimate', 'Frisbee end-zone runs', '#2d7f8a', frisbee],
   ['Hockey', 'Ice, sticks and pucks', '#5d88b8', hockey], ['Racing', 'Laps around the track', '#5a5a66', racing],
@@ -76,7 +78,7 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 const last = store.get('resort.last');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const open = document.getElementById('open'), soon = document.getElementById('soon');
-open.innerHTML = GAMES.map(g => `<a class="card${g.id === last ? ' last' : ''}" href="${g.id}/index.html?from=resort" data-id="${g.id}" style="--bg:${g.bg}"><span class="pic"><canvas></canvas><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`).join('');
+open.innerHTML = GAMES.map(g => `<a class="card${g.id === last ? ' last' : ''}" href="${g.href || g.id + '/index.html?from=resort'}" data-id="${g.id}" style="--bg:${g.bg}"><span class="pic"><canvas></canvas><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`).join('');
 soon.innerHTML = SOON.map(([n, s, bg]) => `<button class="card" data-soon="${esc(n)}" style="--bg:${bg}"><canvas></canvas><span class="txt"><b>${esc(n)}</b><small>${esc(s)}</small></span></button>`).join('');
 const cards = [...document.querySelectorAll('.card')];
 const arts = [...GAMES.map(g => g.art), ...SOON.map(s => s[3])];
