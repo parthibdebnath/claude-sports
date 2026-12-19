@@ -74,7 +74,7 @@ const UI = {
   // ---------------- title
   // the copy inside the resort offers the way back on the title and main menu
   render_title() {
-    return `<div class="title-wrap"><h1 class="logo"><span>Sevens</span><span>Rush</span></h1>
+    return `<div class="title-wrap"><h1 class="logo"><span>Soccer</span></h1>
       <p class="tag">Seven-a-side arcade football for up to four players on one screen</p>
       <button class="press" data-i data-act="start">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}<p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
   },
@@ -85,7 +85,7 @@ const UI = {
     if (CAN_FULL) it.push(['full', 'Full screen', 'Fill the whole display']);
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const pad = Devices.find(d => d.type === 'pad');
-    return `<div class="side"><h1 class="logo small"><span>Sevens</span><span>Rush</span></h1>
+    return `<div class="side"><h1 class="logo small"><span>Soccer</span></h1>
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
       <p class="foot">${Devices.filter(d => d.type === 'pad').length} gamepad(s) connected · keyboard ready${isTouch ? ' · touch ready' : ''}${pad ? ` · gamepad menus: stick or D-pad, ${keyFor(pad, 'pass')} select, ${keyFor(pad, 'shoot')} back` : ''}</p></div>`;
   },

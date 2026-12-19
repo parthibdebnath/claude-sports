@@ -1,4 +1,4 @@
-// Pinewind build: src/ -> index.html (one self-contained file, no dependencies, no network code)
+// Disc Golf build: src/ -> index.html (one self-contained file, no dependencies, no network code)
 const fs = require('fs'), path = require('path');
 const dir = __dirname;
 // core.js is shared with the other resort games and comes first. ui.js comes last and calls boot()

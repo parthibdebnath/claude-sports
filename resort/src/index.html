@@ -62,21 +62,21 @@ footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
 'use strict';
 // ---------- the games. Open ones link to their own folder, so nothing loads until it is picked
 const GAMES = [
-  { id: 'sevens-rush', name: 'Sevens Rush', sub: 'Seven-a-side arcade football', tags: ['1–4 players', 'Online', 'Cup'], bg: '#1f6b3a', art: football },
-  { id: 'bowling', name: 'Starlight Lanes', sub: 'Ten-pin bowling under neon', tags: ['1–4 players', 'Online', 'CPU bowlers'], bg: '#2a1650', art: bowling },
-  // Rally Point plays both racket sports, and the card picks which one it opens with
-  { id: 'tennis', href: 'courts/index.html?sport=tennis', name: 'Tennis', sub: 'Rally Point · hard, clay or grass', tags: ['1–2 players', 'CPU rivals'], bg: '#2f7d4f', art: tennis },
-  { id: 'badminton', href: 'courts/index.html?sport=badminton', name: 'Badminton', sub: 'Rally Point · shuttle duels indoors', tags: ['1–2 players', 'CPU rivals'], bg: '#355a9c', art: badminton },
-  { id: 'golf', name: 'Lantern Links', sub: 'Mini golf after dark', tags: ['1–4 players', 'CPU golfers'], bg: '#0e3a2e', art: golf },
-  { id: 'racing', name: 'Apex Circuit', sub: 'Top-down track racing', tags: ['1–4 players', 'Online', 'CPU rivals'], bg: '#5a5a66', art: racing },
-  { id: 'airhockey', name: 'Glow Puck', sub: 'Neon air hockey, two thumbs, one phone', tags: ['1–2 players', 'CPU rival'], bg: '#151a3a', art: airhockey },
-  { id: 'discgolf', name: 'Pinewind', sub: 'Disc golf through the pines', tags: ['1–4 players', 'CPU throwers'], bg: '#2f6b3a', art: discgolf },
-  { id: 'bumper', name: 'Bumper Bash', sub: 'Knock rivals off the arena', tags: ['1–2 players', 'CPU drivers'], bg: '#3a1d4a', art: bumper },
-  { id: 'chess', name: 'Velvet Gambit', sub: 'Chess in a quiet lounge', tags: ['1–2 players', 'CPU rivals'], bg: '#6b4a2f', art: chess },
+  { id: 'sevens-rush', name: 'Soccer', sub: 'Seven-a-side arcade football', tags: ['1–4 players', 'Online', 'Cup'], bg: '#1f6b3a', art: football },
+  { id: 'bowling', name: 'Bowling', sub: 'Ten-pin bowling under neon', tags: ['1–4 players', 'Online', 'CPU bowlers'], bg: '#2a1650', art: bowling },
+  // the courts game plays both racket sports, and the card picks which one it opens with
+  { id: 'tennis', href: 'courts/index.html?sport=tennis', name: 'Tennis', sub: 'Hard, clay or grass courts', tags: ['1–2 players', 'CPU rivals'], bg: '#2f7d4f', art: tennis },
+  { id: 'badminton', href: 'courts/index.html?sport=badminton', name: 'Badminton', sub: 'Shuttle duels indoors', tags: ['1–2 players', 'CPU rivals'], bg: '#355a9c', art: badminton },
+  { id: 'golf', name: 'Mini Golf', sub: 'Nine holes after dark', tags: ['1–4 players', 'CPU golfers'], bg: '#0e3a2e', art: golf },
+  { id: 'racing', name: 'Racing', sub: 'Top-down track racing', tags: ['1–4 players', 'Online', 'CPU rivals'], bg: '#5a5a66', art: racing },
+  { id: 'airhockey', name: 'Air Hockey', sub: 'Neon air hockey, two thumbs, one phone', tags: ['1–2 players', 'CPU rival'], bg: '#151a3a', art: airhockey },
+  { id: 'discgolf', name: 'Disc Golf', sub: 'Nine holes through the pines', tags: ['1–4 players', 'CPU throwers'], bg: '#2f6b3a', art: discgolf },
+  { id: 'bumper', name: 'Bumper Cars', sub: 'Knock rivals off the arena', tags: ['1–2 players', 'CPU drivers'], bg: '#3a1d4a', art: bumper },
+  { id: 'chess', name: 'Chess', sub: 'A quiet game in the lounge', tags: ['1–2 players', 'CPU rivals'], bg: '#6b4a2f', art: chess },
 ];
 const SOON = [
-  ['Volleyball', 'Beach two-on-two', '#d39a4a', volleyball], ['Gridiron', 'American football plays', '#4b6b2c', gridiron], ['Ultimate', 'Frisbee end-zone runs', '#2d7f8a', frisbee],
-  ['Hockey', 'Ice, sticks and pucks', '#5d88b8', hockey],
+  ['Volleyball', 'Beach two-on-two', '#d39a4a', volleyball], ['American Football', 'Plays from the line', '#4b6b2c', gridiron], ['Ultimate Frisbee', 'End-zone runs', '#2d7f8a', frisbee],
+  ['Ice Hockey', 'Sticks, skates and pucks', '#5d88b8', hockey],
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 const last = store.get('resort.last');
@@ -158,7 +158,7 @@ function pin(g, x, y, s) {
 function bowling(g, w, h) {
   g.fillStyle = '#e2b77c'; g.beginPath(); g.moveTo(w * .38, h * .3); g.lineTo(w * .62, h * .3); g.lineTo(w * .9, h); g.lineTo(w * .1, h); g.fill();
   g.strokeStyle = 'rgba(120,70,30,.25)'; g.lineWidth = 1; for (let i = 1; i < 10; i++) { g.beginPath(); g.moveTo(w * (.38 + i * .024), h * .3); g.lineTo(w * (.1 + i * .08), h); g.stroke(); }
-  g.fillStyle = '#ff5fa2'; g.font = `900 italic ${h * .1}px Rubik,sans-serif`; g.textAlign = 'center'; g.shadowColor = '#ff5fa2'; g.shadowBlur = 12; g.fillText('STARLIGHT', w * .5, h * .2); g.shadowBlur = 0;
+  g.fillStyle = '#ff5fa2'; g.font = `900 italic ${h * .1}px Rubik,sans-serif`; g.textAlign = 'center'; g.shadowColor = '#ff5fa2'; g.shadowBlur = 12; g.fillText('BOWLING', w * .5, h * .2); g.shadowBlur = 0;
   const rows = [[0], [-1, 1], [-2, 0, 2], [-3, -1, 1, 3]];
   // back row first, so nearer pins overlap the ones behind
   for (let r = 3; r >= 0; r--) for (const c of rows[r]) pin(g, w * .5 + c * w * .026, h * (.46 + (3 - r) * .045), h * (.19 + (3 - r) * .012));

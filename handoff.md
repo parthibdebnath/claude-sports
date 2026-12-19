@@ -1,10 +1,10 @@
-# Handoff: Sevens Rush and the sports resort
+# Handoff: Soccer and the sports resort
 
-Read this before changing anything. It records what exists, how it works, how it is built, tested and deployed, and the traps found along the way. Most of it covers Sevens Rush. The resort's other parts (Starlight Lanes bowling, `shared/net.js`, the hub) are at the end, from "Starlight Lanes" on.
+Read this before changing anything. It records what exists, how it works, how it is built, tested and deployed, and the traps found along the way. Most of it covers Soccer. The resort's other parts (Bowling bowling, `shared/net.js`, the hub) are at the end, from "Bowling" on.
 
 ## What it is
 
-**Sevens Rush** is a seven-a-side arcade football game for the browser, with local multiplayer for up to four players (two keyboard layouts, gamepads, touch). It started as a request for "accurate Super Liquid Soccer". We deliberately built an **original** game instead: its own name, clubs, art and look. Its mechanics follow what research found about that genre and game (pass / shoot / chip / through ball / sprint with fading stamina / switch player, fouls and cards, set pieces, headers and volleys, keeper saves, cup, penalties). Do not rename it to, or copy assets from, the existing game.
+**Soccer** is a seven-a-side arcade football game for the browser, with local multiplayer for up to four players (two keyboard layouts, gamepads, touch). It started as a request for "accurate Super Liquid Soccer". We deliberately built an **original** game instead: its own name, clubs, art and look. Its mechanics follow what research found about that genre and game (pass / shoot / chip / through ball / sprint with fading stamina / switch player, fouls and cards, set pieces, headers and volleys, keeper saves, cup, penalties). Do not rename it to, or copy assets from, the existing game.
 
 Everything is hand-written plain JavaScript drawn on a 2D canvas. There is no framework, no external runtime dependency, and no image or audio files: the art is drawn in code and the sound is synthesised with Web Audio. The only network request is the Google Fonts stylesheet (Rubik), which falls back to system-ui.
 
@@ -233,7 +233,7 @@ Copy from a JSON-escaped view of each file (`json.dumps(line)[1:-1]` per line) s
 
 The project is not linked to the repo, so a push does not deploy by itself. The `*-parthibdebnaths-projects.vercel.app` URLs are behind Vercel's login. The production domain is public.
 
-`sevens-rush.vercel.app` is the older standalone copy of Sevens Rush and is updated separately (above). The resort's `sevens-rush/` is always the current build.
+`sevens-rush.vercel.app` is the older standalone copy of Soccer and is updated separately (above). The resort's `sevens-rush/` is always the current build.
 
 ## Tuning reference (current values)
 
@@ -254,9 +254,9 @@ The project is not linked to the repo, so a push does not deploy by itself. The 
 - Not measured on real devices: the touch changes and the low-power values below were set by reading code and by emulation, not by timing on a phone.
 - Keep the work original (see "What it is"): new names, art and identity.
 
-## Starlight Lanes (bowling)
+## Bowling (bowling)
 
-`bowling/` is ten-pin bowling for 1 to 4 bowlers (humans, CPU at three levels, or online guests), built like Sevens Rush: plain JS on a canvas, classic scripts sharing one global scope, art drawn in code, sound from Web Audio.
+`bowling/` is ten-pin bowling for 1 to 4 bowlers (humans, CPU at three levels, or online guests), built like Soccer: plain JS on a canvas, classic scripts sharing one global scope, art drawn in code, sound from Web Audio.
 
 ```
 bowling/
@@ -304,11 +304,11 @@ Guests draw the lane about 80 ms behind the newest `ln` snapshot, interpolating 
 
 ## Controls across the resort
 
-`CONTROLS.md` is the standard: every action has a role (a, b, x, y, hold, l / r), and the role fixes its keys, gamepad buttons and touch position. `KEYSET` and `stdKeys()` in `shared/core.js` implement it for the games on the shared core. Sevens Rush (`KEYMAPS` in `engine.js`) and Rally Point (`KEYMAPS` in `courts/src/core.js`) copy the same keys. `node shared/tests/controls.js` loads every built game and checks its real key map.
+`CONTROLS.md` is the standard: every action has a role (a, b, x, y, hold, l / r), and the role fixes its keys, gamepad buttons and touch position. `KEYSET` and `stdKeys()` in `shared/core.js` implement it for the games on the shared core. Soccer (`KEYMAPS` in `engine.js`) and Tennis and Badminton (`KEYMAPS` in `courts/src/core.js`) copy the same keys. `node shared/tests/controls.js` loads every built game and checks its real key map.
 
-Changes made when the standard was introduced (December 2026): Sevens Rush's Space moved from sprint to pass (sprint is Shift only), and player 1's C/V/B/F alternates became F/G/R/T. Rally Point's lob left Shift, X and the triggers (now K or G, B on a gamepad). Bowling, golf and Pinewind dropped X as back (K, G or Backspace). Glow Puck's and Bumper Bash's player 2 act moved from right Shift to . or Enter. Apex Circuit's player 2 reset moved from / to ;, and gamepad X no longer brakes. Saved Sevens Rush rebinds still win over the defaults.
+Changes made when the standard was introduced (December 2026): Soccer's Space moved from sprint to pass (sprint is Shift only), and player 1's C/V/B/F alternates became F/G/R/T. Tennis and Badminton's lob left Shift, X and the triggers (now K or G, B on a gamepad). Bowling, golf and Disc Golf dropped X as back (K, G or Backspace). Air Hockey's and Bumper Cars's player 2 act moved from right Shift to . or Enter. Racing's player 2 reset moved from / to ;, and gamepad X no longer brakes. Saved Soccer rebinds still win over the defaults.
 
-## Rally Point (tennis and badminton)
+## Tennis and Badminton (courts)
 
 `courts/` is one game with two sports, built like the others (plain JS on a canvas, classic scripts, art in code, Web Audio). The sport is a setting (`SETTINGS.sport`), and `?sport=tennis` or `?sport=badminton` picks it, which is how the hub's two cards open the same page.
 
@@ -343,7 +343,7 @@ courts/
 
 **Not done yet:** online play (the `shared/net.js` host model would fit: the host runs `Match`, guests send stick and buttons), doubles, changing ends, a ball-tracking line review, and sound checked by a person. It has its own `src/core.js` rather than `shared/core.js`, so it is not in the performance budget table.
 
-## Lantern Links (golf)
+## Mini Golf (golf)
 
 `golf/` is nine-hole mini golf for 1 to 4 players (any mix of humans and CPU at three levels, hot-seat), built like the other games: plain JS on a canvas, classic scripts in one global scope, art drawn in code, sound from Web Audio. There is no online play and `shared/net.js` is not in the build. `logic.js` and `flows.js` pass. Nobody has played it yet.
 
@@ -391,7 +391,7 @@ Load order: `shared/core.js` → base → holes → sim → render → ui. Run `
 | `logic.js [N]` | scoring words and totals, hole data (tee and cup on dry ground, whole-tick periods), 400 random shots per hole (inside the course, no NaN, bounded time, correct resting state), sand, water, slope, bank and cup rules on test strips, the game flow for a hole in one, a water penalty and a pick-up, planner slicing, repeat after one mover cycle, CPU levels ranked in order, Pro finishing every hole within the limit over N rounds (default 6), and a four-CPU round. It takes a few minutes. Expect `logic ok`. |
 | `flows.js OUTDIR` | title, settings saved, help, setup slots, a real keyboard stroke, a CPU turn, a mouse drag stroke, pause freezing the clock, the scorecard, a fast-forwarded round to the result screen, best round saved, Play again, Quit, a portrait phone and the resort link with `window.RESORT` set. Expect `flows ok`. |
 
-## Apex Circuit (racing)
+## Racing (racing)
 
 `racing/` is top-down track racing on three circuits. It is built like bowling: plain JS on a canvas, classic scripts in one global scope, art drawn in code, sound synthesised with Web Audio. One person races five CPU drivers, two people share one screen and keyboard, or up to four race online (a host and three guests, with CPU drivers in the other cars). `logic.js` and `flows.js` passed before multiplayer was added. Two-player and online play have not been run yet, and nobody has played it.
 
@@ -485,7 +485,7 @@ Each CPU car also has a skill factor of 1 plus or minus 1.5%. The person starts 
 | `logic.js [seeds]` | wall clearance and corner radius on each track, lap counting (clean laps, a cut, reversing, jitter), acceleration, braking to a stop then reverse at most `vrev`, grass, random driving staying inside the walls, high-speed wall hits, a head-on hit, a six-car pile-up, six CPU cars finishing three laps on every track, CPU levels ranked in order, catch-up under 6% (the person's car driven by the CPU, so it does not block the grid), determinism. Expect `logic ok` |
 | `flows.js OUTDIR` | title, settings saved, help, setup clicks, a real keyboard race (gas, steer, reset), pause and resume, restart, a fast-forwarded race to the results table, best lap saved, race again, quit, the resort link, and a landscape phone with touch Gas. Expect `flows ok` |
 
-## Glow Puck (air hockey)
+## Air Hockey (air hockey)
 
 Built, played by bots and tested (`tests/logic.js`, `tests/flows.js`). Not yet played by a person.
 
@@ -527,7 +527,7 @@ Balance is measured against two human-like bots, the same `Cpu` with a person's 
 - `tests/logic.js`: fold and `inHalf`, goals, rails, posts, friction, the speed cap, the stuck rule (centre line included), serves, full matches (nothing leaves the table, the puck never rests inside a mallet) and the balance above. `tests/flows.js`: menus, settings, a keyboard match, mouse, pause, a hidden page, a won match and its record, rematch, two players on one keyboard, key mashing, a phone in portrait with one and two fingers, landscape, and the resort link.
 - Not checked by a person: whether the mallet should sit slightly ahead of the finger on touch, and how the sounds feel.
 
-## Pinewind (disc golf)
+## Disc Golf (disc golf)
 
 Built, played and tested (December 2026). `node tests/logic.js` and `node tests/flows.js OUTDIR` from `discgolf/`.
 
@@ -555,7 +555,7 @@ Built, played and tested (December 2026). `node tests/logic.js` and `node tests/
 - Debug hook `window.__disc`. localStorage keys start with `discgolf.`, best round under `best` (the lowest human total, saved at the result).
 - Tests: `logic.js` checks zones and the seeded forest, flight (distance tables, `powerFor`, curve, fade, wind, the guide against the real flight), the basket (putts from 2 to 11.5 m, wide and short putts, a fast drive clanking out), water, trees, the road, scoring text, and CPU rounds per level (`node tests/logic.js [rounds]`, default 6, about a minute). `flows.js` covers menus and settings, a keyboard turn (aim, power mark, curve keys, tap hint, wind-up, Back cancel, release near the mark), the CPU's turn, pause and the scorecard, Esc during a wind-up, a mouse drag and a click that is not a throw, a fast-forwarded round to the result and the saved best, Play again, Quit, key mashing, a phone (finger drag, curve button, pause button, landscape) and the resort link.
 
-## Bumper Bash (bumper)
+## Bumper Cars (bumper)
 
 Built, played and tested (December 2026). `node tests/logic.js` and `node tests/flows.js OUTDIR` from `bumper/`.
 
@@ -588,7 +588,7 @@ Built, played and tested (December 2026). `node tests/logic.js` and `node tests/
 - `base.js` reads the gamepads from `Input.gp`, the list the core's poll already fetched, so there is one `getGamepads()` call a frame.
 - Tests: `logic.js` covers top speed, stopping, turning, boost and its cooldown, head-on and T-bone hits (impulse, stun, spin, credit), a soft touch, a pile of four cars, hit masses, falling alone and being shoved off, the round winner and the next round, a draw, the shrinking edge, full CPU matches (no NaN, targets, round lengths, determinism by seed), mixed levels and the human-like bots. `flows.js` covers menus and settings, setup, the countdown holding cars, W and the arrows driving, Space boosting, pause and a hidden page, a finished match with stats, rematch, quit, two players on one keyboard, key mashing, a phone stick and Boost button in both orientations and the resort link.
 
-## Velvet Gambit (chess)
+## Chess (chess)
 
 Built and tested (December 2026). `node tests/logic.js` (plain Node) and `node tests/flows.js OUTDIR` from `chess/`.
 
@@ -609,13 +609,13 @@ Built and tested (December 2026). `node tests/logic.js` (plain Node) and `node t
   - Pointer: tap or click a piece then a square, or drag it there. A press on the picked piece lets go of it unless it was dragged. Keys: the first arrow press shows the cursor (on the picked piece or the last cursor square), arrows move it in screen directions (the board may be turned).
   - Board turning: against the CPU your side is at the bottom. Two players: White at the bottom, or the side to move with "Turn the board" on.
   - Promotion is a small menu (`promo`) of four sprites, by click or arrows and the main action.
-- `render.js`: `layout()` sets `L` (landscape: board left, a side panel with the two cards, the move list and the Undo and Hint buttons; portrait: cards above and below the board, buttons under the bottom card). The room, frame, squares, grain and coordinates are one cached layer (`View.bg`, keyed by size, theme, coordinates and flip). Pieces are vector paths baked once per piece and size (`sprite()`). A frame is drawn only when `View.dirty` (a move, a slide, a drag, the cursor, a menu change), so an idle board costs nothing. `busy()` is the slide, a drag or held input.
+- `render.js`: `layout()` sets `L` (landscape: board left, a side panel with the two cards, the move list and the Undo and Hint buttons; portrait: cards above and below the board, buttons under the bottom card). The room, frame, squares, grain and coordinates are one cached layer (`View.bg`, keyed by size, theme, coordinates and flip). Pieces are the lichess default set ("cburnett", by Colin M.L. Burnett, GPLv2 or later), embedded as SVG strings in `PIECE_SVG`. `loadPieces()` turns them into images once at start (about 1 ms; `sprite()` returns null and the board draws without pieces until they load, then repaints), and each piece is baked once per size (`sprite()`). The credit is in the How to play screen and README. The owner asked for these pieces (December 2026), so they are the one exception to drawing everything ourselves; because of the GPL, keep the credit and the licence note with them. A frame is drawn only when `View.dirty` (a move, a slide, a drag, the cursor, a menu change), so an idle board costs nothing. `busy()` is the slide, a drag or held input.
 - Debug hook `window.__chess` (`Game`, `UI`, `Eng`, `Brain`, `LEVELS`, `L`, `sqXY`, `sqAt`, and `SX`/`SY` getters). localStorage keys start with `chess.` (settings, setup, game, stats).
 - Tests: `logic.js` (plain Node) checks perft on six standard positions (start to depth 5, 4,865,609), make/unmake over 60 random games (position, keys and kings), FEN, notation (disambiguation, castling, promotion, en passant, mate), castling rules, en passant rules including the pinned case, the four promotions, every way a game ends, mates in one and two, taking a hanging queen, a timed search stopping in time, and the levels against each other. `flows.js` covers menus and settings, clicks, a drag, the keyboard cursor, the CPU answering from its worker, take-back by key and button, a hint, pause and a hidden page, the saved game after a reload, resigning and the record, a two-player fool's mate with the board turning, promotion to a knight with the keyboard, key mashing, a phone (taps as Black, landscape) and the resort link.
 
 ## Online play: `shared/net.js`
 
-Shared by Sevens Rush, bowling and racing and concatenated into their builds. WebRTC with a star topology: the host links to each guest, up to 3. Each link has two data channels: `r` (reliable, ordered) and `u` (unreliable, `maxRetransmits: 0`, for snapshots).
+Shared by Soccer, bowling and racing and concatenated into their builds. WebRTC with a star topology: the host links to each guest, up to 3. Each link has two data channels: `r` (reliable, ordered) and `u` (unreliable, `maxRetransmits: 0`, for snapshots).
 
 **Signalling: a 6-digit room code over public WebTorrent trackers.** No server of our own.
 - `cfg.trackers` lists three `wss://` trackers. All three relayed an offer and an answer when checked in December 2026. None promises uptime, so every tracker is used at once and any one is enough.
@@ -632,7 +632,7 @@ Shared by Sevens Rush, bowling and racing and concatenated into their builds. We
 
 ## Shared core: `shared/core.js`
 
-One classic script that games concatenate first. Bowling, golf and racing use it. Sevens Rush has its own `engine.js`. Only what bowling really uses is in it, plus key rebinding because the next games need it.
+One classic script that games concatenate first. Bowling, golf and racing use it. Soccer has its own `engine.js`. Only what bowling really uses is in it, plus key rebinding because the next games need it.
 
 | Name | What it is |
 | --- | --- |
@@ -642,7 +642,7 @@ One classic script that games concatenate first. Bowling, golf and racing use it
 | `createInput(keys, store)` | keys is `{KeyCode: action}`. Returns `{s, p, held, pr(a), rep(a), tap, kb, touch, last, active, label(a), bind(action, codes), poll(dt), clear(), init()}`. A tap latches until the next poll. Gamepad buttons map to the actions `left`, `right`, `up`, `down`, `act`, `back` and `pause`, and `getGamepads()` is only called after a `gamepadconnected` event. `bind` replaces an action's keys and saves them under `keys`. `label(a)` is the on-screen name of its first key, which hints must use |
 | `createSynth(isOn)` | Web Audio helper: `unlock()` (call from a gesture), `setOn`, `hold(true/false)` (suspend or resume), `live()`, `now()`, `noise(t, dur, freq, q, peak, type)`, `tone(t, freq, dur, peak, type, slide)`, `loopNoise(freq)`. A game writes its named sounds on top, as `Sfx` in `bowling/src/base.js` |
 | `Stepper(step, max)` | fixed-step accumulator. `run(dt, fn, max)` calls `fn` once per step and stops when `fn` returns true. It drops time beyond the cap. `alpha` is the interpolation fraction and `peak` the most steps in one call |
-| `Loop` | `Loop.start({frame(dt), busy(), hide(), show()})`. `frame` gets `dt` clamped to 0.05 s. See Low power under Starlight Lanes. `Loop.poke()` asks for full-rate frames for 1.5 s. Keys and pointer presses poke it already |
+| `Loop` | `Loop.start({frame(dt), busy(), hide(), show()})`. `frame` gets `dt` clamped to 0.05 s. See Low power under Bowling. `Loop.poke()` asks for full-rate frames for 1.5 s. Keys and pointer presses poke it already |
 
 Rebinding has no menu in bowling yet. `Input.bind('act', ['KeyZ'])` works from the console, and the hints and help text already read `Input.label()`.
 
@@ -650,26 +650,26 @@ Rebinding has no menu in bowling yet. `Input.bind('act', ['KeyZ'])` works from t
 
 A game must stay cheap on a mid-range phone. Check it with `node shared/tests/perf.js` (repo root, after the build, with `$env:PLAYWRIGHT_BROWSERS_PATH='0'`). The test loads the build in Chromium as a landscape phone (844x390 at 3x), slows the CPU 4x with the DevTools Protocol command `Emulation.setCPUThrottlingRate`, measures CPU and script share in each idle state from the `Performance.getMetrics` values `TaskDuration` and `ScriptDuration`, then samples `requestAnimationFrame` intervals over a gameplay window. It also reads the heap through `performance.memory`, the peak steps per frame, and the build size. It prints JSON and exits 1 when a limit passed as a flag is exceeded. A limit that is left out is not checked.
 
-Each budget is the first measured run rounded up, with the measurement in brackets. None has been checked on a real device, and 4x throttling on a desktop is only a rough stand-in for a phone. `--idle-cpu` is one limit for every idle state of a game, so the most expensive state sets it. Results move from run to run on a desktop with other programs open: the same Sevens Rush build gave a 95th percentile of 33 ms in some runs and 50 ms in others, and bowling passed twice after failing once. Run a failing game two or three more times before treating it as a regression.
+Each budget is the first measured run rounded up, with the measurement in brackets. None has been checked on a real device, and 4x throttling on a desktop is only a rough stand-in for a phone. `--idle-cpu` is one limit for every idle state of a game, so the most expensive state sets it. Results move from run to run on a desktop with other programs open: the same Soccer build gave a 95th percentile of 33 ms in some runs and 50 ms in others, and bowling passed twice after failing once. Run a failing game two or three more times before treating it as a regression.
 
 | Game | Frame time (4x throttle) | Script per frame | Steps per frame | Idle CPU (menus, between turns) | Heap | Build |
 | --- | --- | --- | --- | --- | --- | --- |
-| Sevens Rush | median 17 ms, 95th percentile 34 ms (16.7 and 33.4, with 21 ms of main-thread work per frame of which 2.8 ms is script) | 4 ms (2.8) | not exposed (loop cap 14) | 2% (87 and 83 before the still picture, 15.1 and 14.4 with it, 0.1 and 0.2 with the idle frame timer) | 20 MB (7, now 17 to 22 from run to run, the peak before garbage collection) | 300 KB raw (292, the unminified `index.html`) |
-| Starlight Lanes | median 34 ms, 95th percentile 50 ms (first run: 33.3 and 50, with 28 ms of main-thread work per frame of which 3.3 ms is script, so canvas drawing is the cost) | 6 ms | 16 (the `Stepper` cap, 12 in practice) | 5% of one core (first run: 4.3% and 4.5%) | 40 MB (first run: 3.5 MB) | 120 KB raw (112 KB now) |
+| Soccer | median 17 ms, 95th percentile 34 ms (16.7 and 33.4, with 21 ms of main-thread work per frame of which 2.8 ms is script) | 4 ms (2.8) | not exposed (loop cap 14) | 2% (87 and 83 before the still picture, 15.1 and 14.4 with it, 0.1 and 0.2 with the idle frame timer) | 20 MB (7, now 17 to 22 from run to run, the peak before garbage collection) | 300 KB raw (292, the unminified `index.html`) |
+| Bowling | median 34 ms, 95th percentile 50 ms (first run: 33.3 and 50, with 28 ms of main-thread work per frame of which 3.3 ms is script, so canvas drawing is the cost) | 6 ms | 16 (the `Stepper` cap, 12 in practice) | 5% of one core (first run: 4.3% and 4.5%) | 40 MB (first run: 3.5 MB) | 120 KB raw (112 KB now) |
 | Golf | median 17 ms, 95th percentile 20 ms (16.7 and 16.7, 4.1 ms of main-thread work per frame) | 4 ms (1.3 first run, 2.6 second run: the CPU planner's work varies with the shots) | not exposed | 2% (0.7 main menu, 0.6 aiming) | 10 MB (2.4) | 90 KB raw (80) |
 | Racing | median 17 ms, 95th percentile 20 ms (16.7 and 16.8, 11.9 ms of main-thread work per frame) | 2 ms (0.9) | 8, the `Stepper` cap (6) | 2% (0.5 main menu, 0.4 paused, down from 42 and 2.0 before the still picture) | 10 MB (4.3) | 90 KB raw (80) |
-| Glow Puck | median 17 ms, 95th percentile 17 ms (16.7 and 16.7, 10.8 ms of main-thread work per frame) | 2 ms (1.4) | 16, the `Stepper` cap (12) | 2% (1.1 main menu, 1.2 paused) | 10 MB (2.5) | 70 KB raw (65) |
+| Air Hockey | median 17 ms, 95th percentile 17 ms (16.7 and 16.7, 10.8 ms of main-thread work per frame) | 2 ms (1.4) | 16, the `Stepper` cap (12) | 2% (1.1 main menu, 1.2 paused) | 10 MB (2.5) | 70 KB raw (65) |
 
 Commands:
-- Starlight Lanes: `node shared/tests/perf.js bowling --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 5 --heap-mb 40 --max-kb 120`
-- Sevens Rush: `node shared/tests/perf.js sevens --p50-ms 17 --p95-ms 34 --js-ms 4 --idle-cpu 2 --heap-mb 20 --max-kb 300`
+- Bowling: `node shared/tests/perf.js bowling --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 5 --heap-mb 40 --max-kb 120`
+- Soccer: `node shared/tests/perf.js sevens --p50-ms 17 --p95-ms 34 --js-ms 4 --idle-cpu 2 --heap-mb 20 --max-kb 300`
 - Golf: `node shared/tests/perf.js golf --p50-ms 17 --p95-ms 20 --js-ms 4 --idle-cpu 2 --heap-mb 10 --max-kb 90`
 - Racing: `node shared/tests/perf.js racing --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 90`
-- Glow Puck: `node shared/tests/perf.js airhockey --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 70`
-- Pinewind: `node shared/tests/perf.js discgolf --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 110` (30 fps in the test: the rotated hole art, see the Pinewind section; script about 4.7 ms a frame, mostly the CPU planner's 6 ms slices)
+- Air Hockey: `node shared/tests/perf.js airhockey --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 70`
+- Disc Golf: `node shared/tests/perf.js discgolf --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 110` (30 fps in the test: the rotated hole art, see the Disc Golf section; script about 4.7 ms a frame, mostly the CPU planner's 6 ms slices)
 
-- Velvet Gambit: `node shared/tests/perf.js chess --p50-ms 17 --p95-ms 20 --js-ms 3 --idle-cpu 2 --heap-mb 16 --max-kb 110` (the gameplay window drags a piece round while Pro thinks in its worker)
-- Bumper Bash: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 90` (p95 is the shrinking phase, when the ground is drawn in full each frame)
+- Chess: `node shared/tests/perf.js chess --p50-ms 17 --p95-ms 20 --js-ms 3 --idle-cpu 2 --heap-mb 16 --max-kb 110` (the gameplay window drags a piece round while Pro thinks in its worker)
+- Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 90` (p95 is the shrinking phase, when the ground is drawn in full each frame)
 
 Racing's build now includes `shared/net.js` and `online.js`, so its `--max-kb 90` limit will likely fail until racing is measured again.
 
@@ -679,14 +679,14 @@ Rules for every game: cap the canvas ratio with `fitCanvas`, run frames at the i
 
 ## The resort hub
 
-`resort/src/index.html` is one self-contained page: a night sky with a small stadium, a card for each open game (Sevens Rush, Starlight Lanes, Tennis and Badminton, which both open Rally Point in `courts/` with `?sport=`, Lantern Links, Apex Circuit, Glow Puck, Pinewind, Bumper Bash, Velvet Gambit) and smaller "coming soon" cards (Volleyball, Gridiron, Ultimate, Hockey). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
+`resort/src/index.html` is one self-contained page: a night sky with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess) and smaller "coming soon" cards (Volleyball, American Football, Ultimate Frisbee, Ice Hockey). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
 
 **Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` (`copyGame`) adds `<script>window.RESORT = 1</script>` after `<head>` in each game page it copies into `site/`. With that flag (`FROM_RESORT` in each game's `ui.js`) the game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu, both going to `../index.html`. The flag survives a reload and works from disk. The standalone builds (`sevens-rush.vercel.app`, each game's own `index.html`) have no flag and show no resort link. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
 
-**Build.** `node resort/build.js` rebuilds Sevens Rush's `web/`, and the `index.html` of every game listed in `ONE_FILE` (bowling, courts, golf, racing, airhockey, discgolf, bumper). Skip that with `--no-games`. It then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`, without its dotfiles) and `<game>/index.html` for each `ONE_FILE` game. About 860 KB in total. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
+**Build.** `node resort/build.js` rebuilds Soccer's `web/`, and the `index.html` of every game listed in `ONE_FILE` (bowling, courts, golf, racing, airhockey, discgolf, bumper). Skip that with `--no-games`. It then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`, without its dotfiles) and `<game>/index.html` for each `ONE_FILE` game. About 860 KB in total. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
 
 **Deploy.** The resort has no deploy target yet. A natural choice is a new Vercel project serving `site/`. That is the owner's decision, and `sevens-rush.vercel.app` stays as it is.
 
-**Test.** `node resort/tests/hub.js OUTDIR` (repo root, after the build) serves `site/` over HTTP and checks: the cards and their art, that the hub requests no game files, the coming-soon note, keyboard movement, opening and returning from Sevens Rush and Starlight Lanes (title button and menu item), the Tennis and Badminton cards opening Rally Point on their sport, the "Play again" memory, no sideways scroll on a phone, a tap opening a game, and every game opening and returning with the site loaded from disk. Expect `hub ok`.
+**Test.** `node resort/tests/hub.js OUTDIR` (repo root, after the build) serves `site/` over HTTP and checks: the cards and their art, that the hub requests no game files, the coming-soon note, keyboard movement, opening and returning from Soccer and Bowling (title button and menu item), the Tennis and Badminton cards opening Tennis and Badminton on their sport, the "Play again" memory, no sideways scroll on a phone, a tap opening a game, and every game opening and returning with the site loaded from disk. Expect `hub ok`.
 
 **Add a game.** Put it in its own folder with a build. Add an entry to `GAMES` in `resort/src/index.html` with an art function, add its folder to `ONE_FILE` in `resort/build.js`, show the resort link when `window.RESORT` is set, and extend `resort/tests/hub.js`.

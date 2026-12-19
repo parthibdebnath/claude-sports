@@ -113,7 +113,7 @@ const UI = {
     if ((I.pr('back') || I.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
   },
   render_title() {
-    return `<div class="title-wrap"><h1 class="logo"><span>Bumper</span><span>Bash</span></h1>
+    return `<div class="title-wrap"><h1 class="logo"><span>Bumper</span><span>Cars</span></h1>
       <p class="tag">Four bumper cars, one shrinking platform. Shove the others off and be the last car standing.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
@@ -123,7 +123,7 @@ const UI = {
     const it = [['setup', 'Play', 'One or two players against CPU cars'], ['help', 'How to play', 'Controls, boosts and the shrinking edge'], ['settings', 'Settings', 'Sound and screen shake']];
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const st = load('stats', { played: 0, won: 0 });
-    return `<div class="side"><h1 class="logo small"><span>Bumper</span><span>Bash</span></h1>
+    return `<div class="side"><h1 class="logo small"><span>Bumper</span><span>Cars</span></h1>
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
       <p class="foot">${st.played ? `Matches won on this device: ${st.won} of ${st.played}` : 'No matches played yet on this device'}</p></div>`;
   },

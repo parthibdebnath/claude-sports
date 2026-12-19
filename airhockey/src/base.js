@@ -1,4 +1,4 @@
-// base.js: Glow Puck on top of shared/core.js: storage, settings, key map, input and the game's sounds
+// base.js: Air Hockey on top of shared/core.js: storage, settings, key map, input and the game's sounds
 
 const ST = store('airhockey.');
 const { load, save } = ST;

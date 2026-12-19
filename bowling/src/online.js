@@ -1,4 +1,4 @@
-// online.js: Starlight Lanes between devices. One device hosts and runs the game (physics, scoring, CPU bowlers)
+// online.js: Bowling between devices. One device hosts and runs the game (physics, scoring, CPU bowlers)
 // Guests mirror it from the host's messages, and aim and bowl their own turns. Transport: Net, from shared/net.js
 // Host to guests: st (state, reliable, on every phase change), aim (the bowler's line, fast, 30 a second), ln (ball and pins, fast, 30 a second while they move), hello, lobby
 // Guests to host: aim (their own line while it is their turn, fast) and throw (reliable)

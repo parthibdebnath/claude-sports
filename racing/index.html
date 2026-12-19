@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Apex Circuit</title>
-<meta name="description" content="Apex Circuit is a top-down track racing game for the browser. Race CPU drivers over three circuits, with grip, drift, kerbs and grass run-off. Two players can share one screen, or up to four race online. Plays with keyboard, gamepad or touch.">
+<title>Racing</title>
+<meta name="description" content="Top-down track racing for the browser. Race CPU drivers over three circuits, with grip, drift, kerbs and grass run-off. Two players can share one screen, or up to four race online. Plays with keyboard, gamepad or touch.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
@@ -98,7 +98,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Apex Circuit race track"></canvas>
+<canvas id="game" aria-label="Race track"></canvas>
 <div id="menu" class="menu" hidden></div>
 <button id="pause" hidden aria-label="Pause">II</button>
 <div id="touch" hidden>
@@ -346,7 +346,7 @@ const Loop = {
   },
 };
 
-// base.js: Apex Circuit on top of shared/core.js: storage, settings, key map, input, seeded random numbers and the game's sounds
+// base.js: Racing on top of shared/core.js: storage, settings, key map, input, seeded random numbers and the game's sounds
 
 const ST = store('racing.');
 const { load, save } = ST;
@@ -1525,7 +1525,7 @@ const UI = {
     if ((Input.pr('back') || Input.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
   },
   render_title() {
-    return `<div class="title-wrap"><h1 class="logo"><span>Apex</span><span>Circuit</span></h1>
+    return `<div class="title-wrap"><h1 class="logo"><span>Racing</span></h1>
       <p class="tag">Top-down track racing. Five CPU drivers, three circuits, one chequered flag.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
@@ -1536,7 +1536,7 @@ const UI = {
       ['join', 'Join with code', 'Enter the 6-digit code from the host'], ['help', 'How to drive', 'Controls, grip and lap rules'], ['settings', 'Settings', 'Sound and speed units']];
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const laps = TRACKS.map(t => [t.name, Game.bestLap(t.id)]).filter(x => x[1]), f = Online.flash; Online.flash = '';
-    return `<div class="side"><h1 class="logo small"><span>Apex</span><span>Circuit</span></h1>${f ? `<p class="flash">${esc(f)}</p>` : ''}
+    return `<div class="side"><h1 class="logo small"><span>Racing</span></h1>${f ? `<p class="flash">${esc(f)}</p>` : ''}
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
       <p class="foot">${laps.length ? 'Best laps on this device: ' + laps.map(x => x[0] + ' ' + fmtLap(x[1])).join(' · ') : 'No laps set yet on this device'}</p></div>`;
   },
@@ -1656,7 +1656,7 @@ function frame(dt) {
   Game.draw(dt);
 }
 
-// online.js: Apex Circuit between devices. One device hosts and runs the race (physics, laps, collisions, CPU drivers)
+// online.js: Racing between devices. One device hosts and runs the race (physics, laps, collisions, CPU drivers)
 // Guests send their controls and draw the race from the host's snapshots, about 80 ms behind. Transport: Net, from shared/net.js
 // Host to guests: hello, go (a race starts), s (every car, fast, 30 a second), lap (to the guest whose car completed a lap), over, note, lobby
 // Guests to host: in (controls and a reset counter, fast, 30 a second). Every message except hello and lobby carries the race number g

@@ -1,4 +1,4 @@
-// base.js: Bumper Bash on top of shared/core.js: storage, settings, key map, input for two local drivers, seeded random numbers and the game's sounds
+// base.js: Bumper Cars on top of shared/core.js: storage, settings, key map, input for two local drivers, seeded random numbers and the game's sounds
 
 const ST = store('bumper.');
 const { load, save } = ST;

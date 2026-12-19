@@ -1,4 +1,4 @@
-// holes.js: the nine holes of Pinewind. Units are metres, x runs right and y runs DOWN the page (screen style)
+// holes.js: the nine holes of Disc Golf. Units are metres, x runs right and y runs DOWN the page (screen style)
 // size     [w, h] the playable map. Beyond its edge is out of bounds (the white stakes)
 // tee      [x, y] the tee pad. aim [x, y] (optional) is where the pad points when that is not the basket, on doglegs
 // basket   [x, y]

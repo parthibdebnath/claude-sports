@@ -2,7 +2,7 @@
 
 Answers to the "let me know my options" parts of `prompt.md`, in the order they were asked.
 
-## 4. Rally Point (tennis and badminton): what was built, and options
+## 4. Tennis and Badminton (courts): what was built, and options
 
 Built: one game, `courts/`, with both racket sports, and a card for each in the resort hub. One player against three CPU levels, two players on one keyboard or two gamepads, or watch two CPUs. Tennis has hard, clay and grass courts, and they play differently: clay bounces higher and slower, grass skids low and fast. Badminton is indoors with a shuttle that slows hard in the air. Real scoring for both (deuce and advantage, tiebreaks, sets; rally scoring to 11 or 21 with a cap). Touch controls on phones. About 90 KB, and the court and stadium are drawn once per resize, so each frame draws only the players, the ball and the scoreboard.
 
@@ -39,7 +39,7 @@ Short answer: it can work without you running a server. The best fit is one play
 - The host's browser runs the normal simulation. Each remote player is just another input device, so the game logic does not change.
 - About 30 times a second the host sends a snapshot of the ball and players (about 240–480 bytes, roughly 7–15 KB/s per player). Guests draw the snapshots smoothly, about 70–100 ms behind.
 - On the same Wi-Fi it feels local. Over the internet a guest's controls lag by roughly 100–180 ms (an estimate). That is acceptable for arcade football but worse than the host gets.
-- Lockstep or rollback netcode (what fighting games use) is a poor fit. Sevens Rush calls `Math.random` in about 44 places and relies on trigonometry that is not guaranteed to give identical results in different browsers, so two devices would drift apart. Rollback would also need to re-run 14-player AI many times per frame, which phones cannot afford.
+- Lockstep or rollback netcode (what fighting games use) is a poor fit. Soccer calls `Math.random` in about 44 places and relies on trigonometry that is not guaranteed to give identical results in different browsers, so two devices would drift apart. Rollback would also need to re-run 14-player AI many times per frame, which phones cannot afford.
 - Turn-based games (chess, cards, golf) are simpler: send each move and have both sides check it.
 
 **How devices find each other (signalling).** WebRTC always needs a short handshake through a third party, even on a LAN. Browsers cannot open raw network sockets or scan the local network. Options that need no server of your own:
@@ -85,7 +85,7 @@ Sources the research used: Cloudflare Realtime TURN and pricing docs, Cloudflare
 
 ## 3. More games and activities for the resort
 
-You listed: bowling, tennis, badminton, volleyball, golf, American football, frisbee and ultimate frisbee, hockey, track racing, and chess. Below are further ideas. Effort is a rough guess for a canvas game built the way Sevens Rush is (S small, M medium, L large). "Shares" names existing code a game could reuse.
+You listed: bowling, tennis, badminton, volleyball, golf, American football, frisbee and ultimate frisbee, hockey, track racing, and chess. Below are further ideas. Effort is a rough guess for a canvas game built the way Soccer is (S small, M medium, L large). "Shares" names existing code a game could reuse.
 
 **Ball and court sports**
 - Basketball, 3-on-3 half court (M). Shares team AI ideas with football.
@@ -93,7 +93,7 @@ You listed: bowling, tennis, badminton, volleyball, golf, American football, fri
 - Squash (S). One court, wall physics.
 - Beach volleyball 2-on-2 (S–M). Could be a mode of volleyball.
 - Handball (M). Close to football: shares pitch, AI, keeper and set pieces.
-- Futsal or five-a-side (S). A mode of Sevens Rush with walls or a smaller pitch.
+- Futsal or five-a-side (S). A mode of Soccer with walls or a smaller pitch.
 - Rugby sevens (L). Shares the football engine. Tackles, rucks and lineouts make it big.
 - Dodgeball (S–M). Chaotic party game, ideal for four local players.
 - Netball (M).
@@ -115,7 +115,7 @@ You listed: bowling, tennis, badminton, volleyball, golf, American football, fri
 - Skee-ball and arcade basketball shoot (S). Fit the "resort arcade" theme.
 - Horseshoes, cornhole, bocce / pétanque (S each). Lawn games fit a resort well.
 - Skeet / clay shooting (S).
-- Penalty shoot-out challenge (S). Already exists inside Sevens Rush and could be its own attraction.
+- Penalty shoot-out challenge (S). Already exists inside Soccer and could be its own attraction.
 
 **Racing and movement**
 - Track athletics: 100 m sprint button-mash, hurdles, relay (S each).
@@ -161,11 +161,11 @@ You listed: bowling, tennis, badminton, volleyball, golf, American football, fri
 - Leaderboards: local best scores first. Online boards would need the same server pieces as online play.
 - Weather and time of day shared across the resort (rain at the resort means rain in every outdoor game).
 - Photo mode and replay sharing as GIFs.
-- Spectator or "TV" mode: CPU-versus-CPU matches running on the resort screens, like the Sevens Rush demo match behind its menus.
+- Spectator or "TV" mode: CPU-versus-CPU matches running on the resort screens, like the Soccer demo match behind its menus.
 - Unlockables: kits, balls, courts and celebration dances, earned by playing.
 - Accessibility options shared across games: one-button modes, colour-blind palettes, larger text, slower speeds.
 
-**Suggested order after the hub** (fun, effort and code reuse): bowling, mini golf, tennis (with table tennis and badminton as variants of the same engine), volleyball, darts, then chess. Ice hockey, basketball and American football are larger but can reuse ideas from Sevens Rush.
+**Suggested order after the hub** (fun, effort and code reuse): bowling, mini golf, tennis (with table tennis and badminton as variants of the same engine), volleyball, darts, then chess. Ice hockey, basketball and American football are larger but can reuse ideas from Soccer.
 
 ## 5. More exciting games, all free to build and run
 
@@ -187,19 +187,30 @@ The request: games for web and phones that differ from each other more than tenn
 | Sumo push-out | Four-player chaos, 30-second rounds, ring shrinks. | Stick, one button | 1–4 local, online | None | S |
 | Downhill ski or snowboard | Endless course generated from a seed, gates, jumps, a daily seed for a shared challenge. | One thumb steers | 1 | Racing's seeded `rng` | S |
 | Athletics party pack | Sprint, hurdles, long jump and javelin as one attraction with a medal table. | Tap rhythm and timing | 1–4 local | None | S per event |
-| Arcade ice hockey 3v3 | Boards, body checks, slapshots, a goalie. You listed hockey. | Stick, two buttons | 1–4 local, online | Sevens Rush team AI and keeper ideas | M |
-| Basketball 2v2 or 3v3 | Dunks, blocks, shot timing. | Stick, two buttons | 1–4 local, online | Sevens Rush team AI ideas | M |
+| Arcade ice hockey 3v3 | Boards, body checks, slapshots, a goalie. You listed hockey. | Stick, two buttons | 1–4 local, online | Soccer team AI and keeper ideas | M |
+| Basketball 2v2 or 3v3 | Dunks, blocks, shot timing. | Stick, two buttons | 1–4 local, online | Soccer team AI ideas | M |
 | Dodgeball | Catch to knock a thrower out, team elimination. | Stick, two buttons | 1–4 local, online | None | S–M |
-| Car football (new) | Cars push a large ball into goals, boost pads. Needs its own name and look. | Stick, boost button | 1–4 local, online | Racing's `Car`, Sevens Rush goal rules | M |
+| Car football (new) | Cars push a large ball into goals, boost pads. Needs its own name and look. | Stick, boost button | 1–4 local, online | Racing's `Car`, Soccer goal rules | M |
 | Pinball (new) | Fits the resort arcade theme. Tables drawn in code. | Tap left and right halves for the flippers | 1, hot-seat | Golf's collision, plus gravity and flippers | S–M |
 | Pool or billiards | Satisfying physics, turn-based, the most reliable online game without TURN. | Drag to aim and set power | 1–2 hot-seat, online | Golf's ball physics and CPU planner idea | M |
 | Disc golf (new) | Frisbee as a course game: curve the disc around trees, wind. | Drag to aim, swipe for curve | 1–4 hot-seat | Golf's holes, scoring and CPU planner | S–M |
 | Curling | Slide stones and sweep. Turn-based. | Drag to throw, tap fast to sweep | 1–2 local, online | Bowling's sliding physics | S–M |
-| Water slide race (new) | Resort theme. Lean through tubes and drops in a pseudo-3D view. | Tilt or stick | 1–4 local | Sevens Rush perspective camera idea | M |
+| Water slide race (new) | Resort theme. Lean through tubes and drops in a pseudo-3D view. | Tilt or stick | 1–4 local | Soccer perspective camera idea | M |
 
 **Games from your list that are weaker fits**
 - American football: many players, set plays and many rules. Plays are hard to call with touch controls. Effort L.
-- Ultimate frisbee: plays much like Sevens Rush without dribbling. Disc golf gives frisbee a more distinct game for less work.
+- Ultimate frisbee: plays much like Soccer without dribbling. Disc golf gives frisbee a more distinct game for less work.
 - Volleyball: a good fit, but it can share the racket engine's net and timing code, so build it after that engine.
 
 **Suggested order** (most fun per unit of effort, and code reuse): air hockey, bumper car arena, the racket engine with table tennis first, arcade ice hockey, pool, disc golf, then chess.
+
+## 6. Game names (December 2026)
+
+The owner asked for each game to carry its literal name. Decisions made:
+
+- Sevens Rush → **Soccer** (the American word, so it can sit next to a future **American Football** without confusion).
+- Starlight Lanes → **Bowling**, Lantern Links → **Mini Golf**, Apex Circuit → **Racing**, Glow Puck → **Air Hockey**, Pinewind → **Disc Golf**, Bumper Bash → **Bumper Cars**, Velvet Gambit → **Chess**.
+- Rally Point → no name of its own: its title screen, tab title and hub card show the sport being played, **Tennis** or **Badminton**.
+- Coming soon: **Volleyball**, **American Football** (was Gridiron), **Ultimate Frisbee** (was Ultimate), **Ice Hockey** (was Hockey, renamed so it does not clash with Air Hockey).
+- Folder names, storage keys and online room ids keep the old names, so nobody's saved settings, scores or games are lost. In-world signs that showed old names now say BOWLING or CLAUDE SPORTS.
+- If you would prefer "Football" for soccer (the British word), it is a one-line change in `sevens-rush/src/ui.js`, `shell.html` and the hub card.

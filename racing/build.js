@@ -1,4 +1,4 @@
-// Apex Circuit build: src/ -> index.html (one self-contained file, no dependencies)
+// Racing build: src/ -> index.html (one self-contained file, no dependencies)
 // core.js is shared with the other resort games and comes first. net.js (online play) comes before ui.js. online.js comes last and calls boot()
 const fs = require('fs'), path = require('path');
 const dir = __dirname;

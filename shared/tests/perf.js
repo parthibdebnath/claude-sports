@@ -22,7 +22,7 @@ const PRESETS = {
     ],
     steps: 'window.__bowl.Game.st.peak',
   },
-  // Sevens Rush: a CPU-only match. Idle states: the main menu and a paused match, both a still picture behind the menu
+  // Soccer: a CPU-only match. Idle states: the main menu and a paused match, both a still picture behind the menu
   // the loop caps itself at 14 steps a frame and exposes no peak, so no steps expression
   sevens: {
     file: path.join(root, 'sevens-rush/index.html'),
@@ -55,7 +55,7 @@ const PRESETS = {
     ],
     steps: '(() => { const G = window.__race.Game; return (G.race || G.demo).st.peak; })()',
   },
-  // Glow Puck: two League CPUs play. Idle states: the main menu and a paused match, both a still picture behind the menu
+  // Air Hockey: two League CPUs play. Idle states: the main menu and a paused match, both a still picture behind the menu
   airhockey: {
     file: path.join(root, 'airhockey/index.html'),
     ready: '!!window.__puck',
@@ -66,7 +66,7 @@ const PRESETS = {
     ],
     steps: 'window.__puck.Game.stepper.peak',
   },
-  // Pinewind: two CPU throwers play (their planner works up to 6 ms a frame). Idle states: the main menu, and a person aiming
+  // Disc Golf: two CPU throwers play (their planner works up to 6 ms a frame). Idle states: the main menu, and a person aiming
   discgolf: {
     file: path.join(root, 'discgolf/index.html'),
     ready: '!!window.__disc',
@@ -77,7 +77,7 @@ const PRESETS = {
     ],
     steps: 'window.__disc.Game.stepper.peak',
   },
-  // Bumper Bash: four CPU cars (the human seat driven by League logic). Idle states: the main menu and a paused match
+  // Bumper Cars: four CPU cars (the human seat driven by League logic). Idle states: the main menu and a paused match
   bumper: {
     file: path.join(root, 'bumper/index.html'),
     ready: '!!window.__bump',
@@ -88,7 +88,7 @@ const PRESETS = {
     ],
     steps: 'window.__bump.Game.m.st.peak',
   },
-  // Velvet Gambit: a person drags a piece round in circles (the most drawing a game does) while Pro thinks in its worker.
+  // Chess: a person drags a piece round in circles (the most drawing a game does) while Pro thinks in its worker.
   // Idle states: the main menu, and your turn with nothing touched
   chess: {
     file: path.join(root, 'chess/index.html'),

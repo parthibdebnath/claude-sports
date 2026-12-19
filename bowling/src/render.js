@@ -170,7 +170,7 @@ function drawMask(oy, t, k) {
   ctx.globalAlpha = flick * 0.25; ctx.lineWidth = Math.max(3, s * 0.09); ctx.stroke();
   ctx.globalAlpha = flick; ctx.lineWidth = Math.max(1, s * 0.022); ctx.stroke();
   ctx.font = `800 ${Math.max(6, s * 0.17)}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = col; ctx.fillText(k === 0 ? 'STARLIGHT' : 'LANE ' + (k + 4), cx + s * 0.12, cy);
+  ctx.fillStyle = col; ctx.fillText(k === 0 ? 'BOWLING' : 'LANE ' + (k + 4), cx + s * 0.12, cy);
   ctx.restore();
 }
 function star(x, y, r1, r2, rot) {

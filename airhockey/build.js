@@ -1,4 +1,4 @@
-// Glow Puck build: src/ -> index.html (one self-contained file, no dependencies, no network code)
+// Air Hockey build: src/ -> index.html (one self-contained file, no dependencies, no network code)
 // core.js is shared with the other resort games and comes first. ui.js comes last and calls boot()
 const fs = require('fs'), path = require('path');
 const dir = __dirname;

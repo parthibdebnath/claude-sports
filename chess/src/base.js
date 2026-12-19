@@ -1,4 +1,4 @@
-// base.js: Velvet Gambit on top of shared/core.js: storage, settings, key map, input and the game's sounds
+// base.js: Chess on top of shared/core.js: storage, settings, key map, input and the game's sounds
 
 const ST = store('chess.');
 const { load, save } = ST;

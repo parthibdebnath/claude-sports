@@ -168,7 +168,7 @@ const LINES = (() => {
   return L;
 })();
 const SPOTS = [[0, 0], [-P.HL + P.PEN, 0], [P.HL - P.PEN, 0]];
-const ADS = ['SEVENS RUSH', 'PIE & MASH', 'TURBO BOOTS', 'RADIO SEVEN', 'HOT CHIPS', 'GRASSWORKS', 'CORNER SHOP', 'KICKWELL', 'FRESH BREAD', 'SUNNY MILK'];
+const ADS = ['CLAUDE SPORTS', 'PIE & MASH', 'TURBO BOOTS', 'RADIO SEVEN', 'HOT CHIPS', 'GRASSWORKS', 'CORNER SHOP', 'KICKWELL', 'FRESH BREAD', 'SUNNY MILK'];
 const AD_COLS = [['#ffd23f', '#14181c'], ['#ff5a4e', '#fff'], ['#1f63c6', '#fff'], ['#14181c', '#ffd23f'], ['#fff', '#d7262b'], ['#1c8a4c', '#fff'], ['#ff6a13', '#fff'], ['#27e0ff', '#14181c']];
 
 function poly(ctx, pts) {

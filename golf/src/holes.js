@@ -1,4 +1,4 @@
-// holes.js: the nine holes of Lantern Links. Units are metres, x runs right and y runs DOWN the page (screen style)
+// holes.js: the nine holes of Mini Golf. Units are metres, x runs right and y runs DOWN the page (screen style)
 // poly     the playable outline. Its edges are walls the ball bounces off
 // blocks   solid islands inside the outline (their edges are walls too)
 // posts    round bumpers [x, y, radius]

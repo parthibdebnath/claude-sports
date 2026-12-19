@@ -299,7 +299,7 @@ const UI = {
     if ((I.pr('back') || I.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
   },
   render_title() {
-    return `<div class="title-wrap"><h1 class="logo"><span>Velvet</span><span>Gambit</span></h1>
+    return `<div class="title-wrap"><h1 class="logo"><span>Chess</span></h1>
       <p class="tag">Chess in a quiet lounge. Take on a CPU player at three levels or a friend across the table.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Tap a piece, then tap where it goes' : `Click, press ${Input.label('act')} or press A on a gamepad`}</p></div>`;
@@ -312,7 +312,7 @@ const UI = {
     it.push(['setup', 'New game', 'Against the CPU or a friend'], ['help', 'How to play', 'Moves, special rules and the controls'], ['settings', 'Settings', 'Board, move dots and sound']);
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const st = load('stats', null), rec = st ? LEVELS.map((l, i) => st[i] && st[i][0] + st[i][1] + st[i][2] ? `${l.name} ${st[i][0]}–${st[i][1]}–${st[i][2]}` : '').filter(Boolean).join(' · ') : '';
-    return `<div class="side"><h1 class="logo small"><span>Velvet</span><span>Gambit</span></h1>
+    return `<div class="side"><h1 class="logo small"><span>Chess</span></h1>
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
       <p class="foot">${rec ? 'Your record (won, drawn, lost): ' + rec : 'No games finished against the CPU yet'}</p></div>`;
   },
@@ -343,7 +343,8 @@ const UI = {
       <p><b>Help.</b> Undo (${I.label('undo')}, gamepad X) takes your last move back, with the CPU's reply. Hint (${I.label('hint')}, gamepad Y) draws an arrow on a good move.</p>
       <p><b>Special moves.</b> Castling: move the king two squares toward a rook that has not moved, and the rook jumps over. Not out of, through or into check. En passant: a pawn that has just moved two squares can be taken by a pawn beside it as if it had moved one. A pawn reaching the far side becomes a queen, rook, bishop or knight, your choice.</p>
       <p><b>Draws.</b> Stalemate (no legal move, not in check), the same position three times, fifty moves each with no capture or pawn move, or too few pieces left to mate.</p>
-      <p><b>Your game is saved.</b> Leave any time and pick it up again with Continue.</p></div>
+      <p><b>Your game is saved.</b> Leave any time and pick it up again with Continue.</p>
+      <p class="foot">Pieces: the lichess "cburnett" set by Colin M.L. Burnett, GPLv2 or later.</p></div>
       <button data-i data-act="back" class="go">Got it</button></div>`;
   },
   act_back() { this.show(this.paused ? 'pause' : 'main'); },
@@ -377,7 +378,7 @@ const UI = {
   },
   paintPromo() {
     const side = Game.pos.side ? 8 : 0;
-    this.el.querySelectorAll('[data-p]').forEach(b => { const c = b.querySelector('canvas'), g = c.getContext('2d'); g.clearRect(0, 0, 96, 96); g.drawImage(sprite(+b.dataset.p | side, 96), 0, 0); });
+    this.el.querySelectorAll('[data-p]').forEach(b => { const c = b.querySelector('canvas'), g = c.getContext('2d'), sp = sprite(+b.dataset.p | side, 96); g.clearRect(0, 0, 96, 96); if (sp) g.drawImage(sp, 0, 0); });
   },
   act_promo(b) {
     const pr = Game.promo; this.show(null); Input.clear();

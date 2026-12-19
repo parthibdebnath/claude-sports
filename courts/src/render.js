@@ -80,7 +80,7 @@ function drawBackground(g, m) {
     if (surf.name === 'Clay') for (let i = 0; i < 260; i++) { proj(lerp(-Wd, Wd, r()), lerp(-h - 8, B, r()), 0); g.fillStyle = 'rgba(120,50,20,.18)'; g.fillRect(PX, PY, 2, 1); }
     // the wall behind the far baseline, with the umpire's chair at the net
     poly(g, [[-Wd, B, 0], [Wd, B, 0], [Wd, B, 1.2], [-Wd, B, 1.2]], '#1e5a3a');
-    g.fillStyle = 'rgba(255,255,255,.85)'; proj(0, B, 0.6); g.font = `800 ${Math.max(9, PK * 0.75)}px Rubik,system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RALLY POINT  ·  CLAUDE SPORTS RESORT', PX, PY);
+    g.fillStyle = 'rgba(255,255,255,.85)'; proj(0, B, 0.6); g.font = `800 ${Math.max(9, PK * 0.75)}px Rubik,system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CLAUDE SPORTS RESORT', PX, PY);
     const ux = S.dhw + 1.4; line3(g, [ux, 0, 0], [ux, 0, 2.2], '#24324a', Math.max(2, PK * 0.08)); poly(g, [[ux - 0.4, -0.3, 2.2], [ux + 0.4, -0.3, 2.2], [ux + 0.4, 0.3, 2.2], [ux - 0.4, 0.3, 2.2]], '#2d4a6a');
     // lines: doubles and singles sidelines, baselines, service lines, the centre service line and centre marks
     const lc = surf.line, lw = y => { proj(0, y, 0); return Math.max(1, PK * 0.05); };

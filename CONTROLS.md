@@ -26,15 +26,15 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 
 | Game | a | b | x | y | hold | l / r | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Sevens Rush | pass | shoot | lob | through ball | sprint | switch player (Q or E) | own engine (`sevens-rush/src/engine.js`, `KEYMAPS`), keys can be rebound |
-| Rally Point | hit (smash when high) | lob (drop shot when pulling back) | | | | | own engine (`courts/src/core.js`, `KEYMAPS`) |
-| Starlight Lanes | set, then hold and let go to bowl | step back | | | | | |
-| Lantern Links | putt | back | | | | | ← → aim, ↑ ↓ power |
-| Pinewind | throw | back | | | | curve left / right | |
-| Apex Circuit | (menus) | (menus) | | reset the car (R is a named extra for player 1) | | | driving: ↑ or W throttle, ↓ or S brake. Gamepad RT or A throttle, LT or B brake |
-| Glow Puck | dash | | | | | | each finger drives the mallet of its half |
-| Bumper Bash | boost | | | | | | gamepad boost also on RB and RT |
-| Velvet Gambit | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
+| Soccer | pass | shoot | lob | through ball | sprint | switch player (Q or E) | own engine (`sevens-rush/src/engine.js`, `KEYMAPS`), keys can be rebound |
+| Tennis and Badminton | hit (smash when high) | lob (drop shot when pulling back) | | | | | own engine (`courts/src/core.js`, `KEYMAPS`) |
+| Bowling | set, then hold and let go to bowl | step back | | | | | |
+| Mini Golf | putt | back | | | | | ← → aim, ↑ ↓ power |
+| Disc Golf | throw | back | | | | curve left / right | |
+| Racing | (menus) | (menus) | | reset the car (R is a named extra for player 1) | | | driving: ↑ or W throttle, ↓ or S brake. Gamepad RT or A throttle, LT or B brake |
+| Air Hockey | dash | | | | | | each finger drives the mallet of its half |
+| Bumper Cars | boost | | | | | | gamepad boost also on RB and RT |
+| Chess | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)
 

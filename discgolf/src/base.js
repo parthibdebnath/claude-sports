@@ -1,4 +1,4 @@
-// base.js: Pinewind on top of shared/core.js: storage, settings, key map, input and the game's sounds
+// base.js: Disc Golf on top of shared/core.js: storage, settings, key map, input and the game's sounds
 
 const ST = store('discgolf.');
 const { load, save } = ST;

@@ -16,7 +16,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.goto(url); await pg.waitForFunction(() => window.__resort);
   await wait(300); await pg.screenshot({ path: `${out}/hub_01_desktop.png`, fullPage: true });
   const info = await pg.evaluate(() => ({ open: document.querySelectorAll('#open .card').length, soon: document.querySelectorAll('#soon .card').length, nOpen: window.__resort.GAMES.length, nSoon: window.__resort.SOON.length, blank: [...document.querySelectorAll('.card canvas')].filter(c => !c.width).length }));
-  // nine cards: seven games, with Rally Point on two cards (tennis and badminton)
+  // nine cards: seven games, with Tennis and Badminton on two cards (tennis and badminton)
   ok(info.open === info.nOpen && info.open >= 10 && info.soon === info.nSoon, `a card for every open game and every coming-soon one: ${info.open} + ${info.soon}`);
   ok(info.blank === 0, 'every card has its art drawn');
   // the night sky sits behind the page, so nothing in front of it may paint a background
@@ -43,14 +43,14 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(!!(await pg.evaluate(() => document.querySelector('.card.sel').dataset.id)), 'Up from the coming-soon row returns to a game');
   await pg.reload(); await pg.waitForFunction(() => window.__resort);
   await pg.keyboard.press('ArrowRight'); await wait(50); await pg.keyboard.press('ArrowRight'); await wait(50);
-  ok(await pg.evaluate(() => document.querySelector('.card.sel').dataset.id) === 'bowling', 'the second Right selects Starlight Lanes');
+  ok(await pg.evaluate(() => document.querySelector('.card.sel').dataset.id) === 'bowling', 'the second Right selects Bowling');
   await pg.keyboard.press('Enter');
   await pg.waitForURL(/bowling\/index\.html$/); await pg.waitForFunction(() => window.__bowl);
   await wait(300);
-  ok(!!(await pg.$('.toresort')), 'Starlight Lanes shows "Resort" on its title screen');
+  ok(!!(await pg.$('.toresort')), 'Bowling shows "Resort" on its title screen');
   await pg.screenshot({ path: `${out}/hub_02a_bowling_title.png` });
   await pg.keyboard.press('Enter'); await wait(200);
-  ok(!!(await pg.$('.list [data-act=resort]')), 'Starlight Lanes offers the way back in its main menu');
+  ok(!!(await pg.$('.list [data-act=resort]')), 'Bowling offers the way back in its main menu');
   await pg.screenshot({ path: `${out}/hub_02_bowling_menu.png` });
   await pg.click('.list [data-act=resort]');
   await pg.waitForFunction(() => window.__resort);
@@ -62,23 +62,23 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.click('[data-id=sevens-rush]');
   await pg.waitForURL(/sevens-rush\/index\.html$/); await pg.waitForFunction(() => window.__game);
   await wait(300);
-  ok(!!(await pg.$('.toresort')), 'Sevens Rush shows "Resort" on its title screen');
+  ok(!!(await pg.$('.toresort')), 'Soccer shows "Resort" on its title screen');
   await pg.screenshot({ path: `${out}/hub_04a_sevens_title.png` });
-  // Sevens Rush reads held keys once per frame, so click Play rather than send an instant key tap
+  // Soccer reads held keys once per frame, so click Play rather than send an instant key tap
   // the Play button pulses, so it is never "stable" for Playwright: force the click
   await pg.click('[data-act=start]', { force: true }); await pg.waitForSelector('.list [data-act=resort]', { timeout: 5000 }).catch(() => { });
-  ok(!!(await pg.$('.list [data-act=resort]')), 'Sevens Rush offers the way back in its main menu');
+  ok(!!(await pg.$('.list [data-act=resort]')), 'Soccer offers the way back in its main menu');
   await pg.screenshot({ path: `${out}/hub_04_sevens_menu.png` });
   await pg.click('.list [data-act=resort]');
   await pg.waitForFunction(() => window.__resort);
-  ok(pg.url() === url + 'index.html', 'Sevens Rush returns to the hub');
+  ok(pg.url() === url + 'index.html', 'Soccer returns to the hub');
 
-  // Rally Point: each card opens its own sport, and both ways back reach the hub
+  // Tennis and Badminton: each card opens its own sport, and both ways back reach the hub
   for (const sp of ['tennis', 'badminton']) {
     await pg.click(`[data-id=${sp}]`);
     await pg.waitForURL(new RegExp(`courts/index\\.html\\?sport=${sp}$`)); await pg.waitForFunction(() => window.__courts);
     await wait(300);
-    ok(await pg.evaluate(s => window.__courts.SPORTS[['tennis', 'badminton'][window.__courts.SETTINGS.sport]].id === s, sp), `the ${sp} card opens Rally Point on ${sp}`);
+    ok(await pg.evaluate(s => window.__courts.SPORTS[['tennis', 'badminton'][window.__courts.SETTINGS.sport]].id === s, sp), `the ${sp} card opens Tennis and Badminton on ${sp}`);
     await pg.screenshot({ path: `${out}/hub_07_${sp}_title.png` });
     await pg.click('.toresort');
     await pg.waitForFunction(() => window.__resort);

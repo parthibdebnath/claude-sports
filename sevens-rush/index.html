@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sevens Rush</title>
-<meta name="claude:search" content="Sevens Rush is a seven-a-side arcade football game for the browser with local multiplayer for up to four players on one keyboard, gamepads or touch. Players pass, shoot with power and aftertouch curl, cross, slide tackle and take penalties in a floodlit stadium seen from a broadcast camera. It has quick matches, a knockout cup, penalty shoot-outs, CPU opponents at four difficulty levels, fouls, cards and goal replays, in the spirit of classic top-down soccer games.">
+<title>Soccer</title>
+<meta name="claude:search" content="A seven-a-side arcade football game for the browser with local multiplayer for up to four players on one keyboard, gamepads or touch. Players pass, shoot with power and aftertouch curl, cross, slide tackle and take penalties in a floodlit stadium seen from a broadcast camera. It has quick matches, a knockout cup, penalty shoot-outs, CPU opponents at four difficulty levels, fouls, cards and goal replays, in the spirit of classic top-down soccer games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
@@ -157,7 +157,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Sevens Rush pitch"></canvas>
+<canvas id="game" aria-label="Soccer pitch"></canvas>
 <div id="menu" class="menu" hidden></div>
 <button id="pausebtn" hidden aria-label="Pause">II</button>
 <div id="rotate" hidden><b>Turn your phone sideways</b><span>The match is paused until you do</span></div>
@@ -2855,7 +2855,7 @@ const LINES = (() => {
   return L;
 })();
 const SPOTS = [[0, 0], [-P.HL + P.PEN, 0], [P.HL - P.PEN, 0]];
-const ADS = ['SEVENS RUSH', 'PIE & MASH', 'TURBO BOOTS', 'RADIO SEVEN', 'HOT CHIPS', 'GRASSWORKS', 'CORNER SHOP', 'KICKWELL', 'FRESH BREAD', 'SUNNY MILK'];
+const ADS = ['CLAUDE SPORTS', 'PIE & MASH', 'TURBO BOOTS', 'RADIO SEVEN', 'HOT CHIPS', 'GRASSWORKS', 'CORNER SHOP', 'KICKWELL', 'FRESH BREAD', 'SUNNY MILK'];
 const AD_COLS = [['#ffd23f', '#14181c'], ['#ff5a4e', '#fff'], ['#1f63c6', '#fff'], ['#14181c', '#ffd23f'], ['#fff', '#d7262b'], ['#1c8a4c', '#fff'], ['#ff6a13', '#fff'], ['#27e0ff', '#14181c']];
 
 function poly(ctx, pts) {
@@ -4018,7 +4018,7 @@ const UI = {
   // ---------------- title
   // the copy inside the resort offers the way back on the title and main menu
   render_title() {
-    return `<div class="title-wrap"><h1 class="logo"><span>Sevens</span><span>Rush</span></h1>
+    return `<div class="title-wrap"><h1 class="logo"><span>Soccer</span></h1>
       <p class="tag">Seven-a-side arcade football for up to four players on one screen</p>
       <button class="press" data-i data-act="start">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}<p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
   },
@@ -4029,7 +4029,7 @@ const UI = {
     if (CAN_FULL) it.push(['full', 'Full screen', 'Fill the whole display']);
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const pad = Devices.find(d => d.type === 'pad');
-    return `<div class="side"><h1 class="logo small"><span>Sevens</span><span>Rush</span></h1>
+    return `<div class="side"><h1 class="logo small"><span>Soccer</span></h1>
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
       <p class="foot">${Devices.filter(d => d.type === 'pad').length} gamepad(s) connected · keyboard ready${isTouch ? ' · touch ready' : ''}${pad ? ` · gamepad menus: stick or D-pad, ${keyFor(pad, 'pass')} select, ${keyFor(pad, 'shoot')} back` : ''}</p></div>`;
   },

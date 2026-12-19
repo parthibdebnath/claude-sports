@@ -1,4 +1,4 @@
-// online.js: Apex Circuit between devices. One device hosts and runs the race (physics, laps, collisions, CPU drivers)
+// online.js: Racing between devices. One device hosts and runs the race (physics, laps, collisions, CPU drivers)
 // Guests send their controls and draw the race from the host's snapshots, about 80 ms behind. Transport: Net, from shared/net.js
 // Host to guests: hello, go (a race starts), s (every car, fast, 30 a second), lap (to the guest whose car completed a lap), over, note, lobby
 // Guests to host: in (controls and a reset counter, fast, 30 a second). Every message except hello and lobby carries the race number g

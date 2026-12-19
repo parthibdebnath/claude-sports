@@ -166,7 +166,7 @@ const UI = {
   },
   row(k, name, val) { return `<div class="srow" data-i data-k="${k}"><span>${name}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${val}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`; },
   render_title() {
-    return `<div class="title-wrap"><h1 class="logo"><span>Glow</span><span>Puck</span></h1>
+    return `<div class="title-wrap"><h1 class="logo"><span>Air</span><span>Hockey</span></h1>
       <p class="tag">Neon air hockey. Play the CPU or a friend on the same screen, first to ${GOAL_OPTS[SETTINGS.goals]} wins.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Drag your mallet with a finger' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
@@ -176,7 +176,7 @@ const UI = {
     const it = [['setup', 'New match', 'Against the CPU or a friend'], ['help', 'How to play', 'Controls and rules'], ['settings', 'Settings', 'Sound and effects']];
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const r = load('record', { w: [0, 0, 0], l: [0, 0, 0] });
-    return `<div class="side"><h1 class="logo small"><span>Glow</span><span>Puck</span></h1>
+    return `<div class="side"><h1 class="logo small"><span>Air</span><span>Hockey</span></h1>
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
       <p class="foot">Wins and losses against the CPU on this device: ${CPU_LEVELS.map((L, i) => `${L.name} ${r.w[i]}–${r.l[i]}`).join(', ')}</p></div>`;
   },

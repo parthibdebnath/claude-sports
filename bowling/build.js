@@ -1,4 +1,4 @@
-// Starlight Lanes build: src/ -> index.html (one self-contained file, no dependencies)
+// Bowling build: src/ -> index.html (one self-contained file, no dependencies)
 const fs = require('fs'), path = require('path');
 const dir = __dirname;
 // core.js and net.js are shared with the other resort games. core.js comes first, online.js last and calls boot()

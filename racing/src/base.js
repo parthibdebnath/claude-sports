@@ -1,4 +1,4 @@
-// base.js: Apex Circuit on top of shared/core.js: storage, settings, key map, input, seeded random numbers and the game's sounds
+// base.js: Racing on top of shared/core.js: storage, settings, key map, input, seeded random numbers and the game's sounds
 
 const ST = store('racing.');
 const { load, save } = ST;

@@ -258,7 +258,7 @@ const UI = {
     if ((Input.pr('back') || Input.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
   },
   render_title() {
-    return `<div class="title-wrap"><h1 class="logo"><span>Pine</span><span>wind</span></h1>
+    return `<div class="title-wrap"><h1 class="logo"><span>Disc</span><span>Golf</span></h1>
       <p class="tag">Disc golf in the pines. Nine holes of tight gaps, open water and crosswinds for one to four players.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Drag back and release to throw' : `Click, press ${Input.label('act')} or press A on a gamepad`}</p></div>`;
@@ -268,7 +268,7 @@ const UI = {
     const it = [['setup', 'New game', 'Up to four players, nine holes'], ['help', 'How to play', 'Controls, curves, wind and scoring'], ['settings', 'Settings', 'Sound and the flight guide']];
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const best = load('best', 0);
-    return `<div class="side"><h1 class="logo small"><span>Pine</span><span>wind</span></h1>
+    return `<div class="side"><h1 class="logo small"><span>Disc</span><span>Golf</span></h1>
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
       <p class="foot">${best ? 'Best round on this device: ' + best + ' throws' : 'No rounds finished yet on this device'}</p></div>`;
   },

@@ -100,8 +100,9 @@ const UI = {
   btns(list) { return list.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</button>`).join(''); },
 
   render_title() {
-    return `<div class="title-wrap"><h1 class="logo"><span>Rally</span><span>Point</span></h1>
-      <p class="tag">Tennis and badminton. Aim with the stick, time your swing, and play a friend or the CPU.</p>
+    document.title = SPORTS[sportId()].name;
+    return `<div class="title-wrap"><h1 class="logo"><span>${SPORTS[sportId()].name}</span></h1>
+      <p class="tag">Aim with the stick, time your swing, and play a friend or the CPU.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
   },
@@ -110,7 +111,8 @@ const UI = {
     const it = [['cpu', 'Play the CPU', 'One player against Juniper, Orbit or Maple'], ['two', 'Two players', 'Share the keyboard, or use two gamepads'], ['watch', 'Watch', 'Two CPUs play a match'], ['help', 'How to play', 'Controls, shots and scoring'], ['settings', 'Settings', 'Sound and swing assist']];
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const w = load('wins', {}), sp = sportId(), rec = w[sp] ? `Wins against the CPU in ${SPORTS[sp].name.toLowerCase()}: ${CPU_LV.map((l, i) => `${l.name} ${w[sp][i] || 0}`).join(', ')}` : 'No wins against the CPU yet on this device';
-    return `<div class="side"><h1 class="logo small"><span>Rally</span><span>Point</span></h1>
+    document.title = SPORTS[sp].name;
+    return `<div class="side"><h1 class="logo small"><span>${SPORTS[sp].name}</span></h1>
       <div class="list set">${this.row('sport', 'Sport', SPORTS[sp].name)}</div>
       <nav class="list">${this.btns(it)}</nav><p class="foot">${rec}</p></div>`;
   },

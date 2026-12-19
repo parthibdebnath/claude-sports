@@ -130,7 +130,7 @@ const UI = {
     if ((Input.pr('back') || Input.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
   },
   render_title() {
-    return `<div class="title-wrap"><h1 class="logo"><span>Apex</span><span>Circuit</span></h1>
+    return `<div class="title-wrap"><h1 class="logo"><span>Racing</span></h1>
       <p class="tag">Top-down track racing. Five CPU drivers, three circuits, one chequered flag.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
@@ -141,7 +141,7 @@ const UI = {
       ['join', 'Join with code', 'Enter the 6-digit code from the host'], ['help', 'How to drive', 'Controls, grip and lap rules'], ['settings', 'Settings', 'Sound and speed units']];
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const laps = TRACKS.map(t => [t.name, Game.bestLap(t.id)]).filter(x => x[1]), f = Online.flash; Online.flash = '';
-    return `<div class="side"><h1 class="logo small"><span>Apex</span><span>Circuit</span></h1>${f ? `<p class="flash">${esc(f)}</p>` : ''}
+    return `<div class="side"><h1 class="logo small"><span>Racing</span></h1>${f ? `<p class="flash">${esc(f)}</p>` : ''}
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
       <p class="foot">${laps.length ? 'Best laps on this device: ' + laps.map(x => x[0] + ' ' + fmtLap(x[1])).join(' · ') : 'No laps set yet on this device'}</p></div>`;
   },

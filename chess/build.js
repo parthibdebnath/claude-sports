@@ -1,4 +1,4 @@
-// Velvet Gambit build: src/ -> index.html (one self-contained file, no dependencies, no network code)
+// Chess build: src/ -> index.html (one self-contained file, no dependencies, no network code)
 // core.js is shared with the other resort games and comes first. engine.js is pure (no DOM): ui.js also starts a Web Worker from its source.
 // ui.js comes last and calls boot()
 const fs = require('fs'), path = require('path');

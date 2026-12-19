@@ -1,4 +1,4 @@
-// Rally Point build: src/ -> index.html (one self-contained file, no dependencies)
+// Tennis and Badminton build: src/ -> index.html (one self-contained file, no dependencies)
 const fs = require('fs'), path = require('path');
 const dir = __dirname;
 // classic scripts sharing one global scope. ui.js comes last and calls boot()

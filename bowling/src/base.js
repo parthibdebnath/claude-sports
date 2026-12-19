@@ -1,4 +1,4 @@
-// base.js: Starlight Lanes on top of shared/core.js: storage, settings, key map, input and the game's sounds
+// base.js: Bowling on top of shared/core.js: storage, settings, key map, input and the game's sounds
 
 const ST = store('starlight.');
 const { load, save } = ST;

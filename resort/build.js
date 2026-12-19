@@ -2,7 +2,7 @@
 //   site/index.html          the resort hub (resort/src/index.html)
 //   site/sevens-rush/        sevens-rush/web/ (the minified multi-file build)
 //   site/bowling/index.html  bowling/index.html (one file)
-//   site/courts/index.html   courts/index.html (Rally Point: tennis and badminton, one file)
+//   site/courts/index.html   courts/index.html (Tennis and Badminton: tennis and badminton, one file)
 //   site/golf/index.html     golf/index.html (one file)
 //   site/racing/index.html   racing/index.html (one file)
 //   site/airhockey/, site/discgolf/, site/bumper/   one index.html each, the same way

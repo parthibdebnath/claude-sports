@@ -1,5 +1,5 @@
 'use strict';
-// Rally Point: tennis and badminton for the Claude sports resort
+// Tennis and Badminton: tennis and badminton for the Claude sports resort
 // core.js: helpers, settings, input (keyboard, gamepad, touch) and synthesised audio
 
 const TAU = Math.PI * 2;
