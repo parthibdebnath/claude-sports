@@ -15,6 +15,7 @@ const GAMES = [
   { dir: 'discgolf', main: 'act', second: 'back', pair: ['cl', 'cr'], keys: core },
   { dir: 'airhockey', main: 'act', second: 'back', two: a => 'p2' + a, keys: core },
   { dir: 'bumper', main: 'act', second: 'back', two: a => a + '2', keys: core },
+  { dir: 'chess', main: 'act', second: 'back', x: 'undo', y: 'hint', keys: core },
   { dir: 'racing', main: 'act', second: 'back', drive: true, two: a => a + '2', keys: core },
   // the games with their own engines keep per-device maps ({action: [codes]}); flatten them to {code: action}
   { dir: 'courts', main: 'hit', second: 'lob', two: true, own: true, keys: () => ({ solo: KEYMAPS.kb, p1: KEYMAPS.kbA, p2: KEYMAPS.kbB }) },
@@ -47,6 +48,8 @@ const flat = m => { const k = {}; for (const a in m) for (const c of m[a]) k[c] 
       ok(k.Escape === 'pause' && k.KeyP === 'pause', `${n}: Esc and P pause`);
       ok(!k.ShiftLeft && !k.ShiftRight, `${n}: Shift is unused (no held modifier in this game): ${k.ShiftLeft}`);
       if (g.pair) ok(k.KeyQ === g.pair[0] && k.KeyE === g.pair[1], `${n}: Q and E are the left/right pair: ${k.KeyQ}, ${k.KeyE}`);
+      if (g.x) ok(k.KeyL === g.x && k.KeyR === g.x, `${n}: L and R are the x action (${g.x}): ${k.KeyL}, ${k.KeyR}`);
+      if (g.y) ok(k.KeyI === g.y && k.KeyT === g.y, `${n}: I and T are the y action (${g.y}): ${k.KeyI}, ${k.KeyT}`);
       for (const [c, a] of [['KeyW', 'up'], ['KeyA', 'left'], ['KeyS', 'down'], ['KeyD', 'right']]) ok(k[c] === a, `${n}: ${c} is ${a}`);
       for (const [c, a] of [['ArrowUp', 'up'], ['ArrowLeft', 'left'], ['ArrowDown', 'down'], ['ArrowRight', 'right']]) ok(k[c] === P2(a), `${n}: ${c} is ${P2(a)}`);
       if (p2 && !g.drive) {

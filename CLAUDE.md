@@ -12,6 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `airhockey/`: "Glow Puck", air hockey against the CPU or for two players on one device. One build output, `airhockey/index.html`. No online play.
 - `discgolf/`: "Pinewind", nine-hole disc golf for 1 to 4 players with CPU throwers. One build output, `discgolf/index.html`. No online play.
 - `bumper/`: "Bumper Bash", a bumper car arena where the last car on the platform wins the round, 1 or 2 people plus CPU drivers. One build output, `bumper/index.html`. No online play.
+- `chess/`: "Velvet Gambit", chess against a CPU player at three levels or two people on one device, with take-backs, hints and a saved game. One build output, `chess/index.html`. No online play.
 - `shared/net.js`: online play between devices (WebRTC, one device hosts). Sevens Rush, bowling and racing concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`), a static server (`serve.js`) that the other tests reuse and the performance test (`perf.js`).
 - `shared/core.js`: what canvas games have in common (input, audio synth, storage, loop, canvas sizing). Every game except Sevens Rush and Rally Point concatenates it first. See "Shared core" below.
 - `resort/`: the hub page (`resort/src/index.html`) and `resort/build.js`, which assembles hub plus games into `site/` (generated, gitignored).
@@ -82,6 +83,7 @@ node racing/build.js                     # shared/core.js + racing/src + shared/
 node airhockey/build.js                  # airhockey/src -> airhockey/index.html
 node discgolf/build.js                   # discgolf/src -> discgolf/index.html
 node bumper/build.js                     # bumper/src -> bumper/index.html
+node chess/build.js                      # chess/src -> chess/index.html
 node resort/build.js [--no-games]        # rebuilds every game (unless --no-games), then assembles site/
 node shared/tests/serve.js site 8080     # try the whole resort at http://127.0.0.1:8080/
 
@@ -99,6 +101,8 @@ node tests/logic.js [N]                  # discgolf/: zones, flight, basket, haz
 node tests/flows.js OUTDIR               # discgolf/: menus, hold-to-throw keyboard turn, mouse drag, pause, a full round, phone, resort link; expect "flows ok"
 node tests/logic.js [N]                  # bumper/: handling, hits, falls and credit, the edge, rounds, CPU matches and levels against human-like bots; expect "logic ok"
 node tests/flows.js OUTDIR               # bumper/: menus, keyboard match, pause, result, two players, phone stick and boost, resort link; expect "flows ok"
+node tests/logic.js [N]                  # chess/: perft, make/unmake, notation, special moves, endings, the search, CPU levels (plain Node, no browser); expect "logic ok"
+node tests/flows.js OUTDIR               # chess/: menus, clicks, drag, keyboard cursor, CPU worker, undo, hint, saved game, promotion, mate, two players, phone; expect "flows ok"
 # racing's tests do not cover two players or online play
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
 node shared/tests/controls.js            # repo root, after the builds: every game's key map follows CONTROLS.md; expect "controls ok"
@@ -157,6 +161,13 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - Pinewind (`discgolf/`): step `1/240` s, `z` up. A throw is a plain `{angle, power, curve}` applied only by `Game.throw` (`applyThrow`). A person's keyboard throw is hold-to-wind-up and release at the mark (`aimInput`), and every human throw wobbles (`humanThrow`). The CPU `Planner` samples throws on the real flight. Debug hook `window.__disc`, storage prefix `discgolf.`.
 - Bumper Bash (`bumper/`): step `1/120` s. A car is driven by `car.in` `{x, y, b}` in world axes. A car whose centre leaves the platform is out, and the edge moves in after 30 s. Debug hook `window.__bump`, storage prefix `bumper.`.
 - Details and tuning values for all three are in `handoff.md`.
+
+### Velvet Gambit (chess)
+
+- Same classic-script style on the shared core. Build order is `../shared/core.js` → base → engine → render → ui, and `ui.js` calls `boot()` last.
+- `engine.js` is one function, `makeEngine()`, with no DOM and no globals: the rules (0x88 board, make/unmake, FEN, SAN, `status()`), the evaluation and the search (`think()`). The page uses it for the rules, a Web Worker made from `makeEngine.toString()` runs the CPU's search, and `tests/logic.js` runs it in Node. Keep it self-contained, or the worker breaks.
+- A move is made only by `Game.play(m)`. Undo rebuilds the position by replaying the move list. The game in progress is saved as UCI moves under `chess.game` after every move.
+- Debug hook `window.__chess`. localStorage keys start with `chess.`.
 
 ### Starlight Lanes (bowling)
 

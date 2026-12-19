@@ -72,10 +72,11 @@ const GAMES = [
   { id: 'airhockey', name: 'Glow Puck', sub: 'Neon air hockey, two thumbs, one phone', tags: ['1–2 players', 'CPU rival'], bg: '#151a3a', art: airhockey },
   { id: 'discgolf', name: 'Pinewind', sub: 'Disc golf through the pines', tags: ['1–4 players', 'CPU throwers'], bg: '#2f6b3a', art: discgolf },
   { id: 'bumper', name: 'Bumper Bash', sub: 'Knock rivals off the arena', tags: ['1–2 players', 'CPU drivers'], bg: '#3a1d4a', art: bumper },
+  { id: 'chess', name: 'Velvet Gambit', sub: 'Chess in a quiet lounge', tags: ['1–2 players', 'CPU rivals'], bg: '#6b4a2f', art: chess },
 ];
 const SOON = [
   ['Volleyball', 'Beach two-on-two', '#d39a4a', volleyball], ['Gridiron', 'American football plays', '#4b6b2c', gridiron], ['Ultimate', 'Frisbee end-zone runs', '#2d7f8a', frisbee],
-  ['Hockey', 'Ice, sticks and pucks', '#5d88b8', hockey], ['Chess', 'A quiet board in the lounge', '#6b4a2f', chess],
+  ['Hockey', 'Ice, sticks and pucks', '#5d88b8', hockey],
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 const last = store.get('resort.last');

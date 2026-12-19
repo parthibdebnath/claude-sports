@@ -34,6 +34,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | Apex Circuit | (menus) | (menus) | | reset the car (R is a named extra for player 1) | | | driving: ↑ or W throttle, ↓ or S brake. Gamepad RT or A throttle, LT or B brake |
 | Glow Puck | dash | | | | | | each finger drives the mallet of its half |
 | Bumper Bash | boost | | | | | | gamepad boost also on RB and RT |
+| Velvet Gambit | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)
 

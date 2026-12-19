@@ -1,6 +1,6 @@
 // shared/tests/perf.js: a game's cost on a slow phone, against its budget (handoff.md, "Performance budget")
 // Run from the repo root: node shared/tests/perf.js GAME [--p95-ms N] [--p50-ms N] [--js-ms N] [--max-steps N] [--idle-cpu N] [--heap-mb N] [--max-kb N]
-// GAME is a preset (bowling, sevens, golf, racing, airhockey, discgolf, bumper) or a built page, a path or an http URL. A budget flag that is left out is not checked
+// GAME is a preset (bowling, sevens, golf, racing, airhockey, discgolf, bumper, chess) or a built page, a path or an http URL. A budget flag that is left out is not checked
 // The page is a phone in landscape (844x390 at 3x) with the CPU slowed 4x through Chrome DevTools Protocol
 // Windows: each idle expression (menus, a bowler lining up) is measured for CPU share, then gameplay for frame times and script time per frame
 // Prints one JSON object and exits 1 when any budget is exceeded or the page throws
@@ -87,6 +87,17 @@ const PRESETS = {
       '(() => { const B = window.__bump; B.UI.act_go(); B.UI.pause(); })()',
     ],
     steps: 'window.__bump.Game.m.st.peak',
+  },
+  // Velvet Gambit: a person drags a piece round in circles (the most drawing a game does) while Pro thinks in its worker.
+  // Idle states: the main menu, and your turn with nothing touched
+  chess: {
+    file: path.join(root, 'chess/index.html'),
+    ready: '!!window.__chess',
+    start: '(() => { const C = window.__chess, G = C.Game; C.UI.setup.mode = 0; C.UI.setup.level = 2; C.UI.setup.side = 0; C.UI.act_go(); G.pick(C.Eng.sqOf("g1")); C.sqXY(C.Eng.sqOf("g1")); G.drag = { x: C.SX, y: C.SY, sx: C.SX, sy: C.SY, on: true }; let a = 0; setInterval(() => { a += 0.1; G.drag.x = C.L.bx + C.L.S / 2 + Math.cos(a) * C.L.S / 3; G.drag.y = C.L.by + C.L.S / 2 + Math.sin(a) * C.L.S / 3; C.View.dirty = true; }, 16); })()',
+    idle: [
+      '(() => { const C = window.__chess; C.UI.act_quit(); })()',
+      '(() => { const C = window.__chess; C.UI.setup.mode = 0; C.UI.setup.level = 1; C.UI.setup.side = 0; C.UI.act_go(); })()',
+    ],
   },
 };
 
