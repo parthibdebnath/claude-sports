@@ -17,9 +17,9 @@ const CAR = { len: 2.5, wid: 1.7, r: 0.85, off: 0.42, vmax: 9, acc: 13, turn: 4.
 // CPU levels. react: seconds between decisions. err: aiming error in radians (standard deviation). edge: metres of margin kept from the rim
 // boost: chance of boosting when lined up at a decision. spd: share of the top speed it drives at
 const LEVELS = [
-  { name: 'Rookie', react: 0.45, err: 0.32, edge: 2.0, boost: 0.15, spd: 0.8 },
-  { name: 'League', react: 0.25, err: 0.16, edge: 3.0, boost: 0.5, spd: 0.92 },
-  { name: 'Pro', react: 0.12, err: 0.06, edge: 3.8, boost: 0.85, spd: 1 },
+  { name: 'Rookie', react: 0.6, err: 0.42, edge: 1.4, boost: 0.1, spd: 0.72 },
+  { name: 'League', react: 0.35, err: 0.22, edge: 2.4, boost: 0.35, spd: 0.86 },
+  { name: 'Pro', react: 0.16, err: 0.09, edge: 3.4, boost: 0.7, spd: 0.96 },
 ];
 const NAMES = ['Sparky', 'Volt', 'Fizz', 'Ziggy'];   // CPU drivers by slot
 const COLORS = ['#ff3b6b', '#2ec5ff', '#ffd23f', '#7cf25a'];

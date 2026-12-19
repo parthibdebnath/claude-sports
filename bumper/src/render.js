@@ -12,6 +12,9 @@ const BULBS = ['#ffd23f', '#ff3b6b', '#2ec5ff'];
 // z: CSS pixels per metre. ox, oy: the CSS pixel of the world origin, for the HUD labels. still: the picture behind a menu is drawn
 const Cam = { z: 20, ox: 0, oy: 0, shake: 0, snap: true, still: false };
 const Art = { floor: null, pit: null, ppm: 0 };
+// the pit and the floor composed at screen size, while the camera and the edge are still (the first 30 s of a round):
+// one plain copy a frame instead of two scaled images and a round clip. key says what it was drawn for
+const Bg = { c: null, key: '' };
 
 function initView(c) {
   cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize);
@@ -76,7 +79,13 @@ function makeArt() {
       g.fillStyle = BULBS[(k * 3 + m) % 3]; g.beginPath(); g.arc(Math.cos(b) * d, Math.sin(b) * d, 0.16, 0, TAU); g.fill();
     }
   }
-  Art.floor = f; Art.pit = p; Cam.still = false;
+  Art.floor = f; Art.pit = p; Cam.still = false; Bg.key = '';
+}
+// the pit and the full floor (the floor art is already a disc of radius R0, so it needs no clip), in the current world transform
+function drawGround(g) {
+  g.drawImage(Art.pit, -EXT, -EXT, 2 * EXT, 2 * EXT);
+  g.fillStyle = '#151233'; g.beginPath(); g.arc(0, 0.55, R0, 0, TAU); g.fill();
+  g.drawImage(Art.floor, -R0, -R0, 2 * R0, 2 * R0);
 }
 
 // ---------- car sprites: baked once per colour, SPR px per metre, nose pointing along +x
@@ -133,26 +142,40 @@ const Fx = {
   },
 };
 
+// a falling car must go under the floor's edge, so the cached ground (floor included) is not used while one is visible
+function anyFalling(cars) { for (const c of cars) if (!c.alive && c.fallT < FALL_T) return true; return false; }
 // ---------- the arena view. alpha interpolates between the last two physics steps
 function drawView(M, alpha, dt) {
   const R = M.R, vr = Math.max(R + 3.5, VIEW_MIN), tz = Math.min(W, H * 0.94) / (2 * vr);
   if (Cam.snap) { Cam.z = tz; Cam.snap = false; } else Cam.z += (tz - Cam.z) * (1 - Math.exp(-dt * 1.5));
+  if (Math.abs(tz - Cam.z) < tz * 0.002) Cam.z = tz;   // settle exactly, so the cached ground can be used
   let sx = 0, sy = 0;
   if (Cam.shake > 0) { sx = (Math.random() * 2 - 1) * Cam.shake * 0.45; sy = (Math.random() * 2 - 1) * Cam.shake * 0.45; Cam.shake = Math.max(0, Cam.shake - dt * 2.5); }
   // the platform sits a little below the middle, leaving room for the scoreboard
   Cam.ox = W / 2 + sx * Cam.z; Cam.oy = H * 0.53 + sy * Cam.z;
-  const z = Cam.z * DPR, cars = M.cars;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0719'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const z = Cam.z * DPR, cars = M.cars, still = Cam.z === tz && R === R0 && !anyFalling(cars);
+  if (still) {
+    const key = cv.width + 'x' + cv.height + ':' + z + ':' + Art.ppm;
+    if (Bg.key !== key) {
+      if (!Bg.c) Bg.c = document.createElement('canvas');
+      Bg.c.width = cv.width; Bg.c.height = cv.height; const g = Bg.c.getContext('2d', { alpha: false });
+      g.fillStyle = '#0b0719'; g.fillRect(0, 0, cv.width, cv.height);
+      g.setTransform(z, 0, 0, z, W / 2 * DPR, H * 0.53 * DPR); drawGround(g); Bg.key = key;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (sx || sy) { ctx.fillStyle = '#0b0719'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    ctx.drawImage(Bg.c, Math.round(sx * z), Math.round(sy * z));
+  } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0719'; ctx.fillRect(0, 0, cv.width, cv.height); }
   ctx.setTransform(z, 0, 0, z, Cam.ox * DPR, Cam.oy * DPR);
-  ctx.drawImage(Art.pit, -EXT, -EXT, 2 * EXT, 2 * EXT);
+  if (!still) ctx.drawImage(Art.pit, -EXT, -EXT, 2 * EXT, 2 * EXT);
   for (const c of cars) {
     c.px = lerp(c.ox, c.x, alpha); c.py = lerp(c.oy, c.y, alpha); c.pa = c.oa + wrapPI(c.a - c.oa) * alpha;
   }
   // falling cars go under the platform's edge
   for (const c of cars) if (!c.alive) drawCar(c);
   if (R > 0.05) {
-    ctx.fillStyle = '#151233'; ctx.beginPath(); ctx.arc(0, 0.55, R, 0, TAU); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip(); ctx.drawImage(Art.floor, -R0, -R0, 2 * R0, 2 * R0); ctx.restore();
+    // a falling car is drawn between the pit and the floor, so the floor is drawn here unless the cached ground holds it
+    if (!still) { ctx.fillStyle = '#151233'; ctx.beginPath(); ctx.arc(0, 0.55, R, 0, TAU); ctx.fill(); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip(); ctx.drawImage(Art.floor, -R0, -R0, 2 * R0, 2 * R0); ctx.restore(); }
     drawRim(M);
   }
   // boost trails

@@ -557,7 +557,7 @@ Built, played and tested (December 2026). `node tests/logic.js` and `node tests/
 
 ## Bumper Bash (bumper)
 
-First version. Nothing has been built, run or tested yet.
+Built, played and tested (December 2026). `node tests/logic.js` and `node tests/flows.js OUTDIR` from `bumper/`.
 
 - Classic scripts, one shared scope. Build order is `../shared/core.js` → base → sim → render → ui, and `ui.js` calls `boot()` last. No `shared/net.js`, no online play. One build output, `bumper/index.html` (`node bumper/build.js`).
 - `base.js`: `store('bumper.')`, `SETTINGS` {sound, shake}, `KEYS`, `Input`, `playerInput`, `Sfx`, seeded `rng` and `gaussOf`, `mod`, `wrapPI`.
@@ -575,15 +575,18 @@ First version. Nothing has been built, run or tested yet.
 
 | Level | react | aim error | rim margin | boost chance | speed share |
 | --- | --- | --- | --- | --- | --- |
-| Rookie | 0.45 s | 0.32 rad | 2.0 m | 0.15 | 0.8 |
-| League | 0.25 s | 0.16 rad | 3.0 m | 0.5 | 0.92 |
-| Pro | 0.12 s | 0.06 rad | 3.8 m | 0.85 | 1 |
+| Rookie | 0.6 s | 0.42 rad | 1.4 m | 0.1 | 0.72 |
+| League | 0.35 s | 0.22 rad | 2.4 m | 0.35 | 0.86 |
+| Pro | 0.16 s | 0.09 rad | 3.4 m | 0.7 | 0.96 |
 
-- `render.js`: floor and pit art drawn once per resolution change over 15% (`makeArt`), car sprites cached per colour, pooled sparks and rings, chasing rim bulbs in three batches. The camera zooms in as the edge moves in. HUD: scoreboard with round pips, round panel, knock-off feed, banners.
+- Balance (`tests/logic.js`). A human-like bot is the CPU's own logic in seat 0 with a person's numbers at full speed: casual (react .45, err .25, edge 1.6, boost .3), average (.3, .13, 2.6, .5), sharp (.2, .08, 3.2, .65). Their share of round wins against three CPUs, where a fair share is 0.25: casual v Rookie 0.29, average v League 0.25, sharp v Pro 0.21, and average v Rookie 0.40, average v Pro 0.10. The first values (Rookie .45 s, .32 rad, ...) left a casual player 13 % of rounds against Rookies. In one arena of Rookie, League, Pro, League the Pro car wins about half the matches. Rounds last about 28 s on average and at most about 54 s. More than 90 % of falls are knock-offs.
+
+- `render.js`: floor and pit art drawn once per resolution change over 15% (`makeArt`). While the camera has settled, the edge has not moved and no car is falling (the first 30 s of a round), the pit and floor are composed once into a screen-sized canvas (`Bg`) and each frame copies it: one plain copy instead of two scaled images and a round clip, 17.6 ms down to 0.6 ms a frame at 4x throttle. A falling car is drawn between the pit and the floor so it goes under the edge, so falls use the full path. Also car sprites cached per colour, pooled sparks and rings, chasing rim bulbs in three batches. The camera zooms in as the edge moves in. HUD: scoreboard with round pips, round panel, knock-off feed, banners.
 - `ui.js`: `Game` (match flow, sounds, feed, banners), `UI` (title, main, setup, help, settings, pause, result), `Touch` (stick on the left 60% of the canvas, Boost button bottom right, pause button).
   - Behind menus the scene is a blurred still picture (`Cam.still`). The CPU-only demo match is simulated for 2.5 s once and then drawn still. `busy()` is `!UI.screen`, and a hidden page pauses the match and holds the audio.
 - Debug hook `window.__bump`. localStorage keys start with `bumper.` (settings, setup, stats).
-- Unverified: impulse sizes, stun and spin, CPU rim caution and the gaps between levels. On screens under 640 px wide the HUD stacks, and the feed may overlap the pause button. While a gamepad is connected the core and `base.js` both call `navigator.getGamepads()` each frame.
+- `base.js` reads the gamepads from `Input.gp`, the list the core's poll already fetched, so there is one `getGamepads()` call a frame.
+- Tests: `logic.js` covers top speed, stopping, turning, boost and its cooldown, head-on and T-bone hits (impulse, stun, spin, credit), a soft touch, a pile of four cars, hit masses, falling alone and being shoved off, the round winner and the next round, a draw, the shrinking edge, full CPU matches (no NaN, targets, round lengths, determinism by seed), mixed levels and the human-like bots. `flows.js` covers menus and settings, setup, the countdown holding cars, W and the arrows driving, Space boosting, pause and a hidden page, a finished match with stats, rematch, quit, two players on one keyboard, key mashing, a phone stick and Boost button in both orientations and the resort link.
 
 ## Online play: `shared/net.js`
 
@@ -640,7 +643,9 @@ Commands:
 - Glow Puck: `node shared/tests/perf.js airhockey --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 70`
 - Pinewind: `node shared/tests/perf.js discgolf --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 110` (30 fps in the test: the rotated hole art, see the Pinewind section; script about 4.7 ms a frame, mostly the CPU planner's 6 ms slices)
 
-Not measured yet: Bumper Bash has no budget row. Racing's build now includes `shared/net.js` and `online.js`, so its `--max-kb 90` limit will likely fail until racing is measured again.
+- Bumper Bash: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 90` (p95 is the shrinking phase, when the ground is drawn in full each frame)
+
+Racing's build now includes `shared/net.js` and `online.js`, so its `--max-kb 90` limit will likely fail until racing is measured again.
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
 

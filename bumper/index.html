@@ -162,7 +162,7 @@ function createInput(keys, st) {
   const I = {
     keys, actions: [...new Set(Object.values(keys))], over: st ? st.load('keys', {}) : {},
     // s: held now, p: held at the last poll, held: seconds held. tap latches a press until the next poll
-    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0,
+    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0, gp: null,
     init() {
       for (const a in this.over) this.bind(a, this.over[a], false);
       addEventListener('keydown', e => {
@@ -188,7 +188,9 @@ function createInput(keys, st) {
       const pad = this.pd; let any = false;
       for (const a of this.actions) pad[a] = false;
       const on = a => { pad[a] = true; any = true; };
-      if (this.np) for (const g of navigator.getGamepads()) {
+      // the list read here is kept in this.gp, so a game that wants analog values reads it again without a second call
+      this.gp = this.np ? navigator.getGamepads() : null;
+      if (this.gp) for (const g of this.gp) {
         if (!g || !g.connected) continue;
         const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
         if (b(14) || ax < -0.45) on('left');
@@ -353,9 +355,10 @@ Input.poll = dt => {
   pollDigital.call(Input, dt);
   const P = Input.pads;
   for (const p of P) { p.x = 0; p.y = 0; p.b = false; }
-  if (!Input.np) return;
+  if (!Input.gp) return;
   let k = 0;
-  for (const g of navigator.getGamepads()) {
+  // the list the core's poll just read (one getGamepads() call a frame)
+  for (const g of Input.gp) {
     if (!g || !g.connected || k > 1) continue;
     const p = P[k++], b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
     const dx = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), dy = (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
@@ -449,9 +452,9 @@ const CAR = { len: 2.5, wid: 1.7, r: 0.85, off: 0.42, vmax: 9, acc: 13, turn: 4.
 // CPU levels. react: seconds between decisions. err: aiming error in radians (standard deviation). edge: metres of margin kept from the rim
 // boost: chance of boosting when lined up at a decision. spd: share of the top speed it drives at
 const LEVELS = [
-  { name: 'Rookie', react: 0.45, err: 0.32, edge: 2.0, boost: 0.15, spd: 0.8 },
-  { name: 'League', react: 0.25, err: 0.16, edge: 3.0, boost: 0.5, spd: 0.92 },
-  { name: 'Pro', react: 0.12, err: 0.06, edge: 3.8, boost: 0.85, spd: 1 },
+  { name: 'Rookie', react: 0.6, err: 0.42, edge: 1.4, boost: 0.1, spd: 0.72 },
+  { name: 'League', react: 0.35, err: 0.22, edge: 2.4, boost: 0.35, spd: 0.86 },
+  { name: 'Pro', react: 0.16, err: 0.09, edge: 3.4, boost: 0.7, spd: 0.96 },
 ];
 const NAMES = ['Sparky', 'Volt', 'Fizz', 'Ziggy'];   // CPU drivers by slot
 const COLORS = ['#ff3b6b', '#2ec5ff', '#ffd23f', '#7cf25a'];
@@ -690,6 +693,9 @@ const BULBS = ['#ffd23f', '#ff3b6b', '#2ec5ff'];
 // z: CSS pixels per metre. ox, oy: the CSS pixel of the world origin, for the HUD labels. still: the picture behind a menu is drawn
 const Cam = { z: 20, ox: 0, oy: 0, shake: 0, snap: true, still: false };
 const Art = { floor: null, pit: null, ppm: 0 };
+// the pit and the floor composed at screen size, while the camera and the edge are still (the first 30 s of a round):
+// one plain copy a frame instead of two scaled images and a round clip. key says what it was drawn for
+const Bg = { c: null, key: '' };
 
 function initView(c) {
   cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize);
@@ -754,7 +760,13 @@ function makeArt() {
       g.fillStyle = BULBS[(k * 3 + m) % 3]; g.beginPath(); g.arc(Math.cos(b) * d, Math.sin(b) * d, 0.16, 0, TAU); g.fill();
     }
   }
-  Art.floor = f; Art.pit = p; Cam.still = false;
+  Art.floor = f; Art.pit = p; Cam.still = false; Bg.key = '';
+}
+// the pit and the full floor (the floor art is already a disc of radius R0, so it needs no clip), in the current world transform
+function drawGround(g) {
+  g.drawImage(Art.pit, -EXT, -EXT, 2 * EXT, 2 * EXT);
+  g.fillStyle = '#151233'; g.beginPath(); g.arc(0, 0.55, R0, 0, TAU); g.fill();
+  g.drawImage(Art.floor, -R0, -R0, 2 * R0, 2 * R0);
 }
 
 // ---------- car sprites: baked once per colour, SPR px per metre, nose pointing along +x
@@ -811,26 +823,40 @@ const Fx = {
   },
 };
 
+// a falling car must go under the floor's edge, so the cached ground (floor included) is not used while one is visible
+function anyFalling(cars) { for (const c of cars) if (!c.alive && c.fallT < FALL_T) return true; return false; }
 // ---------- the arena view. alpha interpolates between the last two physics steps
 function drawView(M, alpha, dt) {
   const R = M.R, vr = Math.max(R + 3.5, VIEW_MIN), tz = Math.min(W, H * 0.94) / (2 * vr);
   if (Cam.snap) { Cam.z = tz; Cam.snap = false; } else Cam.z += (tz - Cam.z) * (1 - Math.exp(-dt * 1.5));
+  if (Math.abs(tz - Cam.z) < tz * 0.002) Cam.z = tz;   // settle exactly, so the cached ground can be used
   let sx = 0, sy = 0;
   if (Cam.shake > 0) { sx = (Math.random() * 2 - 1) * Cam.shake * 0.45; sy = (Math.random() * 2 - 1) * Cam.shake * 0.45; Cam.shake = Math.max(0, Cam.shake - dt * 2.5); }
   // the platform sits a little below the middle, leaving room for the scoreboard
   Cam.ox = W / 2 + sx * Cam.z; Cam.oy = H * 0.53 + sy * Cam.z;
-  const z = Cam.z * DPR, cars = M.cars;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0719'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const z = Cam.z * DPR, cars = M.cars, still = Cam.z === tz && R === R0 && !anyFalling(cars);
+  if (still) {
+    const key = cv.width + 'x' + cv.height + ':' + z + ':' + Art.ppm;
+    if (Bg.key !== key) {
+      if (!Bg.c) Bg.c = document.createElement('canvas');
+      Bg.c.width = cv.width; Bg.c.height = cv.height; const g = Bg.c.getContext('2d', { alpha: false });
+      g.fillStyle = '#0b0719'; g.fillRect(0, 0, cv.width, cv.height);
+      g.setTransform(z, 0, 0, z, W / 2 * DPR, H * 0.53 * DPR); drawGround(g); Bg.key = key;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (sx || sy) { ctx.fillStyle = '#0b0719'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    ctx.drawImage(Bg.c, Math.round(sx * z), Math.round(sy * z));
+  } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0719'; ctx.fillRect(0, 0, cv.width, cv.height); }
   ctx.setTransform(z, 0, 0, z, Cam.ox * DPR, Cam.oy * DPR);
-  ctx.drawImage(Art.pit, -EXT, -EXT, 2 * EXT, 2 * EXT);
+  if (!still) ctx.drawImage(Art.pit, -EXT, -EXT, 2 * EXT, 2 * EXT);
   for (const c of cars) {
     c.px = lerp(c.ox, c.x, alpha); c.py = lerp(c.oy, c.y, alpha); c.pa = c.oa + wrapPI(c.a - c.oa) * alpha;
   }
   // falling cars go under the platform's edge
   for (const c of cars) if (!c.alive) drawCar(c);
   if (R > 0.05) {
-    ctx.fillStyle = '#151233'; ctx.beginPath(); ctx.arc(0, 0.55, R, 0, TAU); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip(); ctx.drawImage(Art.floor, -R0, -R0, 2 * R0, 2 * R0); ctx.restore();
+    // a falling car is drawn between the pit and the floor, so the floor is drawn here unless the cached ground holds it
+    if (!still) { ctx.fillStyle = '#151233'; ctx.beginPath(); ctx.arc(0, 0.55, R, 0, TAU); ctx.fill(); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip(); ctx.drawImage(Art.floor, -R0, -R0, 2 * R0, 2 * R0); ctx.restore(); }
     drawRim(M);
   }
   // boost trails

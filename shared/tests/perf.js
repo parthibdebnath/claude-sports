@@ -1,6 +1,6 @@
 // shared/tests/perf.js: a game's cost on a slow phone, against its budget (handoff.md, "Performance budget")
 // Run from the repo root: node shared/tests/perf.js GAME [--p95-ms N] [--p50-ms N] [--js-ms N] [--max-steps N] [--idle-cpu N] [--heap-mb N] [--max-kb N]
-// GAME is a preset (bowling, sevens, golf, racing, airhockey, discgolf) or a built page, a path or an http URL. A budget flag that is left out is not checked
+// GAME is a preset (bowling, sevens, golf, racing, airhockey, discgolf, bumper) or a built page, a path or an http URL. A budget flag that is left out is not checked
 // The page is a phone in landscape (844x390 at 3x) with the CPU slowed 4x through Chrome DevTools Protocol
 // Windows: each idle expression (menus, a bowler lining up) is measured for CPU share, then gameplay for frame times and script time per frame
 // Prints one JSON object and exits 1 when any budget is exceeded or the page throws
@@ -76,6 +76,17 @@ const PRESETS = {
       '(() => { const D = window.__disc; D.UI.show(null); D.Game.start([{ k: 0, i: 0 }]); D.Game.startTurn(); })()',
     ],
     steps: 'window.__disc.Game.stepper.peak',
+  },
+  // Bumper Bash: four CPU cars (the human seat driven by League logic). Idle states: the main menu and a paused match
+  bumper: {
+    file: path.join(root, 'bumper/index.html'),
+    ready: '!!window.__bump',
+    start: '(() => { const B = window.__bump; B.UI.setup.humans = 1; B.UI.setup.level = 1; B.UI.act_go(); const M = B.Game.m; M.cars[0].human = 0; M.cars[0].spd = 0.86; })()',
+    idle: [
+      '(() => { const B = window.__bump; B.UI.act_quit(); })()',
+      '(() => { const B = window.__bump; B.UI.act_go(); B.UI.pause(); })()',
+    ],
+    steps: 'window.__bump.Game.m.st.peak',
   },
 };
 

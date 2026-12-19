@@ -188,7 +188,7 @@ function createInput(keys, st) {
   const I = {
     keys, actions: [...new Set(Object.values(keys))], over: st ? st.load('keys', {}) : {},
     // s: held now, p: held at the last poll, held: seconds held. tap latches a press until the next poll
-    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0,
+    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0, gp: null,
     init() {
       for (const a in this.over) this.bind(a, this.over[a], false);
       addEventListener('keydown', e => {
@@ -214,7 +214,9 @@ function createInput(keys, st) {
       const pad = this.pd; let any = false;
       for (const a of this.actions) pad[a] = false;
       const on = a => { pad[a] = true; any = true; };
-      if (this.np) for (const g of navigator.getGamepads()) {
+      // the list read here is kept in this.gp, so a game that wants analog values reads it again without a second call
+      this.gp = this.np ? navigator.getGamepads() : null;
+      if (this.gp) for (const g of this.gp) {
         if (!g || !g.connected) continue;
         const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
         if (b(14) || ax < -0.45) on('left');

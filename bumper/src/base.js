@@ -33,9 +33,10 @@ Input.poll = dt => {
   pollDigital.call(Input, dt);
   const P = Input.pads;
   for (const p of P) { p.x = 0; p.y = 0; p.b = false; }
-  if (!Input.np) return;
+  if (!Input.gp) return;
   let k = 0;
-  for (const g of navigator.getGamepads()) {
+  // the list the core's poll just read (one getGamepads() call a frame)
+  for (const g of Input.gp) {
     if (!g || !g.connected || k > 1) continue;
     const p = P[k++], b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
     const dx = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), dy = (b(13) ? 1 : 0) - (b(12) ? 1 : 0);

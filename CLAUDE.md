@@ -97,7 +97,9 @@ node tests/logic.js [N]                  # airhockey/: geometry, physics, rules,
 node tests/flows.js OUTDIR               # airhockey/: menus, keyboard, mouse, pause, a won match, two players, phone touch, resort link; expect "flows ok"
 node tests/logic.js [N]                  # discgolf/: zones, flight, basket, hazards, scoring, CPU rounds per level; expect "logic ok"
 node tests/flows.js OUTDIR               # discgolf/: menus, hold-to-throw keyboard turn, mouse drag, pause, a full round, phone, resort link; expect "flows ok"
-# bumper/ has no tests yet, and racing's tests do not cover two players or online play
+node tests/logic.js [N]                  # bumper/: handling, hits, falls and credit, the edge, rounds, CPU matches and levels against human-like bots; expect "logic ok"
+node tests/flows.js OUTDIR               # bumper/: menus, keyboard match, pause, result, two players, phone stick and boost, resort link; expect "flows ok"
+# racing's tests do not cover two players or online play
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
 node shared/tests/controls.js            # repo root, after the builds: every game's key map follows CONTROLS.md; expect "controls ok"
 node shared/tests/perf.js bowling [budget flags]  # repo root, after the build: 4x CPU throttle, frame times and idle CPU against the budget in handoff.md
@@ -177,6 +179,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 ### Shared core (`shared/core.js`)
 
 - A classic script with no dependencies, loaded first. It declares globals, so a game must not redeclare `TAU`, `clamp`, `lerp`, `rnd`, `gauss`, `isTouch`, `store`, `DPR_CAP`, `fitCanvas`, `createInput`, `keyName`, `KEYSET`, `stdKeys`, `createSynth`, `Stepper` or `Loop`.
+- `Input.gp` is the gamepad list the last poll read (null with no pad), so a game that reads analog values does not call `navigator.getGamepads()` a second time.
 - `KEYSET` and `stdKeys()` are the control standard (`CONTROLS.md`). Every game on the core builds its `KEYS` with `stdKeys()`.
 - Games do not load it unless they list it in their build. Sevens Rush has its own `engine.js` and does not use it.
 - Games built on it are low power by default (bowling is the first): the backing store is capped at `DPR_CAP` (1.5), frames drop to the idle rate when `busy()` is false, a hidden page runs nothing, and per-frame gradients and `shadowBlur` are replaced by cached sprites. Budgets and the test are in `handoff.md` under "Performance budget".
