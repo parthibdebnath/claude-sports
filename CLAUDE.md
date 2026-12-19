@@ -93,7 +93,9 @@ node tests/logic.js [N]                  # golf/: scoring, physics, rules, CPU l
 node tests/flows.js OUTDIR               # golf/: menus, keyboard and mouse strokes, a full round, expect "flows ok"
 node tests/logic.js [seeds]              # racing/: tracks, lap counting, collisions, CPU races and levels, expect "logic ok"
 node tests/flows.js OUTDIR               # racing/: menus and a real keyboard race, expect "flows ok"
-# airhockey/, discgolf/ and bumper/ have no tests yet, and racing's tests do not cover two players or online play
+node tests/logic.js [N]                  # airhockey/: geometry, physics, rules, full matches, CPU levels against human-like bots; expect "logic ok"
+node tests/flows.js OUTDIR               # airhockey/: menus, keyboard, mouse, pause, a won match, two players, phone touch, resort link; expect "flows ok"
+# discgolf/ and bumper/ have no tests yet, and racing's tests do not cover two players or online play
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
 node shared/tests/controls.js            # repo root, after the builds: every game's key map follows CONTROLS.md; expect "controls ok"
 node shared/tests/perf.js bowling [budget flags]  # repo root, after the build: 4x CPU throttle, frame times and idle CPU against the budget in handoff.md

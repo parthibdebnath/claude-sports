@@ -487,27 +487,45 @@ Each CPU car also has a skill factor of 1 plus or minus 1.5%. The person starts 
 
 ## Glow Puck (air hockey)
 
-First version. Nothing has been built, run or tested yet.
+Built, played by bots and tested (`tests/logic.js`, `tests/flows.js`). Not yet played by a person.
 
 - Folder `airhockey/`, one build output `airhockey/index.html` (`node airhockey/build.js`). Build order is `../shared/core.js` → base → sim → render → ui, and `ui.js` calls `boot()` last. No `shared/net.js`.
 - Debug hook `window.__puck`. localStorage keys start with `airhockey.` (`settings`, `setup`, `record`, `keys`).
 - Units are metres. `x` runs along the table and `y` across it. Side 0 defends `x = -HL` and side 1 defends `x = +HL`. On a tall screen the view turns so side 0 sits at the bottom (`layout()` in `render.js`).
 - Physics (`sim.js`): fixed step `1/240` s with 4 substeps (`SUB`), so a 10 m/s puck cannot pass through a fast mallet or a rail. The mallet counts as infinitely heavy, so the puck takes the relative speed with restitution `MREST` 0.8. Rails use `WREST` 0.88 and rounded corners of radius `CR`. Each goal mouth (±`GW`) has two point posts. A goal is scored once the puck centre passes `|x| > HL` inside the mouth.
-- Table: half length 1.0 m, half width 0.52 m, puck radius 0.035 m, mallet radius 0.055 m, goal mouth ±0.13 m. Top puck speed 10 m/s, air friction 0.18/s.
-- A mallet heads for its target `(tx, ty)` at its speed cap (`M_PTR` 11, `M_KEY` 4.2, `M_DASH` 8 m/s for 0.18 s). `inHalf()` keeps it in its own half, corners included. A mallet that pins the puck against a rail is pushed back (`unpin`).
-- Rules: a puck slower than `STUCK_V` (1 m/s) in one half for `STUCK_T` (5 s) goes to the other side (event `hand`, yellow countdown pill from 3 s left). The side that conceded serves from its own spot at `±0.45 HL`. First to 5, 7 or 10 (`SETTINGS.goals` indexes `GOAL_OPTS`).
+- Table: half length 1.0 m, half width 0.52 m, puck radius 0.035 m, mallet radius 0.05 m, goal mouth ±0.145 m. Top puck speed 10 m/s, air friction 0.18/s. The mallet was 0.055 m and the mouth ±0.13 m in the first version: evenly matched players then averaged 2 goals a minute and many matches to 7 ran past 6 minutes. Now it is about 2.5 to 4.5 goals a minute.
+- A mallet heads for its target `(tx, ty)` at its speed cap (`M_PTR` 11, `M_KEY` 5, `M_DASH` 8 m/s for 0.18 s). `M_KEY` was 4.2, slower than the League CPU. `inHalf()` keeps it in its own half, corners included. A mallet that pins the puck against a rail is pushed back (`unpin`).
+- Rules: the first serve is from the serving side's spot at `±0.45 HL` (`o.first`, default side 0, the human). Never start the puck on the centre line: it belongs to neither half and the first version deadlocked there. A puck slower than `STUCK_V` (1 m/s) in one half for `STUCK_T` (5 s) goes to the other side (event `hand`, yellow countdown pill from 3 s left). The rule counts anywhere on the table, the centre line included. The side that conceded serves. First to 5, 7 or 10 (`SETTINGS.goals` indexes `GOAL_OPTS`).
 - `Match.ev` carries `go`, `hit`, `wall`, `goal`, `hand` and `over`. `Game.event` in `ui.js` turns them into sounds, sparks, flashes and banners.
-- CPU (`Cpu`, always side 1): it decides every `think` seconds between `home`, `guard` (predicts where the puck crosses its guard line, with rail bounces through `fold`) and `attack` (gets behind the puck on the line to the aim point, then drives through it at 1.3× speed). The aim point is the goal or, with chance `0.3 aggr`, a bank shot off a side rail.
+- `Match` options: `cpu` (side 1 level or -1 for a second human), `cpu0` (side 0 level, for tests and the perf preset), `goals`, `first`.
+
+### The CPU (`Cpu` in `sim.js`)
+
+It works for either side (`sx`). It decides every `think` seconds (with ±30% jitter) and steers every step.
+
+- Modes: `home` when the puck is in the other half and not coming, `guard` when the puck is fast in its half or coming at it, `attack` otherwise. A puck just over the centre line (within 0.6 of puck plus mallet radius) still counts as its own.
+- `guard` stands on the line from the middle of its goal to where the puck will cross the guard line (`cover`), 0.2 m out. It aims from the puck state it saw at its last decision (`sx0, sy0, svx, svy`), so `think` is a real reaction time. Recomputing every step made every level a perfect goalie and CPU matches never ended.
+- `attack` gets behind the puck on the line to the aim point (the goal, or a bank shot with chance `0.3 aggr`), then drives through at 1.3× speed. From in front of the puck it first steps 2 radii clear to one side. A puck deeper than the mallet can get behind is swept sideways out of the corner.
+- Own-goal guards, from logging every goal the CPU put in itself:
+  - `go()` replaces a straight path that would brush the puck with any push towards its own goal by a detour round the slot side of the puck.
+  - With the puck behind it (between it and its goal) it steps forward and aside instead of standing still.
+  - Fast pucks in its half are covered, not chased: running round a fast puck carried the mallet goal-ward just as the puck came off a rail.
+- What is left is mostly scrambles in the crease, which also happen in real air hockey: about 20 to 30% of the goals Rookie and League concede, and 25% for Pro.
 
 | Level | think | speed | aim error | aggr |
 | --- | --- | --- | --- | --- |
 | Rookie | 0.22 s | 3.2 m/s | 0.11 m | 0.35 |
-| League | 0.12 s | 5 m/s | 0.055 m | 0.6 |
-| Pro | 0.06 s | 7.5 m/s | 0.025 m | 0.85 |
+| League | 0.15 s | 4.7 m/s | 0.064 m | 0.6 |
+| Pro | 0.13 s | 5 m/s | 0.06 m | 0.85 |
 
-- Controls: each pointer drives the mallet of the half it lands in (against the CPU every pointer drives side 0). A mouse drives player 1 with no button held. Player 1 keys are `up/down/left/right/act` plus the gamepad, player 2 keys are `p2up..p2act`. Against the CPU both key sets move the human mallet. Keys are screen-relative (`dirToWorld`). `act` is a dash, aimed at the puck when no direction is held.
+Balance is measured against two human-like bots, the same `Cpu` with a person's numbers: casual (think 0.35 s, 6 m/s, error 0.1) and average (0.22 s, 9 m/s, 0.06). Matches to 7, wins for the bot out of 16 to 24: casual beats Rookie about 90%, League about 10%, Pro almost never; average beats Rookie always, League about 50%, Pro about 15 to 30%. `tests/logic.js` checks these ranges. Small changes to League or Pro move these numbers a lot, so rerun it after any change to the CPU or the table.
+
+### Controls, drawing and tests
+
+- Each pointer drives the mallet of the half it lands in (against the CPU every pointer drives side 0). A mouse drives player 1 with no button held. Player 1 keys are `up/down/left/right/act` plus the gamepad, player 2 keys are `p2up..p2act`. Against the CPU both key sets move the human mallet. Keys are screen-relative (`dirToWorld`). `act` is a dash, aimed at the puck when no direction is held.
 - Drawing: the table, glows and air holes go into one offscreen layer per resize. Puck, mallets, trail and sparks are sprites built once per resize. `Fx` uses fixed typed arrays, so the gameplay path allocates nothing. A live match runs at full frame rate. Menus and a paused match are a still blurred picture at the idle rate. A hidden page pauses the match and suspends audio.
-- Unverified: the CPU may push a puck deep in its own corner into its own goal. A puck wedged in a corner may jitter. The mallet sits exactly under the finger on touch, and an offset may feel better.
+- `tests/logic.js`: fold and `inHalf`, goals, rails, posts, friction, the speed cap, the stuck rule (centre line included), serves, full matches (nothing leaves the table, the puck never rests inside a mallet) and the balance above. `tests/flows.js`: menus, settings, a keyboard match, mouse, pause, a hidden page, a won match and its record, rematch, two players on one keyboard, key mashing, a phone in portrait with one and two fingers, landscape, and the resort link.
+- Not checked by a person: whether the mallet should sit slightly ahead of the finger on touch, and how the sounds feel.
 
 ## Pinewind (disc golf)
 
@@ -609,14 +627,16 @@ Each budget is the first measured run rounded up, with the measurement in bracke
 | Starlight Lanes | median 34 ms, 95th percentile 50 ms (first run: 33.3 and 50, with 28 ms of main-thread work per frame of which 3.3 ms is script, so canvas drawing is the cost) | 6 ms | 16 (the `Stepper` cap, 12 in practice) | 5% of one core (first run: 4.3% and 4.5%) | 40 MB (first run: 3.5 MB) | 120 KB raw (112 KB now) |
 | Golf | median 17 ms, 95th percentile 20 ms (16.7 and 16.7, 4.1 ms of main-thread work per frame) | 4 ms (1.3 first run, 2.6 second run: the CPU planner's work varies with the shots) | not exposed | 2% (0.7 main menu, 0.6 aiming) | 10 MB (2.4) | 90 KB raw (80) |
 | Racing | median 17 ms, 95th percentile 20 ms (16.7 and 16.8, 11.9 ms of main-thread work per frame) | 2 ms (0.9) | 8, the `Stepper` cap (6) | 2% (0.5 main menu, 0.4 paused, down from 42 and 2.0 before the still picture) | 10 MB (4.3) | 90 KB raw (80) |
+| Glow Puck | median 17 ms, 95th percentile 17 ms (16.7 and 16.7, 10.8 ms of main-thread work per frame) | 2 ms (1.4) | 16, the `Stepper` cap (12) | 2% (1.1 main menu, 1.2 paused) | 10 MB (2.5) | 70 KB raw (65) |
 
 Commands:
 - Starlight Lanes: `node shared/tests/perf.js bowling --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 5 --heap-mb 40 --max-kb 120`
 - Sevens Rush: `node shared/tests/perf.js sevens --p50-ms 17 --p95-ms 34 --js-ms 4 --idle-cpu 2 --heap-mb 20 --max-kb 300`
 - Golf: `node shared/tests/perf.js golf --p50-ms 17 --p95-ms 20 --js-ms 4 --idle-cpu 2 --heap-mb 10 --max-kb 90`
 - Racing: `node shared/tests/perf.js racing --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 90`
+- Glow Puck: `node shared/tests/perf.js airhockey --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 70`
 
-Not measured yet: Glow Puck, Pinewind and Bumper Bash have no budget row. Racing's build now includes `shared/net.js` and `online.js`, so its `--max-kb 90` limit will likely fail until racing is measured again.
+Not measured yet: Pinewind and Bumper Bash have no budget row. Racing's build now includes `shared/net.js` and `online.js`, so its `--max-kb 90` limit will likely fail until racing is measured again.
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
 

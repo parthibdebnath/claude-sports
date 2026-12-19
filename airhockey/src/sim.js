@@ -3,9 +3,9 @@
 
 const STEP = 1 / 240, SUB = 4, DT = STEP / SUB;   // four substeps keep a 10 m/s puck from passing through a fast mallet
 const HL = 1.0, HW = 0.52;                        // half length and half width of the playing surface
-const PR = 0.035, MR = 0.055, GW = 0.13, CR = 0.1; // puck and mallet radius, goal mouth half width, corner radius
+const PR = 0.035, MR = 0.05, GW = 0.145, CR = 0.1; // puck and mallet radius, goal mouth half width, corner radius
 const VMAX = 10, FRICTION = 0.18, MREST = 0.8, WREST = 0.88, FR_K = Math.exp(-FRICTION * STEP);
-const M_PTR = 11, M_KEY = 4.2, M_DASH = 8, DASH_T = 0.18; // mallet speed caps in m/s: pointer, keys, a dash
+const M_PTR = 11, M_KEY = 5, M_DASH = 8, DASH_T = 0.18; // mallet speed caps in m/s: pointer, keys, a dash
 const STUCK_V = 1, STUCK_T = 5;   // a puck slower than STUCK_V in one half for STUCK_T seconds goes to the other side
 const COUNT_T = 3, GOAL_T = 1.6;
 const GOAL_OPTS = [5, 7, 10];
@@ -14,8 +14,8 @@ const HOME_X = HL - 0.16;
 // aggr: the chance it attacks a fast puck rather than guards, and the chance of a bank shot
 const CPU_LEVELS = [
   { name: 'Rookie', think: 0.22, speed: 3.2, err: 0.11, aggr: 0.35 },
-  { name: 'League', think: 0.12, speed: 5, err: 0.055, aggr: 0.6 },
-  { name: 'Pro', think: 0.06, speed: 7.5, err: 0.025, aggr: 0.85 },
+  { name: 'League', think: 0.15, speed: 4.7, err: 0.064, aggr: 0.6 },
+  { name: 'Pro', think: 0.13, speed: 5, err: 0.06, aggr: 0.85 },
 ];
 
 // the y a puck reaches after bouncing between the side rails (no corners)
@@ -47,17 +47,21 @@ class Mallet {
   }
 }
 
-// one match. o: {cpu: CPU level index, or -1 for two humans, goals: goals to win}
+// one match. o: {cpu: CPU level for side 1, or -1 for a second human, cpu0: CPU level for side 0 (watch mode and tests), or -1, goals: goals to win}
 class Match {
   constructor(o) {
     this.cpu = o.cpu; this.goals = o.goals;
     this.m = [new Mallet(0), new Mallet(1)];
     this.p = { x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, on: true };
     this.score = [0, 0]; this.phase = 'count'; this.pt = 0; this.t = 0; this.ev = [];
-    this.stuck = 0; this.stuckSide = 0; this.win = -1; this.serve = 0;
+    this.stuck = 0; this.stuckSide = 0; this.win = -1; this.serve = o.first || 0;
     // stats for the result screen
     this.top = 0; this.last = -1; this.rally = 0; this.bestRally = 0; this.shots = [0, 0];
+    this.cpu0 = o.cpu0 == null ? -1 : o.cpu0;
     this.ai = this.cpu >= 0 ? new Cpu(CPU_LEVELS[this.cpu], this.m[1]) : null;
+    this.ai0 = this.cpu0 >= 0 ? new Cpu(CPU_LEVELS[this.cpu0], this.m[0]) : null;
+    // the first serve, from the serving side's spot. A puck resting on the centre line would belong to nobody
+    this.place(this.serve ? HL * 0.45 : -HL * 0.45, 0, true);
   }
   // puts the puck at rest at x, y. home also sends both mallets back to their goals
   place(x, y, home) {
@@ -70,6 +74,7 @@ class Match {
     for (const m of this.m) { m.ox = m.x; m.oy = m.y; if (m.dash > 0) m.dash -= STEP; }
     p.ox = p.x; p.oy = p.y;
     if (this.ai) this.ai.update(this);
+    if (this.ai0) this.ai0.update(this);
     if (ph === 'over') return;
     // the puck waits during the countdown and is in the net during a goal, while the mallets still move
     if (ph !== 'play') {
@@ -93,7 +98,7 @@ class Match {
     p.vx *= FR_K; p.vy *= FR_K;
     // a slow puck left in one half is handed over, so nobody can stall
     const sp = Math.hypot(p.vx, p.vy), half = p.x < 0 ? 0 : 1;
-    if (sp < STUCK_V && Math.abs(p.x) > PR + MR) {
+    if (sp < STUCK_V) {
       if (half !== this.stuckSide) { this.stuck = 0; this.stuckSide = half; }
       this.stuck += STEP;
       if (this.stuck >= STUCK_T) { const to = 1 - half; this.place(to ? HL * 0.45 : -HL * 0.45, 0, false); this.ev.push({ k: 'hand', side: to }); }
@@ -155,45 +160,90 @@ class Match {
   }
 }
 
-// ---------- the CPU (always side 1). It decides every L.think seconds and steers towards that decision every step
+// ---------- the CPU, for either side. It decides every L.think seconds and steers towards that decision every step
+// sx is +1 for side 1 (defends x = +HL) and -1 for side 0. Every x below is measured towards its own goal by multiplying with sx
 class Cpu {
-  constructor(L, m) { this.L = L; this.m = m; this.tt = 0; this.mode = 'home'; this.aimY = 0; this.off = 0; this.hit = false; }
+  constructor(L, m) { this.L = L; this.m = m; this.sx = m.sx; this.tt = 0; this.mode = 'home'; this.aimY = 0; this.off = 0; this.hit = false; this.sx0 = this.sy0 = this.svx = this.svy = 0; }
   update(M) {
-    const m = this.m, L = this.L, p = M.p;
+    this.M = M;
+    const m = this.m, L = this.L, p = M.p, sx = this.sx;
     m.cap = L.speed * (this.hit ? 1.3 : 1);
-    if (M.phase !== 'play' || !p.on) { m.aim(HOME_X, 0); this.hit = false; this.tt = 0; return; }
+    if (M.phase !== 'play' || !p.on) { m.aim(sx * HOME_X, 0); this.hit = false; this.tt = 0; return; }
     this.tt -= STEP;
     if (this.tt <= 0) { this.tt = L.think * (0.7 + Math.random() * 0.6); this.think(M); }
     this.steer(M);
   }
   think(M) {
-    const p = M.p, L = this.L, mine = p.x > 0, coming = p.vx > 0.3, fast = Math.hypot(p.vx, p.vy) > 2.5;
+    // a puck just over the centre line is still in reach of this mallet
+    const p = M.p, L = this.L, sx = this.sx, mine = p.x * sx > -(PR + MR) * 0.6, coming = p.vx * sx > 0.3, fast = Math.hypot(p.vx, p.vy) > 2.5;
     if (!mine) this.mode = coming ? 'guard' : 'home';
-    else if (fast && coming && Math.random() > L.aggr * 0.6) this.mode = 'guard';
+    // a fast puck in its half is covered, not chased: running round a fast puck to get behind it carries the mallet towards
+    // its own goal just as the puck comes off a rail, which knocks it in. It attacks once the puck is slow or heading away
+    else if (fast && (coming || Math.random() > L.aggr * 0.5)) this.mode = 'guard';
     else this.mode = 'attack';
+    // what it saw at this decision. The guard aims from it, so the level's think time is a real reaction time
+    this.sx0 = p.x; this.sy0 = p.y; this.svx = p.vx; this.svy = p.vy;
     // a bank shot aims at the goal's mirror image beyond a side rail, so one bounce takes it to the goal
     this.aimY = (Math.random() < 0.3 * L.aggr ? (Math.random() < 0.5 ? -2 : 2) * YL : 0) + gauss() * L.err;
     this.off = gauss() * L.err;
   }
   steer(M) {
-    const p = M.p, m = this.m, R = PR + MR;
+    const p = M.p, m = this.m, sx = this.sx, R = PR + MR;
     this.hit = false;
-    if (this.mode === 'home') { m.aim(HOME_X, p.y * 0.35 + this.off); return; }
+    // the puck is behind the mallet, between it and its own goal: step forward and aside to let it out, since standing
+    // still or reaching back for it knocks it into the slot
+    if ((p.x - m.x) * sx > R * 0.3 && Math.hypot(p.x - m.x, p.y - m.y) < R * 2.5) {
+      this.go(M, m.x - sx * 0.12, m.y + (m.y > p.y ? 1 : -1) * 0.12); return;
+    }
+    if (this.mode === 'home') { this.cover(p.x, p.y, 0.24); return; }
     if (this.mode === 'guard') {
-      const lx = HL - 0.2;
-      if (p.vx > 0.05 && p.x < lx) { const t = (lx - p.x) / p.vx; m.aim(lx, clamp(fold(p.y + p.vy * t), -GW * 1.6, GW * 1.6) + this.off); }
-      else m.aim(HOME_X, p.y * 0.5);
+      // stand on the line from the middle of the goal to where the puck will cross the guard line, so a block
+      // meets the puck square on and sends it back out rather than glancing it into the slot
+      const lx = HL - 0.24, px = this.sx0 * sx, pvx = this.svx * sx;
+      if (pvx > 0.05 && px < lx) { const t = (lx - px) / pvx; this.cover(sx * lx, fold(this.sy0 + this.svy * t) + this.off, 0.2); }
+      else this.cover(this.sx0, this.sy0, 0.2);
       return;
     }
     // attack: get behind the puck on the line to the aim point, then drive through it
     const t = clamp(Math.hypot(m.x - p.x, m.y - p.y) / (this.L.speed * 1.2), 0, 0.5);
-    const px = clamp(p.x + p.vx * t, PR, HL - PR), py = fold(p.y + p.vy * t);
-    let dx = -HL - px, dy = this.aimY - py; const dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;
+    const px = sx * clamp(sx * (p.x + p.vx * t), PR, HL - PR), py = fold(p.y + p.vy * t);
+    let dx = -sx * HL - px, dy = this.aimY - py;
+    // a puck deeper than the mallet can get behind is swept out sideways, away from the slot, instead of at the far goal
+    if (sx * px > HL - MR - PR) { dx = -sx * 0.5; dy = py < 0 ? -1 : 1; }
+    const dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;
     const rel = (m.x - px) * dx + (m.y - py) * dy, lat = (m.x - px) * -dy + (m.y - py) * dx;
     if (rel > -R * 0.6 || Math.abs(lat) > R * 0.8) {
-      // not lined up yet. From in front of the puck, swing round its side rather than through it
-      const side = rel > 0 ? (lat < 0 ? -1 : 1) * R * 1.2 : 0;
-      m.aim(px - dx * (R + 0.05) - dy * side, py - dy * (R + 0.05) + dx * side);
-    } else { this.hit = true; m.aim(px + dx * 0.25, py + dy * 0.25); }
+      // not lined up yet. A mallet level with or in front of the puck first steps well clear to one side, then drops in
+      // behind it: cutting across would push the puck towards its own goal
+      const sg = lat < 0 ? -1 : 1;
+      if (rel > -R * 0.6 && Math.abs(lat) < R * 1.6) {
+        const cx = px - dy * sg * R * 2, cy = py + dx * sg * R * 2;
+        inHalf(sx, cx, cy);
+        // no room on that side (the puck is against a rail): go round the other way
+        if (Math.hypot(CX - cx, CY - cy) > R * 0.5) this.go(M, px + dy * sg * R * 2, py - dx * sg * R * 2); else this.go(M, cx, cy);
+      } else this.go(M, px - dx * (R + 0.05), py - dy * (R + 0.05));
+    } else { this.hit = true; this.go(M, px + dx * 0.25, py + dy * 0.25); }
+  }
+  // stands between the point x, y and the middle of its own goal, r metres out from the goal (or halfway when x, y is closer)
+  cover(x, y, r) {
+    const gx = this.sx * HL; let dx = x - gx, dy = y; const d = Math.hypot(dx, dy) || 1, k = Math.min(r, d * 0.5) / d;
+    this.go(this.M, gx + dx * k, dy * k);
+  }
+  // heads for x, y. Unless it means to hit, a path that would brush the puck while moving towards its own goal or across it
+  // detours round the slot side of the puck, so a graze pushes the puck towards a rail rather than into the slot
+  go(M, x, y) {
+    const m = this.m, p = M.p, R = PR + MR, ex = x - m.x, ey = y - m.y, L2 = ex * ex + ey * ey;
+    if (!this.hit && p.on && L2 > 1e-6) {
+      const u = clamp(((p.x - m.x) * ex + (p.y - m.y) * ey) / L2, 0, 1), qx = p.x - m.x - ex * u, qy = p.y - m.y - ey * u, d = Math.hypot(qx, qy);
+      // contact would push the puck along (qx, qy): only a push with no part away from its own goal is let through
+      if (u > 0 && d < R * 1.15 && (d < 1e-9 || qx * this.sx / d > -0.35)) {
+        const l = Math.sqrt(L2), nx = -ey / l, ny = ex / l, k = R * 1.9;
+        let sg = Math.abs(p.y + ny * k) < Math.abs(p.y - ny * k) ? 1 : -1;
+        inHalf(this.sx, p.x + nx * k * sg, p.y + ny * k * sg);
+        if (Math.hypot(CX - p.x, CY - p.y) < R) sg = -sg;
+        x = p.x + nx * k * sg; y = p.y + ny * k * sg;
+      }
+    }
+    m.aim(x, y);
   }
 }

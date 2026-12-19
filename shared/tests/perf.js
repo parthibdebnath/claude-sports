@@ -55,6 +55,17 @@ const PRESETS = {
     ],
     steps: '(() => { const G = window.__race.Game; return (G.race || G.demo).st.peak; })()',
   },
+  // Glow Puck: two League CPUs play. Idle states: the main menu and a paused match, both a still picture behind the menu
+  airhockey: {
+    file: path.join(root, 'airhockey/index.html'),
+    ready: '!!window.__puck',
+    start: '(() => { const P = window.__puck; P.UI.setup.mode = 0; P.UI.setup.level = 1; P.UI.act_go(); P.Game.M.ai0 = new P.Cpu(P.CPU_LEVELS[1], P.Game.M.m[0]); })()',
+    idle: [
+      '(() => { const P = window.__puck; P.UI.act_quit(); })()',
+      '(() => { const P = window.__puck; P.UI.act_go(); P.UI.pause(); })()',
+    ],
+    steps: 'window.__puck.Game.stepper.peak',
+  },
 };
 
 const argv = process.argv.slice(2), opt = { idle: [] }, pos = [];
