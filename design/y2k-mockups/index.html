@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Y2K resort mockups</title>
+<meta name="claude:search" content="Before-and-after mockups of a browser sports resort restyled in a 2006 console-era look: glossy white panels, sky-blue accents, rounded type and bright daytime scenes. Drag a slider on each screen (hub, bowling, tennis, mini golf, football) to compare the current dark neon style with the new one, with design notes from the research.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f9fc,#0f1d27);--card:light-dark(#fff,#16293a);--ink:light-dark(#3e464c,#e3edf3);--soft:light-dark(#6c7880,#9fb3c1);--line:light-dark(#c8d6df,#2a4357);--blue:#29b6ec;--blue-d:light-dark(#1386c4,#6fd0f8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) repeating-linear-gradient(light-dark(#fbfdfe,#11212c) 0 3px,transparent 3px 6px);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(#3aa8ee,#8fd3fa 70%,light-dark(#e3f6ff,#1a3a52));padding:44px 16px 64px;color:#fff}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 12px;font-weight:800;paint-order:stroke fill;-webkit-text-stroke:7px #1386c4;text-shadow:0 4px 0 rgba(10,70,110,.3)}
+header p{max-width:70ch;margin:0;font-weight:700;font-size:17px;color:#0d4f78}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.nav a{background:#fff;color:#1386c4;text-decoration:none;font-weight:800;padding:8px 16px;border-radius:22px;box-shadow:0 0 0 1.5px #bce5f7,0 3px 8px rgba(0,60,100,.2)}
+main{margin-top:-36px}
+section.pair{background:var(--card);border-radius:22px;box-shadow:0 0 0 1.5px var(--line),0 8px 20px rgba(20,60,90,.14);padding:18px;margin-bottom:28px}
+section.pair h2{margin:4px 6px 4px;font-size:24px;line-height:1.2;color:var(--blue-d)}
+section.pair p{margin:0 6px 14px;color:var(--soft);max-width:80ch}
+.cmp{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000;touch-action:pan-y;user-select:none}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cmp .a{clip-path:inset(0 0 0 var(--x,50%))}
+.cmp .bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.4);pointer-events:none}
+.cmp .bar::after{content:"◀ ▶";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 45% 30%,#9fe3fb,#29b6ec 55%,#1386c4);color:#fff;font-size:12px;padding:10px 9px;border-radius:24px;white-space:nowrap;box-shadow:0 0 0 3px #fff}
+.cmp .lb{position:absolute;top:10px;padding:3px 12px;border-radius:14px;font-weight:800;font-size:13px;background:rgba(255,255,255,.92);color:#3e464c}
+.cmp .lb.l{left:10px}.cmp .lb.r{right:10px;color:#1386c4}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.cmp input:focus-visible+.bar{outline:3px solid #ffcc33}
+.btns{display:flex;gap:8px;margin:12px 6px 0;flex-wrap:wrap}
+.btns button{font:inherit;font-weight:800;font-size:14px;min-height:44px;padding:0 18px;border-radius:22px;border:0;cursor:pointer;color:var(--ink);background:light-dark(linear-gradient(#fff,#e9f0f4),linear-gradient(#24405a,#1a3145));box-shadow:0 0 0 1.5px var(--line)}
+.btns button:focus-visible{outline:3px solid var(--blue)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin:8px 0 28px}
+.notes div{background:var(--card);border-radius:18px;padding:18px 20px;box-shadow:0 0 0 1.5px var(--line)}
+.notes h3{margin:0 0 6px;color:var(--blue-d);font-size:19px}
+.notes ul{margin:0;padding-left:18px}.notes li{margin:4px 0}
+h2.big{font-size:30px;margin:36px 0 12px;color:var(--blue-d)}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.sw span{display:inline-flex;align-items:center;gap:6px;font-size:14px}.sw i{width:22px;height:22px;border-radius:11px;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line)}
+img.crt{width:100%;border-radius:14px;display:block}
+footer{padding:20px 16px 48px;color:var(--soft);font-size:14px}
+a{color:var(--blue-d)}
+@media(prefers-reduced-motion:no-preference){.nav a{transition:transform .15s}.nav a:hover{transform:scale(1.05)}}
+</style></head><body>
+<header><div class="w">
+<h1>Claude Sports Resort, Y2K edition</h1>
+<p>The current resort beside a 2006 console-era restyle of the same screens: glossy white plastic panels, sky-blue accents, rounded type and sunny daytime scenes. Drag the handle on each screen to compare. These are mockups only. No game code changed.</p>
+<nav class="nav" id="nav"></nav>
+</div></header>
+<main class="w" id="main"></main>
+<div class="w">
+<h2 class="big" id="notes">What the research says, and how the mockups use it</h2>
+<div class="notes">
+ <div><h3>The look has a name now</h3><ul>
+  <li>People now call this look <b>Frutiger Aero</b>, a name coined in 2018. It is glossy, reflective, skeuomorphic surfaces with rounded edges, blue skies, grass, water and bubbles, and an optimistic tone. Wikipedia's article cites the 2006 Wii sports title as an example.</li>
+  <li>Strictly, "Y2K" means the chrome-and-translucent-plastic years around 1998 to 2004. The Wii-era style is the later, softer, whiter branch. The mockups follow that branch.</li></ul></div>
+ <div><h3>Simple, friendly, uncluttered</h3><ul>
+  <li>The developers deliberately kept the characters simple and exaggerated: "The kokeshi might be simple, but your mind helps make it more real." So the mockups use plain rounded figures, with no detailed faces.</li>
+  <li>The team had overdone effects in an earlier tool and chose to keep effects "neatly arranged". So there is one gloss band per panel, one halo for the selection, and nothing else.</li>
+  <li>The system menu was built from rows of TV-like panes and meant to sit in a living room "like interior design". The hub's game cards are glossy panes on a white pinstripe ground.</li></ul></div>
+ <div><h3>Menus are a 3D space you poke</h3><ul>
+  <li>A design analysis of the period notes that buttons were volumetric, grew and changed outline colour on hover, a pointing-hand cursor drove them, and a short description popped up when you rested on one.</li>
+  <li>In the mockups the selected item grows and gets a sky-blue halo, a hand cursor sits on it, and a tooltip appears on the hub.</li></ul></div>
+ <div><h3>Palette and type used</h3>
+  <div class="sw"><span><i style="background:#29b6ec"></i>Sky blue #29b6ec</span><span><i style="background:#1386c4"></i>Deep #1386c4</span><span><i style="background:#fff"></i>Panel white</span><span><i style="background:#4a5157"></i>Soft ink #4a5157</span><span><i style="background:#ffcc33"></i>Turn gold #ffcc33</span><span><i style="background:#ff6f9c"></i>P1 #ff6f9c</span></div>
+  <ul><li>The Nintendo-era UI font was <b>Rodin</b>, a Japanese gothic. M PLUS 1p is used here for body text and M PLUS Rounded 1c for titles and numbers. Both are free and close in spirit.</li>
+  <li>Text is soft grey, never black. Titles have a white fill with a thick blue rim and a drop shadow.</li>
+  <li>Key hints use round glossy buttons labelled with the real binding (Space, K, J), so they still follow CONTROLS.md.</li></ul></div>
+ <div><h3>Scenes go from night to day</h3><ul>
+  <li>Every scene becomes bright daylight with a sky gradient, soft clouds, mown-stripe grass, blob shadows, a little bloom and a light vignette. Pastel crowds replace the confetti pixels.</li>
+  <li>Some names are built around night: Starlight Lanes, Lantern Links and Glow Puck. If you go this way, rename them or keep a dusk variant.</li></ul></div>
+ <div><h3>Keeping it original</h3><ul>
+  <li>The mockups contain no Nintendo characters, logos, fonts, menu layout or sounds. The hub is not the 4×3 channel grid with a clock tray and round corner buttons. It uses the resort's own nine games, its own names and its own drawn art.</li>
+  <li>This follows the repo rule in CLAUDE.md: take a genre's feel, never another game's name, assets or look.</li></ul></div>
+</div>
+<h2 class="big" id="crt">On a 2006 television</h2>
+<section class="pair"><p style="margin-top:4px">Consoles of the period mostly ran at 480 lines, and many players had CRT sets. Big rounded type, thick outlines and soft colours were partly a response to that. Here is the tennis mockup squashed to 640×360 and shown with light scanlines. The HUD stays readable, which is a good sign the style suits the brief.</p>
+<img class="crt" src="7-tennis-480p-crt.png" alt="Tennis mockup softened to 480p with scanlines"></section>
+</div>
+<footer class="w">Sources: <a href="https://iwataasks.nintendo.com/interviews/wii/wii_sports/0/1">Iwata Asks: Wii Sports</a> · <a href="https://iwataasks.nintendo.com/interviews/wii/wii_sports/0/3">Iwata Asks: Wii Sports, part 4</a> · <a href="https://iwataasks.nintendo.com/interviews/wii/wii_channels/0/3">Iwata Asks: Wii Channels</a> · <a href="https://iwataasks.nintendo.com/interviews/wii/wii_console/0/1">Iwata Asks: Wii hardware</a> · <a href="https://gamedeveloper.com/design/sense-and-sensibility-in-the-nintendo-wii">Game Developer: Sense and sensibility in the Nintendo Wii</a> · <a href="https://en.wikipedia.org/wiki/Frutiger_Aero">Wikipedia: Frutiger Aero</a> · <a href="https://en.wikipedia.org/wiki/Wii_Menu">Wikipedia: Wii Menu</a> · <a href="https://setsideb.com/?p=3915">The Nintendo font (Rodin)</a></footer>
+<script>
+{
+const P=[
+ ['hub','1-resort-hub','Resort hub','The neon night hub becomes white glossy panes on a pinstripe ground. The selected game grows and gets a blue halo, a hand cursor points at it, a tooltip describes it, and a soft wave tray at the bottom holds the player chip and key hints.'],
+ ['bowling-menu','2-bowling-menu','Bowling, main menu','Heavy italic headings and dark list rows become a candy-text title and fat pill buttons, each with a round icon bubble. The alley behind is bright and blurred, not dark and neon.'],
+ ['bowling-lane','3-bowling-lane','Bowling, on the lane','The bowling alley is daylit: maple lanes, sky-blue masking panels and round lane badges, with your lane in gold. The scorecard is a white table with a blue header. The pins-left diagram sits in a round bubble and the curve meter is a glossy capsule.'],
+ ['tennis','4-tennis','Tennis, serve','The outdoor court gets a blue sky, clouds, rolling hills and pastel crowds. The score is a white card with game counts in blue bubbles, plus a "last serve" speed readout.'],
+ ['mini-golf','5-mini-golf','Mini golf, aiming','The dark night course becomes a garden with flowers, shrubs and a pond. The hole number sits in a blue bubble, the player whose turn it is has a gold ring, and the power meter is a vertical capsule running green to orange.'],
+ ['football','6-football','Football, kick-off','The pitch has mown stripes, a pastel stand and a glossy ad board. Players are rounded and plump. The scorebug is a pill with crest bubbles and a blue clock, and the minimap is a white framed pane.'],
+];
+document.getElementById('nav').innerHTML=P.map(([id,,t])=>`<a href="#${id}">${t}</a>`).join('')+'<a href="#notes">Design notes</a><a href="#crt">On a 2006 TV</a>';
+document.getElementById('main').innerHTML=P.map(([id,f,t,d])=>`<section class="pair" id="${id}"><h2>${t}</h2><p>${d}</p>
+<div class="cmp"><img src="${f}-before.png" alt="${t}, current style"><img class="a" src="${f}-after.png" alt="${t}, Y2K mockup">
+<span class="lb l">Now</span><span class="lb r">Y2K mockup</span><input type="range" min="0" max="100" value="50" aria-label="Compare ${t}"><div class="bar"></div></div>
+<div class="btns"><button data-v="100">Show current</button><button data-v="50">Split</button><button data-v="0">Show mockup</button></div></section>`).join('');
+const set=(c,v)=>{c.style.setProperty('--x',v+'%');c.querySelector('input').value=v};
+document.querySelectorAll('.pair').forEach(s=>{const c=s.querySelector('.cmp');if(!c)return;const i=c.querySelector('input');
+ i.addEventListener('input',()=>set(c,i.value));s.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>set(c,b.dataset.v)));});
+}
+</script>
+</body></html>

@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="y2k.css"><script src="kit.js"></script>
+<style>
+body{background:repeating-linear-gradient(#fbfdfe 0 3px,#eef4f7 3px 6px)}
+.title{left:58px;top:30px;font-size:52px;line-height:1}
+.sub{left:62px;top:98px;font-size:18px;color:var(--ink-2);font-weight:500}
+.grid{position:absolute;left:58px;top:176px;display:grid;grid-template-columns:repeat(5,220px);gap:22px 18px}
+.card{position:relative;height:168px;border-radius:20px;background:linear-gradient(#fff,#f1f5f8);box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 3px #fff,0 6px 12px rgba(30,70,100,.18);padding:7px}
+.card .art{height:118px;border-radius:13px;overflow:hidden;position:relative;box-shadow:inset 0 0 0 1px rgba(0,40,70,.15)}
+.card .art::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,0) 45%);pointer-events:none}
+.card .nm{font-family:Round;font-weight:800;font-size:16px;text-align:center;margin-top:7px;color:#525b62}
+.card.sel{transform:scale(1.07);z-index:3}
+.card.empty{background:repeating-linear-gradient(135deg,#f4f7f9 0 8px,#eaf0f3 8px 16px);box-shadow:0 0 0 1.5px #d3dde3,inset 0 0 0 3px #fff}
+.card.empty .nm{color:#a9b4bb;margin-top:62px}
+.tray{position:absolute;left:0;right:0;bottom:0;height:120px}
+.tip{left:330px;top:128px;padding:8px 16px;border-radius:14px;font-size:15px;z-index:5}
+.tip::after{content:"";position:absolute;left:46px;bottom:-9px;width:16px;height:16px;background:#f3f7fa;transform:rotate(45deg);box-shadow:1.5px 1.5px 0 var(--line)}
+.hint{bottom:38px;left:50%;transform:translateX(-50%);font-size:17px;color:#2f6f95;display:flex;gap:10px;align-items:center;z-index:2;font-weight:700}
+.chip{position:absolute;bottom:34px;left:58px;display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:24px;background:#fff;box-shadow:0 0 0 1.5px var(--line),0 3px 8px rgba(30,70,100,.18);font-size:16px;z-index:2}
+.chip .av{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ffd6e4,#ff6f9c 70%,#e2467a);box-shadow:inset 0 0 0 2px #fff}
+.clock{position:absolute;bottom:34px;right:58px;z-index:2;font-family:Round;font-weight:700;font-size:26px;color:#6b8799}
+</style></head><body>
+<div class="abs title candy">Claude Sports Resort</div>
+<div class="abs sub">Pick an activity. Each one opens on its own.</div>
+<div class="grid" id="grid"></div>
+<div class="abs pane tip">Ten-pin bowling for 1–4 players · Online</div>
+<svg class="tray" viewBox="0 0 1280 120" preserveAspectRatio="none"><defs><linearGradient id="tr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4f5fd"/><stop offset="1" stop-color="#bde6f8"/></linearGradient></defs>
+<path d="M0 40 C 320 6, 520 6, 640 22 S 1000 52, 1280 18 V120 H0Z" fill="url(#tr)"/><path d="M0 40 C 320 6, 520 6, 640 22 S 1000 52, 1280 18" stroke="#fff" stroke-width="3" fill="none"/>
+<path d="M0 44 C 320 10, 520 10, 640 26 S 1000 56, 1280 22" stroke="#9fd6ef" stroke-width="1.5" fill="none"/></svg>
+<div class="chip"><div class="av"></div>Player 1</div>
+<div class="abs hint"><span class="key">Space</span> Choose <span style="width:14px"></span><span class="key grey">Esc</span> Back</div>
+<div class="clock">10:24</div>
+<script>
+const A = {
+ soccer:`<rect width="220" height="124" fill="#4fbf3f"/>${[0,1,2,3,4,5].map(i=>`<rect x="${i*40}" width="20" height="124" fill="#5ccc4b"/>`).join('')}
+  <g stroke="#fff" stroke-width="2.5" fill="none" opacity=".9"><circle cx="110" cy="62" r="26"/><line x1="110" y1="0" x2="110" y2="124"/><rect x="-2" y="34" width="34" height="56"/><rect x="188" y="34" width="34" height="56"/></g>
+  <ellipse cx="146" cy="88" rx="13" ry="4" fill="#1b5a1a" opacity=".35"/><circle cx="144" cy="76" r="11" fill="#fff" stroke="#9aa" /><path d="M144 70 l5 4 -2 6 h-6 l-2-6z" fill="#333"/>`,
+ bowl:`<rect width="220" height="124" fill="#cfeaf8"/><rect y="0" width="220" height="40" fill="#8fd0f0"/><path d="M80 34 L140 34 L190 124 L30 124Z" fill="#f2c98a"/><path d="M80 34 L140 34 L150 52 L70 52Z" fill="#f7dcb0"/>
+  ${[0,1,2,3].map(i=>`<path d="M${100+i*6.5-3*6.5/1} 34 l0 0"/>`).join('')}
+  ${[[110,28],[103,27],[117,27],[96,26],[110,26],[124,26]].map(([x,y])=>`<ellipse cx="${x}" cy="${y+6}" rx="3.6" ry="7" fill="#fff" stroke="#c9d3d9"/><rect x="${x-3}" y="${y+1}" width="6" height="2" fill="#e8455b"/>`).join('')}
+  <circle cx="104" cy="98" r="15" fill="url(#bb)"/><defs><radialGradient id="bb" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".2" stop-color="#5bc6f6"/><stop offset="1" stop-color="#155f9a"/></radialGradient></defs>`,
+ tennis:`<rect width="220" height="124" fill="#8fd3fa"/><rect y="44" width="220" height="80" fill="#5cc24e"/><path d="M70 44 L150 44 L198 124 L22 124Z" fill="#3b7fd6"/><g stroke="#fff" stroke-width="2" fill="none"><path d="M70 44 L150 44 L198 124 L22 124Z"/><line x1="110" y1="44" x2="110" y2="124"/><line x1="52" y1="80" x2="168" y2="80"/></g>
+  <rect x="44" y="58" width="132" height="12" fill="#1d2a33" opacity=".6"/><line x1="44" y1="58" x2="176" y2="58" stroke="#fff" stroke-width="2"/><circle cx="150" cy="30" r="9" fill="#e6f24a" stroke="#b7c22b"/><path d="M143 26 q7 5 14 0" stroke="#fff" fill="none" stroke-width="1.6"/>`,
+ badminton:`<rect width="220" height="124" fill="#f0d29a"/>${[0,1,2,3,4,5,6].map(i=>`<rect x="${i*34}" width="2" height="124" fill="#d9b373"/>`).join('')}<rect y="70" width="220" height="3" fill="#fff"/><path d="M0 50 H220" stroke="#4c6d84" stroke-width="10" opacity=".25"/>
+  <g transform="translate(112 52) rotate(20)"><path d="M-14 -36 L14 -36 L6 0 L-6 0Z" fill="#fff" stroke="#b8c4cc"/><path d="M-9 -36 L-3 0 M0 -36 L0 0 M9 -36 L3 0" stroke="#d4dde2"/><circle cx="0" cy="6" r="8" fill="#f0f0f0" stroke="#b8c4cc"/></g>`,
+ golf:`<rect width="220" height="124" fill="#8fe07a"/>${[0,1,2,3,4].map(i=>`<circle cx="${20+i*48}" cy="${i%2?14:110}" r="3" fill="#fff59a"/>`).join('')}<rect x="18" y="26" width="184" height="72" rx="36" fill="#c58c4f"/><rect x="24" y="32" width="172" height="60" rx="30" fill="#44b94a"/>
+  <ellipse cx="160" cy="64" rx="9" ry="6" fill="#1f3b23"/><line x1="160" y1="64" x2="160" y2="20" stroke="#eee" stroke-width="2.5"/><path d="M160 20 l22 7 -22 7z" fill="#ff4f6e"/><circle cx="62" cy="64" r="7" fill="#fff" stroke="#c4d0d6"/>`,
+ racing:`<rect width="220" height="124" fill="#62c955"/><path d="M-10 100 C 60 100, 70 30, 140 30 S 230 40, 240 20" stroke="#fff" stroke-width="44" fill="none"/><path d="M-10 100 C 60 100, 70 30, 140 30 S 230 40, 240 20" stroke="#6f7c85" stroke-width="38" fill="none"/>
+  <path d="M-10 100 C 60 100, 70 30, 140 30 S 230 40, 240 20" stroke="#fff" stroke-width="2" stroke-dasharray="10 10" fill="none"/><g transform="translate(118 36) rotate(-12)"><rect x="-18" y="-9" width="36" height="18" rx="7" fill="#ff4f6e"/><rect x="-4" y="-6" width="12" height="12" rx="3" fill="#bfe9fb"/></g>`,
+ puck:`<rect width="220" height="124" fill="#d8eef8"/><rect x="16" y="14" width="188" height="96" rx="22" fill="#fff" stroke="#29b6ec" stroke-width="5"/><line x1="110" y1="16" x2="110" y2="108" stroke="#ff6f9c" stroke-width="2.5"/><circle cx="110" cy="62" r="18" fill="none" stroke="#ff6f9c" stroke-width="2.5"/>
+  <circle cx="56" cy="62" r="15" fill="#38b4f0" stroke="#1386c4" stroke-width="3"/><circle cx="56" cy="62" r="6" fill="#fff"/><circle cx="160" cy="62" r="15" fill="#ff6f9c" stroke="#d44a78" stroke-width="3"/><circle cx="160" cy="62" r="6" fill="#fff"/><circle cx="96" cy="44" r="7" fill="#3a4650"/>`,
+ disc:`<rect width="220" height="124" fill="#9fdcfb"/><path d="M0 80 Q 60 56 120 74 T 220 64 V124 H0Z" fill="#5cc24e"/>${[[20,70],[48,64],[190,60]].map(([x,y])=>`<path d="M${x} ${y-40} l14 40 h-28z" fill="#2f8f45"/>`).join('')}
+  <g transform="translate(140 52)"><rect x="-2" y="0" width="4" height="50" fill="#9aa6ad"/><path d="M-20 12 h40 l-6 14 h-28z" fill="#ffcc33" stroke="#c89a14"/><ellipse cx="0" cy="0" rx="18" ry="5" fill="none" stroke="#9aa6ad" stroke-width="3"/></g><ellipse cx="72" cy="40" rx="20" ry="7" fill="#ff6f9c" stroke="#d44a78" stroke-width="2"/>`,
+ bumper:`<rect width="220" height="124" fill="#bfe9fb"/><ellipse cx="110" cy="72" rx="96" ry="44" fill="#4aa3e0"/><ellipse cx="110" cy="66" rx="96" ry="44" fill="#f4f7fa"/><ellipse cx="110" cy="66" rx="80" ry="34" fill="none" stroke="#ffcc33" stroke-width="3" stroke-dasharray="8 8"/>
+  <g transform="translate(80 64)"><ellipse rx="22" ry="14" fill="#ff6f9c" stroke="#3a4650" stroke-width="2"/><ellipse rx="12" ry="7" fill="#fff" opacity=".6"/></g><g transform="translate(142 58)"><ellipse rx="22" ry="14" fill="#6ccf5a" stroke="#3a4650" stroke-width="2"/><ellipse rx="12" ry="7" fill="#fff" opacity=".6"/></g>`,
+};
+const G=[['soccer','Sevens Rush'],['bowl','Starlight Lanes'],['tennis','Tennis'],['badminton','Badminton'],['golf','Lantern Links'],['racing','Apex Circuit'],['puck','Glow Puck'],['disc','Pinewind'],['bumper','Bumper Bash'],[null,'More soon']];
+document.getElementById('grid').innerHTML=G.map(([k,n],i)=>k?`<div class="card${i==1?' sel':''}"><div class="art"><svg viewBox="0 0 220 124" width="206" height="118" preserveAspectRatio="xMidYMid slice">${A[k]}</svg></div><div class="nm">${n}</div></div>`:`<div class="card empty"><div class="nm">${n}</div></div>`).join('');
+hand(462,226,-14);
+</script></body></html>

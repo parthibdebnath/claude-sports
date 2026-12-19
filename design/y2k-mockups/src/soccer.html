@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="y2k.css"><script src="kit.js"></script>
+<style>
+.sb{left:22px;top:84px;display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:24px}
+.team{display:flex;align-items:center;gap:8px;font-family:Round;font-weight:800;font-size:17px}
+.crest{width:30px;height:30px;border-radius:15px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),inset 0 2px 1px rgba(255,255,255,.7),0 0 0 2px #fff,0 1px 3px rgba(0,0,0,.3)}
+.goals{font-family:Round;font-weight:800;font-size:26px;color:var(--ink);padding:0 4px}
+.clock{padding:3px 14px;border-radius:16px;color:#fff;font-family:Round;font-weight:800;font-size:18px;background:linear-gradient(#5fd0f7,#29b6ec 50%,#19a3dc 51%,#22b0e8);text-shadow:0 1px 0 rgba(0,60,100,.45)}
+.pause{right:24px;top:84px;width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:6px}
+.pause i{width:6px;height:18px;border-radius:3px;background:#7f8a93;display:block}
+.mini{right:24px;bottom:24px;width:200px;height:130px;padding:8px}
+.namet{left:22px;bottom:24px;display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:24px;font-size:16px}
+.namet .no{width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-family:Round;font-weight:800;color:#fff;background:radial-gradient(circle at 45% 30%,#9fe3fb,#29b6ec 55%,#1386c4)}
+.prompt{bottom:90px}
+.stamina{left:22px;bottom:78px;width:200px;height:12px;border-radius:6px;background:linear-gradient(#cbd7de,#eef3f6);box-shadow:inset 0 1px 3px rgba(0,30,60,.3)}
+.stamina i{position:absolute;left:2px;top:2px;bottom:2px;width:80%;border-radius:4px;background:linear-gradient(#b8f59a,#5fd36b)}
+</style></head><body>
+<svg class="scene" viewBox="0 0 1280 720" id="sc"></svg>
+<div class="pane sb"><span class="team"><span class="crest" style="background:radial-gradient(circle at 40% 30%,#fff,#7fd6fa 50%,#1386c4)"></span>GUL</span>
+<span class="goals">0 – 0</span><span class="team">RED<span class="crest" style="background:radial-gradient(circle at 40% 30%,#fff,#ff8a8a 50%,#c22a3a)"></span></span><span class="clock">00:00</span></div>
+<div class="pane pause"><i></i><i></i></div>
+<div class="pane mini"><svg viewBox="0 0 184 114" width="184" height="114" id="mm"></svg></div>
+<div class="abs stamina"><i></i></div>
+<div class="pane namet"><span class="no">10</span>M. Linnaby</div>
+<div class="prompt"><span class="key">WASD</span> Aim <span class="sep"></span><span class="key">J</span> Pass <span class="sep"></span><span class="key grey">L</span> Lob <span class="sep"></span><span class="key grey">K</span> Shoot (hold)</div>
+<script>
+const D=[];const ballG=sphere('#ffffff','#b9c4cb',D),hA=sphere('#8a5a3a','#3c2414',D),hB=sphere('#3d3d4a','#111118',D),hC=sphere('#f0c070','#b07a30',D);
+let s=`${DEFS}<defs>${D.join('')}
+<linearGradient id="kitH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1386c4"/><stop offset=".45" stop-color="#9fe3fb"/><stop offset="1" stop-color="#1386c4"/></linearGradient>
+<linearGradient id="kitA" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b0222f"/><stop offset=".45" stop-color="#ff7a7a"/><stop offset="1" stop-color="#b0222f"/></linearGradient>
+<linearGradient id="kitK" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9a400"/><stop offset=".45" stop-color="#fff07a"/><stop offset="1" stop-color="#d9a400"/></linearGradient>
+<linearGradient id="standg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe2ec"/><stop offset="1" stop-color="#e9f3f8"/></linearGradient>
+<linearGradient id="adb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd6fa"/><stop offset=".5" stop-color="#36b9ee"/><stop offset=".52" stop-color="#22a7e2"/><stop offset="1" stop-color="#1891cf"/></linearGradient>
+</defs>`;
+// pitch with mow stripes
+s+=`<rect width="1280" height="720" fill="#57c247"/>`;for(let i=0;i<14;i++)s+=`<rect x="${i*100-20}" y="0" width="50" height="720" fill="#66cf55"/>`;
+// stand + ad boards at top
+s+=`<rect width="1280" height="58" fill="url(#standg)"/>`;let r=11;const rnd=()=>(r=(r*9301+49297)%233280)/233280;const C=['#ff8db2','#6fd0f8','#ffd45a','#8fe07a','#ffffff','#c7a6ff','#ffb27a'];
+for(let i=0;i<170;i++){const x=rnd()*1280,y=10+rnd()*34;s+=`<circle cx="${x}" cy="${y+6}" r="5" fill="${C[(rnd()*7)|0]}"/><circle cx="${x}" cy="${y-1}" r="3.4" fill="#f2c9a8"/>`;}
+s+=`<rect y="58" width="1280" height="20" fill="url(#adb)"/>`;for(let i=0;i<5;i++)s+=`<text x="${130+i*260}" y="73" text-anchor="middle" font-family="Round" font-weight="800" font-size="13" fill="#fff" letter-spacing="2">SEVENS RUSH</text>`;
+s+=`<rect y="78" width="1280" height="4" fill="#0f6fa8" opacity=".25"/>`;
+// lines
+s+=`<g stroke="#fff" stroke-width="4" fill="none" opacity=".95"><line x1="480" y1="96" x2="480" y2="720"/><ellipse cx="480" cy="400" rx="118" ry="108"/>
+<path d="M1280 250 H1160 V560 H1280"/><path d="M1160 330 Q1100 405 1160 480"/><line x1="0" y1="96" x2="1280" y2="96"/></g><circle cx="480" cy="400" r="6" fill="#fff"/>`;
+// player figure, seen from a high camera
+function pl(x,y,kit,hair,num,face){return `<g transform="translate(${x} ${y})"><ellipse cx="4" cy="4" rx="20" ry="9" fill="url(#shadow)"/>
+<rect x="-10" y="-22" width="8" height="22" rx="4" fill="#f2c9a8"/><rect x="2" y="-22" width="8" height="22" rx="4" fill="#f2c9a8"/>
+<rect x="-12" y="-28" width="24" height="12" rx="5" fill="#fff"/><path d="M-14 -50 Q-14 -58 -6 -58 H6 Q14 -58 14 -50 L13 -26 H-13Z" fill="url(#${kit})"/>
+<text x="0" y="-34" text-anchor="middle" font-family="Round" font-weight="800" font-size="11" fill="#fff" opacity=".9">${num}</text>
+<circle cx="0" cy="-70" r="13" fill="#f2c9a8"/><path d="M-13 -70 Q-13 -85 0 -85 Q13 -85 13 -70 Q6 -76 0 -76 Q-6 -76 -13 -70Z" fill="url(#${hair})"/></g>`;}
+const H=[[300,250,'7'],[200,520,'4'],[620,470,'9'],[560,240,'11'],[110,380,'2']],A=[[700,250,'8'],[760,560,'6'],[930,400,'10'],[880,180,'5'],[1060,330,'3']];
+H.forEach(([x,y,n],i)=>s+=pl(x,y,'kitH',[hA,hB,hC][i%3],n));A.forEach(([x,y,n],i)=>s+=pl(x,y,'kitA',[hB,hC,hA][i%3],n));
+s+=pl(1215,420,'kitK',hB,'1');
+// controlled player + ball + pass line
+s+=`<ellipse cx="452" cy="450" rx="30" ry="12" fill="none" stroke="#29b6ec" stroke-width="5"/><ellipse cx="452" cy="450" rx="30" ry="12" fill="none" stroke="#fff" stroke-width="1.5"/>`;
+s+=pl(450,448,'kitH',hA,'10');
+s+=`<path d="M452 362 l-10 -16 h20z" fill="#29b6ec" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
+s+=`<line x1="478" y1="452" x2="608" y2="476" stroke="#fff" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round" opacity=".9"/>`;
+s+=`<ellipse cx="475" cy="458" rx="9" ry="4" fill="#14323f" opacity=".35"/><circle cx="472" cy="450" r="8" fill="url(#${ballG})"/><path d="M469 446 l4 2 -1 4 -4 0z" fill="#3a4650"/>`;
+s+=`<rect width="1280" height="720" fill="url(#vign)"/>`;
+document.getElementById('sc').innerHTML=s;
+// minimap
+let m=`<rect x="0" y="0" width="184" height="114" rx="10" fill="#57c247"/><g stroke="#fff" stroke-width="1.5" fill="none" opacity=".9"><rect x="4" y="4" width="176" height="106" rx="6"/><line x1="92" y1="4" x2="92" y2="110"/><circle cx="92" cy="57" r="14"/><rect x="4" y="34" width="20" height="46"/><rect x="160" y="34" width="20" height="46"/></g>`;
+const mp=(x,y)=>[60+x*.07,30+y*.09];H.concat([[450,448]]).forEach(([x,y])=>{const[a,b]=mp(x,y);m+=`<circle cx="${a}" cy="${b}" r="4" fill="#29b6ec" stroke="#fff" stroke-width="1.5"/>`});
+A.forEach(([x,y])=>{const[a,b]=mp(x,y);m+=`<circle cx="${a}" cy="${b}" r="4" fill="#e8455b" stroke="#fff" stroke-width="1.5"/>`});
+document.getElementById('mm').innerHTML=m;
+</script></body></html>

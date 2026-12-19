@@ -1,0 +1,50 @@
+/* Y2K / 2006-console-era mockup kit. Original styles for the resort, not copied from any game. */
+@font-face{font-family:Round;font-weight:500;src:url(m-plus-rounded-1c-latin-500-normal.woff2)}
+@font-face{font-family:Round;font-weight:700;src:url(m-plus-rounded-1c-latin-700-normal.woff2)}
+@font-face{font-family:Round;font-weight:800;src:url(m-plus-rounded-1c-latin-800-normal.woff2)}
+@font-face{font-family:Gothic;font-weight:500;src:url(m-plus-1p-latin-500-normal.woff2)}
+@font-face{font-family:Gothic;font-weight:700;src:url(m-plus-1p-latin-700-normal.woff2)}
+:root{
+  --blue:#29b6ec; --blue-d:#1386c4; --blue-dd:#0d5f93; --blue-l:#bfe9fb;
+  --ink:#4a5157; --ink-2:#7f8a93; --line:#bccbd5; --white:#fff;
+  --p1:#ff6f9c; --p2:#38b4f0; --p3:#ffc533; --p4:#6ccf5a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1280px;height:720px;overflow:hidden}
+body{font-family:Gothic,sans-serif;font-weight:700;color:var(--ink);position:relative;background:#dfeef6;-webkit-font-smoothing:antialiased}
+svg.scene{position:absolute;inset:0;width:1280px;height:720px}
+.abs{position:absolute}
+
+/* glossy white pane: soft plastic, thin grey-blue rim, gloss on the top half */
+.pane{position:absolute;border-radius:18px;background:linear-gradient(#ffffff 0%,#fbfdfe 48%,#edf3f7 52%,#e4ecf1 100%);
+  box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 2px #fff,0 6px 14px rgba(30,70,100,.22);overflow:hidden}
+.pane.glass{background:linear-gradient(rgba(255,255,255,.92),rgba(240,247,251,.82));backdrop-filter:blur(6px)}
+.pane .hd{background:linear-gradient(#5fd0f7,#29b6ec 50%,#19a3dc 51%,#22b0e8);color:#fff;text-shadow:0 1px 0 rgba(0,60,100,.45)}
+
+/* selection: thick sky-blue halo, like a lit plastic edge */
+.sel{box-shadow:0 0 0 3.5px var(--blue),0 0 0 7px rgba(41,182,236,.28),0 0 22px 4px rgba(41,182,236,.45),0 8px 18px rgba(30,70,100,.25)!important}
+
+/* big friendly title text: white candy fill, blue rim, soft drop */
+.candy{font-family:Round;font-weight:800;color:#fff;letter-spacing:.01em;paint-order:stroke fill;-webkit-text-stroke:9px var(--blue-d);
+  filter:drop-shadow(0 4px 0 rgba(10,70,110,.35)) drop-shadow(0 8px 10px rgba(10,60,100,.25))}
+.candy.gold{-webkit-text-stroke-color:#e48a10;filter:drop-shadow(0 4px 0 rgba(140,70,0,.35)) drop-shadow(0 8px 10px rgba(100,60,0,.25))}
+.candy span.fill{background:linear-gradient(#fff 55%,#d9f2fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* round glossy key glyph, labelled with the real binding */
+.key{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 10px;border-radius:19px;
+  font-family:Round;font-weight:800;font-size:15px;color:#fff;background:radial-gradient(circle at 50% 28%,#9fe3fb 0,#3dbdf0 38%,#1489c7 100%);
+  box-shadow:inset 0 -3px 0 rgba(0,50,90,.25),inset 0 2px 1px rgba(255,255,255,.7),0 2px 4px rgba(0,40,70,.35);text-shadow:0 1px 0 rgba(0,50,90,.5);vertical-align:middle}
+.key.grey{background:radial-gradient(circle at 50% 28%,#fff 0,#e6ebee 45%,#b9c4cb 100%);color:#5a646b;text-shadow:0 1px 0 #fff}
+
+/* instruction bubble, bottom centre */
+.prompt{position:absolute;left:50%;transform:translateX(-50%);bottom:26px;display:flex;align-items:center;gap:12px;padding:8px 22px 8px 10px;border-radius:30px;
+  font-size:19px;white-space:nowrap;background:linear-gradient(#fff,#eef4f8);box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 2px #fff,0 6px 14px rgba(30,70,100,.25)}
+.prompt .sep{width:2px;height:22px;background:#d5dee4;border-radius:1px}
+
+/* name tags */
+.tag{display:inline-flex;align-items:center;gap:7px}
+.dot{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18),inset 0 2px 1px rgba(255,255,255,.7),0 0 0 2px #fff,0 1px 3px rgba(0,0,0,.3)}
+
+/* pointer hand, original drawing */
+.hand{position:absolute;z-index:20;width:64px;height:76px;filter:drop-shadow(3px 5px 3px rgba(0,30,60,.35))}
+.num{font-family:Round;font-weight:800}

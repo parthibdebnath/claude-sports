@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="y2k.css"><script src="kit.js"></script><script src="bowlscene.js"></script>
+<style>
+#sc{filter:blur(5px) saturate(1.1);transform:scale(1.04)}
+.wash{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.85) 0,rgba(255,255,255,.55) 45%,rgba(255,255,255,.1) 75%)}
+.title{left:64px;top:44px;font-size:64px;line-height:.95}
+.tag2{left:70px;top:186px;font-size:18px;color:var(--ink-2);font-weight:500}
+.menu{position:absolute;left:64px;top:232px;width:430px;display:flex;flex-direction:column;gap:14px}
+.btn{position:relative;height:66px;border-radius:33px;display:flex;align-items:center;gap:16px;padding:0 24px 0 10px;
+ background:linear-gradient(#fff 0%,#fafcfd 49%,#eaf1f5 51%,#e1eaf0 100%);box-shadow:0 0 0 1.5px var(--line),inset 0 0 0 2px #fff,0 5px 10px rgba(30,70,100,.18)}
+.btn .ic{width:48px;height:48px;border-radius:24px;flex:none;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 45% 30%,#e6f7fe,#aee3f8 60%,#7ccbee);box-shadow:inset 0 0 0 2px #fff}
+.btn .t{font-family:Round;font-weight:800;font-size:22px;color:#4f585f}
+.btn .d{font-size:13px;color:var(--ink-2);font-weight:500;margin-top:-2px}
+.btn.sel{transform:scale(1.04);transform-origin:left center}
+.btn.sel .ic{background:radial-gradient(circle at 45% 30%,#bff0ff,#3dbdf0 55%,#1489c7)}
+.btn.sel .t{color:var(--blue-dd)}
+.foot{left:70px;bottom:30px;font-size:14px;color:var(--ink-2);font-weight:500}
+.hint{right:40px;bottom:28px;display:flex;gap:10px;align-items:center;font-size:17px;color:#2f6f95}
+</style></head><body>
+<svg class="scene" viewBox="0 0 1280 720" id="sc"></svg><div class="wash"></div>
+<div class="abs title candy gold">Starlight<br>Lanes</div>
+<div class="abs tag2">Ten-pin bowling. One to four bowlers, friends or CPU.</div>
+<div class="menu" id="m"></div>
+<div class="abs foot">No games bowled yet on this device</div>
+<div class="abs hint"><span class="key">Space</span> OK <span style="width:10px"></span><span class="key grey">Esc</span> Back</div>
+<script>
+document.getElementById('sc').innerHTML=bowlScene(false);
+const I={ball:'<circle cx="14" cy="14" r="12" fill="#1386c4"/><circle cx="10" cy="9" r="2.2" fill="#fff"/><circle cx="16" cy="8" r="2.2" fill="#fff"/><circle cx="13" cy="14" r="2.2" fill="#fff"/>',
+ net:'<circle cx="14" cy="14" r="11" fill="none" stroke="#1386c4" stroke-width="2.6"/><ellipse cx="14" cy="14" rx="5" ry="11" fill="none" stroke="#1386c4" stroke-width="2.2"/><line x1="3" y1="14" x2="25" y2="14" stroke="#1386c4" stroke-width="2.2"/>',
+ help:'<circle cx="14" cy="14" r="11" fill="none" stroke="#1386c4" stroke-width="2.6"/><text x="14" y="20" text-anchor="middle" font-family="Round" font-weight="800" font-size="16" fill="#1386c4">?</text>',
+ gear:'<circle cx="14" cy="14" r="5" fill="none" stroke="#1386c4" stroke-width="3"/>'+[0,45,90,135,180,225,270,315].map(a=>`<rect x="12" y="1" width="4" height="7" rx="1.5" fill="#1386c4" transform="rotate(${a} 14 14)"/>`).join(''),
+ home:'<path d="M4 14 L14 5 L24 14 V24 H4Z" fill="none" stroke="#1386c4" stroke-width="2.6" stroke-linejoin="round"/>'};
+const M=[['ball','New game','Up to four bowlers, one lane',1],['net','Online','Bowl with friends on their own devices'],['help','How to bowl','Controls, spin and scoring'],['gear','Settings','Sound and aiming guide'],['home','Back to the resort','Pick another game']];
+document.getElementById('m').innerHTML=M.map(([i,t,d,s])=>`<div class="btn${s?' sel':''}"><div class="ic"><svg width="28" height="28" viewBox="0 0 28 28">${s?I[i].replaceAll('#1386c4','#fff').replace(/fill="#fff"/g,'fill="#1386c4"'):I[i]}</svg></div><div><div class="t">${t}</div><div class="d">${d}</div></div></div>`).join('');
+hand(420,236,-20);
+</script></body></html>

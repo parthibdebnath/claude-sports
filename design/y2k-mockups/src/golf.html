@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="y2k.css"><script src="kit.js"></script>
+<style>
+.hole{left:22px;top:18px;display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px}
+.hole .n{width:58px;height:58px;border-radius:29px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:radial-gradient(circle at 45% 28%,#9fe3fb,#29b6ec 55%,#1386c4);box-shadow:inset 0 -3px 0 rgba(0,50,90,.25),0 0 0 3px #fff,0 0 0 4.5px var(--line)}
+.hole .n b{font-family:Round;font-weight:800;font-size:28px;line-height:1}.hole .n small{font-size:10px;opacity:.9}
+.hole .t{font-family:Round;font-weight:800;font-size:20px}.hole .s{font-size:14px;color:var(--ink-2)}
+.players{left:50%;transform:translateX(-50%);top:18px;display:flex;gap:12px}
+.pc{position:relative;width:190px;padding:7px 14px;border-radius:16px}
+.pc .r{display:flex;justify-content:space-between;align-items:center;font-size:17px}
+.pc .s{font-size:13px;color:var(--ink-2)}
+.pc.up{box-shadow:0 0 0 3px #ffcc33,0 0 0 6px rgba(255,204,51,.3),0 6px 14px rgba(30,70,100,.22)}
+.pc .st{font-family:Round;font-weight:800;font-size:22px;color:var(--blue-d)}
+.pause{right:24px;top:18px;width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:6px}
+.pause i{width:6px;height:18px;border-radius:3px;background:#7f8a93;display:block}
+.power{left:30px;bottom:110px;width:66px;height:250px;border-radius:33px;padding:14px 0 0}
+.power .lb{text-align:center;font-size:12px;color:var(--ink-2)}
+.power .tube{position:absolute;left:21px;top:34px;bottom:44px;width:24px;border-radius:12px;background:linear-gradient(90deg,#cbd7de,#eef3f6);box-shadow:inset 0 2px 4px rgba(0,30,60,.3);overflow:hidden}
+.power .tube i{position:absolute;left:2px;right:2px;bottom:2px;height:50%;border-radius:10px;background:linear-gradient(0deg,#5fd36b,#ffe14a 60%,#ff8a3d 100%);box-shadow:inset 3px 0 0 rgba(255,255,255,.45)}
+.power .v{position:absolute;bottom:12px;width:100%;text-align:center;font-family:Round;font-weight:800;font-size:17px;color:var(--blue-d)}
+</style></head><body>
+<svg class="scene" viewBox="0 0 1280 720" id="sc"></svg>
+<div class="pane hole"><div class="n"><small>HOLE</small><b>1</b></div><div><div class="t">Warm-Up Strip</div><div class="s">Par 2 · 1 of 9 · Limit 8</div></div></div>
+<div class="players abs"><div class="pane pc up"><div class="r"><span class="tag"><span class="dot" style="background:var(--p1)"></span>You</span><span class="st">0</span></div><div class="s">Total –</div></div>
+<div class="pane pc"><div class="r"><span class="tag"><span class="dot" style="background:var(--p2)"></span>Willow</span><span class="st">0</span></div><div class="s">Total –</div></div></div>
+<div class="pane pause"><i></i><i></i></div>
+<div class="pane power"><div class="lb">POWER</div><div class="tube"><i></i></div><div class="v">50%</div></div>
+<div class="prompt"><span class="key">←</span><span class="key">→</span> Aim <span class="sep"></span><span class="key">↑</span><span class="key">↓</span> Power <span class="sep"></span><span class="key">Space</span> Putt</div>
+<script>
+const D=[];const ballG=sphere('#ff9cbc','#c22a5e',D);
+let s=`${DEFS}<defs>${D.join('')}
+<pattern id="lawn" width="80" height="720" patternUnits="userSpaceOnUse"><rect width="80" height="720" fill="#7fd36a"/><rect width="40" height="720" fill="#8bdc75"/></pattern>
+<pattern id="felt" width="70" height="300" patternUnits="userSpaceOnUse"><rect width="70" height="300" fill="#3fb64a"/><rect width="35" height="300" fill="#48c053"/></pattern>
+<linearGradient id="rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f3f7fa"/><stop offset=".52" stop-color="#dfe8ee"/><stop offset="1" stop-color="#c9d6de"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe3fb"/><stop offset="1" stop-color="#29a6e0"/></linearGradient>
+<radialGradient id="cup"><stop offset="0" stop-color="#0c1a10"/><stop offset=".8" stop-color="#1f3b23"/><stop offset="1" stop-color="#5d7a60"/></radialGradient>
+</defs>`;
+s+=`<rect width="1280" height="720" fill="url(#lawn)"/>`;
+// flower beds and shrubs
+let r=3;const rnd=()=>(r=(r*9301+49297)%233280)/233280;const FC=['#ff6f9c','#ffd45a','#ffffff','#c7a6ff','#ff9a5a'];
+const bush=(x,y,k)=>`<ellipse cx="${x+6}" cy="${y+10}" rx="${36*k}" ry="${16*k}" fill="#2c7a35" opacity=".35" filter="url(#blur3)"/><circle cx="${x}" cy="${y}" r="${30*k}" fill="#3fa84a"/><circle cx="${x-14*k}" cy="${y-10*k}" r="${18*k}" fill="#58c060"/><circle cx="${x+12*k}" cy="${y-14*k}" r="${14*k}" fill="#6fd075"/>`;
+[[90,170,1.1],[1180,150,1.3],[1150,600,1],[140,620,1.2],[640,640,.8],[400,120,.7],[900,640,.9]].forEach(b=>s+=bush(...b));
+for(let i=0;i<120;i++){const x=rnd()*1280,y=rnd()*720;if(y>180&&y<560&&x>150&&x<1130)continue;const c=FC[(rnd()*5)|0];s+=`<g transform="translate(${x} ${y})">${[0,72,144,216,288].map(a=>`<circle cx="${4*Math.cos(a/57.3)}" cy="${4*Math.sin(a/57.3)}" r="3" fill="${c}"/>`).join('')}<circle r="2" fill="#ffcc33"/></g>`;}
+// pond
+s+=`<ellipse cx="1060" cy="140" rx="110" ry="46" fill="url(#water)" stroke="#fff" stroke-width="5"/><ellipse cx="1030" cy="124" rx="40" ry="8" fill="#fff" opacity=".5"/>`;
+// course: drop shadow, rail, felt
+s+=`<rect x="196" y="250" width="904" height="240" rx="70" fill="#1d4f24" opacity=".35" filter="url(#blur6)"/>`;
+s+=`<rect x="190" y="236" width="900" height="236" rx="68" fill="url(#rail)" stroke="#a9bcc8" stroke-width="2"/>`;
+s+=`<rect x="214" y="258" width="852" height="192" rx="50" fill="url(#felt)"/><rect x="214" y="258" width="852" height="192" rx="50" fill="none" stroke="#2d8f37" stroke-width="3"/>`;
+s+=`<rect x="226" y="266" width="828" height="40" rx="20" fill="#fff" opacity=".12"/>`;
+// tee mat
+s+=`<rect x="276" y="318" width="98" height="78" rx="18" fill="#2c9a3a"/><rect x="276" y="318" width="98" height="78" rx="18" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 6" opacity=".6"/>`;
+// aim dots + arrow
+for(let i=1;i<=11;i++){const x=345+i*48;s+=`<circle cx="${x}" cy="357" r="${4.5-i*.15}" fill="#fff" opacity="${1-i*.06}"/>`;}
+s+=`<path d="M902 345 l18 12 -18 12z" fill="#fff" opacity=".5"/>`;
+// cup + flag
+s+=`<ellipse cx="955" cy="358" rx="62" ry="62" fill="#fff" opacity=".1"/><circle cx="955" cy="358" r="17" fill="url(#cup)"/><ellipse cx="955" cy="352" rx="13" ry="7" fill="#000" opacity=".25"/>`;
+s+=`<line x1="958" y1="358" x2="988" y2="296" stroke="#14323f" stroke-width="6" opacity=".18" stroke-linecap="round"/>`;
+s+=`<line x1="955" y1="358" x2="955" y2="276" stroke="#fff" stroke-width="5" stroke-linecap="round"/><line x1="955" y1="358" x2="955" y2="276" stroke="#c9d6de" stroke-width="1.5"/>`;
+s+=`<path d="M955 278 Q980 282 1000 292 Q980 300 955 306Z" fill="#ff4f6e"/><path d="M955 280 Q975 284 990 290" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/>`;
+// ball
+s+=`<ellipse cx="330" cy="366" rx="13" ry="6" fill="#0e3b16" opacity=".35"/><circle cx="325" cy="357" r="12" fill="url(#${ballG})"/>`;
+s+=`<circle cx="325" cy="357" r="26" fill="none" stroke="#fff" stroke-width="2.5" opacity=".7"/>`;
+s+=`<rect width="1280" height="720" fill="url(#vign)"/>`;
+document.getElementById('sc').innerHTML=s;
+</script></body></html>

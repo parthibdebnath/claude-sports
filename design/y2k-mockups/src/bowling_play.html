@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="y2k.css"><script src="kit.js"></script><script src="bowlscene.js"></script>
+<style>
+.board{left:312px;top:14px;width:656px}
+.board table{border-collapse:collapse;width:100%;font-family:Round;font-weight:700}
+.board th{font-size:12px;height:22px;font-weight:800}
+.board td{height:32px;border-left:1.5px solid #d6e1e8;text-align:center;font-size:16px;color:#5b656c}
+.board tr+tr td{border-top:1.5px solid #d6e1e8}
+.board td.nm{border-left:0;text-align:left;padding-left:12px;width:132px}
+.board td.tot{width:60px;font-size:20px;color:var(--blue-d);font-weight:800}
+.board td.cur{background:linear-gradient(#fff6cf,#ffe680);box-shadow:inset 0 0 0 2px #ffcc33}
+.board tr.up td.nm{color:#333}
+.pins{right:24px;top:84px;width:104px;height:104px;border-radius:52px}
+.pins svg{position:absolute;inset:0}
+.curve{left:24px;bottom:98px;width:250px;padding:10px 14px 14px}
+.curve .lb{font-size:14px;margin-bottom:6px;display:flex;justify-content:space-between}
+.track{height:18px;border-radius:9px;background:linear-gradient(#cbd7de,#eef3f6);box-shadow:inset 0 2px 3px rgba(0,30,60,.25);position:relative}
+.track .fill{position:absolute;left:50%;width:22%;top:2px;bottom:2px;border-radius:7px;background:linear-gradient(#a6ecff,#29b6ec 55%,#1490cf)}
+.track .knob{position:absolute;left:calc(72% - 11px);top:-4px;width:26px;height:26px;border-radius:13px;background:radial-gradient(circle at 40% 30%,#fff,#dfe7ec 60%,#b4c1c9);box-shadow:0 2px 4px rgba(0,30,60,.35)}
+.pause{right:24px;top:18px;width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:6px}
+.pause i{width:6px;height:18px;border-radius:3px;background:#7f8a93;display:block}
+.frame{left:24px;top:18px;padding:6px 16px 8px;text-align:center}
+.frame .a{font-size:12px;color:var(--ink-2)}.frame .b{font-size:30px;line-height:1;color:var(--blue-d)}
+</style></head><body>
+<svg class="scene" viewBox="0 0 1280 720" id="sc"></svg>
+<div class="pane frame"><div class="a">FRAME</div><div class="b num">1</div></div>
+<div class="pane board"><table></table></div>
+<div class="pane pause"><i></i><i></i></div>
+<div class="pane pins"><svg viewBox="0 0 104 104" id="pd"></svg></div>
+<div class="pane curve"><div class="lb"><span>Curve</span><span style="color:var(--blue-d)">Hook right</span></div><div class="track"><div class="fill"></div><div class="knob"></div></div></div>
+<div class="prompt"><span class="key">←</span><span class="key">→</span> Move <span class="sep"></span> <span class="key">Space</span> Set position</div>
+<script>
+document.getElementById('sc').innerHTML=bowlScene(true);
+const t=document.querySelector('.board table');
+// rebuild table properly (template literals do not run in HTML)
+t.innerHTML=`<tr class="hd"><th></th>${'1 2 3 4 5 6 7 8 9 10'.split(' ').map(n=>`<th>${n}</th>`).join('')}<th>TOTAL</th></tr>
+<tr class="up"><td class="nm"><span class="tag"><span class="dot" style="background:var(--p1)"></span>You</span></td><td class="cur"></td>${'<td></td>'.repeat(9)}<td class="tot">0</td></tr>
+<tr><td class="nm"><span class="tag"><span class="dot" style="background:var(--p2)"></span>Juniper</span></td>${'<td></td>'.repeat(10)}<td class="tot">0</td></tr>`;
+let p='';[[0],[-1,1],[-2,0,2],[-3,-1,1,3]].reverse().forEach((r,ri)=>r.forEach(o=>{p+=`<circle cx="${52+o*10.5}" cy="${26+ri*17}" r="7.5" fill="#fff" stroke="#e8455b" stroke-width="2.5"/>`}));
+document.getElementById('pd').innerHTML=p;
+</script></body></html>
