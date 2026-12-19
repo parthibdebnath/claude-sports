@@ -1,6 +1,6 @@
 // shared/tests/perf.js: a game's cost on a slow phone, against its budget (handoff.md, "Performance budget")
 // Run from the repo root: node shared/tests/perf.js GAME [--p95-ms N] [--p50-ms N] [--js-ms N] [--max-steps N] [--idle-cpu N] [--heap-mb N] [--max-kb N]
-// GAME is a preset (bowling, sevens, golf, racing) or a built page, a path or an http URL. A budget flag that is left out is not checked
+// GAME is a preset (bowling, sevens, golf, racing, airhockey, discgolf) or a built page, a path or an http URL. A budget flag that is left out is not checked
 // The page is a phone in landscape (844x390 at 3x) with the CPU slowed 4x through Chrome DevTools Protocol
 // Windows: each idle expression (menus, a bowler lining up) is measured for CPU share, then gameplay for frame times and script time per frame
 // Prints one JSON object and exits 1 when any budget is exceeded or the page throws
@@ -65,6 +65,17 @@ const PRESETS = {
       '(() => { const P = window.__puck; P.UI.act_go(); P.UI.pause(); })()',
     ],
     steps: 'window.__puck.Game.stepper.peak',
+  },
+  // Pinewind: two CPU throwers play (their planner works up to 6 ms a frame). Idle states: the main menu, and a person aiming
+  discgolf: {
+    file: path.join(root, 'discgolf/index.html'),
+    ready: '!!window.__disc',
+    start: '(() => { const D = window.__disc; D.Game.fast = false; D.UI.show(null); D.Game.start([{ k: 2, i: 0 }, { k: 3, i: 1 }]); })()',
+    idle: [
+      '(() => { const D = window.__disc; D.UI.act_quit(); })()',
+      '(() => { const D = window.__disc; D.UI.show(null); D.Game.start([{ k: 0, i: 0 }]); D.Game.startTurn(); })()',
+    ],
+    steps: 'window.__disc.Game.stepper.peak',
   },
 };
 

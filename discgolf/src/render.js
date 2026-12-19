@@ -1,7 +1,8 @@
 // render.js: the hole (drawn once into an offscreen canvas), the camera, discs, basket, guide and HUD. Everything is drawn in code
 // The camera turns so the throw's direction points up the screen. Height z is drawn as a lift up the screen by z * s * HZ
 
-let cv, ctx, W = 0, H = 0, DPR = 1, art = null, actx = null;
+let cv, ctx, W = 0, H = 0, DPR = 1, art = null, actx = null, artLo = null;
+const LO = 3;                       // the small copy of the art is this many times smaller, for zoomed-out views
 let PX = 0, PY = 0, WX = 0, WY = 0; // last results of proj() and dirToWorld()
 const HZ = 0.6;                     // screen lift per metre of height, as a share of the map scale
 const View = {
@@ -10,7 +11,7 @@ const View = {
 };
 
 function initView(c) {
-  cv = c; ctx = cv.getContext('2d'); art = document.createElement('canvas'); actx = art.getContext('2d');
+  cv = c; ctx = cv.getContext('2d'); art = document.createElement('canvas'); actx = art.getContext('2d'); artLo = document.createElement('canvas');
   resize(); addEventListener('resize', resize);
 }
 function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; View.snap = true; View.dirty = true; }
@@ -139,6 +140,9 @@ function buildArt(h) {
       g.fillStyle = '#e9e36a'; for (let k = 0; k < 4; k++) g.fillRect(x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r, 0.15, 0.15);
     } else pine(g, x, y, r, rnd() * TAU, ht < 6, rnd);
   }
+  // a small copy: drawing the big one far scaled down costs a phone several times more than drawing this
+  artLo.width = Math.ceil(art.width / LO); artLo.height = Math.ceil(art.height / LO);
+  const lg = artLo.getContext('2d'); lg.imageSmoothingQuality = 'high'; lg.drawImage(art, 0, 0, artLo.width, artLo.height);
   View.artId = h.id; View.ax0 = -M; View.ay0 = -M; View.ppm = ppm;
 }
 
@@ -147,9 +151,10 @@ function drawScene(G) {
   const h = G.h, V = View;
   if (V.artId !== h.id) buildArt(h);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#183a22'; ctx.fillRect(0, 0, cv.width, cv.height);
-  const k = DPR / V.ppm;
+  // the small copy when the screen shows fewer device pixels per metre than it has
+  const lo = V.s * DPR < V.ppm / LO * 1.15, k = DPR / V.ppm * (lo ? art.width / artLo.width : 1);
   ctx.setTransform(V.a * k, V.b * k, V.c * k, V.d * k, DPR * (V.e + V.a * V.ax0 + V.c * V.ay0), DPR * (V.f + V.b * V.ax0 + V.d * V.ay0));
-  ctx.drawImage(art, 0, 0);
+  ctx.drawImage(lo ? artLo : art, 0, 0);
   setScreen(ctx);
   const d = G.disc, playing = G.players.length > 0;
   for (let i = 0; i < G.players.length; i++) { const p = G.players[i]; if (i !== G.cur && !p.done && p.teed) drawDisc(p.x, p.y, 0, p.color, 0.7, 0, false); }
@@ -266,10 +271,12 @@ function drawWind(h) {
   ctx.lineCap = 'butt';
   ctx.font = `700 11px ${FONT}`; ctx.fillStyle = '#eef6e6'; ctx.fillText(`${sp.toFixed(1)} m/s`, x, y + 36);
 }
-function meter(x, y, w, hgt, v, label, col) {
+// mark (0 to 1, or -1 for none) is a white tick: the power to release at
+function meter(x, y, w, hgt, v, label, col, mark = -1) {
   ctx.fillStyle = 'rgba(14,34,20,0.84)'; rr(x - 6, y - 22, w + 12, hgt + 30, 10); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.14)'; rr(x, y, w, hgt, hgt / 2); ctx.fill();
   ctx.fillStyle = col; rr(x, y, Math.max(hgt, w * v), hgt, hgt / 2); ctx.fill();
+  if (mark >= 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + w * mark - 1.5, y - 4, 3, hgt + 8); }
   ctx.fillStyle = '#f3f7ee'; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(label, x, y - 11);
 }

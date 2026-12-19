@@ -9,11 +9,14 @@ const PHASES = ['idle', 'intro', 'aim', 'cpu', 'fly', 'settle', 'caught', 'water
 const COURSE = HOLES.map(prepareHole);
 const BACKDROP = 3;   // the hole shown behind the menus
 const TRAIL_N = 48;   // trail dots kept during a flight
+const CHARGE_UP = 1.2, CHARGE_MIN = 0.15;   // seconds for the wind-up meter to fill (then it falls again), and the shortest hold that throws
+// the wind-up meter after holding t seconds: up to 1 over CHARGE_UP, back down to 0, and round again
+const chargeLevel = t => 1 - Math.abs(((t / CHARGE_UP) % 2) - 1);
 
 // ---------- one round of nine holes for 1 to 4 players
 const Game = {
   players: [], order: [], cur: 0, hole: 0, h: COURSE[BACKDROP], disc: new Disc(COURSE[BACKDROP]), phase: 'idle', pid: 0, pt: 0, t: 0, fast: false, msg: null,
-  ang: 0, pow: 0.5, curve: 0, plan: null, cpuS: null, cpuA: 0, cpuP: 0, cpuC: 0, cpuStart: 0, drag: null,
+  ang: 0, pow: 0.5, curve: 0, charge: -1, tapHint: 0, plan: null, cpuS: null, cpuA: 0, cpuP: 0, cpuC: 0, cpuStart: 0, drag: null,
   pv: new Float32Array(PV_MAX * 3), pvN: 0, pvKey: NaN, pvS: { angle: 0, power: 0, curve: 0 }, stepper: new Stepper(STEP, 90),
   trail: new Float32Array(TRAIL_N * 3), trN: 0, trI: 0,
   // slots: [{k: 0 human, 1-3 CPU level + 1, i: setup slot (fixes the colour and CPU name)}]
@@ -36,7 +39,7 @@ const Game = {
   aiming() { return this.phase === 'aim' || this.phase === 'cpu'; },
   startTurn() {
     const P = this.P, h = this.h;
-    this.disc.reset(P.x, P.y); this.trN = 0; this.drag = null; this.pvKey = NaN; this.curve = 0;
+    this.disc.reset(P.x, P.y); this.trN = 0; this.drag = null; this.pvKey = NaN; this.curve = 0; this.charge = -1;
     // on a dogleg the first throw points down the tee pad, not through the trees at the basket
     const tgt = h.def.aim && P.x === h.tee[0] && P.y === h.tee[1] ? h.def.aim : h.def.basket, dist = Math.hypot(tgt[0] - P.x, tgt[1] - P.y);
     this.ang = Math.atan2(tgt[1] - P.y, tgt[0] - P.x); this.pow = powerFor(dist, isPutt(h, P.x, P.y));
@@ -57,11 +60,28 @@ const Game = {
   bend(k) { if (this.phase !== 'aim') return; this.curve = clamp(Math.round((this.curve + k * 0.25) * 4) / 4, -1, 1); Sfx.blip(k > 0 ? 1.1 : 0.9); },
   aimInput(dt) {
     const I = Input, hx = (I.s.right ? 1 : 0) - (I.s.left ? 1 : 0), hy = (I.s.up ? 1 : 0) - (I.s.down ? 1 : 0);
+    if (this.tapHint > 0) this.tapHint -= dt;
+    // the throw: hold the main action to wind up, release at the mark. The power set with the arrows is only the mark,
+    // the release decides the real power, so a throw takes timing as well as a plan
+    if (this.charge >= 0) {
+      if (I.pr('back')) { this.charge = -1; return; }
+      if (I.s.act) { this.charge += dt; return; }
+      const t = this.charge; this.charge = -1;
+      // a tap shorter than CHARGE_MIN is not a throw: say how it works instead of throwing a dud
+      if (t < CHARGE_MIN) { this.tapHint = 3; Sfx.blip(0.7); return; }
+      this.humanThrow(chargeLevel(t), 0.03, 0);
+      return;
+    }
     if (hx) this.ang = wrapA(this.ang + hx * dt * (0.2 + Math.min(I.held.left + I.held.right, 1.5) * 0.9));
     if (hy) this.pow = clamp(this.pow + hy * dt * (0.2 + Math.min(I.held.up + I.held.down, 1.2) * 0.45), 0, 1);
     if (I.pr('cl')) this.bend(-1);
     if (I.pr('cr')) this.bend(1);
-    if (I.pr('act')) this.throw({ angle: this.ang, power: this.pow, curve: this.curve });
+    if (I.pr('act')) { this.charge = 0; this.tapHint = 0; Sfx.blip(1.2); }
+  },
+  // a person's throw: the release wobbles a little, as a real arm does (sd of the angle in radians, relative sd of the power)
+  humanThrow(power, aimSd, powSd) {
+    const g = () => clamp(gauss(), -2.5, 2.5);
+    this.throw({ angle: this.ang + g() * aimSd * (0.4 + 0.6 * power), power: clamp(power * (1 + g() * powSd), 0, 1), curve: this.curve });
   },
   // the CPU plans over several frames, turns to its line, then throws
   cpu() {
@@ -150,11 +170,11 @@ const Game = {
     this.go('holeend');
   },
   // a number that changes whenever the picture would, so an idle aim screen is not redrawn
-  key() { const d = this.disc; return this.ang * 1013 + this.pow * 331 + this.curve * 53 + this.cur * 7 + this.pid * 3 + d.x * 17 + d.y * 29 + d.z * 13 + (this.drag && this.drag.on ? 5 : 0) + this.players.length * 11 + (SETTINGS.guide + 1) * 101; },
+  key() { const d = this.disc; return this.ang * 1013 + this.pow * 331 + this.curve * 53 + this.cur * 7 + this.pid * 3 + d.x * 17 + d.y * 29 + d.z * 13 + (this.drag && this.drag.on ? 5 : 0) + this.players.length * 11 + (SETTINGS.guide + 1) * 101 + (this.charge >= 0 ? this.charge * 977 : 0) + (this.tapHint > 0 ? 3 : 0); },
   animating() {
     if (UI.screen) return Confetti.list.length > 0;
     const ph = this.phase;
-    return (ph !== 'aim' && ph !== 'idle') || Confetti.list.length > 0;
+    return (ph !== 'aim' && ph !== 'idle') || this.charge >= 0 || this.tapHint > 0 || Confetti.list.length > 0;
   },
 };
 
@@ -186,7 +206,7 @@ const Aim = {
   up(e) {
     if (e.pointerId !== this.id) return;
     const g = Game.drag; this.end();
-    if (g && g.on && this.ok()) Game.throw({ angle: Game.ang, power: Game.pow, curve: Game.curve });
+    if (g && g.on && this.ok()) Game.humanThrow(Game.pow, 0.03, 0.04);
   },
   end() { this.id = -1; Game.drag = null; },
 };
@@ -274,8 +294,9 @@ const UI = {
     return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">
       <p><b>Goal.</b> Land your disc in the basket in as few throws as you can over nine holes. A disc still out at ${OVER} throws over par is picked up and scores par plus ${OVER}.</p>
       <p><b>${isTouch ? 'Touch' : 'Mouse'}.</b> Press anywhere and drag back, like a slingshot. The disc flies the opposite way and a longer drag is a harder throw. Release to throw, or drag back to where you started to cancel. The two curve buttons bend the flight.</p>
-      <p><b>Keyboard.</b> ${L('left')} ${L('right')} aim, ${L('up')} ${L('down')} set the power, ${L('cl')} and ${L('cr')} bend the flight left and right, ${L('act')} throws. ${L('pause')} pauses.</p>
-      <p><b>Gamepad.</b> D-pad aims and sets the power, LB and RB bend the flight, A throws, Start pauses.</p>
+      <p><b>Keyboard.</b> ${L('left')} ${L('right')} aim, ${L('up')} ${L('down')} set the power, ${L('cl')} and ${L('cr')} bend the flight left and right. To throw, hold ${L('act')}: the power bar swings up and back down, and you let go when it reaches the white mark, the power you set. Early or late is weaker or harder. ${L('back')} while winding up cancels. ${L('pause')} pauses.</p>
+      <p><b>Gamepad.</b> D-pad aims and sets the power, LB and RB bend the flight, hold A and let go at the mark, Start pauses.</p>
+      <p><b>Every throw wobbles a little.</b> Long throws wobble more than short ones, so a perfect line still needs some luck.</p>
       <p><b>Curve.</b> A curved disc bends one way while it is fast, then fades back the other way as it slows. Use it to go round trees.</p>
       <p><b>Wind.</b> The arrow under the pause button shows it. It drifts the disc for as long as it flies.</p>
       <p><b>Putts.</b> Within ${PUTT_R} m of the basket every throw is a putt: low, flat and nearly straight. The disc must reach the chains at chain height and not too fast.</p>
@@ -293,7 +314,7 @@ const UI = {
   back_settings() { this.act_back(); },
   pause() {
     if (this.screen || !Game.players.length || Game.phase === 'over') return;
-    this.paused = true; Aim.end(); this.show('pause');
+    this.paused = true; Aim.end(); Game.charge = -1; this.show('pause');   // a wind-up does not survive a pause
   },
   render_pause() {
     const it = [['resume', 'Resume'], ['card', 'Scorecard'], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'Restart round'], ['quit', 'Quit to menu']];
@@ -369,11 +390,15 @@ function hud() {
   const dev = Input.last, compact = compactUI(), putt = isPutt(h, P.x, P.y), L = a => Input.label(a), what = putt ? 'putt' : 'throw';
   if (ph === 'cpu') prompt(`${P.name} (CPU ${CPU_LEVELS[P.cpu].name}) is lining up`);
   else if (dev === 'touch' || dev === 'mouse') prompt(`${P.name}: drag back to aim, release to ${what}`);
-  else if (dev === 'pad') prompt(`${P.name}: D-pad aim and power · LB RB curve · A to ${what}`);
-  else prompt(`${P.name}: ${L('left')} ${L('right')} aim · ${L('up')} ${L('down')} power · ${L('cl')} ${L('cr')} curve · ${L('act')} to ${what}`);
+  else if (G.charge >= 0) prompt(`Release ${dev === 'pad' ? 'A' : L('act')} at the white mark`);
+  else if (G.tapHint > 0) prompt(`Hold ${dev === 'pad' ? 'A' : L('act')} to wind up, then let go at the white mark`);
+  else if (dev === 'pad') prompt(`${P.name}: D-pad aim and power · LB RB curve · hold A to ${what}`);
+  else prompt(`${P.name}: ${L('left')} ${L('right')} aim · ${L('up')} ${L('down')} power · ${L('cl')} ${L('cr')} curve · hold ${L('act')} to ${what}`);
   const mw = compact ? Math.min(140, (W - 60) / 2) : 150, y = compact ? H - 62 : H - 24;
   const x1 = compact ? W / 2 - mw - 10 : 16, x2 = compact ? W / 2 + 10 : 16 + mw + 30;
-  meter(x1, y, mw, 10, G.pow, `${putt ? 'Putt' : 'Power'} ${Math.round(G.pow * 100)}%`, P.color);
+  // while winding up the bar shows the swing, and the white mark the power that was set
+  const ch = G.charge >= 0 ? chargeLevel(G.charge) : -1;
+  meter(x1, y, mw, 10, ch >= 0 ? ch : G.pow, `${putt ? 'Putt' : 'Power'} ${Math.round(G.pow * 100)}%`, P.color, ph === 'aim' && (ch >= 0 || dev === 'kb' || dev === 'pad') ? G.pow : -1);
   curveMeter(x2, y, mw, 10, G.curve, putt);
 }
 

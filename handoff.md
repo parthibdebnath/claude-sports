@@ -529,28 +529,31 @@ Balance is measured against two human-like bots, the same `Cpu` with a person's 
 
 ## Pinewind (disc golf)
 
-First version. Nothing has been built, run or tested yet.
+Built, played and tested (December 2026). `node tests/logic.js` and `node tests/flows.js OUTDIR` from `discgolf/`.
 
 - Folder `discgolf/`, build `node discgolf/build.js` → `discgolf/index.html`. Order: `../shared/core.js` → base → holes → sim → render → ui, and `ui.js` calls `boot()` last. No `shared/net.js`.
 - `base.js`: `store('discgolf.')`, `SETTINGS {sound, guide}` (guide 0 off, 1 short, 2 full), keys (Q/E curve, LB/RB on a pad, added by wrapping `Input.poll`), `Sfx`.
 - `holes.js`: nine holes, total par 30. A hole has `size`, `tee`, `basket`, optional `aim` (dogleg aim point), `fair`, `trees [x,y,r,h]`, seeded `forest`, `bush`, `water`, `land` (islands), `ob`, `wind`, `par`.
-- `prepareHole` packs trees and bushes into one Float64Array (stride 5: x, y, r, height, soft). Forest trees keep clear of the tee, basket, water and OB.
+- `prepareHole` packs trees and bushes into one Float64Array (stride 5: x, y, r, height, soft). Forest trees keep clear of the tee, basket, water and OB, and are the same on every load (seeded `rng`).
 - Physics in `Disc` (`sim.js`), step `1/240` s, metres, `y` down the map, `z` up.
-  - Launch speed: drive `VMIN` 6 to `VMAX` 32 m/s, putt `PV0` 3.5 to `PV1` 14 m/s.
+  - Launch speed: drive `VMIN` 6 to `VMAX` 28 m/s (a full drive comes to rest about 103 m out on open fairway), putt `PV0` 3.5 to `PV1` 14 m/s.
   - Drag `KD` 0.008. Lift `min(LMAX 0.95, v²/VC²)` with `VC` 17, putts a flat `PUTT_LIFT` 0.85.
   - Curve turn `curve·(CT·(v/VMAX)² − CF·max(0, 1−v/VF))` with `CT` 5, `CF` 6, `VF` 20, so the disc turns one way while fast and fades the other way as it slows. Wind drift `WK` 0.3.
   - A tree or bush hit marks the disc dead and it drops. Water or OB costs one throw and returns the disc to the previous lie.
-  - Catch band: within `CATCH_R` 0.42 m of the pole, height `CZ0`..`CZ1` (0.5..1.35 m), speed at most `CATCH_V` 15 m/s. Faster clanks off. A disc that comes to rest within `CATCH_R` also counts.
-- A throw is a plain `{angle, power, curve}` applied only by `Game.throw` (`applyThrow`). Within `PUTT_R` 12 m it is a putt (slower range, flat lift, little curve).
-- `DRIVE_D`/`PUTT_D` are distance tables simulated at load (about 82 flights). `powerFor(dist, putt)` gives the default power and the CPU's power grid.
-- CPU: `Planner` samples a coarse grid on the real physics, refines the best five, then scores them under the level's own error. `run(ms)` is time-sliced. `cpuThrow` adds the error (σ of aim, power, curve: Rookie .045, .12, .3, League .022, .06, .15, Pro .009, .025, .06).
+  - Catch band: within `CATCH_R` 0.42 m of the pole, height `CZ0`..`CZ1` (0.5..1.35 m). A putt stays in at up to `CATCH_V` 15 m/s (above a full putt, so a putt's power only has to reach), a drive only at up to `CATCH_VD` 9 m/s, so a hard drive into the chains clanks out. Only the chains catch: a disc sliding along the ground into the pole stops against it and needs a tap-in (it used to count as holed).
+- A throw is a plain `{angle, power, curve}` applied only by `Game.throw` (`applyThrow`). Within `PUTT_R` 12 m it is a putt (slower range, flat lift, little curve). A straight putt at `powerFor` drops in from 2 to 11.5 m.
+- `DRIVE_D`/`PUTT_D` are distance tables simulated at load (82 flights). `powerFor(dist, putt)` gives the default power (the mark) and the CPU's power grid. `PUTT_D` is the distance to mid-band, so `powerFor` returns 1 beyond about 8.5 m, and a full putt still drops through the band up to about 12 m.
+- **A person's throw.** Keyboard and gamepad: the arrows set the aim and a mark on the power bar, then the main action is held. The bar swings up and back down (`chargeLevel`, `CHARGE_UP` 1.2 s each way) and the release sets the real power, so a throw needs timing. A hold shorter than `CHARGE_MIN` 0.15 s is not a throw and shows a hint (`tapHint`). Back cancels a wind-up, and pausing drops it. Mouse and touch: the slingshot drag sets the power directly. `Game.humanThrow` then adds a release wobble: angle σ 0.03 rad × (0.4 + 0.6·power), power σ 4 % for the drag (the timing is the keyboard's power error). Before this, the default power was exact, so one tap landed a drive within a metre of the basket.
+- CPU: `Planner` samples a coarse grid on the real physics, refines the best five, then scores them under the level's own error. `run(ms)` is time-sliced (6 ms a frame, a plan takes about 0.1 to 1 s). `cpuThrow` adds the error (σ of aim, power, curve): Rookie .085, .14, .3; League .045, .08, .16; Pro .025, .05, .09.
+- Balance (`tests/logic.js`, CPU rounds on par 30): Rookie about 39, League about 30.5, Pro about 25.5. A scripted human (aims at the basket or the tee pad's line, the default power, timing σ .03 or .06, the wobble) scores about 27 when sharp and 29 when average, so Pro is a strong player and League an even match. The hardest holes are 6 (Dogleg Left) and 8 (Island Basket).
 - Turn order: setup order on hole 1, then by the previous hole's score. Within a hole the farthest from the basket throws next. Pickup at par + `OVER` (5).
 - Camera (`camera()` in `render.js`) rotates so the throw direction points up. Aim view frames lie and basket, follow view in flight, basket view on a catch.
-- Hole art is drawn once per hole into one offscreen canvas (`buildArt`, at most 2048 px). Only the current hole is kept. No per-frame gradients or shadowBlur.
+- Hole art is drawn once per hole into one offscreen canvas (`buildArt`, at most 2048 px, 16 px per metre), plus a copy `LO` (3) times smaller used when the screen shows fewer device pixels per metre (the aim view on a phone). Only the current hole is kept. No per-frame gradients or shadowBlur.
+- Cost: the camera turns, so the art is a rotated `drawImage` every frame. In the perf test's software rasteriser that is most of the frame (about 25 ms at 4x throttle in flight), so play runs at 30 fps there. Turning image smoothing off halves it but makes pine edges jagged and shimmer, so it stays on. Phones raster canvas on the GPU, where this is cheap.
 - Aiming: slingshot drag on the canvas, two `#curve` buttons on touch, arrows or stick plus Q/E or LB/RB. Hints come from `Input.label`.
-- `busy()` covers `View.dirty`, `View.moving`, flight and timers, held input and the drag. Menus show a still blurred picture. `Sfx.hold` on hide and show.
-- Debug hook `window.__disc`. localStorage keys start with `discgolf.`, best round under `best`.
-- Unverified: flight distances (estimated about 105 m at full power, holes 4 and 9 are about 105 m long), pars, putts arriving inside the catch band, and planner time on hole 6 (estimated 1 to 1.5 s, and the fast mode used by tests plans synchronously).
+- `busy()` covers `View.dirty`, `View.moving`, flight and timers, a wind-up, the tap hint, held input and the drag. Menus show a still blurred picture. `Sfx.hold` on hide and show.
+- Debug hook `window.__disc`. localStorage keys start with `discgolf.`, best round under `best` (the lowest human total, saved at the result).
+- Tests: `logic.js` checks zones and the seeded forest, flight (distance tables, `powerFor`, curve, fade, wind, the guide against the real flight), the basket (putts from 2 to 11.5 m, wide and short putts, a fast drive clanking out), water, trees, the road, scoring text, and CPU rounds per level (`node tests/logic.js [rounds]`, default 6, about a minute). `flows.js` covers menus and settings, a keyboard turn (aim, power mark, curve keys, tap hint, wind-up, Back cancel, release near the mark), the CPU's turn, pause and the scorecard, Esc during a wind-up, a mouse drag and a click that is not a throw, a fast-forwarded round to the result and the saved best, Play again, Quit, key mashing, a phone (finger drag, curve button, pause button, landscape) and the resort link.
 
 ## Bumper Bash (bumper)
 
@@ -635,8 +638,9 @@ Commands:
 - Golf: `node shared/tests/perf.js golf --p50-ms 17 --p95-ms 20 --js-ms 4 --idle-cpu 2 --heap-mb 10 --max-kb 90`
 - Racing: `node shared/tests/perf.js racing --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 90`
 - Glow Puck: `node shared/tests/perf.js airhockey --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 70`
+- Pinewind: `node shared/tests/perf.js discgolf --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 110` (30 fps in the test: the rotated hole art, see the Pinewind section; script about 4.7 ms a frame, mostly the CPU planner's 6 ms slices)
 
-Not measured yet: Pinewind and Bumper Bash have no budget row. Racing's build now includes `shared/net.js` and `online.js`, so its `--max-kb 90` limit will likely fail until racing is measured again.
+Not measured yet: Bumper Bash has no budget row. Racing's build now includes `shared/net.js` and `online.js`, so its `--max-kb 90` limit will likely fail until racing is measured again.
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
 

@@ -3,7 +3,7 @@
 
 const STEP = 1 / 240;            // fixed physics step
 const DR = 0.105;                // disc radius
-const VMIN = 6, VMAX = 32;       // launch speed of a drive at power 0 and 1 (m/s)
+const VMIN = 6, VMAX = 28;       // launch speed of a drive at power 0 and 1 (m/s): a full drive comes to rest about 103 m out
 const PV0 = 3.5, PV1 = 14;       // launch speed of a putt at power 0 and 1
 const PUTT_R = 12;               // closer than this to the basket, a throw is a putt: low, flat and nearly straight
 const GRAV = 9.81;
@@ -20,7 +20,8 @@ const FR_F = 7, FR_R = 13;       // sliding deceleration on the ground (m/s^2)
 const BUSH_H = 1.3, TREE_H = 12;
 const CATCH_R = 0.42;            // the basket's reach from the pole (chains plus the disc's radius)
 const CZ0 = 0.5, CZ1 = 1.35;     // the catch band: heights between the tray and the top of the chains
-const CATCH_V = 15;              // faster than this the disc bounces off the chains
+const CATCH_V = 15;              // faster than this a putt bounces off the chains
+const CATCH_VD = 9;              // a drive must have slowed to this to stay in: a fast drive into the chains spits out
 const MAXT = 20 * 240;           // a throw still moving after 20 s is stopped
 const OVER = 5;                  // throws over par at which a player picks up
 const HOLE_COUNT = 9;
@@ -114,7 +115,7 @@ class Disc {
   basket() {
     const h = this.h, dx = this.x - h.bx, dy = this.y - h.by;
     if (dx * dx + dy * dy >= CATCH_R * CATCH_R || this.z > CZ1 + 0.15) return false;
-    if (this.z >= CZ0 && this.z <= CZ1 && Math.hypot(this.vx, this.vy) <= CATCH_V) {
+    if (this.z >= CZ0 && this.z <= CZ1 && Math.hypot(this.vx, this.vy) <= (this.putt ? CATCH_V : CATCH_VD)) {
       this.x = h.bx; this.y = h.by; this.z = 0.7; this.vx = this.vy = this.vz = 0; this.air = false;
       this.state = 1; this.live = false; this.ev |= EV_CHAINS; return true;
     }
@@ -124,8 +125,7 @@ class Disc {
   // the end of a throw: decide where it lies
   rest() {
     const h = this.h; this.vx = this.vy = this.vz = 0; this.z = 0; this.air = false; this.live = false;
-    if (Math.hypot(this.x - h.bx, this.y - h.by) < CATCH_R) { this.state = 1; this.ev |= EV_CHAINS; }
-    else if (isOut(h, this.x, this.y)) this.state = 3;
+    if (isOut(h, this.x, this.y)) this.state = 3;
   }
   step() {
     const h = this.h; this.t++; this.px = this.x; this.py = this.y;
@@ -157,8 +157,8 @@ class Disc {
       if (h.no) this.obstacles();
       if (inWater(h, this.x, this.y)) { this.vx = this.vy = 0; this.state = 2; this.live = false; return; }
       const dx = this.x - h.bx, dy = this.y - h.by;
-      // sliding into the pole stops the disc where it is
-      if (dx * dx + dy * dy < 0.15 * 0.15) this.rest();
+      // a disc sliding along the ground into the pole stops against it. It is not holed: only the chains catch, so a tap-in remains
+      if (dx * dx + dy * dy < 0.15 * 0.15) { this.bounce(h.bx, h.by, 0.15, 0, 0); this.rest(); }
     }
   }
 }
@@ -233,9 +233,9 @@ function holeResult(par, throws) {
 // ---------- the CPU thrower
 // aim: standard deviation of the angle error (radians). pow: relative error of the power. cur: error of the curve
 const CPU_LEVELS = [
-  { name: 'Rookie', aim: 0.045, pow: 0.12, cur: 0.3 },
-  { name: 'League', aim: 0.022, pow: 0.06, cur: 0.15 },
-  { name: 'Pro', aim: 0.009, pow: 0.025, cur: 0.06 },
+  { name: 'Rookie', aim: 0.085, pow: 0.14, cur: 0.3 },
+  { name: 'League', aim: 0.045, pow: 0.08, cur: 0.16 },
+  { name: 'Pro', aim: 0.025, pow: 0.05, cur: 0.09 },
 ];
 // does the straight line from (x, y) to the basket pass through a tree? Bushes are low enough to throw over
 function lineBlocked(h, x, y) {

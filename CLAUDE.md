@@ -95,7 +95,9 @@ node tests/logic.js [seeds]              # racing/: tracks, lap counting, collis
 node tests/flows.js OUTDIR               # racing/: menus and a real keyboard race, expect "flows ok"
 node tests/logic.js [N]                  # airhockey/: geometry, physics, rules, full matches, CPU levels against human-like bots; expect "logic ok"
 node tests/flows.js OUTDIR               # airhockey/: menus, keyboard, mouse, pause, a won match, two players, phone touch, resort link; expect "flows ok"
-# discgolf/ and bumper/ have no tests yet, and racing's tests do not cover two players or online play
+node tests/logic.js [N]                  # discgolf/: zones, flight, basket, hazards, scoring, CPU rounds per level; expect "logic ok"
+node tests/flows.js OUTDIR               # discgolf/: menus, hold-to-throw keyboard turn, mouse drag, pause, a full round, phone, resort link; expect "flows ok"
+# bumper/ has no tests yet, and racing's tests do not cover two players or online play
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
 node shared/tests/controls.js            # repo root, after the builds: every game's key map follows CONTROLS.md; expect "controls ok"
 node shared/tests/perf.js bowling [budget flags]  # repo root, after the build: 4x CPU throttle, frame times and idle CPU against the budget in handoff.md
@@ -150,7 +152,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 - Same classic-script style on the shared core, with no `shared/net.js`. Build order is `../shared/core.js` → base → (Pinewind: holes) → sim → render → ui, and `ui.js` calls `boot()` last.
 - Glow Puck (`airhockey/`): step `1/240` s with 4 substeps, `x` along the table. Each pointer drives the mallet of the half it lands in, so two people share one phone. Debug hook `window.__puck`, storage prefix `airhockey.`.
-- Pinewind (`discgolf/`): step `1/240` s, `z` up. A throw is a plain `{angle, power, curve}` applied only by `Game.throw` (`applyThrow`). The CPU `Planner` samples throws on the real flight. Debug hook `window.__disc`, storage prefix `discgolf.`.
+- Pinewind (`discgolf/`): step `1/240` s, `z` up. A throw is a plain `{angle, power, curve}` applied only by `Game.throw` (`applyThrow`). A person's keyboard throw is hold-to-wind-up and release at the mark (`aimInput`), and every human throw wobbles (`humanThrow`). The CPU `Planner` samples throws on the real flight. Debug hook `window.__disc`, storage prefix `discgolf.`.
 - Bumper Bash (`bumper/`): step `1/120` s. A car is driven by `car.in` `{x, y, b}` in world axes. A car whose centre leaves the platform is out, and the edge moves in after 30 s. Debug hook `window.__bump`, storage prefix `bumper.`.
 - Details and tuning values for all three are in `handoff.md`.
 
