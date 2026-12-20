@@ -252,6 +252,7 @@ The project is not linked to the repo, so a push does not deploy by itself. The 
 - The referee is still cosmetic: it follows play and shows cards, but there is no advantage rule and no linesman.
 - Ideas not done: a league mode, a team editor, commentary text and a vertical camera orientation. Portrait phones get a rotate prompt, not a layout (see "Touch controls and low power"). The league, team editor and commentary are left out on purpose to keep the game simple, as are substitutions, extra time and linesmen.
 - Not measured on real devices: the touch changes and the low-power values below were set by reading code and by emulation, not by timing on a phone.
+- Not started: a Wikipedia race game (start article, target article, click links only). Planned as an M-sized idea in `notes.md` §3, with the API and attribution notes there.
 - Keep the work original (see "What it is"): new names, art and identity.
 
 ## Starlight Lanes (bowling)
