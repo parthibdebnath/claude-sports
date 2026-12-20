@@ -151,6 +151,7 @@ You listed: bowling, tennis, badminton, volleyball, golf, American football, fri
 - Fishing (S). A calm resort activity with timing.
 - Sports trivia quiz (S).
 - Wikipedia race (M). Start at one article and reach a target article by clicking only the links on the page, fewest clicks or fastest time wins. 1–4 hot-seat, or online with one host picking the pair (turn-based, so lag matters little). Article text and links come from Wikipedia's free public API, which browsers can call directly. Wikipedia text is CC BY-SA, so credit it on the results screen. "Wikipedia" is Wikimedia's trademark, so the game needs its own original name and look.
+- Word bomb (S). A letter pair such as "ING" or "QU" is shown with a fuse. Each player must type a real word that contains it before the fuse burns out, and then the next player gets a new pair. The fuse gets shorter as the game goes on. Last player still in wins. 1–4 hot-seat, or online with turns passed by the host. The word list is the main cost: a compact list of common words, bundled in the file, with no runtime dependencies (S–M).
 
 **Resort gimmicks and meta-features**
 - A walkable resort map: a small top-down plaza where each building is a game, as an alternative to a plain menu.
