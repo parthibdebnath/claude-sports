@@ -214,3 +214,51 @@ The owner asked for each game to carry its literal name. Decisions made:
 - Coming soon: **Volleyball**, **American Football** (was Gridiron), **Ultimate Frisbee** (was Ultimate), **Ice Hockey** (was Hockey, renamed so it does not clash with Air Hockey).
 - Folder names, storage keys and online room ids keep the old names, so nobody's saved settings, scores or games are lost. In-world signs that showed old names now say BOWLING or CLAUDE SPORTS.
 - If you would prefer "Football" for soccer (the British word), it is a one-line change in `sevens-rush/src/ui.js`, `shell.html` and the hub card.
+
+## 7. Art quality: why the games look cheap, and how to fix it (December 2026)
+
+The owner said the art in every game looks vibecoded and lacks depth and personality. Side-by-side frames of every game are in `design/art-direction/all_games_before.png`, and the first game redone (Volleyball) is in `design/art-direction/volleyball_before_after.png`.
+
+### What makes it read as cheap
+
+1. **No light.** Every shape is one flat fill. Nothing has a lit side and a shadow side, there is no single sun direction, and objects have no contact shadows, so balls and people float.
+2. **No material.** Grass, lanes, felt and sand are plain colour, sometimes with random dots or stripes. Real surfaces show detail at two or three scales (blotches, grain, wear).
+3. **Stick-figure people.** Tennis, badminton and volleyball players are lines with a circle head: no silhouette, no proportions, no clothes, no faces. This is the strongest tell.
+4. **Empty stages.** Mini golf floats in a void, air hockey is a line drawing, and bumper cars is a ring on black. Nothing sits in front of or behind the play area, nothing is hazed by distance, and there is no place.
+5. **No shared art direction.** Each game picked its own neon palette and reused the same generic rounded HUD boxes, so nothing looks authored.
+6. **Little juice.** Contacts don't squash, flash or shake, and people don't react to winning or losing a point.
+
+### The art direction (applies to every game)
+
+- **One light.** A warm key light from the upper right. Shadows are hue-shifted towards violet, not grey. Highlights are warm. Every object casts a soft contact shadow away from the light.
+- **Outlines.** Characters and play pieces get a warm near-black outline (`#2b1a1f`). Scenery does not, which separates actors from the stage.
+- **Texture at two scales on every surface.** Value-noise blotches plus fine grain, and wear where play happens (raked sand, scuffed lanes, mowing stripes, chalk dust). It is baked into the cached layer, so it costs nothing per frame.
+- **Depth in layers.** Sky, then far land in haze, then the venue and crowd, then the play area, then dark foreground framing (fronds, rails, a camera boom). Use a three-quarter camera wherever the game allows it.
+- **People with personality.** Proportioned figures with jointed, posed limbs, clothes, hair styles, faces or sunglasses, names and numbers. Poses ease between states, and players celebrate or slump after a point.
+- **Juice.** Impact rings, trails on hard hits, sand or dust puffs, a short camera shake on big moments, and banners with weight (drop shadow, tilt, overshoot).
+- **A broadcast HUD kit.** One scoreboard style across the resort: dark plates, team colour chips, a lit score block, small caps for secondary text.
+- **Budget.** Unchanged. Everything still is baked once per screen size, so a frame copies one layer and draws only what moves. The Volleyball pilot draws in about 0.2 ms a frame.
+
+### Ways to get there
+
+| | What | Quality ceiling | Cost | Fits the rules? |
+| --- | --- | --- | --- | --- |
+| A | Better procedural art in code: the direction above, baked layers, a shared toolkit (`shared/art.js`: noise, shading, outlines, figure rig, HUD kit) | Good: stylised, cohesive, "indie release" | A pass per game | Yes |
+| B | Hand-authored vector art embedded as SVG strings (like the chess pieces), drawn by an illustrator or by Claude, rasterised once at load | High: illustrated, a real style | Design time, a few KB per asset | Yes (no files; the chess precedent) |
+| C | Real 3D with WebGL (lit low-poly meshes) for the perspective sports: bowling, tennis, soccer, racing | Highest for those sports | Large; more battery and download size | Bends the low-power and size rules |
+| D | Painted or generated bitmap art | High, but uneven between games | Asset files, size, licensing | Breaks "no image files" |
+
+**Recommendation:** A everywhere, with B for the hero pieces A can't reach (characters' faces, the hub card art, logos). Keep C in reserve for bowling and tennis if A and B are not enough after a pass.
+
+### Rollout order (most visible gain first)
+
+1. **Volleyball.** Done as the pilot: a three-quarter court, lit and outlined players with poses and personality, layered beach, crowd, framing fronds, impact effects and the broadcast scoreboard.
+2. **Tennis and Badminton.** Replace the stick players with the volleyball figure rig. Add a crowd with depth, court texture and wear, and a lit venue.
+3. **Soccer.** Players get the rig at small scale. Add pitch mowing and wear, stadium layers and floodlight shading.
+4. **Mini Golf.** Give the void a setting (a lantern-lit garden at dusk), with lit felt, bevelled wooden borders and real contact shadows.
+5. **Bowling.** Lane oil sheen and wood grain, lit pins with shading, the alley behind with haze.
+6. **Air Hockey, Bumper Cars, Racing, Disc Golf.** Venues and materials (the arcade around the table, the fairground around the arena, trackside scenery), lit pieces and shadows.
+7. **Chess.** Already uses the lichess pieces. Add the lounge around the board, lit wood and a soft board shadow.
+8. **The hub.** Card art redrawn in the same direction, so the front door matches.
+
+Each game keeps its tests. Every pass gets before and after screenshots, and the perf test re-run against its budget.

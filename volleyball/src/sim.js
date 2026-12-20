@@ -270,7 +270,7 @@ class Match {
   point(win, why) {
     const s = this.stats; s.rallies++;
     if (why === 'ace') s.aces++; else if (why === 'kill') s.kills++; else if (why === 'out') { s.out++; s.errors++; if (this.lastKind === 'serve') s.serveErr++; } else if (why === 'net' || why === 'four') s.errors++;
-    this.score[win]++;
+    this.score[win]++; this.lastWin = win; this.lastWhy = why;
     // side-out: the team that wins the rally serves, and a team takes turns between its two servers
     if (win !== this.serveTeam) { this.serveTeam = win; this.server[win] ^= 1; }
     this.phase = 'point'; this.pt = 0; this.plan = [null, null];

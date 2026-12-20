@@ -63,10 +63,10 @@ const Game = {
   event(e) {
     const M = this.m;
     if (e.k === 'serve') { if (e.power > 0.6) Sfx.smack(0.8); else Sfx.bump(0.7); }
-    else if (e.k === 'touch') { if (e.kind === 'spike') Sfx.smack(1); else if (e.kind === 'set') Sfx.set(); else Sfx.bump(e.kind === 'shank' ? 1 : 0.6); }
-    else if (e.k === 'block') Sfx.block();
+    else if (e.k === 'touch') { if (e.kind === 'spike') { Sfx.smack(1); Fx.hit(M.ball.x, M.ball.y, true); } else if (e.kind === 'set') Sfx.set(); else Sfx.bump(e.kind === 'shank' ? 1 : 0.6); }
+    else if (e.k === 'block') { Sfx.block(); Fx.hit(M.ball.x, M.ball.y, false); }
     else if (e.k === 'net' || e.k === 'tape') Sfx.net();
-    else if (e.k === 'land') { Sfx.sand(); Fx.puff(e.x, 0.05, 12, '#e8c98f', 4); }
+    else if (e.k === 'land') { Sfx.sand(); Fx.puff(e.x, 0.05, 16, 4); if (M.lastKind === 'spike' && Math.abs(e.x) <= COURT) Cam.shake = 0.18; }
     else if (e.k === 'point') {
       Sfx.whistle(1);
       const w = WHY[e.why] || WHY.in, team = this.names[e.team];

@@ -55,7 +55,7 @@ function makeArt() {
   g.fillStyle = 'rgba(255,59,107,0.85)'; g.beginPath();
   for (let k = 0; k < 16; k++) { const a = -Math.PI / 2 + k * TAU / 16, d = k & 1 ? 1.7 : 3.6; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
   g.closePath(); g.fill();
-  g.fillStyle = '#ffd23f'; g.font = `italic 900 1.5px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BASH', 0, 0.1);
+  g.fillStyle = '#ffd23f'; g.font = `italic 900 1.5px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BUMP', 0, 0.1);
   // hazard stripes inside the rim
   for (let k = 0; k < 64; k++) {
     const a0 = k * TAU / 64; g.strokeStyle = k & 1 ? '#15121f' : '#ffd23f'; g.lineWidth = 0.6;
