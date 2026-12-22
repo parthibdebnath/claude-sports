@@ -43,6 +43,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | Table Tennis | swing, toss and hit the serve | chop (backspin), spin serve | | | | | once a swing is booked the stick aims. Smashes happen by themselves on high balls |
 | Curling | hold for weight and let go to throw, hold to sweep, hold to hurry the CPU's stone | flip the curl, call a throw off | | | | | up and down move the broom. A mouse points and its button throws and sweeps |
 | Sumo | tap to shove, hold and let go to charge | sidestep, or throw a rival who is close and out of balance | | | | | move, and lean on the rival |
+| Dodgeball | with a ball: hold to wind up, let go to throw. Without: catch | dive under a ball, call a throw off | | | | | run. While winding up, point at a rival |
 | Chess | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)
