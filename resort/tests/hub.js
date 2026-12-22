@@ -17,16 +17,19 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await wait(300); await pg.screenshot({ path: `${out}/hub_01_desktop.png`, fullPage: true });
   const info = await pg.evaluate(() => ({ open: document.querySelectorAll('#open .card').length, soon: document.querySelectorAll('#soon .card').length, nOpen: window.__resort.GAMES.length, nSoon: window.__resort.SOON.length, blank: [...document.querySelectorAll('.card canvas')].filter(c => !c.width).length }));
   // Tennis and Badminton are one game on two cards
-  ok(info.open === info.nOpen && info.open >= 12 && info.soon === info.nSoon, `a card for every open game and every coming-soon one: ${info.open} + ${info.soon}`);
+  ok(info.open === info.nOpen && info.open >= 13 && info.soon === info.nSoon, `a card for every open game and every coming-soon one: ${info.open} + ${info.soon}`);
   ok(info.blank === 0, 'every card has its art drawn');
   // the night sky sits behind the page, so nothing in front of it may paint a background
   ok(await pg.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgba(0, 0, 0, 0)' && document.getElementById('sky').width > 0), 'the sky canvas is drawn and not covered');
-  ok(!reqs.some(u => /sevens-rush|bowling|courts|golf|racing|airhockey|discgolf|bumper|chess|volleyball|icehockey/.test(u)), 'the hub loads no game files');
+  ok(!reqs.some(u => /sevens-rush|bowling|courts|golf|racing|airhockey|discgolf|bumper|chess|volleyball|football|icehockey/.test(u)), 'the hub loads no game files');
 
   // coming soon: a note, no navigation
-  await pg.click('[data-soon="Ultimate Frisbee"]'); await wait(250);
-  ok(await pg.evaluate(() => document.getElementById('toast').classList.contains('on') && /Ultimate Frisbee/.test(document.getElementById('toast').textContent)), 'a coming-soon card says so');
+  const soon = await pg.evaluate(() => window.__resort.SOON.map(s => s[0]));
+  if (soon.length) {
+  await pg.click(`[data-soon="${soon[0]}"]`); await wait(250);
+  ok(await pg.evaluate(n => document.getElementById('toast').classList.contains('on') && document.getElementById('toast').textContent.includes(n), soon[0]), 'a coming-soon card says so');
   ok(pg.url() === url, 'a coming-soon card does not navigate');
+  } else ok(await pg.evaluate(() => document.getElementById('soonh').hidden), 'with nothing coming soon the heading is hidden');
 
   // keyboard from a fresh load: the first press picks the first game, then arrows move by position
   await pg.reload(); await pg.waitForFunction(() => window.__resort);
@@ -36,9 +39,10 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.keyboard.press('ArrowRight'); await wait(50);
   // the open games fill more than one row, so Down may pass through open cards before the coming-soon row
   let down = '', presses = 0;
-  while (!down && presses < 4) { await pg.keyboard.press('ArrowDown'); await wait(50); presses++; down = await pg.evaluate(() => document.querySelector('.card.sel').dataset.soon || ''); }
-  ok(!!down, 'Down from the games reaches the coming-soon row, got ' + down);
+  while (!down && presses < 8) { await pg.keyboard.press('ArrowDown'); await wait(50); presses++; down = await pg.evaluate(() => document.querySelector('.card.sel').dataset.soon || ''); }
+  if (soon.length) ok(!!down, 'Down from the games reaches the coming-soon row, got ' + down);
   // a short last row of games makes the way back up land in another column, so only check it reaches a game
+  if (!soon.length) ok(await pg.evaluate(() => { const c = [...document.querySelectorAll('.card')].map(e => e.getBoundingClientRect().top); return document.querySelector('.card.sel').getBoundingClientRect().top === Math.max(...c); }), 'Down reaches the last row');
   await pg.keyboard.press('ArrowUp'); await wait(50);
   ok(!!(await pg.evaluate(() => document.querySelector('.card.sel').dataset.id)), 'Up from the coming-soon row returns to a game');
   await pg.reload(); await pg.waitForFunction(() => window.__resort);
@@ -89,7 +93,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   const fp = await br.newPage({ viewport: { width: 1280, height: 800 } });
   fp.on('pageerror', e => errs.push('file: ' + e.message));
   await fp.goto('file:///' + path.resolve(__dirname, '../../site/index.html').replace(/\\/g, '/')); await fp.waitForFunction(() => window.__resort);
-  for (const [id, hook] of [['sevens-rush', '__game'], ['bowling', '__bowl'], ['tennis', '__courts'], ['golf', '__golf'], ['racing', '__race'], ['airhockey', '__puck'], ['discgolf', '__disc'], ['bumper', '__bump'], ['chess', '__chess'], ['volleyball', '__volley'], ['icehockey', '__ice']]) {
+  for (const [id, hook] of [['sevens-rush', '__game'], ['bowling', '__bowl'], ['tennis', '__courts'], ['golf', '__golf'], ['racing', '__race'], ['airhockey', '__puck'], ['discgolf', '__disc'], ['bumper', '__bump'], ['chess', '__chess'], ['volleyball', '__volley'], ['football', '__foot'], ['icehockey', '__ice']]) {
     await fp.click(`[data-id=${id}]`);
     const loaded = await fp.waitForFunction(h => !!window[h], hook, { timeout: 8000 }).then(() => true, () => false);
     ok(loaded, `from disk, the ${id} card opens the game`);

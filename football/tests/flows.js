@@ -1,0 +1,18 @@
+// football/tests/flows.js: the shared checks (shared/tests/sport.js) plus calling a play by keyboard and by mouse, the snap, changing receiver,
+// a pass, a juke, a dive, a field goal and a tap on a card. Run from football/: node tests/flows.js OUTDIR. Expect "flows ok"
+const path = require('path');
+require('../../shared/tests/sport')(path.join(__dirname, '..'), {
+  hook: '__foot', key: 'football',
+  calm(M) { M.first = 0; M.idx = 0; M.startDrive(null); M.play = 0; M.def = 0; M.lineUp(); M.snap(); M.brain = P => { P.in.x = P.in.y = 0; }; M.blocks = M.tackles = () => { }; M.pl.forEach((P, i) => { P.block = null; P.vx = P.vy = 0; if (P.team) P.place(8, i * 2 - 17); }); },
+  win(M) { M.score = [7, 0]; M.phase = 'dead'; M.pt = 0; M.result = { why: 'tackle', team: 0, p: M.pl[0], next: 'drive', spot: 0, wait: 0.2, x: 0, gain: 0 }; M.done = true; },
+  async own({ G, K, ok, shot, wait, until, pg }) {
+    const mine = () => G(() => { V.UI.act_go(); const M = V.Game.m; if (M.off) { M.first = 0; M.startDrive(null); } }); await mine(); await wait(400); await K.press('ArrowRight'); await wait(80); await K.press('ArrowRight'); await wait(80); await shot('05_cards'); await K.press('Space'); await until(pg, () => V.Game.m.phase === 'set', null, 3000, 'the line-up'); ok(await G(() => V.Game.m.play === 2), 'arrows and Space call the third play');
+    await wait(2400); ok(await G(() => V.Game.m.phase === 'set'), 'the ball waits'); await K.press('Space'); await wait(100); ok(await G(() => V.Game.m.phase === 'live'), 'Space snaps it');
+    await G(() => { V.Game.m.tackles = () => { }; }); await K.press('KeyK'); await wait(80); ok(await G(() => V.Game.m.ctl[0].tgt === 2), 'K moves to the next receiver'); await wait(500); await shot('05_pass'); await K.press('Space'); await wait(120); ok(await G(() => V.Game.m.ball.air && !V.Game.m.ball.air.lob && V.Game.m.ctl[0].cur.i === 2), 'a tap of Space throws a bullet and you drive the receiver');
+    await G(() => window.__calm(V.Game.m)); await K.down('Space'); await wait(450); await K.up('Space'); await wait(80); ok(await G(() => V.Game.m.ball.air && V.Game.m.ball.air.lob), 'holding it throws a lob');
+    await G(() => { window.__calm(V.Game.m); V.Game.m.crossed = true; }); await K.press('KeyK'); await wait(60); ok(await G(() => V.Game.m.ctl[0].cur.jcd > 0), 'K sidesteps with the ball in open field'); await K.press('Space'); await wait(60); ok(await G(() => V.Game.m.ctl[0].cur.bcd > 0), 'and Space bursts');
+    await G(() => { V.UI.act_go(); const M = V.Game.m; if (!M.off) { M.first = 1; M.idx = 0; M.startDrive(null); } }); await wait(400); const p = await G(() => { const q = V.CARDS[2]; return q && [q.x + q.w / 2, q.y + q.h / 2]; }); await pg.mouse.click(p[0], p[1]); await wait(80); ok(await G(() => V.Game.m.def === 2), 'a click on a card picks that defence'); await until(pg, () => V.Game.m.phase === 'live', null, 6000, 'the CPU snap');
+    await G(() => { const M = V.Game.m, P = M.ctl[0].cur; M.crossed = true; M.brain = q => { q.in.x = q.in.y = 0; }; P.place(M.ball.own.x - 2.2, M.ball.own.y); }); await K.press('KeyK'); await wait(350); ok(await G(() => V.Game.m.phase === 'dead' && V.Game.m.result.why === 'tackle'), 'K dives into a tackle');
+    await mine(); await G(() => { const M = V.Game.m; M.los = 14; M.play = 5; M.def = 0; M.lineUp(); M.snap(); }); await until(pg, () => V.Game.m.pt > 0.7 && Math.abs(V.Game.m.needle()) < 0.12, null, 5000, 'the needle'); await K.press('Space'); await wait(500); await shot('05_kick'); await wait(1300); ok(await G(() => V.Game.m.score[0] === 3), 'Space with the needle in the green scores three');
+  },
+});

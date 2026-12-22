@@ -1,15 +1,8 @@
 // render.js: the rink from a camera high on one side. The ice, the far boards and the crowd are one baked picture that scrolls with the
 // puck, the near boards a see-through strip over the skaters. Skaters are shared/figure.js people with sticks that reach the real puck
-const TY = 0.62, TZ = 0.86, EDGE = 5;   // how much depth and height show on screen, metres of stands past the ends
-const Cam = { x: 0, k: 40, y0: 0, sh: 0, sx: 0, sy: 0 };
+const EDGE = 5;   // metres of stands past the ends
 const Pic = { bg: null, fg: null, net: [null, null, null, null], lamp: null, cuts: 0, clean: null };
 const Fx = Object.assign(Art.puffs(90), { grav: 5 });
-const PT = [0, 0, 0, 1];
-// world (y down the screen) to screen
-function proj(x, y, z) { PT[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; PT[1] = Cam.y0 + y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; return PT; }
-// the figure kit's camera: its y runs up the screen
-const fpt = (x, y, z, o) => { o[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; o[1] = Cam.y0 - y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; o[2] = y; o[3] = Cam.k; };
-const wpt = (x, y, z, o) => fpt(x, -y, z, o);
 View.onResize = () => { Pic.bg = null; };
 // the boards' outline as points with outward normals, from the left side over the far boards to the right (far) or along the near ones
 function outline(near) { const p = [], s = near ? 1 : -1; p.push([-HX, 0, -1, 0]); for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; p.push([-(HX - CR) - Math.cos(a) * CR, s * (HY - CR + Math.sin(a) * CR), -Math.cos(a), s * Math.sin(a)]); } for (let x = -HX + CR + 2.5; x < HX - CR; x += 2.5) p.push([x, s * HY, 0, s]); for (let i = 10; i >= 0; i--) { const a = i / 10 * Math.PI / 2; p.push([HX - CR + Math.cos(a) * CR, s * (HY - CR + Math.sin(a) * CR), Math.cos(a), s * Math.sin(a)]); } p.push([HX, 0, 1, 0]); return p; }
@@ -17,7 +10,7 @@ function buildScene() {
   const k = Cam.k = clamp(Math.min(H / 16, W / 11), 15, 84); Cam.y0 = H * 0.5 + k * 1.05; if (W < 560 && H > W) Cam.y0 = Math.min(Cam.y0, H * 0.46);
   const w = (HX + EDGE) * 2 * k, d = Math.min(DPR, Math.sqrt(5e6 / (w * H))), X = x => (x + HX + EDGE) * k, Y = (y, z = 0) => Cam.y0 + y * k * TY - z * k * TZ, r = Art.rng(5);
   const path = g => { g.beginPath(); for (const near of [0, 1]) { const o = outline(near); if (near) o.reverse(); for (const p of o) g.lineTo(X(p[0]), Y(p[1])); } g.closePath(); }, arc = (g, x, y, R, a = 0, b = TAU) => { g.beginPath(); g.ellipse(X(x), Y(y), R * k, R * k * TY, 0, a, b); };
-  Pic.d = d; Pic.bg = baked(w, H, d, g => {
+  Pic.bg = baked(w, H, d, g => {
     g.fillStyle = Art.grad(g, 0, 0, 0, H, '#171035', '#2a1b52', '#1a1238'); g.fillRect(0, 0, w, H);
     // the stands: rows climbing away behind the far boards, and the backs of the near seats in the dark
     const top = Y(-HY, 1.6), rows = Math.ceil(top / (k * 0.78)) + 1, s = k * 0.95;
@@ -94,17 +87,11 @@ function drawSkater(f) {
   helmet(g, f, k, f.gk ? '#f1eef8' : f.col.dark, f.col.trim, f.gk);
 }
 // ---------- the frame
-// copies the part of a wide baked layer that is on screen, pixel for pixel when the ratios match (a scaled copy costs several times more)
-function layer(c, x, y) {
-  const g = ctx, q = DPR / Pic.d; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = q !== 1; let sx = Math.round(-x * Pic.d), dx = 0; if (sx < 0) { dx = Math.round(-sx * q); sx = 0; }
-  const sw = Math.min(c.width - sx, Math.ceil((cv.width - dx) / q)); if (sw > 0) g.drawImage(c, sx, 0, sw, c.height, dx, Math.round(y * DPR), Math.round(sw * q), Math.round(c.height * q)); g.imageSmoothingEnabled = true; g.setTransform(DPR, 0, 0, DPR, 0, 0);
-}
 const ORDER = Array.from({ length: 13 }, (_, i) => i), KEY = new Float32Array(13);   // 0..7 skaters, 8 puck, 9, 10 net backs, 11, 12 net fronts
 function drawScene(G, dt) {
   const M = G.m || G.demo, a = G.m ? G.st.alpha : 0, g = ctx, p = M.puck; if (!Pic.bg) buildScene(); const k = Cam.k;
-  const vis = W / 2 / k, lim = HX + EDGE - vis, tx = lim > 0 ? clamp(p.x + clamp(p.vx, -14, 14) * 0.22, -lim, lim) : 0; Cam.x += dt ? (tx - Cam.x) * Math.min(1, dt * 4.5) : 0; if (!dt && G.fresh) { Cam.x = tx; G.fresh = false; } Cam.x = lim > 0 ? clamp(Cam.x, -lim, lim) : 0;
-  Cam.sh = Math.max(0, Cam.sh - dt); const q = SETTINGS.shake ? Cam.sh * 26 : 0; Cam.sx = (Math.random() - 0.5) * q; Cam.sy = (Math.random() - 0.5) * q; if (!q) { const s = Math.round(Cam.x * k * DPR) / DPR; Cam.x = s / k; }
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); const bx = W / 2 - (Cam.x + HX + EDGE) * k + Cam.sx; if (bx > 0 || q) { g.fillStyle = '#171035'; g.fillRect(0, 0, W, H); }
+  follow(p.x + clamp(p.vx, -14, 14) * 0.22, HX + EDGE - W / 2 / k, dt, 4.5, !dt && G.fresh); if (!dt) G.fresh = false;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); const bx = W / 2 - (Cam.x + HX + EDGE) * k + Cam.sx; if (bx > 0 || Cam.sx) { g.fillStyle = '#171035'; g.fillRect(0, 0, W, H); }
   layer(Pic.bg, bx, Cam.sy);
   if (M.phase === 'goal' && (M.pt * 5 | 0) % 2 === 0) { proj((M.goalT ? -1 : 1) * (GX + 2.4), 0, 1.6); const r = k * 4; g.drawImage(Pic.lamp, PT[0] - r, PT[1] - r, r * 2, r * 2); }
   for (let i = 0; i < 8; i++) { const P = M.sk[i], f = FIG[i]; poseSkater(M, P, f, dt || (G.first ? 1 : 0), a); if (dt && !P.gk && (P.stop > 0 && Math.random() < 0.6 || Math.abs(P.vx) + Math.abs(P.vy) > 7 && Math.random() < 0.06)) { cut(P); if (P.stop > 0) Fx.burst(P.x, P.y, 0.05, 2, 2.6, ['#ffffff', '#dcebff'], 1.8, 0.35); } Art.shadow(g, f, fpt, 0.3, -0.35, 'rgba(48,40,120,.2)'); KEY[i] = P.y; }
@@ -112,7 +99,7 @@ function drawScene(G, dt) {
   // rings under the people's skaters
   for (const c of M.ctl) { const P = c.cur; if (!P) continue; proj(lerp(P.ox, P.x, a), lerp(P.oy, P.y, a), 0); g.strokeStyle = PCOL[c.n - 1]; g.lineWidth = 3; g.beginPath(); g.ellipse(PT[0], PT[1], k * 0.74, k * 0.74 * TY, 0, 0, TAU); g.stroke(); }
   KEY[8] = p.own ? p.own.y + (Math.sin(p.own.h) > -0.2 ? 0.02 : -0.02) : p.y; KEY[9] = KEY[10] = -GW - 0.1; KEY[11] = KEY[12] = GW + 0.02;
-  for (let i = 1; i < 13; i++) { const v = ORDER[i]; let j = i - 1; for (; j >= 0 && KEY[ORDER[j]] > KEY[v]; j--) ORDER[j + 1] = ORDER[j]; ORDER[j + 1] = v; }
+  depthSort(ORDER, KEY);
   for (let i = 0; i < 13; i++) { const o = ORDER[i]; if (o < 8) { const x = (M.sk[o].x - Cam.x) * k; if (Math.abs(x) < W / 2 + k * 2) drawSkater(FIG[o]); } else if (o === 8) drawPuck(M, a); else { const n = Pic.net[o - 9], s = (o & 1) ? -1 : 1; proj(s * (GX + GD / 2), 0, 0); g.drawImage(n, PT[0] - n.w / 2, PT[1] - k * (GH * TZ + 0.25 + GW * TY), n.w, n.h); } }
   Fx.draw(g, wpt, TY); layer(Pic.fg, bx, Pic.fgY + Cam.sy);
 }

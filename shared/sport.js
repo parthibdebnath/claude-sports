@@ -3,7 +3,7 @@
 // Load order: core, art, figure, the game's base.js (declares GAME, ST, SETTINGS and Sfx), sim, render, sport, ui (calls boot())
 // GAME: { name, tag, hook ('__puck'), act, alt (button names), modes [{name, sub, humans, names}] (humans: [team, slot] per person),
 //   rows [{k, name, opts, def}] (setup choices), toggles [{k, name}], keys (from stdKeys), about, tips() (help paragraphs), resultFoot(M) }
-// The game's ui.js gives Game: { m, start(setup, watch), startDemo(), update(dt), draw(dt), result(M) → {head, rows, won} } and a debug object
+// The game's ui.js gives Game: { m, start(setup, watch), startDemo(), update(dt), draw(dt), result(M) → {head, rows, won}, tap(x, y)? (true: a tap on the canvas was used) } and a debug object
 
 const mod = (a, n) => ((a % n) + n) % n;
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
@@ -17,7 +17,9 @@ const Input = createInput(GAME.keys);
 Input.pads = [0, 1].map(() => ({ x: 0, y: 0, a: false, b: false }));
 Input.stick = { on: false, id: -1, x: 0, y: 0, ox: 0, oy: 0, cx: 0, cy: 0 };
 Input.tb = { act: false, alt: false, tact: false, talt: false };
-const latch = { act: false, alt: false, act2: false, alt2: false }, pollKeys = Input.poll;
+const latch = {}; for (const a of ['act', 'alt', 'up', 'down', 'left', 'right']) latch[a] = latch[a + '2'] = false;
+const on1 = a => Input.kb[a] || latch[a] ? 1 : 0;
+const pollKeys = Input.poll;
 Input.poll = dt => {
   for (const k in latch) latch[k] = !!Input.tap[k];   // a tap shorter than one frame still counts
   pollKeys.call(Input, dt);
@@ -36,8 +38,8 @@ const heldA = [false, false], heldB = [false, false];
 // seen them (clearIn), because a fast screen draws frames that run no step. solo: one person has the whole keyboard and both pads
 function playerInput(n, solo, out) {
   const k = Input.kb, P = Input.pads, i = n - 1, one = n === 1 || solo, two = n === 2 || solo; let x = 0, y = 0, a = false, b = false;
-  if (one) { x += (k.right ? 1 : 0) - (k.left ? 1 : 0); y += (k.down ? 1 : 0) - (k.up ? 1 : 0); a = !!k.act || latch.act; b = !!k.alt || latch.alt; }
-  if (two) { x += (k.right2 ? 1 : 0) - (k.left2 ? 1 : 0); y += (k.down2 ? 1 : 0) - (k.up2 ? 1 : 0); a = a || !!k.act2 || latch.act2; b = b || !!k.alt2 || latch.alt2; }
+  if (one) { x += on1('right') - on1('left'); y += on1('down') - on1('up'); a = !!k.act || latch.act; b = !!k.alt || latch.alt; }
+  if (two) { x += on1('right2') - on1('left2'); y += on1('down2') - on1('up2'); a = a || !!k.act2 || latch.act2; b = b || !!k.alt2 || latch.alt2; }
   x = clamp(x, -1, 1); y = clamp(y, -1, 1);
   if (n === 1) { const S = Input.stick, T = Input.tb; if (S.on) { x = S.x; y = S.y; } a = a || T.act || T.tact; b = b || T.alt || T.talt; }
   for (let j = 0; j < 2; j++) if (solo || j === i) { const p = P[j]; if (p.x || p.y) { x = p.x; y = p.y; } a = a || p.a; b = b || p.b; }
@@ -125,13 +127,14 @@ const Touch = {
       for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, off);
     }
     this.name(GAME.act, GAME.alt); const on = (t, f) => cv.addEventListener(t, f);
-    on('pointerdown', e => { Sfx.unlock(); const S = Input.stick; if (UI.screen || !Game.m || UI.watching || e.pointerType === 'mouse' || S.id >= 0 || e.clientX > W * 0.55) return; S.id = e.pointerId; S.on = true; S.ox = S.cx = e.clientX; S.oy = S.cy = e.clientY; S.x = S.y = 0; Input.last = 'touch'; try { cv.setPointerCapture(e.pointerId); } catch (x) { } });
+    on('pointerdown', e => { Sfx.unlock(); const S = Input.stick; if (!UI.screen && Game.m && Game.tap && Game.tap(e.clientX, e.clientY)) return; if (UI.screen || !Game.m || UI.watching || e.pointerType === 'mouse' || S.id >= 0 || e.clientX > W * 0.55) return; S.id = e.pointerId; S.on = true; S.ox = S.cx = e.clientX; S.oy = S.cy = e.clientY; S.x = S.y = 0; Input.last = 'touch'; try { cv.setPointerCapture(e.pointerId); } catch (x) { } });
     on('pointermove', e => { const S = Input.stick; if (e.pointerId !== S.id) return; const R = stickR(); let dx = e.clientX - S.ox, dy = e.clientY - S.oy; const m = Math.hypot(dx, dy); if (m > R) { S.ox += dx * (1 - R / m); S.oy += dy * (1 - R / m); dx *= R / m; dy *= R / m; } S.cx = e.clientX; S.cy = e.clientY; S.x = m < R * 0.15 ? 0 : dx / R; S.y = m < R * 0.15 ? 0 : dy / R; });
     for (const t of ['pointerup', 'pointercancel']) on(t, e => { if (e.pointerId === Input.stick.id) this.end(); });
     document.getElementById('pause').addEventListener('click', () => { Sfx.unlock(); UI.pause(); });
   },
-  // rename the buttons for the moment (touching the page only on a change)
-  name(a, b) { if (this.names[0] !== a) this.b.act.textContent = this.names[0] = a; if (this.names[1] !== b) this.b.alt.textContent = this.names[1] = b; },
+  // rename the buttons for the moment (touching the page only on a change). An empty name hides the button
+  name(a, b) { this.set(0, this.b.act, a); this.set(1, this.b.alt, b); },
+  set(i, b, s) { if (this.names[i] === s) return; this.names[i] = b.textContent = s; b.style.visibility = s ? '' : 'hidden'; },
   end() { const S = Input.stick; S.id = -1; S.on = false; S.x = S.y = 0; },
   show(v) { this.el.hidden = !(v && isTouch && !UI.watching); document.getElementById('pause').hidden = !v; if (!v) { this.end(); clearHeld(); } },
   draw() { const S = Input.stick; if (!S.on) return; const R = stickR(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.fillStyle = 'rgba(16,10,34,.25)'; ctx.beginPath(); ctx.arc(S.ox, S.oy, R, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(S.ox + S.x * R, S.oy + S.y * R, R * 0.42, 0, TAU); ctx.fill(); },
@@ -189,4 +192,26 @@ function helmet(g, f, k, col, stripe, cage) {
   if (r > 5) { g.fillStyle = 'rgba(255,252,240,.6)'; g.beginPath(); g.ellipse(x + r * 0.35, y - r * 0.5, r * 0.28, r * 0.16, 0.6, 0, TAU); g.fill(); }
 }
 // a canvas of w by h CSS px, painted once by f(g) at ratio d
-function baked(w, h, d, f) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * d)); c.height = Math.max(1, Math.ceil(h * d)); const g = c.getContext('2d'); g.scale(d, d); c.w = w; c.h = h; f(g, w, h); return c; }
+function baked(w, h, d, f) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * d)); c.height = Math.max(1, Math.ceil(h * d)); const g = c.getContext('2d'); g.scale(d, d); c.w = w; c.h = h; c.d = d; f(g, w, h); return c; }
+// ---------- the tilted camera: a pitch seen from high on one side. Cam.x: the middle of the view, k: pixels per unit, y0: the screen y of the
+// pitch's long axis, sx, sy: the shake. TY and TZ: how much depth and height show on screen
+const TY = 0.62, TZ = 0.86, PT = [0, 0, 0, 1];
+const Cam = { x: 0, k: 40, y0: 0, sh: 0, sx: 0, sy: 0 };
+function proj(x, y, z) { PT[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; PT[1] = Cam.y0 + y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; return PT; }
+// the same for the figure kit, whose y runs up the screen, and for the effects, whose y runs down
+const fpt = (x, y, z, o) => { o[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; o[1] = Cam.y0 - y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; o[2] = y; o[3] = Cam.k; };
+const wpt = (x, y, z, o) => fpt(x, -y, z, o);
+// follows tx without leaving a pitch lim units long each way (0 when it all fits), and shakes
+function follow(tx, lim, dt, rate, snap) {
+  const c = v => lim > 0 ? clamp(v, -lim, lim) : 0; tx = c(tx); Cam.x = c(snap ? tx : Cam.x + (tx - Cam.x) * Math.min(1, dt * rate)); Cam.sh = Math.max(0, Cam.sh - dt); const q = SETTINGS.shake ? Cam.sh * 26 : 0;
+  Cam.sx = (Math.random() - 0.5) * q; Cam.sy = (Math.random() - 0.5) * q; if (!q) Cam.x = Math.round(Cam.x * Cam.k * DPR) / DPR / Cam.k;
+}
+// copies the part of a wide baked layer that is on screen, pixel for pixel when the ratios match (a scaled copy costs several times more)
+function layer(c, x, y) {
+  const g = ctx, q = DPR / c.d; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = q !== 1; let sx = Math.round(-x * c.d), dx = 0; if (sx < 0) { dx = Math.round(-sx * q); sx = 0; }
+  const sw = Math.min(c.width - sx, Math.ceil((cv.width - dx) / q)); if (sw > 0) g.drawImage(c, sx, 0, sw, c.height, dx, Math.round(y * DPR), Math.round(sw * q), Math.round(c.height * q)); g.imageSmoothingEnabled = true; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+// back to front: fills ORDER so that KEY (one depth per thing drawn, set by the game) rises along it
+function depthSort(ORDER, KEY) { for (let i = 1; i < ORDER.length; i++) { const v = ORDER[i]; let j = i - 1; for (; j >= 0 && KEY[ORDER[j]] > KEY[v]; j--) ORDER[j + 1] = ORDER[j]; ORDER[j + 1] = v; } }
+// rows of fans over a box, from the back row down
+function stands(g, x0, x1, y0, y1, s, r, dim, skip = 0.07) { for (let y = y0; y <= y1; y += s * 0.82) for (let x = x0 + r() * s * 0.4; x < x1; x += s * (0.5 + r() * 0.14)) if (r() > skip) Art.fan(g, x, y, s, r, typeof dim === 'function' ? dim(y) : dim); }

@@ -36,6 +36,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | Bumper Cars | boost | | | | | | gamepad boost also on RB and RT |
 | Volleyball | hit (hold and let go to serve) | jump (block or spike) | | | | | up also jumps |
 | Ice Hockey | pass, switch skater without the puck, face-off | hold and let go to shoot, check without the puck | | | | | |
+| American Football | choose a play, snap, throw (hold for a lob), burst, switch player, kick | next receiver, sidestep, dive, jump for the ball | | | | | left and right move along the play cards |
 | Chess | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)

@@ -54,7 +54,7 @@ footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
 <header><h1><span>Claude Sports</span><span>Resort</span></h1><p>Pick a game. Each one loads on its own, so the resort stays light on any device.</p></header>
 <h2>Open now</h2>
 <div class="grid" id="open"></div>
-<h2>Coming soon</h2>
+<h2 id="soonh">Coming soon</h2>
 <div class="grid soon" id="soon"></div>
 <footer>Arrow keys or a gamepad move between games, Enter or A opens one. Every game has a way back here from its menu.</footer>
 <div id="toast" role="status"></div>
@@ -76,9 +76,9 @@ const GAMES = [
   { id: 'chess', name: 'Chess', sub: 'A quiet game in the lounge', tags: ['1–2 players', 'CPU rivals'], bg: '#6b4a2f', art: chess },
   { id: 'volleyball', name: 'Volleyball', sub: 'Beach two against two', tags: ['1–2 players', 'CPU rivals'], bg: '#d39a4a', art: volleyball },
   { id: 'icehockey', name: 'Ice Hockey', sub: 'Sticks, skates and pucks', tags: ['1–2 players', 'CPU rivals'], bg: '#5d88b8', art: hockey },
+  { id: 'football', name: 'American Football', sub: 'Call a play, run it in', tags: ['1–2 players', 'CPU rivals'], bg: '#4b6b2c', art: gridiron },
 ];
-const SOON = [
-  ['American Football', 'Plays from the line', '#4b6b2c', gridiron], ['Ultimate Frisbee', 'End-zone runs', '#2d7f8a', frisbee],
+const SOON = [ ['Ultimate Frisbee', 'End-zone runs', '#2d7f8a', frisbee],
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 const last = store.get('resort.last');
@@ -86,6 +86,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const open = document.getElementById('open'), soon = document.getElementById('soon');
 open.innerHTML = GAMES.map(g => `<a class="card${g.id === last ? ' last' : ''}" href="${g.href || g.id + '/index.html'}" data-id="${g.id}" style="--bg:${g.bg}"><span class="pic"><canvas></canvas><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`).join('');
 soon.innerHTML = SOON.map(([n, s, bg]) => `<button class="card" data-soon="${esc(n)}" style="--bg:${bg}"><canvas></canvas><span class="txt"><b>${esc(n)}</b><small>${esc(s)}</small></span></button>`).join('');
+soon.hidden = document.getElementById('soonh').hidden = !SOON.length;
 const cards = [...document.querySelectorAll('.card')];
 const arts = [...GAMES.map(g => g.art), ...SOON.map(s => s[3])];
 document.querySelectorAll('a.card').forEach(a => a.addEventListener('click', () => store.set('resort.last', a.dataset.id)));
