@@ -381,7 +381,7 @@ function drawKits() {
     const sv = [View.cosT]; View.cosT = 1;
     PX = 80; PY = 186; PK = 92;
     g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(80, 186, 34, 9, 0, 0, TAU); g.fill();
-    figure(g, null, 0, 0, -Math.PI / 2 + 0.0001, 0, 0, 'run', 0, 0, 0, L, ros.num, false);
+    portrait(g, L, ros.num);
     View.cosT = sv[0];
   });
 }

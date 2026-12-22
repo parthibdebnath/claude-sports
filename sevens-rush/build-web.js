@@ -8,10 +8,10 @@ const CleanCSS = require(T + 'clean-css');
   // Clear old build files but keep dotfiles (web/.vercel links the Vercel project, web/.gitignore).
   fs.mkdirSync(out, { recursive: true });
   for (const f of fs.readdirSync(out)) if (!f.startsWith('.')) fs.rmSync(path.join(out, f), { recursive: true, force: true });
-  // net.js is shared with the other resort games and has to load first
-  const names = ['net', 'engine', 'sim', 'render', 'online', 'ui'], tags = [];
+  // net.js and the drawing kit are shared with the other resort games and have to load first
+  const shared = ['net', 'art', 'figure'], names = [...shared, 'engine', 'sim', 'render', 'online', 'ui'], tags = [];
   for (const n of names) {
-    const src = fs.readFileSync(n === 'net' ? path.join(__dirname, '..', 'shared', 'net.js') : path.join(__dirname, 'src', n + '.js'), 'utf8');
+    const src = fs.readFileSync(shared.includes(n) ? path.join(__dirname, '..', 'shared', n + '.js') : path.join(__dirname, 'src', n + '.js'), 'utf8');
     const r = await minify(src, { compress: { passes: 2 }, mangle: true, format: { ascii_only: false, max_line_len: 480, quote_style: 1 } });
     fs.writeFileSync(path.join(out, n + '.js'), r.code);
     tags.push(`<script src="${n}.js"></script>`);

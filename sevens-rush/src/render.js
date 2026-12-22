@@ -4,7 +4,7 @@
 const View = {
   cv: null, ctx: null, W: 0, H: 0, dpr: 1, res: 1, F: 1,
   cx: 0, cy: 0, D: 1, Dy: 86, Hz: 83, fy: 0, fz: 0, uy: 0, uz: 0, sinT: 0.7, cosT: 0.7, yOff: 0,
-  shx: 0, shy: 0, trail: [], ft: [], slowT: 0, t: 0, crowdPat: null, crowdPat2: null,
+  shx: 0, shy: 0, trail: [], ft: [], slowT: 0, t: 0, standC: null, crowdPat2: null,
 };
 let PX = 0, PY = 0, PK = 1;
 function proj(x, y, z) {
@@ -51,11 +51,13 @@ function makeGrass(kind = 'day') {
   const w = Math.round((x1 - x0) * ppm), h = Math.round((y1 - y0) * ppm);
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   const X = v => (v - x0) * ppm, Y = v => (v - y0) * ppm;
-  const n = 12, sw = P.L / n;
-  const sc = kind === 'rain' ? ['#2f8238', '#286f30'] : kind === 'night' ? ['#358c3d', '#2c7c33'] : ['#3d9443', '#348a3a'];
+  const n = 12, sw = P.L / n, n1 = Art.noise(3), n2 = Art.noise(8);
+  const sc = kind === 'rain' ? ['#2f8a45', '#236f3a'] : kind === 'night' ? ['#349248', '#27783c'] : ['#4ba344', '#358a3b'];
   for (let i = -2; i <= n + 1; i++) { g.fillStyle = (i + 12) % 2 ? sc[0] : sc[1]; g.fillRect(X(-P.HL + i * sw), 0, sw * ppm + 1, h); }
-  g.fillStyle = 'rgba(255,255,255,0.028)';
+  g.fillStyle = 'rgba(255,250,190,0.055)';
   for (let j = 0; j < 8; j += 2) g.fillRect(0, Y(-P.HW + j * P.W / 8), w, P.W / 8 * ppm);
+  // broad patches, then the lay of the blades
+  Art.grain(g, 0, 0, w, h, 3, (x, y) => (n1(x / 130, y / 90) - .5) * .7 + (n2(x / 9, y / 22) - .5) * .5, '#f3ee9a', '#0c2c48', .26);
   const r = mulberry32(3);
   for (let i = 0; i < w * h / 14; i++) { const x = r() * w, y = r() * h, d = r(); g.fillStyle = d < 0.5 ? `rgba(10,40,10,${0.05 + r() * 0.07})` : `rgba(200,255,170,${0.03 + r() * 0.05})`; g.fillRect(x, y, 1 + r() * 2.5, 1 + r() * 1.5); }
   const wear = (x, y, rx, ry, a) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, ppm); gr.addColorStop(0, `rgba(150,130,70,${a})`); gr.addColorStop(1, 'rgba(150,130,70,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, ppm, 0, TAU); g.fill(); g.restore(); };
@@ -64,6 +66,11 @@ function makeGrass(kind = 'day') {
   // darker run-off outside the lines
   g.fillStyle = 'rgba(0,20,0,0.14)';
   g.fillRect(0, 0, w, Y(-P.HW)); g.fillRect(0, Y(P.HW), w, h - Y(P.HW)); g.fillRect(0, Y(-P.HW), X(-P.HL), Y(P.HW) - Y(-P.HW)); g.fillRect(X(P.HL), Y(-P.HW), w - X(P.HL), Y(P.HW) - Y(-P.HW));
+  if (kind === 'day') {
+    // low sun: warm at the right, cool at the left, and the shadow of the right-hand stand's roof on the turf
+    g.fillStyle = Art.grad(g, 0, h, w, 0, 'rgba(40,20,90,0.2)', 'rgba(60,40,60,0)', 'rgba(255,226,150,0.26)'); g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(30,14,70,0.3)'; g.beginPath(); g.moveTo(w, 0); g.lineTo(X(P.HL + 2.5), 0); g.lineTo(X(P.HL - 5), h); g.lineTo(w, h); g.fill();
+  }
   if (kind === 'snow') {
     g.fillStyle = 'rgba(238,244,250,0.9)'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < w * h / 10; i++) { const x = r() * w, y = r() * h; g.fillStyle = r() < 0.6 ? `rgba(180,200,225,${0.08 + r() * 0.12})` : `rgba(255,255,255,${0.3 + r() * 0.4})`; g.fillRect(x, y, 1 + r() * 3, 1 + r() * 2); }
@@ -124,29 +131,21 @@ function drawGrass(ctx) {
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
+// the far stand as one flat picture (the slope laid out: x along the pitch, y down the steps) and a tile of crowd for the ends
+const STAND = { x0: -P.HL - 11, x1: P.HL + 11, ppm: 20, rows: 26 };
 function makeCrowd() {
-  const mk = (seed, dim) => {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
-    const g = c.getContext('2d'), r = mulberry32(seed);
-    g.fillStyle = dim ? '#14181c' : '#1c2126'; g.fillRect(0, 0, 256, 128);
-    const cols = ['#e8e3d9', '#d7262b', '#1f63c6', '#ffd23f', '#1c8a4c', '#f3f5f7', '#ff6a13', '#5b2a86', '#79c3f0', '#2b2b2b', '#c9a27a', '#8a5a3c'];
-    for (let row = 0; row < 16; row++) {
-      const y = row * 8 + 4;
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, y + 3, 256, 2);
-      for (let x = 2; x < 256; x += 5 + r() * 2) {
-        if (r() < 0.07) continue;
-        g.fillStyle = cols[Math.floor(r() * cols.length)];
-        g.fillRect(x - 1.5, y - 0.5, 3.2, 3.5);
-        g.fillStyle = ['#f2d0b1', '#c68a5e', '#6e4428', '#e0ac82'][Math.floor(r() * 4)];
-        g.beginPath(); g.arc(x, y - 2, 1.4, 0, TAU); g.fill();
-      }
+  const V = View, r = Art.rng(5), sh = Art.shade;
+  const bank = (w, h, rows, dim, aisle) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), rh = h / rows;
+    for (let j = 0; j < rows; j++) {
+      const y = j * rh, base = sh('#4c5596', -0.08 - dim - (1 - j / rows) * 0.3); g.fillStyle = base; g.fillRect(0, y, w, rh); g.fillStyle = sh(base, -0.3); g.fillRect(0, y + rh * 0.72, w, rh * 0.28); g.fillStyle = 'rgba(255,240,210,.09)'; g.fillRect(0, y + rh * 0.68, w, 1.5);
+      for (let x = 6; x < w - 4; x += 10.5 + r() * 2) { if (aisle && (x % aisle) < 16) continue; if (r() < 0.07) continue; Art.fan(g, x, y + rh * 0.8, 17, r, dim + (1 - j / rows) * 0.22); }
+      if (aisle) for (let x = 0; x < w; x += aisle) { g.fillStyle = 'rgba(255,244,220,.2)'; g.fillRect(x, y, 16, rh * 0.55); }
     }
-    if (dim) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, 256, 128); }
     return c;
   };
-  View.crowdC = mk(5, false); View.crowdC2 = mk(9, true);
-  View.crowdPat = View.ctx.createPattern(View.crowdC, 'repeat');
-  View.crowdPat2 = View.ctx.createPattern(View.crowdC2, 'repeat');
+  V.standC = bank(Math.round((STAND.x1 - STAND.x0) * STAND.ppm), STAND.rows * 21, STAND.rows, 0, 190);
+  const t = bank(512, 252, 12, 0.24, 0); V.crowdPat2 = V.ctx.createPattern(t, 'repeat');
 }
 
 // ---------- static geometry ----------
@@ -221,7 +220,7 @@ function drawWorld(m, alpha, dt) {
   drawBoards(-P.HW - 2.6, false);
   // shadows
   const ents = V.ents || (V.ents = []); ents.length = 0;
-  ctx.fillStyle = 'rgba(0,0,0,0.26)';
+  ctx.fillStyle = 'rgba(24,8,50,.26)';
   for (const p of m.players) {
     if (p.gone || p.rgone) continue;
     const x = lerp(p.px, p.x, alpha), y = lerp(p.py, p.y, alpha);
@@ -229,7 +228,8 @@ function drawWorld(m, alpha, dt) {
     shadow(ctx, x, y, 0.36 + (p.state === 'fallen' || p.state === 'down' || p.state === 'dive' || p.state === 'slide' ? 0.35 : 0), p.z);
     ents.push(p);
   }
-  const r = m.ref; r.rx = lerp(r.px, r.x, alpha); r.ry = lerp(r.py, r.y, alpha); shadow(ctx, r.rx, r.ry, 0.34, 0); ents.push(r);
+  const day = !m.weather || m.weather === 'day'; for (const p of ents) { const f = poseOf(p, m, dt); if (day && f.on) Art.shadow(ctx, f, spt, 0.75, 0.32, 'rgba(24,10,60,.27)'); }
+  const r = m.ref; r.rx = lerp(r.px, r.x, alpha); r.ry = lerp(r.py, r.y, alpha); ctx.fillStyle = 'rgba(24,8,50,.26)'; shadow(ctx, r.rx, r.ry, 0.34, 0); ents.push(r); { const f = refPose(r, dt); if (day && f.on) Art.shadow(ctx, f, spt, 0.75, 0.32, 'rgba(24,10,60,.27)'); }
   const b = m.ball; b.rx = lerp(b.px, b.x, alpha); b.ry = lerp(b.py, b.y, alpha); b.rz = lerp(b.pz, b.z, alpha);
   proj(b.rx, b.ry, 0); ctx.fillStyle = `rgba(0,0,0,${0.32 - Math.min(0.2, b.rz * 0.04)})`;
   ctx.beginPath(); ctx.ellipse(PX, PY, PK * (0.2 + b.rz * 0.03), PK * (0.2 + b.rz * 0.03) * V.sinT, 0, 0, TAU); ctx.fill();
@@ -284,7 +284,6 @@ function drawWorld(m, alpha, dt) {
   }
   else if (wx === 'rain') { ctx.fillStyle = 'rgba(30,42,60,0.24)'; ctx.fillRect(0, 0, W, H); }
   else if (wx === 'snow') { ctx.fillStyle = 'rgba(190,210,235,0.08)'; ctx.fillRect(0, 0, W, H); }
-  else { ctx.fillStyle = 'rgba(255,236,190,0.05)'; ctx.fillRect(0, 0, W, H); }
   if (wx === 'rain' || wx === 'snow') precip(ctx, wx, m.phase === 'replay' ? dt * 0.55 : dt);
   // who a pass would go to
   if (m.phase === 'play') for (const c of m.ctrls) {
@@ -333,65 +332,49 @@ function drawWorld(m, alpha, dt) {
   // vignette
   if (!V.vig || V.vig.w !== W || V.vig.h !== H) {
     const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.38)'); V.vig = { g, w: W, h: H };
+    g.addColorStop(0, 'rgba(32,14,52,0)'); g.addColorStop(1, 'rgba(32,14,52,0.46)'); V.vig = { g, w: W, h: H };
   }
   ctx.fillStyle = V.vig.g; ctx.fillRect(0, 0, W, H);
 }
+// the soft contact shadow under a person. By day the figure also casts its own shape (Art.shadow)
 function shadow(ctx, x, y, r, z) {
-  proj(x, y, 0);
-  const s = r * (1 + z * 0.15);
-  const wx = View.wx;
-  if (wx === 'day') {
-    ctx.beginPath(); ctx.ellipse(PX + PK * 0.2, PY - PK * 0.05, PK * s * 1.05, PK * s * View.sinT, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(PX + PK * (0.55 + z * 0.4), PY - PK * (0.16 + z * 0.1), PK * s * 0.9, PK * s * View.sinT * 0.6, -0.3, 0, TAU); ctx.fill();
-    return;
-  }
+  proj(x, y, 0); const s = r * (1 + z * 0.15); if (PX < -PK || PX > View.W + PK) return;
   ctx.beginPath(); ctx.ellipse(PX, PY, PK * s, PK * s * View.sinT, 0, 0, TAU); ctx.fill();
-  if (wx !== 'night') return;
+  if (View.wx !== 'night') return;
   // floodlight shadows
   ctx.globalAlpha = 0.4;
-  for (const [ox, oy, a] of [[0.42, -0.12, -0.35], [-0.42, -0.12, 0.35], [0.38, 0.1, 0.35], [-0.38, 0.1, -0.35]]) { ctx.beginPath(); ctx.ellipse(PX + PK * ox, PY + PK * oy, PK * s * 1.1, PK * s * View.sinT * 0.5, a, 0, TAU); ctx.fill(); }
+  for (const [ox, oy, a] of FLOOD) { ctx.beginPath(); ctx.ellipse(PX + PK * ox, PY + PK * oy, PK * s * 1.1, PK * s * View.sinT * 0.5, a, 0, TAU); ctx.fill(); }
   ctx.globalAlpha = 1;
 }
+const FLOOD = [[0.42, -0.12, -0.35], [-0.42, -0.12, 0.35], [0.38, 0.1, 0.35], [-0.38, 0.1, -0.35]];
 const PAT_M = new DOMMatrix();
 function drawStands(m) {
-  const V = View, ctx = V.ctx;
-  const ex = m ? m.excite : 0;
-  const bounce = Math.sin(V.t * 18) * ex * 2.5 * V.dpr;
-  const fill = (pts, pat, ax, ay, az) => {
-    poly(ctx, pts);
-    proj(ax, ay, az);
-    const s = PK / 14;
-    PAT_M.a = s; PAT_M.d = s * 0.8; PAT_M.e = PX; PAT_M.f = PY + bounce;
-    pat.setTransform(PAT_M);
-    ctx.fillStyle = pat; ctx.fill();
-  };
-  const yf = -P.HW - 5, yb = -P.HW - 30, xs = P.HL + 7, xb = P.HL + 30;
-  // side stands behind goals
+  const V = View, ctx = V.ctx, C = V.standC, bounce = Math.sin(V.t * 18) * (m ? m.excite : 0) * 2.5 * V.dpr;
+  const yf = -P.HW - 5, yb = -P.HW - 30, xs = P.HL + 7, xb = P.HL + 30, N = STAND.rows, slope = 17.2 / (yb - yf);
+  // the ends behind the goals
   for (const s of [-1, 1]) {
-    fill([[s * xs, yf + 2, 0.8], [s * xb, yb, 18], [s * xb, P.HW + 22, 18], [s * xs, P.HW + 12, 0.8]], V.crowdPat2, s * xs, 0, 1);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; poly(ctx, [[s * xs, yf + 2, 0.8], [s * xb, yb, 18], [s * xb, P.HW + 22, 18], [s * xs, P.HW + 12, 0.8]]); ctx.fill();
+    poly(ctx, [[s * xs, yf + 2, 0.8], [s * xb, yb, 18], [s * xb, P.HW + 22, 18], [s * xs, P.HW + 12, 0.8]]);
+    proj(s * xs, 0, 1); const k = PK / 17; PAT_M.a = k; PAT_M.d = k * 0.8; PAT_M.e = PX; PAT_M.f = PY + bounce; V.crowdPat2.setTransform(PAT_M); ctx.fillStyle = V.crowdPat2; ctx.fill();
+    if (s > 0) { ctx.fillStyle = 'rgba(28,12,66,.35)'; ctx.fill(); }
   }
-  // far stand
-  fill([[-xs - 2, yf, 0.8], [xs + 2, yf, 0.8], [xb, yb, 18], [-xb, yb, 18]], V.crowdPat, 0, yf, 1);
-  // front wall of far stand
-  ctx.fillStyle = '#20262c'; poly(ctx, [[-xs - 2, yf, 0], [xs + 2, yf, 0], [xs + 2, yf, 1.0], [-xs - 2, yf, 1.0]]); ctx.fill();
-  // floodlight glow
-  for (const s of [-1, 1]) {
-    proj(s * (P.HL + 12), yb - 2, 30);
-    if (PY > -200) {
-      const r = PK * 9; const gg = ctx.createRadialGradient(PX, PY, 0, PX, PY, r);
-      gg.addColorStop(0, 'rgba(255,250,225,0.55)'); gg.addColorStop(0.15, 'rgba(255,250,225,0.18)'); gg.addColorStop(1, 'rgba(255,250,225,0)');
-      ctx.fillStyle = gg; ctx.fillRect(PX - r, PY - r, r * 2, r * 2);
-      ctx.fillStyle = '#fffbe8';
-      for (let i = 0; i < 6; i++) { ctx.fillRect(PX - PK * 1.8 + i * PK * 0.65, PY - PK * 0.3, PK * 0.45, PK * 0.45); }
-    }
+  // the far stand, one strip per row, bottom row nearest
+  const w = C.width, rh = C.height / N;
+  for (let j = 0; j < N; j++) {
+    const y0 = yf + (yb - yf) * (j + 1) / N, z0 = 1.2 + (y0 - yf) * slope; proj(STAND.x0, y0, z0); const ax = PX, ay = PY; if (ay > V.H) continue; if (ay < -PK * 2) break;
+    proj(STAND.x1, y0, z0); const bx = PX, y1 = yf + (yb - yf) * j / N; proj(STAND.x0, y1, 1.2 + (y1 - yf) * slope);
+    const hh = PY - ay; ctx.setTransform((bx - ax) / w, 0, (PX - ax) / rh, hh / rh, ax, ay + bounce * (j % 2 ? 1 : -1)); ctx.drawImage(C, 0, (N - 1 - j) * rh, w, rh, 0, 0, w, rh + 1);
   }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // the front wall with its rail, and the dark track of shade below it
+  poly(ctx, [[-xs - 6, yf, 0], [xs + 6, yf, 0], [xs + 6, yf, 1.2], [-xs - 6, yf, 1.2]]); ctx.fillStyle = '#2b2f63'; ctx.fill();
+  poly(ctx, [[-xs - 6, yf, 1.05], [xs + 6, yf, 1.05], [xs + 6, yf, 1.25], [-xs - 6, yf, 1.25]]); ctx.fillStyle = '#e9e2d6'; ctx.fill();
 }
 function drawBoards(y, near) {
   const V = View, ctx = V.ctx, h = 0.9;
   const seg = 8, x0 = -P.HL - 4;
   const n = Math.ceil((P.L + 8) / seg);
+  // the boards' shadow, thrown towards us and left
+  ctx.fillStyle = 'rgba(30,12,60,.3)'; poly(ctx, [[x0, y, 0], [x0 + n * seg, y, 0], [x0 + n * seg - 0.4, y + 0.5, 0], [x0 - 0.4, y + 0.5, 0]]); ctx.fill();
   for (let i = 0; i < n; i++) {
     const a = x0 + i * seg, c = a + seg;
     proj(a, y, h); const p0x = PX, p0y = PY;
@@ -410,8 +393,8 @@ function boardTex(i, near) {
   const c = document.createElement('canvas'); c.width = 400; c.height = 45;
   const g = c.getContext('2d'), col = AD_COLS[(i + (near ? 3 : 0)) % AD_COLS.length];
   g.fillStyle = col[0]; g.fillRect(0, 0, 400, 45);
-  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 41, 400, 4);
-  g.fillStyle = col[1]; g.font = '900 29px Rubik, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = Art.grad(g, 0, 0, 0, 45, 'rgba(255,250,230,.3)', 'rgba(255,250,230,0)', 'rgba(36,12,70,.4)'); g.fillRect(0, 0, 400, 45); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, 400, 2.5); g.fillStyle = 'rgba(24,10,50,.5)'; g.fillRect(398, 0, 2, 45);
+  g.fillStyle = col[1]; g.font = 'italic 900 30px Rubik, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(ADS[(i * 3 + (near ? 5 : 0)) % ADS.length], 200, 23.5);
   return cache[key] = c;
 }
@@ -419,7 +402,7 @@ function drawFlag(ctx, x, y) {
   proj(x, y, 0); const bx = PX, by = PY; proj(x, y, 1.5); const tx = PX, ty = PY, k = PK;
   ctx.strokeStyle = '#f2f2f2'; ctx.lineWidth = Math.max(1, k * 0.05); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke();
   const w = Math.sin(View.t * 6 + x) * 0.1;
-  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + k * (0.5 + w), ty + k * 0.12); ctx.lineTo(tx, ty + k * 0.32); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ff6a3d'; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + k * (0.5 + w), ty + k * 0.12); ctx.lineTo(tx, ty + k * 0.32); ctx.closePath(); ctx.fill();
 }
 function drawGoal(ctx, s, far, m) {
   const gx = s * P.HL, back = gx + s * P.GD, hy = P.GW / 2, Hh = P.GH, bh = P.GH - 0.55;
@@ -468,8 +451,8 @@ function drawGoal(ctx, s, far, m) {
 function postLine(ctx, x0, y0, z0, x1, y1, z1) {
   proj(x0, y0, z0); const ax = PX, ay = PY, k = PK; proj(x1, y1, z1);
   ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = k * 0.16; ctx.beginPath(); ctx.moveTo(ax + k * 0.03, ay + k * 0.02); ctx.lineTo(PX + k * 0.03, PY + k * 0.02); ctx.stroke();
-  ctx.strokeStyle = '#f7f7f7'; ctx.lineWidth = k * 0.13; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(PX, PY); ctx.stroke();
+  ctx.strokeStyle = Art.OUT; ctx.lineWidth = k * 0.2; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(PX, PY); ctx.stroke(); ctx.strokeStyle = '#c4bcd6'; ctx.lineWidth = k * 0.14; ctx.stroke();
+  ctx.strokeStyle = '#fffdf6'; ctx.lineWidth = k * 0.085; ctx.beginPath(); ctx.moveTo(ax + k * 0.02, ay - k * 0.01); ctx.lineTo(PX + k * 0.02, PY - k * 0.01); ctx.stroke();
   ctx.lineWidth = Math.max(1, View.dpr * 0.8);
 }
 function drawBall(ctx, b, m) {
@@ -486,7 +469,7 @@ function drawBall(ctx, b, m) {
   } else tr.length = 0;
   const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
   if (m.weather === 'snow') { g.addColorStop(0, '#ffd2a0'); g.addColorStop(0.6, '#ff7a1a'); g.addColorStop(1, '#a8420a'); }
-  else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#e9edf0'); g.addColorStop(1, '#9aa3aa'); }
+  else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#f0ebf2'); g.addColorStop(1, '#8d80a8'); }
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
   // panels
   ctx.fillStyle = '#20262c';
@@ -498,20 +481,61 @@ function drawBall(ctx, b, m) {
     const pr = r * 0.32 * (0.5 + c * 0.5);
     ctx.beginPath(); ctx.arc(x + ox + (i - 1) * r * 0.25 * Math.sin(dir), y + oy - (i - 1) * r * 0.25 * Math.cos(dir), pr, 0, TAU); ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = Math.max(1, r * 0.12); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = Art.OUT; ctx.lineWidth = Math.max(1, r * 0.17); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
 }
 
 // ---------- characters ----------
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+// Everyone is the kit's jointed figure (shared/figure.js). Its y axis points up the screen, ours down, so y and headings are negated for it
+function spt(x, y, z, o) { proj(x, -y, z); o[0] = PX; o[1] = PY; o[2] = -PK; o[3] = PK; }
+const HAIRDO = ['short', 'bun', 'curls', 'pony'], SP = Object.assign({
+  kick: [-0.16, 0, 0.35, 0.05, 0.12, -0.15, 1.15, 0.1, 1.0, 0.8, 0.8, 1.1, 0.6, -0.6, 0.6, -0.2, 0.5, 1, 0, 0],
+  wind: [0.22, 0, -0.3, 0.3, 0.1, -0.1, -0.75, 0.15, -1.6, 0.9, 0.7, 1.3, 0.4, -0.5, 0.6, 0.2, 0.5, 1, 0, 0],
+  slide: [0.35, 0, 0, 0.95, 0.15, -0.5, 0.1, 0.1, 0.05, -0.4, 0.8, -0.2, 0.7, -0.6, 0.7, -0.5, 0.6, 1, 0, 0],
+  tackle: [0.3, 0, 0, -0.1, 0.15, -0.7, 1.05, 0.15, 0.7, 0.3, 0.8, 1, 0.5, 0.2, 0.7, 0.9, 0.5, 1, 0, 0],
+  flat: [0.1, 0, 0, 0.3, 0.2, -0.3, 0.05, 0.2, -0.1, 0.4, 0.9, 1, 0.8, 0.5, 0.9, 1.3, 0.6, 1, 0, 0],
+  dive: [0.1, 0.15, 0, 0.7, 0.15, -0.5, 0.15, 0.2, -0.3, 2.9, 0.1, 3.05, 0, 2.9, 0.1, 3.05, 0, 1, 0, 0],
+  stumble: [0.65, 0, 0.3, 0.8, 0.1, -0.1, -0.4, 0.1, -1, 1.1, 0.7, 1.4, 0.5, 0.3, 0.8, 0.9, 0.6, 1, 0, 0],
+  throw: [-0.12, 0, 0, 0.15, 0.12, -0.05, -0.15, 0.12, -0.3, 2.7, 0.05, 3.2, -0.1, 2.7, 0.05, 3.2, -0.1, 1, 0, 0],
+  hold: [0.2, 0, 0, 0.35, 0.2, -0.25, 0.25, 0.2, -0.3, 0.6, 0.15, 1.6, -0.35, 0.6, 0.15, 1.6, -0.35, 1, 0, 0],
+  keep: [0.45, 0, 0, 0.8, 0.35, -0.4, 0.8, 0.35, -0.4, 0.6, 0.7, 1.3, 0.3, 0.6, 0.7, 1.3, 0.3, 1, 0, 0],
+  plane: [0.25, 0, 0, 0.1, 0.1, 0, 0, 0.1, 0, 0.1, 1.5, 0.1, 1.5, 0.1, 1.5, 0.1, 1.5, 1, 0, 0],
+  knee: [-0.2, 0, 0, 0.15, 0.25, -1.5, 0.15, 0.25, -1.5, 2.2, 0.9, 2.7, 0.4, 2.2, 0.9, 2.7, 0.4, 1, 0, 0],
+  card: [0, 0, 0, 0.05, 0.1, 0, -0.05, 0.1, 0, 0.2, 0.2, 0.5, 0.1, 2.9, 0.15, 3, 0.05, 1, 0, 0],
+}, Art.POSE), FIGS = new WeakMap();
+function kitOf(L, num) { return { shirt: L.shirt, second: L.second, pat: L.pat === 'plain' || L.pat === 'sleeves' ? '' : L.pat, arm: L.pat === 'sleeves' ? L.second : null, shorts: L.shorts, sock: L.socks, shoe: '#1d1a26', num: num ? String(num) : '', numCol: L.num, glove: L.gloves ? '#f7f3ea' : null }; }
+function figOf(p, L, num) { const f = Art.person({ skin: L.skin, hair: L.hair, style: HAIRDO[L.hs] }, kitOf(L, num), 1.14); f.h = -(p.face || 0); return f; }
+function place(f, p, dt, rate) {
+  f.x = p.rx; f.y = -p.ry; proj(p.rx, p.ry, 0); f.on = PX > -PK * 3 && PX < View.W + PK * 3 && PY > -PK * 2 && PY < View.H + PK * 4;
+  let d = -p.face - f.h; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; f.h += d * Math.min(1, (dt || 1) * 14); f.phase = p.anim; Art.solve(f, dt || 1, rate);
+}
+function poseOf(p, m, dt) {
+  const t = p.team; let f = FIGS.get(p);
+  if (!f || f.kk !== t.kit) { const gk = p.gk, kit = t.kit; f = figOf(p, { shirt: gk ? t.gkCol : kit[0], second: gk ? shade(t.gkCol, -0.35) : kit[1], shorts: gk ? '#22262b' : kit[2], socks: gk ? t.gkCol : kit[3], num: gk ? '#14181c' : kit[4], pat: gk ? 'plain' : t.pat, skin: p.ros.skin, hair: p.ros.hair, hs: p.ros.hairStyle, gloves: gk }, p.num); f.kk = kit; FIGS.set(p, f); }
+  const st = p.state, s = p.st, v = Math.hypot(p.vx, p.vy), cel = m.phase === 'goal' || m.phase === 'replay' ? p.pose : null; let q = SP.stand, run = clamp((v - 0.4) / 4, 0, 1), rate = 16, tilt = 0, roll = 0, z = p.z; f.hold = false;
+  if (cel === 'knee') { q = SP.knee; run = 0; } else if (cel === 'plane') { q = SP.plane; f.hold = true; }
+  else if (st === 'slide') { q = SP.slide; run = 0; tilt = -1.12 * Math.min(1, s * 9 + 0.2); z += 0.12; rate = 26; }
+  else if (st === 'fallen' || st === 'down') { q = SP.flat; run = 0; tilt = -1.42; z += 0.14; }
+  else if (st === 'getup') { const k = Math.max(0, 1 - s / 0.5); q = SP.keep; run = 0; tilt = -1.42 * k; z += 0.14 * k; }
+  else if (st === 'dive') { q = SP.dive; run = 0; roll = (p.diveDir || 1) * (Math.cos(p.face) >= 0 ? 1 : -1) * 1.4 * Math.min(1, s * 5); z += 0.16 + 0.25 * Math.sin(Math.min(1, s / 0.6) * Math.PI); rate = 30; }
+  else if (st === 'bicycle') { q = SP.kick; run = 0; tilt = -Math.min(Math.PI * 0.85, s * 9); z += 0.75; rate = 24; }
+  else if (st === 'stumble') { q = SP.stumble; f.hold = true; } else if (st === 'tackle') { q = SP.tackle; run = 0; rate = 28; }
+  else if (st === 'celebrate') { q = SP.cheer; run = 0; }
+  else if (st === 'throw') { q = SP.throw; f.hold = true; } else if (m.ball.held === p) { q = SP.hold; f.hold = true; }
+  else if (p.kickT > 0) { q = SP.kick; run = 0; rate = 34; } else if (p.charge > 0 && p.chargeK) { q = SP.wind; run *= 0.6; f.hold = true; }
+  else if (p.gk && m.phase === 'play' && Math.abs(m.ball.x - p.x) < 22) { q = SP.keep; f.hold = v < 3; run *= 0.7; }
+  else if ((m.phase === 'goal' || m.phase === 'end') && m.scorer && p.team !== m.scorer.team && v < 1.5) q = SP.sad;
+  f.pose = q; f.run += (run - f.run) * Math.min(1, (dt || 1) * 12); f.tilt = tilt; f.roll = roll; f.z = z; place(f, p, dt, rate); return f;
+}
+function cardTool(g, f, pt) { if (!f.card) return; const k = f.P[51]; Art.stick(g, f, pt, 0.02, 0.24); g.lineCap = 'butt'; g.strokeStyle = Art.OUT; g.lineWidth = k * 0.22; g.stroke(); g.strokeStyle = f.card === 'Y' ? '#ffd23f' : '#ff2d2d'; g.lineWidth = k * 0.16; g.stroke(); }
+function refPose(r, dt) {
+  let f = FIGS.get(r); if (!f) { f = figOf(r, { shirt: '#1b1b2c', second: '#e8ff3a', shorts: '#1b1b2c', socks: '#1b1b2c', num: '#e8ff3a', pat: 'sleeves', skin: '#c68a5e', hair: '#1f1611', hs: 0 }, 0); f.kit.trim = '#e8ff3a'; f.tool = cardTool; FIGS.set(r, f); }
+  f.card = r.card; f.pose = r.card ? SP.card : SP.stand; f.hold = !!r.card; f.run = clamp((Math.hypot(r.vx, r.vy) - 0.3) / 4, 0, 1); place(f, r, dt, 14); return f;
+}
+// a player for the team picture in the menu, drawn into another canvas: seen from behind, the feet at (PX, PY), PK px per metre
+function portrait(g, L, num) { const f = figOf({ face: Math.PI / 2 }, L, num); f.x = f.y = 0; f.h = Math.PI / 2; Art.solve(f, 9); Art.fig(g, f, (x, y, z, o) => { o[0] = PX + x * PK; o[1] = PY - z * PK; o[2] = y; o[3] = PK; }); }
 function drawPlayer(ctx, p, m) {
-  const t = p.team, gk = p.gk;
-  const kit = t.kit;
-  const look = {
-    shirt: gk ? t.gkCol : kit[0], second: gk ? shade(t.gkCol, -0.35) : kit[1], shorts: gk ? '#22262b' : kit[2], socks: gk ? t.gkCol : kit[3], num: gk ? '#14181c' : kit[4],
-    pat: gk ? 'plain' : t.pat, skin: p.ros.skin, hair: p.ros.hair, hs: p.ros.hairStyle, gloves: gk,
-  };
-  figure(ctx, p.rx, p.ry, p.z, p.face, Math.hypot(p.vx, p.vy), p.anim, p.state, p.st, p.kickT, p.diveDir, look, p.num, m.ball.held === p || p.state === 'throw', null, m.phase === 'goal' || m.phase === 'replay' ? p.pose : null);
-  if (p.yellow && !p.off) { proj(p.rx, p.ry, 2.05 + p.z); }
+  const f = FIGS.get(p); if (!f || !f.on) return; Art.fig(ctx, f, spt);
   // cartoon stars circling a player who is down injured
   if (p.hurtT > 0) {
     const t = m.time * 4, k = PK;
@@ -573,131 +597,7 @@ function drawOffLine(ctx, m) {
   ctx.beginPath(); ctx.moveTo(cx - s, cy - s * View.sinT); ctx.lineTo(cx + s, cy + s * View.sinT); ctx.moveTo(cx + s, cy - s * View.sinT); ctx.lineTo(cx - s, cy + s * View.sinT); ctx.stroke();
   ctx.globalAlpha = 1;
 }
-function drawRef(ctx, r, m) {
-  const look = { shirt: '#14181c', second: '#e8ff3a', shorts: '#14181c', socks: '#14181c', num: '#e8ff3a', pat: 'sleeves', skin: '#c68a5e', hair: '#1f1611', hs: 1 };
-  figure(ctx, r.rx, r.ry, 0, r.face, Math.hypot(r.vx, r.vy), r.anim, r.card ? 'card' : 'run', 0, 0, 0, look, 0, false, r.card);
-}
-function figure(ctx, x, y, z, face, speed, anim, state, st, kickT, diveDir, L, num, holding, card, pose) {
-  const V = View;
-  if (x !== null) proj(x, y, z);
-  const k = PK, cz = V.cosT, sx = PX, sy = PY;
-  if (x !== null && (sx < -k * 3 || sx > V.W + k * 3 || sy < -k * 4 || sy > V.H + k * 3)) return;
-  const fx = Math.cos(face), fy = Math.sin(face);
-  const view = fy > 0.5 ? 'front' : fy < -0.5 ? 'back' : 'side';
-  const hs = fx >= 0 ? 1 : -1;
-  ctx.save();
-  ctx.translate(sx, sy);
-  ctx.scale(k, k * cz);
-  // local: x metres right, y = -z metres (up negative), with vertical squash by cz
-  let rot = 0, lift = 0;
-  if (state === 'slide') { rot = hs * -1.15; lift = 0.18; }
-  else if (state === 'fallen' || state === 'down') { rot = hs * -1.45; lift = 0.2; }
-  else if (state === 'getup') { rot = hs * -1.45 * Math.max(0, 1 - st / 0.5); lift = 0.2 * Math.max(0, 1 - st / 0.5); }
-  else if (state === 'dive') { rot = (diveDir || hs) * hs * 1.35 * Math.min(1, st * 5); lift = 0.3 + 0.6 * Math.sin(Math.min(1, st / 0.6) * Math.PI); }
-  else if (state === 'stumble') rot = hs * 0.35 * Math.sin(Math.min(1, st / 0.38) * Math.PI);
-  else if (state === 'tackle') rot = hs * 0.25;
-  else if (state === 'bicycle') { rot = hs * Math.min(Math.PI * 1.1, st * 9); lift = 0.9; }
-  if (rot) { ctx.translate(0, -lift); ctx.rotate(rot); }
-  if (pose === 'knee') { ctx.translate(0, 0.42); ctx.rotate(-hs * 0.12); }
-  const amp = state === 'run' || state === 'card' || state === 'walk' ? clamp(speed / 6.5, 0, 1) : 0;
-  const ph = anim;
-  const s1 = Math.sin(ph), c1 = Math.cos(ph);
-  if (!rot && !pose && amp > 0.25) { ctx.translate(0, -Math.abs(Math.cos(ph)) * 0.05 * amp); if (view === 'side') ctx.rotate(hs * 0.13 * amp); }
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const OL = 'rgba(15,18,22,0.55)';
-  const side = view === 'side';
-  const hipZ = 0.8, legW = 0.15;
-  // legs
-  const legs = [[-1, s1, Math.max(0, -c1)], [1, -s1, Math.max(0, c1)]];
-  for (const [sd, sw, up] of legs) {
-    let ox = side ? hs * sw * 0.34 * amp : sd * 0.1;
-    let oz = up * 0.22 * amp;
-    let dy = side ? 0 : (view === 'front' ? -1 : 1) * sw * 0.1 * amp;
-    if (kickT > 0 && sd === 1) { const kk = Math.sin(clamp(kickT / 0.3, 0, 1) * Math.PI); ox = side ? hs * 0.45 * kk : sd * 0.12; oz = 0.3 * kk; }
-    if (state === 'slide') { ox = hs * (sd > 0 ? 0.55 : 0.3); oz = sd > 0 ? 0.05 : 0.15; }
-    if (state === 'celebrate' && z > 0.05) { oz = 0.15; }
-    if (pose === 'knee') { ox = side ? -hs * (sd > 0 ? 0.42 : 0.3) : sd * 0.14; oz = 0.42; dy = 0; }
-    const hx = side ? hs * 0.02 * sd : sd * 0.1;
-    ctx.strokeStyle = OL; ctx.lineWidth = legW + 0.05;
-    ctx.beginPath(); ctx.moveTo(hx, -hipZ); ctx.lineTo(ox, -oz - 0.05 + dy); ctx.stroke();
-    ctx.strokeStyle = side && sd < 0 ? shade(L.socks, -0.2) : L.socks; ctx.lineWidth = legW;
-    ctx.beginPath(); ctx.moveTo(hx, -hipZ + 0.1); ctx.lineTo(ox, -oz - 0.05 + dy); ctx.stroke();
-    ctx.strokeStyle = L.skin; ctx.lineWidth = legW * 0.95;
-    ctx.beginPath(); ctx.moveTo(hx, -hipZ); ctx.lineTo(lerp(hx, ox, 0.45), lerp(-hipZ, -oz - 0.05 + dy, 0.45)); ctx.stroke();
-    // boot
-    ctx.fillStyle = '#16191d';
-    ctx.beginPath(); ctx.ellipse(ox + (side ? hs * 0.06 : 0), -oz - 0.03 + dy, side ? 0.13 : 0.08, 0.07, 0, 0, TAU); ctx.fill();
-  }
-  // shorts
-  const tw = side ? 0.36 : 0.5;
-  ctx.fillStyle = L.shorts; rr(ctx, -tw / 2 - 0.01, -0.9, tw + 0.02, 0.26, 0.06); ctx.fill();
-  ctx.strokeStyle = OL; ctx.lineWidth = 0.035; ctx.stroke();
-  // arms (behind torso when side)
-  const armSw = -s1 * 0.3 * amp;
-  const celebrate = state === 'celebrate', throwing = holding && !L.gloves || state === 'throw';
-  const arm = (sd, front) => {
-    const shx = side ? hs * 0.02 : sd * 0.27, shz = 1.36;
-    let hx, hz;
-    if (pose === 'plane') { hx = side ? hs * sd * 0.12 : sd * 0.78; hz = 1.36 + (side ? 0 : sd * 0.08); }
-    else if (celebrate || state === 'bicycle') { hx = sd * 0.42 * (side ? 0.5 : 1); hz = 2.0; }
-    else if (state === 'dive') { hx = sd * 0.15 + hs * 0.1; hz = 2.05; }
-    else if (holding && L.gloves) { hx = (side ? hs * 0.32 : sd * 0.12); hz = 1.15; }
-    else if (throwing) { hx = sd * 0.15; hz = 2.0; }
-    else if (card) { hx = sd > 0 ? 0.2 : sd * 0.25; hz = sd > 0 ? 2.0 : 0.9; }
-    else { hx = side ? hs * (sd * armSw) : sd * 0.33; hz = 0.92 + (side ? 0 : Math.abs(armSw) * 0.3); }
-    ctx.strokeStyle = OL; ctx.lineWidth = 0.15;
-    ctx.beginPath(); ctx.moveTo(shx, -shz); ctx.lineTo(hx, -hz); ctx.stroke();
-    ctx.strokeStyle = L.pat === 'sleeves' ? L.second : L.shirt; if (side && !front) ctx.strokeStyle = shade(ctx.strokeStyle, -0.25);
-    ctx.lineWidth = 0.11;
-    ctx.beginPath(); ctx.moveTo(shx, -shz); ctx.lineTo(lerp(shx, hx, 0.45), lerp(-shz, -hz, 0.45)); ctx.stroke();
-    ctx.strokeStyle = L.skin; ctx.lineWidth = 0.095;
-    ctx.beginPath(); ctx.moveTo(lerp(shx, hx, 0.45), lerp(-shz, -hz, 0.45)); ctx.lineTo(hx, -hz); ctx.stroke();
-    ctx.fillStyle = L.gloves ? '#f4f4f4' : L.skin; ctx.beginPath(); ctx.arc(hx, -hz, L.gloves ? 0.085 : 0.06, 0, TAU); ctx.fill();
-    if (card && sd > 0) { ctx.fillStyle = card === 'Y' ? '#ffd23f' : '#ff2d2d'; ctx.fillRect(hx - 0.07, -hz - 0.24, 0.14, 0.2); }
-  };
-  if (side) arm(-hs, false);
-  // torso
-  ctx.save();
-  rr(ctx, -tw / 2, -1.45, tw, 0.62, 0.12);
-  ctx.fillStyle = L.shirt; ctx.fill();
-  ctx.clip();
-  ctx.fillStyle = L.second;
-  if (L.pat === 'stripes') { for (let i = -3; i <= 3; i++) ctx.fillRect(i * 0.12 - 0.03, -1.5, 0.06, 0.7); }
-  else if (L.pat === 'hoops') { for (let i = 0; i < 4; i++) ctx.fillRect(-0.4, -1.42 + i * 0.16, 0.8, 0.07); }
-  else if (L.pat === 'halves') { ctx.fillRect(view === 'back' ? -0.4 : 0, -1.5, 0.4, 0.7); }
-  else if (L.pat === 'sash') { ctx.beginPath(); ctx.moveTo(-0.3, -1.45); ctx.lineTo(-0.12, -1.45); ctx.lineTo(0.3, -0.95); ctx.lineTo(0.3, -0.8); ctx.closePath(); ctx.fill(); }
-  // shading
-  ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(side ? -hs * tw / 2 : tw / 4, -1.5, tw / 3 * (side ? 1 : 1), 0.7);
-  ctx.restore();
-  rr(ctx, -tw / 2, -1.45, tw, 0.62, 0.12); ctx.strokeStyle = OL; ctx.lineWidth = 0.035; ctx.stroke();
-  // number
-  if (num && k > 22 * V.dpr && (view === 'back' || side)) {
-    ctx.save(); ctx.scale(1, 1 / cz * cz); ctx.fillStyle = L.num; ctx.font = '900 0.3px Rubik, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (view === 'back') ctx.fillText(String(num), 0, -1.13); else { ctx.font = '900 0.16px Rubik, system-ui, sans-serif'; ctx.fillText(String(num), -hs * 0.06, -1.25); }
-    ctx.restore();
-  }
-  // head
-  const hz = 1.66, hr = 0.2;
-  ctx.fillStyle = L.skin; ctx.beginPath(); ctx.arc(0, -hz, hr, 0, TAU); ctx.fill();
-  ctx.strokeStyle = OL; ctx.lineWidth = 0.035; ctx.stroke();
-  ctx.fillStyle = L.hair;
-  ctx.beginPath();
-  if (view === 'back') { ctx.arc(0, -hz, hr * 0.98, Math.PI * (L.hs === 2 ? 0.1 : 0.05), Math.PI * (L.hs === 2 ? 0.9 : 0.95), true); }
-  else if (side) { ctx.arc(0, -hz, hr * 0.98, Math.PI * (hs > 0 ? 0.55 : -0.1), Math.PI * (hs > 0 ? 2.1 : 1.45), false); }
-  else { ctx.arc(0, -hz, hr * 0.98, Math.PI * 1.08, Math.PI * 1.92); }
-  ctx.fill();
-  if (L.hs === 1) { ctx.beginPath(); ctx.arc(0, -hz - hr * 0.7, hr * 0.45, 0, TAU); ctx.fill(); }
-  if (L.hs === 3 && view !== 'front') { ctx.beginPath(); ctx.arc(-hs * hr * 0.85, -hz + 0.02, hr * 0.32, 0, TAU); ctx.fill(); }
-  if (view !== 'back') {
-    ctx.fillStyle = '#16191d';
-    if (side) { ctx.beginPath(); ctx.arc(hs * 0.11, -hz + 0.01, 0.028, 0, TAU); ctx.fill(); }
-    else { ctx.beginPath(); ctx.arc(-0.07, -hz + 0.01, 0.026, 0, TAU); ctx.arc(0.07, -hz + 0.01, 0.026, 0, TAU); ctx.fill(); }
-    if (celebrate) { ctx.beginPath(); ctx.arc(side ? hs * 0.08 : 0, -hz + 0.09, 0.05, 0, Math.PI); ctx.fill(); }
-  }
-  if (side) arm(hs, true);
-  else { arm(-1, true); arm(1, true); }
-  ctx.restore();
-}
+function drawRef(ctx, r) { const f = FIGS.get(r); if (f && f.on) Art.fig(ctx, f, spt); }
 
 // ---------- HUD ----------
 function drawHUD(m, dt) {
@@ -711,22 +611,17 @@ function drawHUD(m, dt) {
   ctx.font = `800 ${18 * u}px Rubik, system-ui, sans-serif`;
   const nameW = 52 * u, scoreW = 56 * u, timeW = 78 * u;
   const tw = 10 * u + nameW + scoreW + nameW + 10 * u + timeW;
-  ctx.fillStyle = 'rgba(12,16,20,0.82)'; rr(ctx, x, y, tw, h, 8 * u); ctx.fill();
-  const chip = (cx, t) => { ctx.fillStyle = t.kit[0]; ctx.fillRect(cx, y + 8 * u, 6 * u, h - 16 * u); ctx.fillStyle = t.kit[1]; ctx.fillRect(cx + 6 * u, y + 8 * u, 3 * u, h - 16 * u); };
-  chip(x + 8 * u, a);
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(a.def.short, x + 22 * u, y + h / 2 + 1);
-  ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + 10 * u + nameW + 6 * u, y + 6 * u, scoreW - 12 * u, h - 12 * u);
-  ctx.fillStyle = '#14181c'; ctx.textAlign = 'center'; ctx.font = `900 ${20 * u}px Rubik, system-ui, sans-serif`;
-  ctx.fillText(a.score + '–' + c.score, x + 10 * u + nameW + scoreW / 2, y + h / 2 + 1);
-  ctx.font = `800 ${18 * u}px Rubik, system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
-  ctx.fillText(c.def.short, x + 10 * u + nameW * 2 + scoreW - 14 * u, y + h / 2 + 1);
-  chip(x + 10 * u + nameW * 2 + scoreW - 10 * u, c);
-  ctx.textAlign = 'center'; ctx.fillStyle = '#cfd8df'; ctx.font = `700 ${16 * u}px Rubik, system-ui, sans-serif`;
-  ctx.fillText(m.clockText(), x + tw - timeW / 2 - 4 * u, y + h / 2 + 1);
+  const nx = x + 10 * u, sx = nx + nameW;
+  Art.plate(ctx, x, y, tw, h, null, 6 * u); ctx.fillStyle = '#22265a'; ctx.fillRect(x + tw - timeW, y, timeW - 6 * u, h); ctx.fillStyle = '#ffd23f'; ctx.fillRect(sx, y, scoreW, h); ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(sx, y, scoreW, h * 0.46);
+  const chip = (cx, t) => { ctx.fillStyle = t.kit[0]; ctx.fillRect(cx, y, 6 * u, h); ctx.fillStyle = t.kit[1]; ctx.fillRect(cx + 6 * u, y, 3 * u, h); };
+  chip(x, a); chip(sx + scoreW + nameW, c);
+  ctx.font = `800 ${18 * u}px Rubik, system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(a.def.short, x + 9 * u + (sx - x - 9 * u) / 2, y + h / 2 + 1); ctx.fillText(c.def.short, sx + scoreW + nameW / 2, y + h / 2 + 1);
+  ctx.fillStyle = '#15122b'; ctx.font = `900 italic ${22 * u}px Rubik, system-ui, sans-serif`; ctx.fillText(a.score + '–' + c.score, sx + scoreW / 2, y + h / 2 + 1);
+  ctx.fillStyle = '#dfe2ff'; ctx.font = `700 ${16 * u}px Rubik, system-ui, sans-serif`; ctx.fillText(m.clockText(), x + tw - timeW / 2 - 3 * u, y + h / 2 + 1);
   // fourth official's board, for the rest of the half once added time is shown
   if (m.addedMin && !m.so && m.phase !== 'half' && m.phase !== 'end') {
     const bx = x + tw + 6 * u, bw = 40 * u;
-    ctx.fillStyle = 'rgba(12,16,20,0.82)'; rr(ctx, bx, y, bw, h, 8 * u); ctx.fill();
+    ctx.fillStyle = 'rgba(22,24,58,0.92)'; rr(ctx, bx, y, bw, h, 8 * u); ctx.fill();
     ctx.fillStyle = '#8dff5a'; ctx.font = `900 ${18 * u}px Rubik, system-ui, sans-serif`;
     ctx.fillText('+' + m.addedMin, bx + bw / 2, y + h / 2 + 1);
   }
@@ -749,7 +644,7 @@ function drawHUD(m, dt) {
     ctx.globalAlpha = al;
     const ty = y + h + (m.so ? 52 : 10) * u, txt = t.text + (t.sub ? '  ·  ' + t.sub : '');
     ctx.font = `700 ${15 * u}px Rubik, system-ui, sans-serif`; const w = ctx.measureText(txt).width + 30 * u;
-    ctx.fillStyle = 'rgba(12,16,20,0.82)'; rr(ctx, x, ty, w, 30 * u, 6 * u); ctx.fill();
+    ctx.fillStyle = 'rgba(22,24,58,0.92)'; rr(ctx, x, ty, w, 30 * u, 6 * u); ctx.fill();
     ctx.fillStyle = t.col || '#fff'; ctx.fillRect(x, ty, 5 * u, 30 * u);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(txt, x + 16 * u, ty + 15 * u + 1);
     ctx.globalAlpha = 1;
@@ -757,7 +652,7 @@ function drawHUD(m, dt) {
   // radar
   if (SETTINGS.radar && m.phase !== 'replay') {
     const rw = Math.min(200 * u, W * 0.26), rh = rw * P.W / P.L, rx = W / 2 - rw / 2, ry = m.ctrls.some(c => c.dev.type === 'touch') ? 14 * u : H - rh - 14 * u;
-    ctx.fillStyle = 'rgba(12,30,18,0.55)'; ctx.fillRect(rx, ry, rw, rh);
+    ctx.fillStyle = 'rgba(22,24,58,0.62)'; ctx.fillRect(rx, ry, rw, rh);
     ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(1, u); ctx.strokeRect(rx, ry, rw, rh);
     ctx.beginPath(); ctx.moveTo(rx + rw / 2, ry); ctx.lineTo(rx + rw / 2, ry + rh); ctx.stroke();
     const mx = v => rx + (v + P.HL) / P.L * rw, my = v => ry + (v + P.HW) / P.W * rh;
@@ -786,7 +681,7 @@ function drawHUD(m, dt) {
     const tw0 = Math.max(...rows.map(r => ctx.measureText(r[1]).width)), fit = Math.min(1, (W - 40 * u - 70 * u) / tw0), fs = 14 * u * fit;
     const w = tw0 * fit + 70 * u, hh = 14 * u + rows.length * 26 * u;
     const bx = W / 2 - w / 2, by = (m.ctrls.some(c => c.dev.type === 'touch') ? 30 : 0) * u + (SETTINGS.radar && m.ctrls.some(c => c.dev.type === 'touch') ? Math.min(200 * u, W * 0.26) * P.W / P.L : 0) + 16 * u;
-    ctx.fillStyle = 'rgba(12,16,20,0.85)'; rr(ctx, bx, by, w, hh, 10 * u); ctx.fill();
+    ctx.fillStyle = 'rgba(22,24,58,0.92)'; rr(ctx, bx, by, w, hh, 10 * u); ctx.fill();
     rows.forEach(([c, txt], i) => { const y = by + 20 * u + i * 26 * u; ctx.fillStyle = c.col; ctx.textAlign = 'left'; ctx.font = `900 ${14 * u}px Rubik, system-ui, sans-serif`; ctx.fillText(c.label, bx + 14 * u, y); ctx.fillStyle = '#fff'; ctx.font = `700 ${fs}px Rubik, system-ui, sans-serif`; ctx.fillText(txt, bx + 50 * u, y); });
     ctx.globalAlpha = 1;
   }
@@ -796,34 +691,15 @@ function drawHUD(m, dt) {
     const txt = own.num + '  ' + own.name;
     ctx.font = `700 ${14 * u}px Rubik, system-ui, sans-serif`;
     const w = ctx.measureText(txt).width + 26 * u, bx = 18 * u, by = H - 44 * u;
-    ctx.fillStyle = 'rgba(12,16,20,0.78)'; rr(ctx, bx, by, w, 28 * u, 6 * u); ctx.fill();
+    ctx.fillStyle = 'rgba(22,24,58,0.92)'; rr(ctx, bx, by, w, 28 * u, 6 * u); ctx.fill();
     ctx.fillStyle = own.gk ? own.team.gkCol : own.team.kit[0]; ctx.fillRect(bx, by, 5 * u, 28 * u);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(txt, bx + 14 * u, by + 14 * u + 1);
   }
   // banner
   if (m.banner) {
-    const bn = m.banner, t = bn.t, al = Math.min(1, t * 5, (bn.dur - t) * 3);
-    const s = bn.big ? 1 : 0.62, pop = 1 + Math.max(0, 0.25 - t) * 1.6;
-    ctx.save(); ctx.globalAlpha = clamp(al, 0, 1);
+    const bn = m.banner, t = bn.t, s = bn.big ? 1 : 0.7;
     const cy = bn.big && m.phase === 'goal' ? H * 0.2 : H * 0.36;
-    ctx.fillStyle = 'rgba(12,16,20,0.7)';
-    const bh = (bn.sub ? 118 : 88) * u * s;
-    ctx.fillRect(0, cy - bh / 2, W, bh);
-    ctx.fillStyle = bn.col; ctx.fillRect(0, cy - bh / 2, W, 5 * u); ctx.fillRect(0, cy + bh / 2 - 5 * u, W, 5 * u);
-    ctx.translate(W / 2, cy - (bn.sub ? 14 : 0) * u * s); ctx.scale(pop, pop);
-    ctx.font = `900 italic ${66 * u * s}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center';
-    { const tw = ctx.measureText(bn.text).width * pop; if (tw > W * 0.92) { const f = W * 0.92 / tw; ctx.scale(f, f); } }
-    ctx.lineWidth = 6 * u * s; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.strokeText(bn.text, 0, 0);
-    ctx.fillStyle = '#fff'; ctx.fillText(bn.text, 0, 0);
-    ctx.restore();
-    if (bn.sub) { ctx.globalAlpha = clamp(al, 0, 1); ctx.font = `700 ${20 * u * s}px Rubik, system-ui, sans-serif`; { const tw = ctx.measureText(bn.sub).width; if (tw > W * 0.92) ctx.font = `700 ${20 * u * s * W * 0.92 / tw}px Rubik, system-ui, sans-serif`; } ctx.textAlign = 'center'; ctx.fillStyle = '#e6edf2'; ctx.fillText(bn.sub, W / 2, cy + 36 * u * s); ctx.globalAlpha = 1; }
-  }
-  // (replay bars drawn separately)
-  if (false) {
-    const bh = H * 0.07; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
-    if (Math.floor(View.t * 2) % 2 === 0) { ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.arc(28 * u, bh / 2, 8 * u, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = '#fff'; ctx.font = `900 italic ${24 * u}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.fillText('REPLAY', 46 * u, bh / 2 + 1);
-    ctx.font = `600 ${13 * u}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText('Press pass to skip', W / 2, H - bh / 2);
+    Art.banner(ctx, W, H, bn.text, bn.sub, t, bn.col && bn.col !== '#fff' ? bn.col : '#ffd23f', clamp((bn.dur - t) * 3, 0, 1), cy / H, 100 * u * s);
   }
   // keeper holding for a human team
   const hk = m.ball.held;
@@ -833,7 +709,7 @@ function drawHUD(m, dt) {
     const hint = `Keeper has it · ${k[0]} throw it out · ${k[1]} kick it long`;
     ctx.font = `700 ${14 * u}px Rubik, system-ui, sans-serif`; const w = ctx.measureText(hint).width + 28 * u;
     const hy = H - (SETTINGS.radar ? 100 : 30) * u - 50 * u;
-    ctx.fillStyle = 'rgba(12,16,20,0.75)'; rr(ctx, W / 2 - w / 2, hy, w, 30 * u, 15 * u); ctx.fill();
+    ctx.fillStyle = 'rgba(22,24,58,0.92)'; rr(ctx, W / 2 - w / 2, hy, w, 30 * u, 15 * u); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(hint, W / 2, hy + 15 * u + 1);
   }
   // penalty: hint for a human defending
@@ -843,7 +719,7 @@ function drawHUD(m, dt) {
     const hint = `Keeper: hold ${k[0]} or ${k[1]} as the kick is taken to dive · hold ${k[2]} to go high`;
     ctx.font = `700 ${14 * u}px Rubik, system-ui, sans-serif`; const w = ctx.measureText(hint).width + 28 * u;
     const hy = H - (SETTINGS.radar ? 100 : 30) * u - 88 * u;
-    ctx.fillStyle = 'rgba(12,16,20,0.75)'; rr(ctx, W / 2 - w / 2, hy, w, 30 * u, 15 * u); ctx.fill();
+    ctx.fillStyle = 'rgba(22,24,58,0.92)'; rr(ctx, W / 2 - w / 2, hy, w, 30 * u, 15 * u); ctx.fill();
     ctx.fillStyle = m.set.team.opp.humans[0].col; ctx.textAlign = 'center'; ctx.fillText(hint, W / 2, hy + 15 * u + 1);
   }
   // set piece hint for human taker
@@ -855,7 +731,7 @@ function drawHUD(m, dt) {
     const hint = tch ? (tp === 'pen' ? 'Aim with the stick · hold Shoot for power, release to shoot' : tp === 'throw' ? 'Aim with the stick · Pass: short throw · Lob: long throw' : tp === 'goalkick' ? 'Aim with the stick · Pass: short · Lob (hold): long ball' : 'Aim with the stick · Pass · Lob (hold for power) · Shoot (hold for power)') : tp === 'pen' ? `Aim with ${keyFor(dv, 'up')}/${keyFor(dv, 'down')} · hold ${keys[1]} for power, release to shoot` : tp === 'throw' ? `Aim ${moveLabel(dv)} · ${keys[0]} short throw · ${keys[2]} long throw` : tp === 'goalkick' ? `Aim ${moveLabel(dv)} · ${keys[0]} short · ${keys[2]} long ball (hold for distance)` : tp === 'corner' ? `Aim ${moveLabel(dv)} · ${keys[2]} cross (hold for distance) · ${keys[1]} driven · ${keys[0]} short` : `Aim ${moveLabel(dv)} · ${keys[0]} pass · ${keys[2]} lob · ${keys[1]} shoot (hold for power)`;
     ctx.font = `700 ${14 * u}px Rubik, system-ui, sans-serif`; const w = ctx.measureText(hint).width + 28 * u;
     const hy = H - (SETTINGS.radar ? 100 : 30) * u - 50 * u;
-    ctx.fillStyle = 'rgba(12,16,20,0.75)'; rr(ctx, W / 2 - w / 2, hy, w, 30 * u, 15 * u); ctx.fill();
+    ctx.fillStyle = 'rgba(22,24,58,0.92)'; rr(ctx, W / 2 - w / 2, hy, w, 30 * u, 15 * u); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(hint, W / 2, hy + 15 * u + 1);
   }
 }
