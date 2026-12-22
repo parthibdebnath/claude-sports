@@ -211,7 +211,7 @@ The owner asked for each game to carry its literal name. Decisions made:
 - Sevens Rush → **Soccer** (the American word, so it can sit next to a future **American Football** without confusion).
 - Starlight Lanes → **Bowling**, Lantern Links → **Mini Golf**, Apex Circuit → **Racing**, Glow Puck → **Air Hockey**, Pinewind → **Disc Golf**, Bumper Bash → **Bumper Cars**, Velvet Gambit → **Chess**.
 - Rally Point → no name of its own: its title screen, tab title and hub card show the sport being played, **Tennis** or **Badminton**.
-- Coming soon (Volleyball, Ice Hockey and American Football have opened since): **Volleyball**, **American Football** (was Gridiron), **Ultimate Frisbee** (was Ultimate), **Ice Hockey** (was Hockey, renamed so it does not clash with Air Hockey).
+- Coming soon (Volleyball, Ice Hockey, American Football and Ultimate Frisbee have opened since, so nothing is left on the coming-soon list): **Volleyball**, **American Football** (was Gridiron), **Ultimate Frisbee** (was Ultimate), **Ice Hockey** (was Hockey, renamed so it does not clash with Air Hockey).
 - Folder names, storage keys and online room ids keep the old names, so nobody's saved settings, scores or games are lost. In-world signs that showed old names now say BOWLING or CLAUDE SPORTS.
 - If you would prefer "Football" for soccer (the British word), it is a one-line change in `sevens-rush/src/ui.js`, `shell.html` and the hub card.
 

@@ -77,8 +77,9 @@ const GAMES = [
   { id: 'volleyball', name: 'Volleyball', sub: 'Beach two against two', tags: ['1–2 players', 'CPU rivals'], bg: '#d39a4a', art: volleyball },
   { id: 'icehockey', name: 'Ice Hockey', sub: 'Sticks, skates and pucks', tags: ['1–2 players', 'CPU rivals'], bg: '#5d88b8', art: hockey },
   { id: 'football', name: 'American Football', sub: 'Call a play, run it in', tags: ['1–2 players', 'CPU rivals'], bg: '#4b6b2c', art: gridiron },
+  { id: 'frisbee', name: 'Ultimate Frisbee', sub: 'Pass it up to the end zone', tags: ['1–2 players', 'CPU rivals'], bg: '#2d7f8a', art: frisbee },
 ];
-const SOON = [ ['Ultimate Frisbee', 'End-zone runs', '#2d7f8a', frisbee],
+const SOON = [
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 const last = store.get('resort.last');

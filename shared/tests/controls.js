@@ -18,6 +18,7 @@ const GAMES = [
   { dir: 'volleyball', main: 'act', second: 'jump', two: a => a + '2', keys: core },
   { dir: 'icehockey', main: 'act', second: 'alt', two: a => a + '2', keys: core },
   { dir: 'football', main: 'act', second: 'alt', two: a => a + '2', keys: core },
+  { dir: 'frisbee', main: 'act', second: 'alt', two: a => a + '2', keys: core },
   { dir: 'chess', main: 'act', second: 'back', x: 'undo', y: 'hint', keys: core },
   { dir: 'racing', main: 'act', second: 'back', drive: true, two: a => a + '2', keys: core },
   // the games with their own engines keep per-device maps ({action: [codes]}); flatten them to {code: action}

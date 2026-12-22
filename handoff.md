@@ -656,6 +656,19 @@ Six a side on a fifty-yard field. Built in December 2026. `node tests/logic.js [
 - **Two people head to head** see each other's cards. Left alone on purpose: they share one screen.
 - Debug hook `window.__foot`. localStorage keys start with `football.`.
 
+## Ultimate Frisbee (frisbee)
+
+Five a side in a park. Built in December 2026. `node tests/logic.js [N] [rules|cpu|people]` and `node tests/flows.js OUTDIR`.
+
+- **Units and field.** Metres. Goal lines at ±22, end zones 8 deep, sidelines at ±12.
+- **Rules.** First to 5, 7 or 11. No running with the disc. Dropped, blocked, intercepted, out of bounds or eight seconds with a defender within 3.6 m is a turnover on the spot. A catch in the far end zone is a point, and the scorers throw off. No contact, fouls or end changes (team 0 always attacks right).
+- **Phases.** `pull` (walk to the line, throw off) → `live` → `goal` → `pull` … → `over`.
+- **Throws.** `THROWS`: flat (19 m/s, half as likely to be blocked in passing), float (slow, over heads, contested where it lands), bend (bows round the lane, on the clearer side). `lead()` aims where the receiver will be, `open()` is the nearest defender's margin; the ring colour, the CPU thrower and the test bots share them.
+- **People.** You drive the thrower, then the catcher. With the stick at rest your player is run by the CPU's `brain(P, true)`, which guards, cuts and runs to the disc but never dives. The stick held for the throw is ignored for the catcher until it moves.
+- **CPU.** Cutters score random spots for space (`cut`), one stays near as the safe pass. Defenders follow their mark late by `react`. Attackers run 4% faster than defenders, which is what keeps passing worthwhile.
+- **Balance.** Wins of human-like bots against Rookie, League, Pro (16 matches each, so rough): newcomer 63, 25, 0%, regular 63, 38, 19%, expert 88, 63, 31%. A person's team-mates use `LEVELS[3]`.
+- Debug hook `window.__fris`. localStorage keys start with `frisbee.`.
+
 ## Volleyball (volleyball)
 
 Beach volleyball, two against two, seen from the side. Built and tested in December 2026, and the pilot for the art direction. `node tests/logic.js [N] [rules|cpu|people]` (plain Node, the three parts can run side by side) and `node tests/flows.js OUTDIR` from `volleyball/`.
@@ -709,7 +722,7 @@ Every game and the hub follow one art direction (`notes.md` §7): a warm key lig
 
 - `shared/art.js` declares one global, `Art`: `noise`, `shade` (lighter warm, darker violet, takes only `#rgb` or `#rrggbb`), `grain`, `grad`, `glow`, `vignette`, trees, crowds, lit balls (`ball`), pooled effects (`puffs`), and the HUD parts `plate`, `txt`, `banner` and `prompt`. Functions marked "bake" allocate, so call them only while building a cached layer. A game must not declare its own `Art` (Bumper Cars calls its cache `Pic`).
 - `shared/figure.js` adds jointed people to `Art`: `person`, `solve`, `fig`, `shadow`, `stick`, `hoop`. The world is x right, y up the screen, so a game with y down the page negates y and the heading. Below 52 px per metre a figure is drawn with fewer strokes. Load it after `art.js`.
-- Users: Soccer, Tennis and Badminton, Bowling, Disc Golf, Ice Hockey, American Football and the hub load both files. Mini Golf, Air Hockey, Bumper Cars, Racing and Chess load `art.js` only. Volleyball has its own earlier copy.
+- Users: Soccer, Tennis and Badminton, Bowling, Disc Golf, Ice Hockey, American Football, Ultimate Frisbee and the hub load both files. Mini Golf, Air Hockey, Bumper Cars, Racing and Chess load `art.js` only. Volleyball has its own earlier copy.
 
 How each game keeps the richer scenes cheap:
 
@@ -751,6 +764,7 @@ Each budget is the first measured run rounded up, with the measurement in bracke
 | Volleyball | 16.7 / 33.3 ms | 2.5 ms | 17.9 ms | 119 KB |
 | Ice Hockey | 16.7 / 33.4 ms | 2.9 ms | 22.4 ms | 131 KB |
 | American Football | 33.3 / 33.4 ms | 4.2 ms | 27.7 ms | 141 KB |
+| Ultimate Frisbee | 16.7 / 33.4 ms | 3.1 ms | 21.0 ms | 120 KB |
 
 Bowling's idle CPU rose to as much as 9.6%, over its 5% limit. The build limits below were raised to fit the kit. The time limits were left alone, so Bowling, Racing and Disc Golf can fail them in the container.
 
@@ -766,6 +780,7 @@ Commands:
 - Volleyball: `node shared/tests/perf.js volleyball --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 130`
 - Ice Hockey: `node shared/tests/perf.js icehockey --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 145`
 - American Football: `node shared/tests/perf.js football --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 155` (30 fps in the test: twelve jointed players, about 5 ms a frame without the slowdown)
+- Ultimate Frisbee: `node shared/tests/perf.js frisbee --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 110` (p95 is the shrinking phase, when the ground is drawn in full each frame)
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
@@ -776,11 +791,11 @@ Rules for every game: cap the canvas ratio with `fitCanvas`, run frames at the i
 
 The card pictures and the dusk sky are in `resort/src/art.js`, one function per game as `art(g, w, h)`. `resort/build.js` puts `shared/art.js`, `shared/figure.js` and that file into the page at `/*__ART__*/`, so open `site/index.html`, not `resort/src/index.html`. All of it is painted once per resize (about 350 ms on the 4x slowed phone profile), then the page idles.
 
-`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football) and smaller "coming soon" cards (Ultimate Frisbee). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
+`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
 
 **Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` (`copyGame`) adds `<script>window.RESORT = 1</script>` after `<head>` in each game page it copies into `site/`. With that flag (`FROM_RESORT` in each game's `ui.js`) the game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu, both going to `../index.html`. The flag survives a reload and works from disk. The standalone builds (`sevens-rush.vercel.app`, each game's own `index.html`) have no flag and show no resort link. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
 
-**Build.** `node resort/build.js` rebuilds Soccer's `web/`, and the `index.html` of every game listed in `ONE_FILE` (bowling, courts, golf, racing, airhockey, discgolf, bumper, chess, volleyball, icehockey, football). Skip that with `--no-games`. It then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`, without its dotfiles) and `<game>/index.html` for each `ONE_FILE` game. About 1.4 MB in total. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
+**Build.** `node resort/build.js` rebuilds Soccer's `web/`, and the `index.html` of every game listed in `ONE_FILE` (bowling, courts, golf, racing, airhockey, discgolf, bumper, chess, volleyball, icehockey, football, frisbee). Skip that with `--no-games`. It then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`, without its dotfiles) and `<game>/index.html` for each `ONE_FILE` game. About 1.4 MB in total. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
 
 **Deploy.** The resort has no deploy target yet. A natural choice is a new Vercel project serving `site/`. That is the owner's decision, and `sevens-rush.vercel.app` stays as it is.
 
