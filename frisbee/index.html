@@ -765,6 +765,8 @@ class Match {
 // shared/sport.js: everything around a two-button team game that is not the game: menus, two people's input, the touch stick and
 // buttons, the canvas, the still picture behind menus and the main loop. Ice Hockey, American Football and Ultimate Frisbee use it.
 // Load order: core, art, figure, the game's base.js (declares GAME, ST, SETTINGS and Sfx), sim, render, sport, ui (calls boot())
+// GAME.turns: one set of controls that people pass round (or a game for one). GAME.move, playSub, watchSub, best(): words for the help, the menu and its foot
+// Game.ptr(type, x, y, e)? gets the pointer over the canvas in play first ('down', 'move', 'up') and returns true when it used it
 // GAME: { name, tag, hook ('__puck'), act, alt (button names), modes [{name, sub, humans, names}] (humans: [team, slot] per person),
 //   rows [{k, name, opts, def}] (setup choices), toggles [{k, name}], keys (from stdKeys), about, tips() (help paragraphs), resultFoot(M) }
 // The game's ui.js gives Game: { m, start(setup, watch), startDemo(), update(dt), draw(dt), result(M) → {head, rows, won}, tap(x, y)? (true: a tap on the canvas was used) } and a debug object
@@ -850,19 +852,19 @@ const UI = {
   render_title() { return `<div class="title-wrap"><h1 class="logo"><span>${GAME.name}</span></h1><p class="tag">${GAME.tag}</p><button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}<p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`; },
   act_play() { Sfx.unlock(); this.show('main'); },
   render_main() {
-    const it = [['setup', 'Play', 'Against the CPU, or two players'], ['watch', 'Watch', 'Two CPU teams play'], ['help', 'How to play', 'Controls and rules'], ['settings', 'Settings', GAME.toggles.map(t => t.name).join(', ')]], st = load('stats', { played: 0, won: 0 });
+    const it = [['setup', 'Play', GAME.playSub || 'Against the CPU, or two players'], ['watch', 'Watch', GAME.watchSub || 'Two CPU teams play'], ['help', 'How to play', 'Controls and rules'], ['settings', 'Settings', GAME.toggles.map(t => t.name).join(', ')]], st = load('stats', { played: 0, won: 0 });
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
-    return `<div class="side"><h1 class="logo small"><span>${GAME.name}</span></h1>${this.list(it)}<p class="foot">${st.played ? `Won against the CPU on this device: ${st.won} of ${st.played}` : 'No games against the CPU yet on this device'}</p></div>`;
+    return `<div class="side"><h1 class="logo small"><span>${GAME.name}</span></h1>${this.list(it)}<p class="foot">${GAME.best ? GAME.best() : st.played ? `Won against the CPU on this device: ${st.won} of ${st.played}` : 'No games against the CPU yet on this device'}</p></div>`;
   },
   back_main() { this.show('title'); },
   act_resort() { location.href = '../index.html'; },   // spelled out so that it also works from disk
   act_setup() { this.show('setup'); }, act_menu() { this.show('main'); }, act_help() { this.show('help'); }, act_settings() { this.show('settings'); },
   begin(watch) { this.paused = false; this.watching = watch; Fx.clear(); Input.clear(); clearHeld(); Game.start(this.setup, watch); this.show(null); },
   act_go() { this.begin(false); }, act_watch() { this.begin(true); }, act_restart() { this.begin(this.watching); },
-  render_setup() { const s = this.setup, md = GAME.modes[s.mode]; return `<div class="side wide"><h2 class="hd">Match</h2><div class="list set">${this.row('mode', 'Players', md.name)}${GAME.rows.map(r => this.row(r.k, r.name, r.opts[s[r.k]])).join('')}<button data-i data-act="go" class="go">Start</button><button data-i data-act="menu" class="small">Back</button></div><p class="foot">${md.sub}.${md.humans.length > 1 ? ' Share the keyboard (W A S D side and arrow side), or take a gamepad each.' : ''}</p></div>`; },
+  render_setup() { const s = this.setup, md = GAME.modes[s.mode]; return `<div class="side wide"><h2 class="hd">Match</h2><div class="list set">${this.row('mode', 'Players', md.name)}${GAME.rows.map(r => this.row(r.k, r.name, r.opts[s[r.k]])).join('')}<button data-i data-act="go" class="go">Start</button><button data-i data-act="menu" class="small">Back</button></div><p class="foot">${md.sub}.${GAME.turns ? '' : md.humans.length > 1 ? ' Share the keyboard (W A S D side and arrow side), or take a gamepad each.' : ''}</p></div>`; },
   back_setup() { this.show('main'); },
   render_help() {
-    const keys = `<b>Keys.</b> One player: arrows or W A S D move, ${lab('act')} or J is ${GAME.act}, K is ${GAME.alt}. Two players: P1 W A S D, ${lab('act')}, ${lab('alt')} · P2 arrows, ${lab('act2')}, ${lab('alt2')}. ${lab('pause')} pauses. <b>Gamepad:</b> stick, A is ${GAME.act}, B is ${GAME.alt}, Start pauses. <b>Touch:</b> drag on the left to move, buttons on the right.`;
+    const keys = GAME.turns ? `<b>Keys.</b> Arrows or W A S D ${GAME.move}, ${lab('act')} or ${lab('act2')} is ${GAME.act}, ${lab('alt')}, K or ${lab('alt2')} is ${GAME.alt}. ${lab('pause')} pauses. <b>Gamepad:</b> stick, A is ${GAME.act}, B is ${GAME.alt}, Start pauses. <b>Touch:</b> ${GAME.touch}.` : `<b>Keys.</b> One player: arrows or W A S D move, ${lab('act')} or J is ${GAME.act}, K is ${GAME.alt}. Two players: P1 W A S D, ${lab('act')}, ${lab('alt')} · P2 arrows, ${lab('act2')}, ${lab('alt2')}. ${lab('pause')} pauses. <b>Gamepad:</b> stick, A is ${GAME.act}, B is ${GAME.alt}, Start pauses. <b>Touch:</b> drag on the left to move, buttons on the right.`;
     return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">${[...GAME.tips(), keys].map(p => `<p>${p}</p>`).join('')}</div><button data-i data-act="back" class="go">Got it</button></div>`;
   },
   act_back() { this.show(this.paused ? 'pause' : 'main'); }, back_help() { this.act_back(); }, back_settings() { this.act_back(); },
@@ -891,11 +893,12 @@ const Touch = {
       for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, off);
     }
     this.name(GAME.act, GAME.alt); const on = (t, f) => cv.addEventListener(t, f);
-    on('pointerdown', e => { Sfx.unlock(); const S = Input.stick; if (!UI.screen && Game.m && Game.tap && Game.tap(e.clientX, e.clientY)) return; if (UI.screen || !Game.m || UI.watching || e.pointerType === 'mouse' || S.id >= 0 || e.clientX > W * 0.55) return; S.id = e.pointerId; S.on = true; S.ox = S.cx = e.clientX; S.oy = S.cy = e.clientY; S.x = S.y = 0; Input.last = 'touch'; try { cv.setPointerCapture(e.pointerId); } catch (x) { } });
-    on('pointermove', e => { const S = Input.stick; if (e.pointerId !== S.id) return; const R = stickR(); let dx = e.clientX - S.ox, dy = e.clientY - S.oy; const m = Math.hypot(dx, dy); if (m > R) { S.ox += dx * (1 - R / m); S.oy += dy * (1 - R / m); dx *= R / m; dy *= R / m; } S.cx = e.clientX; S.cy = e.clientY; S.x = m < R * 0.15 ? 0 : dx / R; S.y = m < R * 0.15 ? 0 : dy / R; });
-    for (const t of ['pointerup', 'pointercancel']) on(t, e => { if (e.pointerId === Input.stick.id) this.end(); });
+    on('pointerdown', e => { Sfx.unlock(); const S = Input.stick; if (this.ptr('down', e)) { try { cv.setPointerCapture(e.pointerId); } catch (x) { } return; } if (!UI.screen && Game.m && Game.tap && Game.tap(e.clientX, e.clientY)) return; if (UI.screen || !Game.m || UI.watching || e.pointerType === 'mouse' || S.id >= 0 || e.clientX > W * 0.55) return; S.id = e.pointerId; S.on = true; S.ox = S.cx = e.clientX; S.oy = S.cy = e.clientY; S.x = S.y = 0; Input.last = 'touch'; try { cv.setPointerCapture(e.pointerId); } catch (x) { } });
+    on('pointermove', e => { if (this.ptr('move', e)) return; const S = Input.stick; if (e.pointerId !== S.id) return; const R = stickR(); let dx = e.clientX - S.ox, dy = e.clientY - S.oy; const m = Math.hypot(dx, dy); if (m > R) { S.ox += dx * (1 - R / m); S.oy += dy * (1 - R / m); dx *= R / m; dy *= R / m; } S.cx = e.clientX; S.cy = e.clientY; S.x = m < R * 0.15 ? 0 : dx / R; S.y = m < R * 0.15 ? 0 : dy / R; });
+    for (const t of ['pointerup', 'pointercancel']) on(t, e => { this.ptr('up', e); if (e.pointerId === Input.stick.id) this.end(); });
     document.getElementById('pause').addEventListener('click', () => { Sfx.unlock(); UI.pause(); });
   },
+  ptr(t, e) { if (UI.screen || !Game.m || UI.watching || !Game.ptr) return false; if (t === 'down') Input.last = e.pointerType === 'mouse' ? 'mouse' : 'touch'; return !!Game.ptr(t, e.clientX, e.clientY, e); },
   // rename the buttons for the moment (touching the page only on a change). An empty name hides the button
   name(a, b) { this.set(0, this.b.act, a); this.set(1, this.b.alt, b); },
   set(i, b, s) { if (this.names[i] === s) return; this.names[i] = b.textContent = s; b.style.visibility = s ? '' : 'hidden'; },

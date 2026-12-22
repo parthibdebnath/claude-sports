@@ -39,6 +39,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | American Football | choose a play, snap, throw (hold for a lob), burst, switch player, kick | next receiver, sidestep, dive, jump for the ball | | | | | left and right move along the play cards |
 | Ultimate Frisbee | throw (hold to float), dive for a catch, switch player | bend a throw, dive | | | | | the stick points at a team-mate while you hold the disc |
 | Basketball | hold and let go to shoot, dunk on the run, jump, switch player | pass, steal | | | | | the stick points at the team-mate a pass goes to |
+| Pool | hold for power and let go to shoot, put the ball down | spin, call a shot off | | | | | left and right turn the aim, up and down turn it finely. A mouse points and its button shoots |
 | Chess | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)
