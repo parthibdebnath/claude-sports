@@ -765,7 +765,7 @@ Four events in one meeting, or any one alone. Four athletes always compete at th
 - **Points.** 5, 3, 2, 1, none without a mark. `table()` orders by points, golds, then the last event.
 - **View.** `apt()` shears the kit's camera so that lines across the track slant. The stadium is a 20 m opaque tile (`Pic.track`, `Pic.field`), copied along. No other picture is as big.
 - **CPU.** `LEVELS` are errors: seconds off the beat, metres off at a jump, degrees off at a throw. In a meeting the CPU athletes differ (`off`).
-- **Balance.** Meetings won by person-like bots (80) against three Rookies, Leagues, Pros: newcomer 66, 0, 0%, regular 100, 68, 0%, expert 100, 100, 66%.
+- **Balance.** Meetings won by person-like bots (80) against three Rookies, Leagues, Pros: newcomer 66, 0, 0%, regular 100, 68, 1%, expert 100, 100, 56%.
 - Debug hook `window.__track`. localStorage keys start with `athletics.`.
 
 ## Volleyball (volleyball)
