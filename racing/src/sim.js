@@ -19,17 +19,17 @@ const TRACKS = [
   {
     id: 'harbour', name: 'Harbour Loop', sub: 'Wide and fast, with a long seaside sweep', half: 8,
     ctrl: [[0, 0], [90, -6], [180, -8], [255, 15], [300, 68], [285, 128], [225, 150], [165, 128], [112, 139], [75, 180], [15, 195], [-52, 172], [-82, 112], [-68, 45]],
-    theme: { out: '#235a39', grass: '#3f9150', road: '#3b3e47', dust: '#cfe8c0', wallA: '#cfd3da', wallB: '#d8262f', feature: 'water', scenery: ['round', 'round', 'pine'] },
+    theme: { out: '#3d7d4c', grass: '#67a854', road: '#57515f', dust: '#cfe8c0', wallA: '#cfd3da', wallB: '#d8262f', feature: 'water', scenery: ['round', 'round', 'pine', 'hut', 'round', 'blossom'] },
   },
   {
     id: 'pine', name: 'Pine Ridge', sub: 'Tight and twisty through the pines', half: 7,
     ctrl: [[0, 0], [90, -19], [172, -52], [248, -38], [278, 22], [225, 71], [158, 68], [128, 120], [172, 172], [240, 188], [262, 240], [202, 285], [105, 270], [38, 232], [-38, 240], [-112, 202], [-131, 128], [-82, 60]],
-    theme: { out: '#16392a', grass: '#2f7345', road: '#383b44', dust: '#b9d6a8', wallA: '#cfd3da', wallB: '#e0912a', feature: 'water', scenery: ['pine', 'pine', 'pine', 'round', 'rock'] },
+    theme: { out: '#2a5e48', grass: '#549457', road: '#504b5a', dust: '#b9d6a8', wallA: '#cfd3da', wallB: '#e0912a', feature: 'water', scenery: ['pine', 'pine', 'pine', 'pine', 'autumn', 'rock', 'hut'] },
   },
   {
     id: 'mesa', name: 'Mesa Run', sub: 'A long desert straight and hot corners', half: 7.5,
     ctrl: [[0, 0], [120, -8], [240, -8], [338, 22], [390, 90], [368, 165], [312, 210], [250, 215], [215, 262], [155, 300], [55, 280], [-8, 225], [-82, 214], [-150, 161], [-150, 75], [-90, 22]],
-    theme: { out: '#8f5632', grass: '#d6a368', road: '#4a4650', dust: '#e9c993', wallA: '#efe1c3', wallB: '#c4552b', feature: 'mesa', scenery: ['cactus', 'rock', 'rock', 'cactus'] },
+    theme: { out: '#c07a48', grass: '#e3b076', road: '#63565e', dust: '#e9c993', wallA: '#efe1c3', wallB: '#c4552b', feature: 'mesa', scenery: ['cactus', 'rock', 'rock', 'cactus'] },
   },
 ];
 
