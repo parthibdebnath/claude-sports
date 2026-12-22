@@ -46,6 +46,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | Dodgeball | with a ball: hold to wind up, let go to throw. Without: catch | dive under a ball, call a throw off | | | | | run. While winding up, point at a rival |
 | Skiing | tuck. Right on GO: push off | hard edge: turns more, scrubs speed | | | | | left and right steer, down brakes |
 | Athletics | one step on each beat. Right after the gun: start | jump a hurdle, dip at the line. Hold for the angle, let go to jump or throw | | | | | not used |
+| Water Slides | boost. Right on GO: a flying start | shove a rival next to you | | | | | not used |
 | Chess | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)
