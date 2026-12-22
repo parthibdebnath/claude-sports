@@ -2,7 +2,7 @@
 // core.js is shared with the other resort games and comes first. ui.js comes last and calls boot()
 const fs = require('fs'), path = require('path');
 const dir = __dirname;
-const files = ['../shared/core.js', 'src/base.js', 'src/sim.js', 'src/render.js', 'src/ui.js'];
+const files = ['../shared/core.js', '../shared/art.js', 'src/base.js', 'src/sim.js', 'src/render.js', 'src/ui.js'];
 const js = files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 const html = fs.readFileSync(path.join(dir, 'src', 'shell.html'), 'utf8').replace('/*__GAME__*/', () => js);
 fs.writeFileSync(path.join(dir, 'index.html'), html);
