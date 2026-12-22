@@ -19,6 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `frisbee/`: "Ultimate Frisbee", five a side in a park, 1 or 2 people plus CPU players. One build output, `frisbee/index.html`. No online play.
 - `basketball/`: "Basketball", three on three in an arena, 1 or 2 people plus CPU players. One build output, `basketball/index.html`. No online play.
 - `pool/`: "Pool", 8-ball and 9-ball for one person against the CPU, or two taking turns. One build output, `pool/index.html`. No online play.
+- `tabletennis/`: "Table Tennis", table tennis in a sports hall, 1 or 2 people. One build output, `tabletennis/index.html`. No online play.
 - `shared/sport.js`, `shared/sport.html`, `shared/sport-build.js`: the menus, two-button input, touch stick, scoreboard and loop for team games (Ice Hockey, American Football, Ultimate Frisbee). See "The team-game kit" below.
 - `shared/net.js`: online play between devices (WebRTC, one device hosts). Soccer, bowling and racing concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`), a static server (`serve.js`) that the other tests reuse and the performance test (`perf.js`).
 - `shared/core.js`: what canvas games have in common (input, audio synth, storage, loop, canvas sizing). Every game except Soccer and the courts game (tennis and badminton) concatenates it first. See "Shared core" below.
@@ -32,7 +33,7 @@ Each game is named for its sport, plainly (Soccer, Bowling, Chess), at the owner
 
 ## Guidelines for every session
 
-Read these before changing anything. They keep sixteen games built by different sessions feeling like one resort.
+Read these before changing anything. They keep seventeen games built by different sessions feeling like one resort.
 
 1. **Orient first.** Read this file, `prompt.md` (the owner's roadmap), `notes.md` (options already given) and the `handoff.md` section of the game you are touching. Run `git log --oneline -10`: other sessions and the owner commit here too, sometimes as patches.
 2. **Controls follow `CONTROLS.md`.** Every action gets a role (a main, b second or back, x and y extras, hold, l / r pair). Build key maps with `stdKeys()`, so Space and J are always the main action, K always the second, Shift only ever sprint-style holding, Esc/P/Start pause, and two people on one keyboard split into W A S D + Space/F/G and arrows + . / Enter. Hints read the real binding, never a hard-coded key name. Add every new game to `shared/tests/controls.js`.
@@ -98,6 +99,7 @@ node icehockey/build.js                  # shared/sport.js + icehockey/src -> ic
 node football/build.js                   # shared/sport.js + football/src -> football/index.html
 node basketball/build.js                 # shared/sport.js + basketball/src -> basketball/index.html
 node pool/build.js                       # shared/sport.js + pool/src -> pool/index.html
+node tabletennis/build.js                # shared/sport.js + tabletennis/src -> tabletennis/index.html
 node frisbee/build.js                    # shared/sport.js + frisbee/src -> frisbee/index.html
 node resort/build.js [--no-games]        # rebuilds every game (unless --no-games), then assembles site/
 node shared/tests/serve.js site 8080     # try the whole resort at http://127.0.0.1:8080/
@@ -130,6 +132,8 @@ node tests/logic.js [N] [part]           # basketball/: shots, timing, dunks, pa
 node tests/flows.js OUTDIR               # basketball/: shared/tests/sport.js plus a timed shot, pass, dunk, jump, switch and steal; expect "flows ok"
 node tests/logic.js [N] [part]           # pool/: cushions, pockets, spin, break shots, the rules of both games, CPU levels and person-like bots. Parts: rules, cpu, people, and one kind of bot with `people newcomer`; expect "logic ok"
 node tests/flows.js OUTDIR               # pool/: shared/tests/sport.js with `turns: true` plus aiming by keys and mouse, spin, calling a shot off, ball in hand; expect "flows ok"
+node tests/logic.js [N] [part]           # tabletennis/: flight, spin, swing timing, the serve, scoring, CPU levels and person-like bots (parts as in icehockey/); expect "logic ok"
+node tests/flows.js OUTDIR               # tabletennis/: shared/tests/sport.js with `up` and `versus` plus the serve, a drive, a chop and a smash; expect "flows ok"
 # racing's tests do not cover two players or online play
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
 node shared/tests/controls.js            # repo root, after the builds: every game's key map follows CONTROLS.md; expect "controls ok"
@@ -212,7 +216,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - Ice Hockey: `sim.js` has no DOM, step `1/120` s, metres, `y` down the screen. A match's rules, CPU and keeper are all in `Match`. A person's team-mates and keeper always play at League level. Rerun the `people` part of `tests/logic.js` after touching `LEVELS` or shooting.
 - American Football: units are yards. `LEVELS[3]` is the strength of a person's team-mates. A pass is led to where the route will be (`lead`), and the receiver rings use the same function as the CPU passer (`open`).
 - Ultimate Frisbee: units are metres. A person's player with the stick at rest is run by the CPU's `brain` (it never dives for them).
-- Debug hooks `window.__ice`, `window.__foot`, `window.__fris`, `window.__hoop`, `window.__pool`. Storage prefixes `icehockey.`, `football.`, `frisbee.`, `basketball.`, `pool.`. Details are in `handoff.md`.
+- Debug hooks `window.__ice`, `window.__foot`, `window.__fris`, `window.__hoop`, `window.__pool`, `window.__table`. Storage prefixes `icehockey.`, `football.`, `frisbee.`, `basketball.`, `pool.`, `tabletennis.`. Details are in `handoff.md`.
 
 ### Bowling (bowling)
 
