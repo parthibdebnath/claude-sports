@@ -41,6 +41,7 @@ const Game = {
   // sounds for what happened this frame
   effects(m, loud) {
     for (const f of m.fx) {
+      seeFx(m, f);
       if (!loud) continue;
       if (f.k === 'hit') { Sfx.hit(f.v, !m.S.bounce); if (m.players.some(P => P.cpu < 0) && m.lastShot && m.lastShot.P.cpu < 0) this.firstHit = true; }
       else if (f.k === 'bounce') Sfx.bounce(f.v);
@@ -201,7 +202,7 @@ function frame(now) {
   // behind the menus a muted CPU match keeps playing (when no real match is paused there)
   const show = m || Game.demo;
   if (!m) { const d = Game.demo; d.update(dt); Game.effects(d, false); Game.trail(d); }
-  drawWorld(show, UI.paused ? 1 : show.acc / STEP);
+  drawWorld(show, UI.paused ? 1 : show.acc / STEP, UI.paused);
   if (m && !UI.screen) hud(m);
 }
 function hud(m) {
