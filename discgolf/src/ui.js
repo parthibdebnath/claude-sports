@@ -100,9 +100,9 @@ const Game = {
     const d = this.disc;
     if (this.fast) while (d.live) d.step();
     else this.stepper.run(dt, flyStep);
-    if (d.ev & EV_TREE) Sfx.thunk(d.hitV);
+    if (d.ev & EV_TREE) { Sfx.thunk(d.hitV); if (!this.fast) Fx.burst(d.x, d.y, d.z, 12, 3, ['#4f9a5c', '#92c46a', '#2f7d5a'], 2.6, 0.8); }
     if (d.ev & EV_CLANK) Sfx.clank();
-    if (d.ev & EV_LAND && d.state === 0) Sfx.land();
+    if (d.ev & EV_LAND && d.state === 0) { Sfx.land(); if (!this.fast) { Fx.ring(d.x, d.y, 0, 1.4, '#fff3c4'); Fx.burst(d.x, d.y, 0, 6, 1.6, ['#c9e08a', '#7ab85c', '#d9b48a'], 2.2, 0.5); } }
     d.ev = 0; d.hitV = 0;
     if (!d.live) this.throwEnd();
   },
@@ -141,7 +141,7 @@ const Game = {
       this.go('caught');
     } else if (d.state === 2) {
       P.str++; this.msg = { text: 'Splash!', sub: '+1 throw, back to the last lie', col: '#6cc4ff' };
-      Sfx.splash(); if (!this.fast) { proj(d.x, d.y); Confetti.burst(18, ['#6cc4ff', '#bfe6ff', '#ffffff'], PX, PY); }
+      Sfx.splash(); if (!this.fast) { Fx.ring(d.x, d.y, 0, 2.4, '#effcf4', 0.6); Fx.ring(d.x, d.y, 0, 1.5, '#bfe6ff', 0.9); proj(d.x, d.y); Confetti.burst(18, ['#6cc4ff', '#bfe6ff', '#ffffff'], PX, PY); }
       this.go('water');
     } else if (d.state === 3) {
       P.str++; this.msg = { text: 'Out of bounds', sub: '+1 throw, back to the last lie', col: '#ff9a8a' };
@@ -368,7 +368,7 @@ function frame(dt) {
   const key = Game.key();
   if (View.dirty || moving || key !== lastKey || Game.animating()) {
     View.dirty = false; lastKey = key;
-    drawScene(Game);
+    drawScene(Game, dt);
     // behind a menu the hole is a still picture with a light blur. Browsers without a canvas filter keep it sharp
     if (UI.screen) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
     else if (Game.players.length) hud();
