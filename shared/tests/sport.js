@@ -5,12 +5,13 @@
 // turns: true skips the running and two-people checks. calm and win run in the page. Expect "flows ok". Look at the screenshots in OUTDIR
 // settle: ms before a move is judged (240), for what must turn round first
 // btn: the buttons a touch screen shows, when they are not the kit's two (.tb): skips the check that those two reach the game
+// page(p): prepares every page before it opens (made-up answers for a game that asks the network)
 // up: true when the game's y grows up the screen. versus: the number of its only mode for two people, against each other
 const fs = require('fs'), path = require('path');
 const { chromium, checker, wait, until } = require('./pw');
 module.exports = async (dir, o) => {
   const out = process.argv[2] || '.', url = 'file://' + path.join(dir, 'index.html'), ok = checker(), errs = [], vs = o.versus || 2; fs.mkdirSync(out, { recursive: true }); const br = await chromium.launch();
-  const open = async (opt, resort) => { const p = await br.newPage(opt); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); await p.addInitScript(([h, c, w, r, d]) => { if (r) window.RESORT = 1; window.__calm = (0, eval)('(' + c + ')'); window.__win = (0, eval)('(' + w + ')'); window.__down = d; Object.defineProperty(window, 'V', { get: () => window[h] }); }, [o.hook, 'function ' + o.calm, 'function ' + o.win, resort, o.up ? -1 : 1]); await p.goto(url); await p.waitForFunction(() => window.V && window.V.Game); return p; };
+  const open = async (opt, resort) => { const p = await br.newPage(opt); if (o.page) await o.page(p); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); await p.addInitScript(([h, c, w, r, d]) => { if (r) window.RESORT = 1; window.__calm = (0, eval)('(' + c + ')'); window.__win = (0, eval)('(' + w + ')'); window.__down = d; Object.defineProperty(window, 'V', { get: () => window[h] }); }, [o.hook, 'function ' + o.calm, 'function ' + o.win, resort, o.up ? -1 : 1]); await p.goto(url); await p.waitForFunction(() => window.V && window.V.Game); return p; };
   try {
     const pg = await open({ viewport: { width: 1280, height: 720 } }), G = (f, a) => pg.evaluate(f, a), K = pg.keyboard, screen = () => G(() => V.UI.screen), shot = n => pg.screenshot({ path: `${out}/flow_${n}.png` }), saved = k => G(k => JSON.parse(localStorage.getItem(k)), o.key + '.' + k);
     await wait(250); await shot('01_title'); await K.press('Enter'); await wait(150); ok(await screen() === 'main' && !(await pg.$('[data-act=resort]')), 'Enter opens the main menu, with no resort link on the standalone page');

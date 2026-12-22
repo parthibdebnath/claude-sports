@@ -29,9 +29,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `carfootball/`: "Car Football", buggies and a giant patchwork ball in a walled ground, one to three cars a side, for one or two people. One build output, `carfootball/index.html`. No online play.
 - `pinball/`: "Pinball", two painted tables with ramps, targets, a hole and multiball, one person against the house score or two in turns. One build output, `pinball/index.html`. No online play.
 - `wordbomb/`: "Word Bomb", type a word that holds the letters on the bomb before its fuse runs out, one person against one to three CPU players or two to four people in turns. One build output, `wordbomb/index.html`. No online play.
+- `wikirace/`: "Wiki Race", get from one article to another by its links alone, in the fewest clicks or the fastest time, one to four people in turns, with articles from Wikipedia's API or a bundled pocket book. One build output, `wikirace/index.html`. No online play.
 - `shared/sport.js`, `shared/sport.html`, `shared/sport-build.js`: the menus, two-button input, touch stick, scoreboard and loop for team games (Ice Hockey, American Football, Ultimate Frisbee). See "The team-game kit" below.
 - `shared/net.js`: online play between devices (WebRTC, one device hosts). Soccer, bowling and racing concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`), a static server (`serve.js`) that the other tests reuse and the performance test (`perf.js`).
 - `shared/core.js`: what canvas games have in common (input, audio synth, storage, loop, canvas sizing). Every game except Soccer and the courts game (tennis and badminton) concatenates it first. See "Shared core" below.
+- `shared/face.js`: a large face with moods for big figures (Word Bomb, Wiki Race), drawn over the head from `shared/figure.js`.
 - `shared/art.js` and `shared/figure.js`: the drawing kit (one global, `Art`) behind the look every game shares: light from the upper right, violet shadows, outlined jointed people, textured surfaces and HUD plates. Use it for all new art. See `handoff.md` → "The drawing kit and the art direction".
 - `resort/`: the hub page (`resort/src/index.html`, card pictures in `resort/src/art.js`) and `resort/build.js`, which assembles hub plus games into `site/` (generated, gitignored).
 - `handoff.md`: the detailed reference: architecture, ball/AI/keeper internals, tuning values, deploy procedure and known traps. Read the relevant section before changing game logic. Keep it up to date when behaviour changes.
@@ -42,13 +44,13 @@ Each game is named for its sport, plainly (Soccer, Bowling, Chess), at the owner
 
 ## Guidelines for every session
 
-Read these before changing anything. They keep twenty-six games built by different sessions feeling like one resort.
+Read these before changing anything. They keep twenty-seven games built by different sessions feeling like one resort.
 
 1. **Orient first.** Read this file, `prompt.md` (the owner's roadmap), `notes.md` (options already given) and the `handoff.md` section of the game you are touching. Run `git log --oneline -10`: other sessions and the owner commit here too, sometimes as patches.
 2. **Controls follow `CONTROLS.md`.** Every action gets a role (a main, b second or back, x and y extras, hold, l / r pair). Build key maps with `stdKeys()`, so Space and J are always the main action, K always the second, Shift only ever sprint-style holding, Esc/P/Start pause, and two people on one keyboard split into W A S D + Space/F/G and arrows + . / Enter. Hints read the real binding, never a hard-coded key name. Add every new game to `shared/tests/controls.js`.
 3. **One look.** Draw with `Art` and follow the art direction in `notes.md` §7, which the owner approved for every game (December 2026). Bake still scenery, and never declare a global called `Art` in a game.
 4. **Menus look and work alike.** Title screen, then main menu, then setup, then the game. Enter, Space or A confirms. Esc, Backspace or B goes back. Pause opens a menu with Resume, How to play, Settings, Restart and Quit. A result screen offers Play again. With `window.RESORT` set, show "← Resort" on the title and "Back to the resort" in the main menu (links to `../index.html`). Copy the HTML and CSS shell of an existing game rather than inventing new styles.
-5. **Low power on every device.** Build canvas games on `shared/core.js`: canvas scale capped at `DPR_CAP`, a fixed-step `Stepper`, and the idle-rate `Loop` with an honest `busy()`. Draw static scenery once into cached layers, and allocate nothing per frame. One self-contained `index.html` per game, ideally under about 150 KB, with no image or audio files and no runtime dependencies. Check with `shared/tests/perf.js`.
+5. **Low power on every device.** Build canvas games on `shared/core.js`: canvas scale capped at `DPR_CAP`, a fixed-step `Stepper`, and the idle-rate `Loop` with an honest `busy()`. Draw static scenery once into cached layers, and allocate nothing per frame. One self-contained `index.html` per game, ideally under about 150 KB, with no image or audio files and no runtime dependencies. Word Bomb is the exception: its word list takes it to about 280 KB. Check with `shared/tests/perf.js`.
 6. **A game is done when it is tested.** Each game needs a `tests/logic.js` (rules, physics and CPU, headless where possible) and a `tests/flows.js` (menus and a real keyboard game, a phone with touch, the resort link, no console errors). Run them, plus `shared/tests/controls.js` and `resort/tests/hub.js`, and look at the screenshots before committing. Try to break things: rapid presses, pause mid-action, phones in both orientations.
 7. **Adding a game.** Give it its own folder with `build.js` and `src/`, a card in `GAMES` in `resort/src/index.html` with a picture in `resort/src/art.js`, an entry in `ONE_FILE` in `resort/build.js`, and checks in `resort/tests/hub.js` and `shared/tests/controls.js`. Then add a section here and in `handoff.md`.
 8. **Builds are committed.** Edit `src/`, rebuild with `node resort/build.js`, and commit the sources and the rebuilt outputs together. The deployed site copies committed outputs only.
@@ -118,6 +120,7 @@ node waterslides/build.js                # shared/sport.js + waterslides/src -> 
 node carfootball/build.js                # shared/sport.js + carfootball/src -> carfootball/index.html
 node pinball/build.js                    # shared/sport.js + pinball/src -> pinball/index.html
 node wordbomb/build.js                   # shared/sport.js + wordbomb/src -> wordbomb/index.html
+node wikirace/build.js                   # shared/sport.js + wikirace/src -> wikirace/index.html
 node frisbee/build.js                    # shared/sport.js + frisbee/src -> frisbee/index.html
 node resort/build.js [--no-games]        # rebuilds every game (unless --no-games), then assembles site/
 node shared/tests/serve.js site 8080     # try the whole resort at http://127.0.0.1:8080/
@@ -170,6 +173,8 @@ node tests/logic.js [N] [part]           # pinball/: the plunger, flippers, catc
 node tests/flows.js OUTDIR               # pinball/: shared/tests/sport.js with `turns` plus the plunger, each flipper by key, a short tap, a nudge, a ramp, multiball, the bonus and two people; expect "flows ok"
 node tests/logic.js [N] [part]           # wordbomb/: the word list, every refusal, passing, hot words, lives, the end and person-like bots against each level (parts: rules, people); expect "logic ok"
 node tests/flows.js OUTDIR               # wordbomb/: shared/tests/sport.js with `turns` and `btn` plus typing by keys, gamepad and taps, a refused word and the explosion; expect "flows ok"
+node tests/logic.js [N] [part]           # wikirace/: the pocket book's links and pars, a race, ranking, and the requests, redirects, cache and failures of the Wikipedia source against made-up answers; expect "logic ok"
+node tests/flows.js OUTDIR               # wikirace/: shared/tests/sport.js with `turns`, `btn` and `page` plus the reader's safety, links by mouse, keys, gamepad and taps, the clock, one's own pair, a busy Wikipedia, two people and the credit; expect "flows ok"
 # racing's tests do not cover two players or online play
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
 node shared/tests/controls.js            # repo root, after the builds: every game's key map follows CONTROLS.md; expect "controls ok"
@@ -252,7 +257,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - Ice Hockey: `sim.js` has no DOM, step `1/120` s, metres, `y` down the screen. A match's rules, CPU and keeper are all in `Match`. A person's team-mates and keeper always play at League level. Rerun the `people` part of `tests/logic.js` after touching `LEVELS` or shooting.
 - American Football: units are yards. `LEVELS[3]` is the strength of a person's team-mates. A pass is led to where the route will be (`lead`), and the receiver rings use the same function as the CPU passer (`open`).
 - Ultimate Frisbee: units are metres. A person's player with the stick at rest is run by the CPU's `brain` (it never dives for them).
-- Debug hooks `window.__ice`, `window.__foot`, `window.__fris`, `window.__hoop`, `window.__pool`, `window.__table`, `window.__curl`, `window.__sumo`, `window.__dodge`, `window.__ski`, `window.__track`, `window.__slide`, `window.__carfoot`, `window.__pinball`, `window.__bomb`. Storage prefixes `icehockey.`, `football.`, `frisbee.`, `basketball.`, `pool.`, `tabletennis.`, `curling.`, `sumo.`, `dodgeball.`, `skiing.`, `athletics.`, `waterslides.`, `carfootball.`, `pinball.`, `wordbomb.`. Details are in `handoff.md`.
+- Debug hooks `window.__ice`, `window.__foot`, `window.__fris`, `window.__hoop`, `window.__pool`, `window.__table`, `window.__curl`, `window.__sumo`, `window.__dodge`, `window.__ski`, `window.__track`, `window.__slide`, `window.__carfoot`, `window.__pinball`, `window.__bomb`, `window.__wiki`. Storage prefixes `icehockey.`, `football.`, `frisbee.`, `basketball.`, `pool.`, `tabletennis.`, `curling.`, `sumo.`, `dodgeball.`, `skiing.`, `athletics.`, `waterslides.`, `carfootball.`, `pinball.`, `wordbomb.`, `wikirace.`. Details are in `handoff.md`.
 
 ### Bowling (bowling)
 

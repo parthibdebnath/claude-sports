@@ -734,6 +734,7 @@ class Match {
 // shared/sport.js: everything around a two-button team game that is not the game: menus, two people's input, the touch stick and
 // buttons, the canvas, the still picture behind menus and the main loop. Ice Hockey, American Football and Ultimate Frisbee use it.
 // Load order: core, art, figure, the game's base.js (declares GAME, ST, SETTINGS and Sfx), sim, render, sport, ui (calls boot())
+// Game.rest(): true while nothing moves in play (a page being read), so that the loop may idle until the next key or tap
 // GAME.turns: one set of controls that people pass round (or a game for one). GAME.move, playSub, watchSub, best(): words for the help, the menu and its foot
 // Game.ptr(type, x, y, e)? gets the pointer over the canvas in play first ('down', 'move', 'up') and returns true when it used it
 // GAME: { name, tag, hook ('__puck'), act, alt (button names), modes [{name, sub, humans, names}] (humans: [team, slot] per person),
@@ -901,7 +902,7 @@ function boot(debug) {
   cv = document.getElementById('game'); ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize);
   Input.init(); Touch.init(); if (isTouch) Input.last = 'touch'; Game.startDemo(); UI.init();
   window[GAME.hook] = Object.assign({ Game, UI, SETTINGS, Input, View, Touch, playerInput, Fx }, debug);
-  Loop.start({ frame, busy: () => !UI.screen, hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
+  Loop.start({ frame, busy: () => !UI.screen && !(Game.rest && Game.rest()), hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
 }
 
 // ---------- drawing the three games share

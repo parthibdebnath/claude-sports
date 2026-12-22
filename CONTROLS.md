@@ -50,6 +50,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | Car Football | boost while held | jump the way you point | | | | | not used |
 | Pinball | the plunger, and both flippers in play | nudge | | | | | not used |
 | Word Bomb | types the picked letter on a gamepad | deletes on a gamepad | | | | | X sends the word. On a keyboard the letter keys type, Backspace deletes, Enter sends and only Esc pauses |
+| Wiki Race | follow the picked link (left and right pick, up and down scroll) | back to the article before | | | | | not used |
 | Chess | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)

@@ -150,8 +150,8 @@ You listed: bowling, tennis, badminton, volleyball, golf, American football, fri
 - Sudoku, crosswords, word games (S–M).
 - Fishing (S). A calm resort activity with timing.
 - Sports trivia quiz (S).
-- Wikipedia race (M). Start at one article and reach a target article by clicking only the links on the page, fewest clicks or fastest time wins. 1–4 hot-seat, or online with one host picking the pair (turn-based, so lag matters little). Article text and links come from Wikipedia's free public API, which browsers can call directly. Wikipedia text is CC BY-SA, so credit it on the results screen. "Wikipedia" is Wikimedia's trademark, so the game needs its own original name and look.
-- Word bomb (S). A letter pair such as "ING" or "QU" is shown with a fuse. Each player must type a real word that contains it before the fuse burns out, and then the next player gets a new pair. The fuse gets shorter as the game goes on. Last player still in wins. 1–4 hot-seat, or online with turns passed by the host. The word list is the main cost: a compact list of common words, bundled in the file, with no runtime dependencies (S–M).
+- Wikipedia race (M). **Built (December 2026) as Wiki Race, in `wikirace/`, without online play.** Start at one article and reach a target article by clicking only the links on the page, fewest clicks or fastest time wins. 1–4 hot-seat, or online with one host picking the pair (turn-based, so lag matters little). Article text and links come from Wikipedia's free public API, which browsers can call directly. Wikipedia text is CC BY-SA, so credit it on the results screen. "Wikipedia" is Wikimedia's trademark, so the game needs its own original name and look.
+- Word bomb (S). **Built (December 2026), in `wordbomb/`, without online play.** A letter pair such as "ING" or "QU" is shown with a fuse. Each player must type a real word that contains it before the fuse burns out, and then the next player gets a new pair. The fuse gets shorter as the game goes on. Last player still in wins. 1–4 hot-seat, or online with turns passed by the host. The word list is the main cost: a compact list of common words, bundled in the file, with no runtime dependencies (S–M).
 
 **Resort gimmicks and meta-features**
 - A walkable resort map: a small top-down plaza where each building is a game, as an alternative to a plain menu.
@@ -221,7 +221,9 @@ The request: games for web and phones that differ from each other more than tenn
 
 - **Pinball** from this table is built (December 2026), in `pinball/`.
 
-- **Word Bomb** from this table is built (December 2026), in `wordbomb/`.
+- **Word Bomb** from §3 is built (December 2026), in `wordbomb/`.
+
+- **Wiki Race** from §3 is built (December 2026), in `wikirace/`.
 
 **Games from your list that are weaker fits**
 - American football: many players, set plays and many rules. Plays are hard to call with touch controls. Effort L.

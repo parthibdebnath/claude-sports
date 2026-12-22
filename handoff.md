@@ -252,7 +252,6 @@ The project is not linked to the repo, so a push does not deploy by itself. The 
 - The referee is still cosmetic: it follows play and shows cards, but there is no advantage rule and no linesman.
 - Ideas not done: a league mode, a team editor, commentary text and a vertical camera orientation. Portrait phones get a rotate prompt, not a layout (see "Touch controls and low power"). The league, team editor and commentary are left out on purpose to keep the game simple, as are substitutions, extra time and linesmen.
 - Not measured on real devices: the touch changes and the low-power values below were set by reading code and by emulation, not by timing on a phone.
-- Not started: a Wikipedia race game (start article, target article, click links only). Planned as an M-sized idea in `notes.md` §3, with the API and attribution notes there.
 - Keep the work original (see "What it is"): new names, art and identity.
 
 ## Bowling (bowling)
@@ -821,6 +820,20 @@ From the backlog entry on the branch `claude/nifty-ramanujan-m99o90`. Built in D
 - **Not built.** Online play from the backlog entry.
 - Debug hook `window.__bomb`. localStorage keys start with `wordbomb.`.
 
+## Wiki Race (wikirace)
+
+From the backlog entry on the branch `claude/nifty-ramanujan-m99o90`. Built in December 2026. `node tests/logic.js` and `node tests/flows.js OUTDIR`.
+
+- **Not yet checked: live Wikipedia.** Its API answered every request from the build container with 429 (too many requests from that shared address), so the source is tested only against made-up answers in the API's format (`tests/wiki.js`). Play one race with the network on before a release, and look at a long article and a table. The Wikipedia pairs and their pars in `PAIRS` were chosen by hand and are not measured.
+- **Sources.** `Wiki` and `Pocket` in sim.js have the same three calls: `pair`, `about` and `page`. `Pocket` is `src/pocket.js`, 52 short articles written for this game. It works offline, takes over when Wikipedia is busy or away, and is what Watch uses. Its par is the shortest way plus one.
+- **Requests.** `action=query` with `extracts` for the target, `action=parse` for articles, both with `origin=*` and no cookies. Its 429 replies carry no CORS header, so a browser sees them as a failed request (`net`), not as `busy`. Each article is asked for once and the last 40 are kept. The resort sends only the titles that a player opens.
+- **Safety.** `clean()` in reader.js never puts the answer into the page as HTML. It parses it into a document that runs and loads nothing, then copies only known elements, text and links to articles. Titles go in through `textContent` or `esc()`. Keep it so.
+- **Rules.** Going back is a click. A missing article or a failed request is not. The clock stands still while an article is on its way. A redirect counts as its real title.
+- **View.** The book, the bar and the cards are page elements over the canvas (`Book` in ui.js). The canvas has the room, the wall map with its pins and the reader. While a page is read `Game.rest()` lets the loop idle, and the race clock then goes by the real time.
+- **Licence.** Wikipedia's text is CC BY-SA 4.0. Every article and the result screen credit it, and the result links to each article read. The name and look are our own.
+- **Not built.** Online play from the backlog entry, side tables and pictures.
+- Debug hook `window.__wiki`. localStorage keys start with `wikirace.`.
+
 ## Volleyball (volleyball)
 
 Beach volleyball, two against two, seen from the side. Built and tested in December 2026, and the pilot for the art direction. `node tests/logic.js [N] [rules|cpu|people]` (plain Node, the three parts can run side by side) and `node tests/flows.js OUTDIR` from `volleyball/`.
@@ -917,6 +930,7 @@ Each budget is the first measured run rounded up, with the measurement in bracke
 | Ice Hockey | 16.7 / 33.4 ms | 2.9 ms | 22.4 ms | 131 KB |
 | American Football | 33.3 / 33.4 ms | 4.2 ms | 27.7 ms | 141 KB |
 | Ultimate Frisbee | 16.7 / 33.4 ms | 3.1 ms | 21.0 ms | 120 KB |
+| Wiki Race | 16.7 / 16.7 ms | 0.6 ms | 8 ms | 147 KB |
 | Word Bomb | 33.3 / 49.9 ms | 2.9 ms | 29 ms | 281 KB |
 | Pinball | 16.7 / 33.4 ms | 2.4 ms | 20 ms | 137 KB |
 | Car Football | 33.3 / 50 ms | 5 ms | 34 ms | 133 KB |
@@ -957,6 +971,7 @@ Commands:
 - Car Football: `node shared/tests/perf.js carfootball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Pinball: `node shared/tests/perf.js pinball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Word Bomb: `node shared/tests/perf.js wordbomb --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 320`
+- Wiki Race: `node shared/tests/perf.js wikirace --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 110` (p95 is the shrinking phase, when the ground is drawn in full each frame)
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
@@ -967,7 +982,7 @@ Rules for every game: cap the canvas ratio with `fitCanvas`, run frames at the i
 
 The card pictures and the dusk sky are in `resort/src/art.js`, one function per game as `art(g, w, h)`. `resort/build.js` puts `shared/art.js`, `shared/figure.js` and that file into the page at `/*__ART__*/`, so open `site/index.html`, not `resort/src/index.html`. All of it is painted once per resize (about 350 ms on the 4x slowed phone profile), then the page idles.
 
-`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee, Basketball, Pool, Table Tennis, Curling, Sumo, Dodgeball, Skiing, Athletics, Water Slides, Car Football, Pinball, Word Bomb). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
+`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee, Basketball, Pool, Table Tennis, Curling, Sumo, Dodgeball, Skiing, Athletics, Water Slides, Car Football, Pinball, Word Bomb, Wiki Race). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
 
 **Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` (`copyGame`) adds `<script>window.RESORT = 1</script>` after `<head>` in each game page it copies into `site/`. With that flag (`FROM_RESORT` in each game's `ui.js`) the game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu, both going to `../index.html`. The flag survives a reload and works from disk. The standalone builds (`sevens-rush.vercel.app`, each game's own `index.html`) have no flag and show no resort link. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
 
