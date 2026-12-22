@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#f4f1ff;--mut:#b7b0d6;--acc:#ffd23f;--card:rgba(24,18,52,.72)}
+:root{--ink:#f4f1ff;--mut:#b7b0d6;--acc:#ffd23f;--card:#1a1740}
 *{box-sizing:border-box}
 html{background:#120d2b}
 html,body{margin:0;min-height:100%;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif}
@@ -17,13 +17,13 @@ body{padding:max(20px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-rig
 #sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
 header{max-width:1180px;margin:0 auto 26px;display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
 h1{margin:0;font-weight:900;font-style:italic;text-transform:uppercase;line-height:.88;font-size:clamp(40px,7.5vw,92px);letter-spacing:-.02em}
-h1 span{display:block}
-h1 span:last-child{color:var(--acc);text-shadow:0 0 24px rgba(255,210,63,.35)}
+h1 span{display:block;text-shadow:4px 5px 0 #2b1f6a}
+h1 span:last-child{color:var(--acc);text-shadow:4px 5px 0 #a34a1e,0 0 24px rgba(255,210,63,.25)}
 header p{margin:0 0 6px;color:var(--mut);max-width:34ch;font-size:clamp(15px,1.6vw,18px)}
 h2{max-width:1180px;margin:30px auto 12px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 .grid{max-width:1180px;margin:0 auto;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 .grid.soon{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-.card{position:relative;display:flex;flex-direction:column;text-align:left;text-decoration:none;color:inherit;font:inherit;background:var(--card);border:2px solid rgba(255,255,255,.08);border-radius:18px;padding:0;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
+.card{position:relative;display:flex;flex-direction:column;text-align:left;text-decoration:none;color:inherit;font:inherit;background:var(--card);border:2px solid #2f2b66;border-radius:16px;box-shadow:0 6px 0 #0c0a26,0 14px 26px rgba(8,4,24,.4);padding:0;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
 .card canvas{display:block;width:100%;aspect-ratio:16/9;background:var(--bg)}
 .card .txt{padding:12px 16px 16px}
 .card b{display:block;font-size:22px;font-weight:800}
@@ -34,14 +34,14 @@ h2{max-width:1180px;margin:30px auto 12px;font-size:14px;letter-spacing:.14em;te
 .pic{position:relative;display:block}
 .card .go{position:absolute;right:12px;bottom:12px;background:var(--acc);color:#1a1530;font-weight:800;font-size:14px;padding:6px 14px;border-radius:999px;opacity:0;transform:translateY(4px);transition:.15s}
 .card.last .go{opacity:1;transform:none}
-.card:hover,.card:focus-visible,.card.sel{transform:translateY(-3px);border-color:var(--acc);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 4px rgba(255,210,63,.15);outline:none}
+.card:hover,.card:focus-visible,.card.sel{transform:translateY(-3px);border-color:var(--acc);box-shadow:0 9px 0 #0c0a26,0 18px 34px rgba(8,4,24,.5),0 0 0 4px rgba(255,210,63,.2);outline:none}
 .card:hover .go,.card:focus-visible .go,.card.sel .go{opacity:1;transform:none}
 .soon .card{cursor:default}
-.soon .card canvas{aspect-ratio:2/1;filter:saturate(.55) brightness(.8)}
+.soon .card canvas{aspect-ratio:2/1;filter:saturate(.7) brightness(.82)}
 .soon .card .txt{padding:8px 12px 12px}
 .soon .card b{font-size:16px}
 .soon .card small{font-size:12px}
-.soon .card:hover,.soon .card:focus-visible,.soon .card.sel{border-color:rgba(255,255,255,.35);box-shadow:none}
+.soon .card:hover,.soon .card:focus-visible,.soon .card.sel{border-color:rgba(255,255,255,.45)}
 #toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#241c4d;border:2px solid var(--acc);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
@@ -60,6 +60,7 @@ footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
 <div id="toast" role="status"></div>
 <script>
 'use strict';
+/*__ART__*/
 // ---------- the games. Open ones link to their own folder, so nothing loads until it is picked
 const GAMES = [
   { id: 'sevens-rush', name: 'Soccer', sub: 'Seven-a-side arcade football', tags: ['1–4 players', 'Online', 'Cup'], bg: '#1f6b3a', art: football },
@@ -67,9 +68,9 @@ const GAMES = [
   // the courts game plays both racket sports, and the card picks which one it opens with
   { id: 'tennis', href: 'courts/index.html?sport=tennis', name: 'Tennis', sub: 'Hard, clay or grass courts', tags: ['1–2 players', 'CPU rivals'], bg: '#2f7d4f', art: tennis },
   { id: 'badminton', href: 'courts/index.html?sport=badminton', name: 'Badminton', sub: 'Shuttle duels indoors', tags: ['1–2 players', 'CPU rivals'], bg: '#355a9c', art: badminton },
-  { id: 'golf', name: 'Mini Golf', sub: 'Nine holes after dark', tags: ['1–4 players', 'CPU golfers'], bg: '#0e3a2e', art: golf },
+  { id: 'golf', name: 'Mini Golf', sub: 'Nine garden holes', tags: ['1–4 players', 'CPU golfers'], bg: '#0e3a2e', art: golf },
   { id: 'racing', name: 'Racing', sub: 'Top-down track racing', tags: ['1–4 players', 'Online', 'CPU rivals'], bg: '#5a5a66', art: racing },
-  { id: 'airhockey', name: 'Air Hockey', sub: 'Neon air hockey, two thumbs, one phone', tags: ['1–2 players', 'CPU rival'], bg: '#151a3a', art: airhockey },
+  { id: 'airhockey', name: 'Air Hockey', sub: 'Fast pucks at the arcade', tags: ['1–2 players', 'CPU rival'], bg: '#151a3a', art: airhockey },
   { id: 'discgolf', name: 'Disc Golf', sub: 'Nine holes through the pines', tags: ['1–4 players', 'CPU throwers'], bg: '#2f6b3a', art: discgolf },
   { id: 'bumper', name: 'Bumper Cars', sub: 'Knock rivals off the arena', tags: ['1–2 players', 'CPU drivers'], bg: '#3a1d4a', art: bumper },
   { id: 'chess', name: 'Chess', sub: 'A quiet game in the lounge', tags: ['1–2 players', 'CPU rivals'], bg: '#6b4a2f', art: chess },
@@ -99,167 +100,13 @@ function paint() {
     if (!w || !h) return;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = getComputedStyle(c).getPropertyValue('--bg'); g.fillRect(0, 0, w, h);
-    const sh = g.createRadialGradient(w * .5, h * .35, 0, w * .5, h * .5, w * .7); sh.addColorStop(0, 'rgba(255,255,255,.16)'); sh.addColorStop(1, 'rgba(0,0,0,.3)');
-    g.fillStyle = sh; g.fillRect(0, 0, w, h);
     g.save(); arts[i](g, w, h); g.restore();
   });
   sky();
 }
 function sky() {
   const cv = document.getElementById('sky'), w = innerWidth, h = innerHeight, dpr = Math.min(1.5, window.devicePixelRatio || 1);
-  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0c0822'); gr.addColorStop(.6, '#2a1650'); gr.addColorStop(1, '#5a2a5e');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  // seeded stars, so a resize does not reshuffle them
-  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 140; i++) { g.globalAlpha = .25 + rnd() * .6; g.fillStyle = '#fff'; g.fillRect(rnd() * w, rnd() * h * .7, 1.5, 1.5); }
-  g.globalAlpha = 1;
-  // moon and the resort skyline: hills, a stadium bowl and floodlights
-  g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(w * .86, h * .14, Math.min(w, h) * .05, 0, 7); g.fill();
-  g.fillStyle = '#1b1238'; g.beginPath(); g.moveTo(0, h);
-  for (let x = 0; x <= w; x += 20) g.lineTo(x, h * .84 - Math.sin(x / w * 5 + 1) * h * .04 - Math.sin(x / w * 13) * h * .015);
-  g.lineTo(w, h); g.fill();
-  const bx = w * .68, by = h * .82, bw = Math.min(260, w * .3);
-  g.fillStyle = '#251a4a'; g.beginPath(); g.ellipse(bx, by, bw / 2, bw * .16, 0, Math.PI, 0); g.fill();
-  for (const fx of [bx - bw * .55, bx + bw * .55]) {
-    g.fillStyle = '#251a4a'; g.fillRect(fx - 2, by - bw * .5, 4, bw * .5);
-    const lg = g.createRadialGradient(fx, by - bw * .5, 0, fx, by - bw * .5, bw * .5); lg.addColorStop(0, 'rgba(255,240,190,.5)'); lg.addColorStop(1, 'rgba(255,240,190,0)');
-    g.fillStyle = lg; g.beginPath(); g.arc(fx, by - bw * .5, bw * .5, 0, 7); g.fill();
-    g.fillStyle = '#fff4c8'; g.fillRect(fx - 7, by - bw * .5 - 4, 14, 6);
-  }
-}
-// small drawing helpers for the card art
-const C = (g, x, y, r, f, s, lw) => { g.beginPath(); g.arc(x, y, r, 0, 7); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = lw || 2; g.stroke(); } };
-const shadow = (g, x, y, rx) => { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, y, rx, rx * .28, 0, 0, 7); g.fill(); };
-function stripes(g, w, h, a, b, n) { for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(i * w / n, 0, w / n + 1, h); } }
-function football(g, w, h) {
-  stripes(g, w, h, 'rgba(0,0,0,.08)', 'rgba(255,255,255,.04)', 8);
-  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.strokeRect(w * .62, h * .2, w * .5, h * .6); g.beginPath(); g.arc(w * .2, h * .5, h * .22, 0, 7); g.stroke();
-  // goal frame and net
-  g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(w * .8, h * .3, w * .12, h * .38);
-  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(w * .8 + i * w * .02, h * .3); g.lineTo(w * .8 + i * w * .02, h * .68); g.stroke(); }
-  const r = h * .17, x = w * .44, y = h * .52; shadow(g, x + r * .3, y + r * 1.05, r * .9); C(g, x, y, r, '#fff');
-  // a centre pentagon and five half-hidden patches at the rim, clipped to the ball
-  const pent = (cx, cy, s, a0) => { g.beginPath(); for (let i = 0; i < 5; i++) { const a = a0 + i * 1.2566; g.lineTo(cx + Math.cos(a) * s, cy + Math.sin(a) * s); } g.closePath(); g.fill(); };
-  g.save(); C(g, x, y, r); g.clip(); g.fillStyle = '#222'; pent(x, y, r * .3, -1.57);
-  for (let i = 0; i < 5; i++) { const a = i * 1.2566 + 1.57 - 1.2566 * 2; pent(x + Math.cos(a) * r * 1.02, y + Math.sin(a) * r * 1.02, r * .32, a); }
-  g.strokeStyle = '#222'; g.lineWidth = 1.5; for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.57; g.beginPath(); g.moveTo(x + Math.cos(a) * r * .3, y + Math.sin(a) * r * .3); g.lineTo(x + Math.cos(a) * r * .75, y + Math.sin(a) * r * .75); g.stroke(); }
-  g.restore(); C(g, x, y, r, null, '#222', 2);
-  g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 3; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x - r * 1.4 - i * 8, y - r * .5 + i * r * .5); g.lineTo(x - r * 2.6 - i * 8, y - r * .5 + i * r * .5); g.stroke(); }
-}
-function pin(g, x, y, s) {
-  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - s);
-  g.bezierCurveTo(x + s * .22, y - s, x + s * .22, y - s * .7, x + s * .1, y - s * .55); g.bezierCurveTo(x + s * .38, y - s * .3, x + s * .3, y - s * .05, x + s * .14, y);
-  g.lineTo(x - s * .14, y); g.bezierCurveTo(x - s * .3, y - s * .05, x - s * .38, y - s * .3, x - s * .1, y - s * .55); g.bezierCurveTo(x - s * .22, y - s * .7, x - s * .22, y - s, x, y - s); g.fill();
-  g.fillStyle = '#e53a4a'; g.fillRect(x - s * .1, y - s * .66, s * .2, s * .04); g.fillRect(x - s * .11, y - s * .6, s * .22, s * .04);
-}
-function bowling(g, w, h) {
-  g.fillStyle = '#e2b77c'; g.beginPath(); g.moveTo(w * .38, h * .3); g.lineTo(w * .62, h * .3); g.lineTo(w * .9, h); g.lineTo(w * .1, h); g.fill();
-  g.strokeStyle = 'rgba(120,70,30,.25)'; g.lineWidth = 1; for (let i = 1; i < 10; i++) { g.beginPath(); g.moveTo(w * (.38 + i * .024), h * .3); g.lineTo(w * (.1 + i * .08), h); g.stroke(); }
-  g.fillStyle = '#ff5fa2'; g.font = `900 italic ${h * .1}px Rubik,sans-serif`; g.textAlign = 'center'; g.shadowColor = '#ff5fa2'; g.shadowBlur = 12; g.fillText('BOWLING', w * .5, h * .2); g.shadowBlur = 0;
-  const rows = [[0], [-1, 1], [-2, 0, 2], [-3, -1, 1, 3]];
-  // back row first, so nearer pins overlap the ones behind
-  for (let r = 3; r >= 0; r--) for (const c of rows[r]) pin(g, w * .5 + c * w * .026, h * (.46 + (3 - r) * .045), h * (.19 + (3 - r) * .012));
-  const x = w * .5, y = h * .8, rr = h * .12; shadow(g, x, y + rr, rr); C(g, x, y, rr, '#3b82f6'); C(g, x - rr * .3, y - rr * .2, rr * .1, '#1a2a50'); C(g, x, y - rr * .4, rr * .1, '#1a2a50'); C(g, x + rr * .15, y - rr * .05, rr * .1, '#1a2a50');
-}
-function tennis(g, w, h) {
-  g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(w * .1, h * .15, w * .8, h * .7); g.beginPath(); g.moveTo(w * .5, h * .15); g.lineTo(w * .5, h * .85); g.moveTo(w * .1, h * .5); g.lineTo(w * .9, h * .5); g.stroke();
-  g.save(); g.translate(w * .38, h * .5); g.rotate(-.6); g.strokeStyle = '#222'; g.lineWidth = 5; g.beginPath(); g.ellipse(0, -h * .1, h * .17, h * .22, 0, 0, 7); g.stroke(); g.fillStyle = '#222'; g.fillRect(-4, h * .1, 8, h * .26); g.restore();
-  C(g, w * .66, h * .38, h * .1, '#d8f53a', '#fff', 2);
-}
-function badminton(g, w, h) {
-  g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(0, h * .45, w, 3);
-  const x = w * .5, y = h * .58; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - h * .25, y - h * .32); g.lineTo(x + h * .25, y - h * .32); g.lineTo(x + h * .07, y); g.lineTo(x - h * .07, y); g.fill();
-  g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 1; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(x + i * h * .1, y - h * .32); g.lineTo(x + i * h * .025, y); g.stroke(); }
-  C(g, x, y + h * .06, h * .08, '#f2e3c0');
-}
-function volleyball(g, w, h) {
-  g.fillStyle = '#7ec8e3'; g.fillRect(0, 0, w, h * .45); g.fillStyle = '#efd39a'; g.fillRect(0, h * .45, w, h);
-  g.fillStyle = '#333'; g.fillRect(w * .5 - 2, h * .2, 4, h * .6); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(w * .2, h * .22, w * .6, h * .14);
-  const x = w * .62, y = h * .62, r = h * .15; shadow(g, x, y + r * 1.1, r); C(g, x, y, r, '#fff', '#2b5aa0', 2);
-  g.strokeStyle = '#2b5aa0'; g.lineWidth = 2; g.beginPath(); g.arc(x - r, y, r, -.8, .8); g.stroke(); g.beginPath(); g.arc(x + r * .4, y + r, r, -2.6, -1.2); g.stroke();
-}
-function golf(g, w, h) {
-  g.fillStyle = '#5fb35a'; g.beginPath(); g.ellipse(w * .5, h * .7, w * .42, h * .25, 0, 0, 7); g.fill();
-  shadow(g, w * .58, h * .72, h * .08); C(g, w * .58, h * .7, h * .045, '#1d2b1a');
-  g.fillStyle = '#eee'; g.fillRect(w * .58 - 1.5, h * .15, 3, h * .55); g.fillStyle = '#ff4d4d'; g.beginPath(); g.moveTo(w * .58, h * .15); g.lineTo(w * .58 + h * .25, h * .22); g.lineTo(w * .58, h * .3); g.fill();
-  C(g, w * .32, h * .76, h * .05, '#fff', '#ccc', 1);
-}
-function gridiron(g, w, h) {
-  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(w * i / 8, 0); g.lineTo(w * i / 8, h); g.stroke(); }
-  g.save(); g.translate(w * .5, h * .52); g.rotate(-.5); g.fillStyle = '#8a4a22'; g.beginPath(); g.ellipse(0, 0, h * .3, h * .17, 0, 0, 7); g.fill();
-  g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(-h * .1, 0); g.lineTo(h * .1, 0); g.stroke(); for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * h * .04, -h * .04); g.lineTo(i * h * .04, h * .04); g.stroke(); } g.restore();
-}
-function frisbee(g, w, h) {
-  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(w * .78, 0, w * .22, h);
-  const x = w * .45, y = h * .45; shadow(g, x + 10, h * .85, h * .2);
-  g.fillStyle = '#ff7a3d'; g.beginPath(); g.ellipse(x, y, h * .3, h * .11, -.2, 0, 7); g.fill(); g.strokeStyle = '#c4501e'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, h * .22, h * .07, -.2, 0, 7); g.stroke();
-  g.strokeStyle = 'rgba(255,255,255,.6)'; g.setLineDash([6, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(w * .05, h * .7); g.quadraticCurveTo(w * .2, h * .3, x - h * .3, y); g.stroke(); g.setLineDash([]);
-}
-function hockey(g, w, h) {
-  g.fillStyle = '#e6f2fb'; g.fillRect(0, h * .2, w, h * .8); g.fillStyle = '#d84a4a'; g.fillRect(w * .5 - 2, h * .2, 4, h * .8); C(g, w * .5, h * .6, h * .18, null, '#4a7fd8', 2);
-  g.save(); g.translate(w * .4, h * .45); g.rotate(.5); g.fillStyle = '#7a4a2a'; g.fillRect(-3, -h * .4, 6, h * .55); g.fillRect(-3, h * .12, h * .2, 7); g.restore();
-  g.fillStyle = '#111'; g.beginPath(); g.ellipse(w * .62, h * .72, h * .09, h * .035, 0, 0, 7); g.fill(); g.fillRect(w * .62 - h * .09, h * .7, h * .18, h * .03);
-}
-function racing(g, w, h) {
-  g.fillStyle = '#3b3b44'; g.fillRect(0, h * .3, w, h * .5); g.fillStyle = '#fff'; for (let x = 0; x < w; x += 30) g.fillRect(x, h * .54, 16, 3);
-  const s = h * .08; for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#111' : '#fff'; g.fillRect(w * .82 + j * s, h * .3 + i * s * 1.05, s, s * 1.05); }
-  const x = w * .4, y = h * .55; g.fillStyle = '#e53a4a'; g.beginPath(); g.moveTo(x - h * .3, y + h * .06); g.lineTo(x - h * .25, y - h * .07); g.lineTo(x + h * .25, y - h * .05); g.lineTo(x + h * .35, y + h * .06); g.fill();
-  C(g, x - h * .18, y + h * .07, h * .06, '#111'); C(g, x + h * .2, y + h * .07, h * .06, '#111'); g.fillStyle = '#9fd3ff'; g.fillRect(x - h * .05, y - h * .1, h * .12, h * .06);
-}
-function airhockey(g, w, h) {
-  // the table, its glowing rail, the centre line and both goal slots
-  const tx = w * .08, ty = h * .14, tw = w * .84, th = h * .72;
-  g.fillStyle = '#0b1030'; g.beginPath(); g.roundRect(tx, ty, tw, th, h * .1); g.fill();
-  g.shadowColor = '#46e6ff'; g.shadowBlur = 14; g.strokeStyle = '#46e6ff'; g.lineWidth = 4; g.stroke(); g.shadowBlur = 0;
-  g.strokeStyle = 'rgba(255,79,216,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * .5, ty); g.lineTo(w * .5, ty + th); g.stroke(); C(g, w * .5, h * .5, h * .14, null, 'rgba(255,79,216,.7)', 2);
-  g.fillStyle = '#05071a'; g.fillRect(tx - 3, h * .36, 7, h * .28); g.fillRect(tx + tw - 4, h * .36, 7, h * .28);
-  // mallets, then the puck with a fading trail
-  const mallet = (x, y, c) => { C(g, x, y, h * .11, c); C(g, x, y, h * .06, 'rgba(255,255,255,.35)'); C(g, x, y, h * .035, c); };
-  mallet(w * .22, h * .58, '#46e6ff'); mallet(w * .8, h * .4, '#ff4fd8');
-  for (let i = 4; i > 0; i--) { g.globalAlpha = .12 * (5 - i); C(g, w * .56 - i * h * .07, h * .46 + i * h * .03, h * .06, '#fff7a8'); }
-  g.globalAlpha = 1; g.shadowColor = '#fff7a8'; g.shadowBlur = 12; C(g, w * .56, h * .46, h * .065, '#fff7a8'); g.shadowBlur = 0;
-}
-function pine(g, x, y, s) {
-  g.fillStyle = '#5a3a22'; g.fillRect(x - s * .06, y - s * .2, s * .12, s * .2);
-  g.fillStyle = '#1f4a2a'; for (let i = 0; i < 3; i++) { const yy = y - s * (.15 + i * .28), r = s * (.42 - i * .1); g.beginPath(); g.moveTo(x - r, yy); g.lineTo(x + r, yy); g.lineTo(x, yy - s * .45); g.fill(); }
-}
-function discgolf(g, w, h) {
-  g.fillStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.ellipse(w * .62, h * .8, w * .4, h * .14, 0, 0, 7); g.fill();
-  pine(g, w * .1, h * .7, h * .6); pine(g, w * .26, h * .5, h * .42); pine(g, w * .92, h * .62, h * .5);
-  // the basket: pole, rim, chains and the catch tray
-  const bx = w * .7, by = h * .84; shadow(g, bx, by, h * .12);
-  g.fillStyle = '#c9ced6'; g.fillRect(bx - 2, h * .26, 4, by - h * .26);
-  g.fillStyle = '#e8b33c'; g.beginPath(); g.ellipse(bx, h * .28, h * .13, h * .035, 0, 0, 7); g.fill();
-  g.strokeStyle = 'rgba(230,235,240,.8)'; g.lineWidth = 1; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(bx + i * h * .035, h * .29); g.lineTo(bx + i * h * .015, h * .5); g.stroke(); }
-  g.fillStyle = '#e8b33c'; g.beginPath(); g.ellipse(bx, h * .56, h * .15, h * .045, 0, 0, 7); g.fill(); g.fillStyle = '#9a7420'; g.fillRect(bx - h * .15, h * .56, h * .3, h * .06);
-  // the disc on a curving flight path
-  g.strokeStyle = 'rgba(255,255,255,.6)'; g.setLineDash([6, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(w * .08, h * .9); g.quadraticCurveTo(w * .3, h * .1, w * .46, h * .36); g.stroke(); g.setLineDash([]);
-  const x = w * .5, y = h * .4; g.fillStyle = '#ff7a2a'; g.beginPath(); g.ellipse(x, y, h * .14, h * .05, -.25, 0, 7); g.fill(); g.strokeStyle = '#c4501e'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, h * .1, h * .033, -.25, 0, 7); g.stroke();
-}
-function bumper(g, w, h) {
-  // a round platform with a ring of lights
-  const cx = w * .5, cy = h * .56, rx = w * .42, ry = h * .38;
-  g.fillStyle = '#1a0f26'; g.beginPath(); g.ellipse(cx, cy + h * .05, rx, ry, 0, 0, 7); g.fill();
-  g.fillStyle = '#4a5468'; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; for (let i = 1; i < 4; i++) { g.beginPath(); g.ellipse(cx, cy, rx * i / 4, ry * i / 4, 0, 0, 7); g.stroke(); }
-  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; C(g, cx + Math.cos(a) * rx * .97, cy + Math.sin(a) * ry * .95, h * .018, i % 2 ? '#ffd23f' : '#ff5d8f'); }
-  // two cars meeting, with a spark between them
-  const car = (x, y, a, c) => {
-    g.save(); g.translate(x, y); g.rotate(a); const L = h * .3, Wd = h * .2;
-    g.fillStyle = '#111'; g.beginPath(); g.roundRect(-L / 2 - 3, -Wd / 2 - 3, L + 6, Wd + 6, Wd * .5); g.fill();
-    g.fillStyle = c; g.beginPath(); g.roundRect(-L / 2, -Wd / 2, L, Wd, Wd * .42); g.fill();
-    C(g, -L * .1, 0, Wd * .22, '#f4f1ff'); g.fillStyle = '#c9ced6'; g.fillRect(-L * .36, -1.5, L * .14, 3); g.restore();
-  };
-  car(w * .33, h * .6, .15, '#ff5d8f'); car(w * .64, h * .5, 3.4, '#4cc3ff');
-  const sx = w * .49, sy = h * .55; g.strokeStyle = '#fff7a8'; g.lineWidth = 3; for (let i = 0; i < 8; i++) { const a = i * .785; g.beginPath(); g.moveTo(sx + Math.cos(a) * h * .03, sy + Math.sin(a) * h * .03); g.lineTo(sx + Math.cos(a) * h * .09, sy + Math.sin(a) * h * .09); g.stroke(); }
-}
-function chess(g, w, h) {
-  const n = 8, s = h * .9 / n, ox = (w - s * n) / 2, oy = h * .05; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#6b4a2f' : '#e8d2a6'; g.fillRect(ox + i * s, oy + j * s, s, s); }
-  const x = w * .5, y = h * .7, k = h * .5; g.fillStyle = '#fff'; g.strokeStyle = '#222'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(x - k * .3, y); g.lineTo(x + k * .3, y); g.lineTo(x + k * .2, y - k * .15); g.lineTo(x + k * .1, y - k * .5); g.quadraticCurveTo(x + k * .25, y - k * .8, x - k * .05, y - k * .9); g.lineTo(x - k * .25, y - k * .65); g.lineTo(x - k * .1, y - k * .55); g.lineTo(x - k * .2, y - k * .15); g.closePath(); g.fill(); g.stroke();
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); skyline(g, w, h);
 }
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(paint, 120); });
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(paint); paint();

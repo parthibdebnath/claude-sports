@@ -15,7 +15,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `chess/`: "Chess", chess against a CPU player at three levels or two people on one device, with take-backs, hints and a saved game. One build output, `chess/index.html`. No online play.
 - `shared/net.js`: online play between devices (WebRTC, one device hosts). Soccer, bowling and racing concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`), a static server (`serve.js`) that the other tests reuse and the performance test (`perf.js`).
 - `shared/core.js`: what canvas games have in common (input, audio synth, storage, loop, canvas sizing). Every game except Soccer and the courts game (tennis and badminton) concatenates it first. See "Shared core" below.
-- `resort/`: the hub page (`resort/src/index.html`) and `resort/build.js`, which assembles hub plus games into `site/` (generated, gitignored).
+- `shared/art.js` and `shared/figure.js`: the drawing kit (one global, `Art`) behind the look every game shares: light from the upper right, violet shadows, outlined jointed people, textured surfaces and HUD plates. Use it for all new art. See `handoff.md` → "The drawing kit and the art direction".
+- `resort/`: the hub page (`resort/src/index.html`, card pictures in `resort/src/art.js`) and `resort/build.js`, which assembles hub plus games into `site/` (generated, gitignored).
 - `handoff.md`: the detailed reference: architecture, ball/AI/keeper internals, tuning values, deploy procedure and known traps. Read the relevant section before changing game logic. Keep it up to date when behaviour changes.
 - `notes.md`: answers to the owner's "let me know my options" questions (surfaces, online play, more games).
 - `prompt.md`: the owner's roadmap. It covers soccer fixes, then growing this into a multi-sport "resort" with lazily loaded games behind a menu. It also says that when the owner asks to be told about further options, the answer goes in a root `notes.md`, not in chat.
@@ -28,13 +29,14 @@ Read these before changing anything. They keep ten games built by different sess
 
 1. **Orient first.** Read this file, `prompt.md` (the owner's roadmap), `notes.md` (options already given) and the `handoff.md` section of the game you are touching. Run `git log --oneline -10`: other sessions and the owner commit here too, sometimes as patches.
 2. **Controls follow `CONTROLS.md`.** Every action gets a role (a main, b second or back, x and y extras, hold, l / r pair). Build key maps with `stdKeys()`, so Space and J are always the main action, K always the second, Shift only ever sprint-style holding, Esc/P/Start pause, and two people on one keyboard split into W A S D + Space/F/G and arrows + . / Enter. Hints read the real binding, never a hard-coded key name. Add every new game to `shared/tests/controls.js`.
-3. **Menus look and work alike.** Title screen, then main menu, then setup, then the game. Enter, Space or A confirms. Esc, Backspace or B goes back. Pause opens a menu with Resume, How to play, Settings, Restart and Quit. A result screen offers Play again. With `window.RESORT` set, show "← Resort" on the title and "Back to the resort" in the main menu (links to `../index.html`). Copy the HTML and CSS shell of an existing game rather than inventing new styles.
-4. **Low power on every device.** Build canvas games on `shared/core.js`: canvas scale capped at `DPR_CAP`, a fixed-step `Stepper`, and the idle-rate `Loop` with an honest `busy()`. Draw static scenery once into cached layers, and allocate nothing per frame. One self-contained `index.html` per game, ideally under about 100 KB, with no image or audio files and no runtime dependencies. Check with `shared/tests/perf.js`.
-5. **A game is done when it is tested.** Each game needs a `tests/logic.js` (rules, physics and CPU, headless where possible) and a `tests/flows.js` (menus and a real keyboard game, a phone with touch, the resort link, no console errors). Run them, plus `shared/tests/controls.js` and `resort/tests/hub.js`, and look at the screenshots before committing. Try to break things: rapid presses, pause mid-action, phones in both orientations.
-6. **Adding a game.** Give it its own folder with `build.js` and `src/`, a card in `GAMES` in `resort/src/index.html` with drawn art, an entry in `ONE_FILE` in `resort/build.js`, and checks in `resort/tests/hub.js` and `shared/tests/controls.js`. Then add a section here and in `handoff.md`.
-7. **Builds are committed.** Edit `src/`, rebuild with `node resort/build.js`, and commit the sources and the rebuilt outputs together. The deployed site copies committed outputs only.
-8. **Write it down.** Update `handoff.md` (how it works, tuning values, traps) and this file when behaviour changes. When the owner asks for options, write them in `notes.md`, not in chat. Only ask the owner about permissions or outward-facing steps; make the other decisions and record them.
-9. **Deploy only when asked.** Follow "Deploying" below. Check the live files against the build afterwards.
+3. **One look.** Draw with `Art` and follow the art direction in `notes.md` §7, which the owner approved for every game (December 2026). Bake still scenery, and never declare a global called `Art` in a game.
+4. **Menus look and work alike.** Title screen, then main menu, then setup, then the game. Enter, Space or A confirms. Esc, Backspace or B goes back. Pause opens a menu with Resume, How to play, Settings, Restart and Quit. A result screen offers Play again. With `window.RESORT` set, show "← Resort" on the title and "Back to the resort" in the main menu (links to `../index.html`). Copy the HTML and CSS shell of an existing game rather than inventing new styles.
+5. **Low power on every device.** Build canvas games on `shared/core.js`: canvas scale capped at `DPR_CAP`, a fixed-step `Stepper`, and the idle-rate `Loop` with an honest `busy()`. Draw static scenery once into cached layers, and allocate nothing per frame. One self-contained `index.html` per game, ideally under about 150 KB, with no image or audio files and no runtime dependencies. Check with `shared/tests/perf.js`.
+6. **A game is done when it is tested.** Each game needs a `tests/logic.js` (rules, physics and CPU, headless where possible) and a `tests/flows.js` (menus and a real keyboard game, a phone with touch, the resort link, no console errors). Run them, plus `shared/tests/controls.js` and `resort/tests/hub.js`, and look at the screenshots before committing. Try to break things: rapid presses, pause mid-action, phones in both orientations.
+7. **Adding a game.** Give it its own folder with `build.js` and `src/`, a card in `GAMES` in `resort/src/index.html` with a picture in `resort/src/art.js`, an entry in `ONE_FILE` in `resort/build.js`, and checks in `resort/tests/hub.js` and `shared/tests/controls.js`. Then add a section here and in `handoff.md`.
+8. **Builds are committed.** Edit `src/`, rebuild with `node resort/build.js`, and commit the sources and the rebuilt outputs together. The deployed site copies committed outputs only.
+9. **Write it down.** Update `handoff.md` (how it works, tuning values, traps) and this file when behaviour changes. When the owner asks for options, write them in `notes.md`, not in chat. Only ask the owner about permissions or outward-facing steps; make the other decisions and record them.
+10. **Deploy only when asked.** Follow "Deploying" below. Check the live files against the build afterwards.
 
 ## Commands
 
@@ -138,25 +140,25 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### Mini Golf (golf)
 
-- Same classic-script style. Build order is `../shared/core.js` → base → holes → sim → render → ui, and `ui.js` calls `boot()` last. `src/base.js` holds golf's storage prefix, settings, key map and `Sfx` on top of the shared core. There is no `shared/net.js`.
+- Same classic-script style. Build order is `../shared/core.js` → `../shared/art.js` → base → holes → sim → render → ui, and `ui.js` calls `boot()` last. `src/base.js` holds golf's storage prefix, settings, key map and `Sfx` on top of the shared core. There is no `shared/net.js`.
 - `sim.js` holds the ball physics (`Ball`, step `1/240` s, metres, `y` down the page), `prepareHole`, scoring and the CPU (`Planner` tries shots on the real physics, `cpuShot` adds the level's error from `CPU_LEVELS`). `holes.js` holds the nine hole definitions.
 - A stroke is a plain `{angle, power}` applied only by `Game.shoot` (`applyShot` in `sim.js`), so an online mode can send it. Moving obstacles have whole-tick periods, and `h.cycle` is their common period, so a CPU plan repeats every cycle.
 - Debug hook `window.__golf`. localStorage keys start with `golf.`. Details and tuning are in `handoff.md`.
 
 ### Racing (racing)
 
-- Same classic-script style. Build order is `../shared/core.js` → base → sim → render → `../shared/net.js` → ui → online, and `online.js` calls `boot()` last.
+- Same classic-script style. Build order is `../shared/core.js` → `../shared/art.js` → base → sim → render → `../shared/net.js` → ui → online, and `online.js` calls `boot()` last.
 - `base.js` builds racing's layer from the shared core: `store('racing.')`, `SETTINGS`, `Input` (the core's, plus analog gamepad steering, a Y reset and a second gamepad for player 2), `playerInput(out, who)`, `dirPr`/`dirRep`/`keyLab`, `Sfx` (engine and tyre voices), and the seeded `rng`, `gaussOf`, `hashStr`, `mod`, `wrapPI`. The core's `gauss` is unseeded, so the seeded one is `gaussOf`.
 - `sim.js` holds `TRACKS`, `Track` (closed spline, walls at `wallD`), `Car` (fixed step `1/120` s), `Race` (checkpoint laps through `cpAdvance`, CPU drivers, collisions, `humans` people on `HUMAN_SLOTS`) and `LEVELS`. Metres, `x` right, `y` down.
 - A car is driven by a small object `{st, th, br}` (`car.in`). `playerInput()` fills it for each person on the device, `Race.drive` for CPU cars, and on the host `Online.hostRecv` for each guest. `car.local` marks cars driven from this device.
 - Two on one device: W A S D are player 1 (reset R or T), the arrows are player 2 (reset ;), and one person uses both sets. `drawView(..., focus2)` frames both cars.
 - Online: the host runs the Race, and guests send `in` and draw from `s` snapshots 80 ms behind. `Net.cfg.app` is `'racing'`. Messages are in `handoff.md`.
-- Track art is pre-rendered once per track (`makeArt`), and only one track's art is kept in memory.
+- The ground is pre-rendered once per track (`makeArt`, one track kept in memory), then copied to sharp tiles near the camera (`Tiles`). Draw skid marks through `Tiles.mark`.
 - Debug hook `window.__race` (includes `Online` and `Net`). localStorage keys start with `racing.`.
 
 ### Air Hockey, Disc Golf and Bumper Cars
 
-- Same classic-script style on the shared core, with no `shared/net.js`. Build order is `../shared/core.js` → base → (Disc Golf: holes) → sim → render → ui, and `ui.js` calls `boot()` last.
+- Same classic-script style on the shared core, with no `shared/net.js`. Build order is `../shared/core.js` → `../shared/art.js` → (Disc Golf: `../shared/figure.js`) → base → (Disc Golf: holes) → sim → render → ui, and `ui.js` calls `boot()` last.
 - Air Hockey (`airhockey/`): step `1/240` s with 4 substeps, `x` along the table. Each pointer drives the mallet of the half it lands in, so two people share one phone. Debug hook `window.__puck`, storage prefix `airhockey.`.
 - Disc Golf (`discgolf/`): step `1/240` s, `z` up. A throw is a plain `{angle, power, curve}` applied only by `Game.throw` (`applyThrow`). A person's keyboard throw is hold-to-wind-up and release at the mark (`aimInput`), and every human throw wobbles (`humanThrow`). The CPU `Planner` samples throws on the real flight. Debug hook `window.__disc`, storage prefix `discgolf.`.
 - Bumper Cars (`bumper/`): step `1/120` s. A car is driven by `car.in` `{x, y, b}` in world axes. A car whose centre leaves the platform is out, and the edge moves in after 30 s. Debug hook `window.__bump`, storage prefix `bumper.`.
@@ -164,7 +166,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### Chess (chess)
 
-- Same classic-script style on the shared core. Build order is `../shared/core.js` → base → engine → render → ui, and `ui.js` calls `boot()` last.
+- Same classic-script style on the shared core. Build order is `../shared/core.js` → `../shared/art.js` → base → engine → render → ui, and `ui.js` calls `boot()` last.
 - `engine.js` is one function, `makeEngine()`, with no DOM and no globals: the rules (0x88 board, make/unmake, FEN, SAN, `status()`), the evaluation and the search (`think()`). The page uses it for the rules, a Web Worker made from `makeEngine.toString()` runs the CPU's search, and `tests/logic.js` runs it in Node. Keep it self-contained, or the worker breaks.
 - A move is made only by `Game.play(m)`. Undo rebuilds the position by replaying the move list. The game in progress is saved as UCI moves under `chess.game` after every move.
 - Pieces are the lichess "cburnett" set (GPLv2 or later), embedded as SVG strings in `render.js` at the owner's request. Keep the credit in the How to play screen and README.
@@ -172,7 +174,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### Bowling (bowling)
 
-- Same classic-script style. Build order is `../shared/core.js` → base → sim → render → `../shared/net.js` → ui → online, and `online.js` calls `boot()` last. `base.js` builds the game's storage, key map, `Input` and `Sfx` from the shared core.
+- Same classic-script style. Build order is `../shared/core.js` → `../shared/art.js` → `../shared/figure.js` → base → sim → render → `../shared/net.js` → ui → online, and `online.js` calls `boot()` last. `base.js` builds the game's storage, key map, `Input` and `Sfx` from the shared core.
 - `sim.js` holds the lane physics (`Lane`, step `1/240` s, metres with `x` down the lane), `scoreCard`/`frameState`, `isSplit` and the CPU (`cpuPlan` picks a line, `cpuThrow` adds per-level error from `CPU_LEVELS`).
 - `Game` in `ui.js` runs the turn phases: `intro`, `pos`, `aim`, `spin`, `power` (the four aiming phases), `roll`, `settle`, `result`, `sweep`, `cpu`, `over`.
 - `Input` latches a key tap (`tap`) so a press shorter than one frame still counts.
@@ -186,7 +188,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - Humans press Hit or Lob *before* the ball arrives (`P.ready`); the stroke fires when the ball enters reach. Swing assist hits for a human who did not press. The stick at contact aims (left/right, and deep/short relative to the player's end).
 - `Match` phases: `intro`, `serve`, `toss`, `rally`, `dead`, `fault`, `over`. Scoring lives in `TennisScore` / `BadScore`.
 - Devices are polled once per frame in `Game.update`, then `Match.control()` reads them once per frame; physics runs per step. Debug hook `window.__courts`. localStorage keys start with `rallypoint.`.
-- It has its own `src/core.js` and does not load `shared/core.js` or `shared/net.js`.
+- It loads `shared/art.js` and `shared/figure.js`, but has its own `src/core.js` and does not load `shared/core.js` or `shared/net.js`.
 
 ### Shared core (`shared/core.js`)
 
@@ -210,7 +212,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 - Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` adds `<script>window.RESORT = 1</script>` to each game page it copies into `site/`, and with that flag (`FROM_RESORT`) each game shows "← Resort" on its title and "Back to the resort" in its menu, both going to `../index.html`. The standalone builds have no flag and no resort link. Keep `index.html` in these links: `file://` has no folder index. The hub loads no game code, and leaving a game frees all of its memory.
 - The hub's art is drawn once per resize, with no animation loop. Gamepads are polled only while one is connected.
-- Add a game: append it to `GAMES` in `resort/src/index.html` (with an art function. `href` overrides the link, as the Tennis and Badminton cards both open `courts/` with `?sport=`), add its folder to `ONE_FILE` in `resort/build.js`, and extend `resort/tests/hub.js`.
+- Add a game: append it to `GAMES` in `resort/src/index.html` (with an art function in `resort/src/art.js`. `href` overrides the link, as the Tennis and Badminton cards both open `courts/` with `?sport=`), add its folder to `ONE_FILE` in `resort/build.js`, and extend `resort/tests/hub.js`.
 - `sevens-rush/build-web.js` keeps dotfiles in `web/` (`.vercel/` links the Vercel project, `.gitignore`). `resort/build.js` does not copy them into `site/`.
 
 ## Build quirks

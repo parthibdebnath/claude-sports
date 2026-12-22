@@ -31,7 +31,9 @@ const copyGame = (from, to) => {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.writeFileSync(to, html.replace('<head>', '<head>\n<script>window.RESORT = 1</script>'));
 };
-copy(path.join(root, 'resort/src/index.html'), path.join(site, 'index.html'));
+// the hub's own pictures and the drawing kit they use go into its one page
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+fs.writeFileSync(path.join(site, 'index.html'), read('resort/src/index.html').replace('/*__ART__*/', () => ['shared/art.js', 'shared/figure.js', 'resort/src/art.js'].map(read).join('\n')));
 const web = path.join(root, 'sevens-rush/web');
 // web/ also holds .gitignore and .vercel/ for the Vercel deploy, which the site does not need
 for (const f of fs.readdirSync(web)) if (!f.startsWith('.')) (f === 'index.html' ? copyGame : copy)(path.join(web, f), path.join(site, 'sevens-rush', f));

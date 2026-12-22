@@ -252,6 +252,8 @@ The owner said the art in every game looks vibecoded and lacks depth and persona
 
 ### Rollout order (most visible gain first)
 
+**Status, December 2026: done for every game and the hub.** The owner approved the pilot's look for all of them. The shared kit is `shared/art.js` and `shared/figure.js`. The list below is the original plan.
+
 1. **Volleyball.** Done as the pilot: a three-quarter court, lit and outlined players with poses and personality, layered beach, crowd, framing fronds, impact effects and the broadcast scoreboard.
 2. **Tennis and Badminton.** Replace the stick players with the volleyball figure rig. Add a crowd with depth, court texture and wear, and a lit venue.
 3. **Soccer.** Players get the rig at small scale. Add pitch mowing and wear, stadium layers and floodlight shading.

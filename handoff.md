@@ -646,6 +646,26 @@ One classic script that games concatenate first. Bowling, golf and racing use it
 
 Rebinding has no menu in bowling yet. `Input.bind('act', ['KeyZ'])` works from the console, and the hints and help text already read `Input.label()`.
 
+## The drawing kit and the art direction
+
+Every game and the hub follow one art direction (`notes.md` §7): a warm key light from the upper right, violet shadows thrown down and left, a warm near-black outline (`#2b1a1f`) on people and play pieces but not on scenery, texture at two scales, framed and layered scenes, and dark plates (`#16183a`) with yellow (`#ffd23f`) for the current player.
+
+- `shared/art.js` declares one global, `Art`: `noise`, `shade` (lighter warm, darker violet, takes only `#rgb` or `#rrggbb`), `grain`, `grad`, `glow`, `vignette`, trees, crowds, lit balls (`ball`), pooled effects (`puffs`), and the HUD parts `plate`, `txt`, `banner` and `prompt`. Functions marked "bake" allocate, so call them only while building a cached layer. A game must not declare its own `Art` (Bumper Cars calls its cache `Pic`).
+- `shared/figure.js` adds jointed people to `Art`: `person`, `solve`, `fig`, `shadow`, `stick`, `hoop`. The world is x right, y up the screen, so a game with y down the page negates y and the heading. Below 52 px per metre a figure is drawn with fewer strokes. Load it after `art.js`.
+- Users: Soccer, Tennis and Badminton, Bowling, Disc Golf and the hub load both files. Mini Golf, Air Hockey, Bumper Cars, Racing and Chess load `art.js` only. Volleyball (not in the hub yet) still has its own copy.
+
+How each game keeps the richer scenes cheap:
+
+| Game | What is cached |
+| --- | --- |
+| Bowling | The alley as one picture while the camera is still. It is painted at 0.85 of the resolution while the camera moves |
+| Mini Golf, Air Hockey, Chess | One layer per screen size (Mini Golf: per hole) |
+| Bumper Cars | Ground layer, and one sprite per car colour and heading (48 headings) |
+| Racing | `makeArt` bakes the ground once per track. `Tiles` copies 36 m squares of it at screen resolution and draws grit, kerbs, lines and barriers over them. One spare tile a frame is made just outside the view. Skid marks go through `Tiles.mark`, which draws on the tiles and on the map. `drawTall` then draws trees, huts, the stand and the gantry live, leaning away from the screen centre (`LEAN`) |
+| Disc Golf | `buildArt` bakes the ground per hole. `Still.draw` keeps the painted scene: one picture at rest, 18 m tiles over that picture during a flight, a half-resolution repaint while the camera turns. Without it a frame took 106 ms instead of 24 in the perf test |
+
+Trap: the test machine draws canvases in software, so a full-screen pattern fill or a scaled full-screen image costs far more there than flat fills. Measure with `perf.js` before adding one to every frame.
+
 ## Performance budget
 
 A game must stay cheap on a mid-range phone. Check it with `node shared/tests/perf.js` (repo root, after the build, with `$env:PLAYWRIGHT_BROWSERS_PATH='0'`). The test loads the build in Chromium as a landscape phone (844x390 at 3x), slows the CPU 4x with the DevTools Protocol command `Emulation.setCPUThrottlingRate`, measures CPU and script share in each idle state from the `Performance.getMetrics` values `TaskDuration` and `ScriptDuration`, then samples `requestAnimationFrame` intervals over a gameplay window. It also reads the heap through `performance.memory`, the peak steps per frame, and the build size. It prints JSON and exits 1 when a limit passed as a flag is exceeded. A limit that is left out is not checked.
@@ -660,24 +680,38 @@ Each budget is the first measured run rounded up, with the measurement in bracke
 | Racing | median 17 ms, 95th percentile 20 ms (16.7 and 16.8, 11.9 ms of main-thread work per frame) | 2 ms (0.9) | 8, the `Stepper` cap (6) | 2% (0.5 main menu, 0.4 paused, down from 42 and 2.0 before the still picture) | 10 MB (4.3) | 90 KB raw (80) |
 | Air Hockey | median 17 ms, 95th percentile 17 ms (16.7 and 16.7, 10.8 ms of main-thread work per frame) | 2 ms (1.4) | 16, the `Stepper` cap (12) | 2% (1.1 main menu, 1.2 paused) | 10 MB (2.5) | 70 KB raw (65) |
 
+**After the art pass (December 2026).** The first-run figures in the table are from before it. New measurements from `perf.js` in the cloud container (software canvas, so slower than the desktop used for the table; compare builds measured on the same machine):
+
+| Game | Median / 95th percentile | Script per frame | Main thread per frame | Build |
+| --- | --- | --- | --- | --- |
+| Bowling | 16.7 / 67 to 83 ms (old build on this machine: 50 / 67 to 83) | 17 to 21 ms | 27 to 34 ms (old 48.5) | 153 KB |
+| Mini Golf | 16.7 / 16.8 ms | 2.5 ms | 8.1 ms | 107 KB |
+| Air Hockey | 16.7 / 16.7 ms | 1.3 ms | 9.6 ms | 87 KB |
+| Bumper Cars | 16.7 / 33.3 ms | 3.8 ms | 15.3 ms | 101 KB |
+| Racing | 33.4 / 50 ms (old 33.3 / 33.4) | 5.4 ms (old 2.8) | 37 ms (old 27) | 156 KB |
+| Disc Golf | 16.7 / 50 ms (old 16.7 / 33.4) | 7.3 ms (old 5.5) | 24 ms (old 24) | 147 KB |
+| Chess | 16.7 / 16.7 ms | 1.3 ms | 13.9 ms (old 11.7) | 122 KB |
+
+Bowling's idle CPU rose to as much as 9.6%, over its 5% limit. The build limits below were raised to fit the kit. The time limits were left alone, so Bowling, Racing and Disc Golf can fail them in the container.
+
 Commands:
-- Bowling: `node shared/tests/perf.js bowling --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 5 --heap-mb 40 --max-kb 120`
+- Bowling: `node shared/tests/perf.js bowling --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 5 --heap-mb 40 --max-kb 165`
 - Soccer: `node shared/tests/perf.js sevens --p50-ms 17 --p95-ms 34 --js-ms 4 --idle-cpu 2 --heap-mb 20 --max-kb 300`
-- Golf: `node shared/tests/perf.js golf --p50-ms 17 --p95-ms 20 --js-ms 4 --idle-cpu 2 --heap-mb 10 --max-kb 90`
-- Racing: `node shared/tests/perf.js racing --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 90`
-- Air Hockey: `node shared/tests/perf.js airhockey --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 70`
-- Disc Golf: `node shared/tests/perf.js discgolf --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 110` (30 fps in the test: the rotated hole art, see the Disc Golf section; script about 4.7 ms a frame, mostly the CPU planner's 6 ms slices)
+- Golf: `node shared/tests/perf.js golf --p50-ms 17 --p95-ms 20 --js-ms 4 --idle-cpu 2 --heap-mb 10 --max-kb 115`
+- Racing: `node shared/tests/perf.js racing --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 165`
+- Air Hockey: `node shared/tests/perf.js airhockey --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 95`
+- Disc Golf: `node shared/tests/perf.js discgolf --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 155` (30 fps in the test: the rotated hole art, see the Disc Golf section; script about 4.7 ms a frame, mostly the CPU planner's 6 ms slices)
 
-- Chess: `node shared/tests/perf.js chess --p50-ms 17 --p95-ms 20 --js-ms 3 --idle-cpu 2 --heap-mb 16 --max-kb 110` (the gameplay window drags a piece round while Pro thinks in its worker)
-- Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 90` (p95 is the shrinking phase, when the ground is drawn in full each frame)
-
-Racing's build now includes `shared/net.js` and `online.js`, so its `--max-kb 90` limit will likely fail until racing is measured again.
+- Chess: `node shared/tests/perf.js chess --p50-ms 17 --p95-ms 20 --js-ms 3 --idle-cpu 2 --heap-mb 16 --max-kb 130` (the gameplay window drags a piece round while Pro thinks in its worker)
+- Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 110` (p95 is the shrinking phase, when the ground is drawn in full each frame)
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
 
 Rules for every game: cap the canvas ratio with `fitCanvas`, run frames at the idle rate when nothing moves, run nothing while hidden, keep gradients and `shadowBlur` out of per-frame drawing, and avoid per-frame allocations.
 
 ## The resort hub
+
+The card pictures and the dusk sky are in `resort/src/art.js`, one function per game as `art(g, w, h)`. `resort/build.js` puts `shared/art.js`, `shared/figure.js` and that file into the page at `/*__ART__*/`, so open `site/index.html`, not `resort/src/index.html`. All of it is painted once per resize (about 350 ms on the 4x slowed phone profile), then the page idles.
 
 `resort/src/index.html` is one self-contained page: a night sky with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess) and smaller "coming soon" cards (Volleyball, American Football, Ultimate Frisbee, Ice Hockey). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
 
