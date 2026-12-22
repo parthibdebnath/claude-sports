@@ -707,6 +707,18 @@ Built in December 2026 as its own small game: the engine in courts/ is about run
 - **Balance.** Wins of person-like bots (40 games) against Rookie, League, Pro: newcomer 68, 10, 0%, regular 100, 75, 0%, expert 100, 100, 63%.
 - Debug hook `window.__table`. localStorage keys start with `tabletennis.`.
 
+## Curling (curling)
+
+One sheet, four stones a side an end, 2, 4 or 6 ends. Built in December 2026. `node tests/logic.js [N] [rules|cpu|people] [newcomer|regular|expert]` and `node tests/flows.js OUTDIR`.
+
+- **World.** Metres along x from the release (0) to the tee (22, shorter than life), y down the screen. Everything runs about twice as fast as life. Stones are drawn and collide a little bigger.
+- **Stones.** `Sheet.step()`: steady slowing, and a curl that grows as the stone slows. Sweeping keeps 80% of the slowing and half of the curl, and costs breath (`sta`).
+- **Rules.** Stones have to pass the hog line. The first four stones of an end cannot remove an opponent's guard (`rule()`). `count()` scores, the scorer gives up the hammer, a blank end keeps it, a tie plays on.
+- **CPU.** `list()` makes ideas (draws, takeouts, guards), `try()` plays each on a copy, one a step. Pro also looks at the other side's best plain answer (`reply()`). Then the hand shakes by `LEVELS`. `cpuSweep()` compares sweeping and not a few times a second.
+- **Forecast.** `ahead()` gives the cross on the small map, a setting (Path preview) with the curl line.
+- **Balance.** Wins of person-like bots (40 games of 2 ends) against Rookie, League, Pro: newcomer 45, 25, 25%, regular 57, 48, 40%, expert 75, 53, 38%.
+- Debug hook `window.__curl`. localStorage keys start with `curling.`.
+
 ## Volleyball (volleyball)
 
 Beach volleyball, two against two, seen from the side. Built and tested in December 2026, and the pilot for the art direction. `node tests/logic.js [N] [rules|cpu|people]` (plain Node, the three parts can run side by side) and `node tests/flows.js OUTDIR` from `volleyball/`.
@@ -803,6 +815,7 @@ Each budget is the first measured run rounded up, with the measurement in bracke
 | Ice Hockey | 16.7 / 33.4 ms | 2.9 ms | 22.4 ms | 131 KB |
 | American Football | 33.3 / 33.4 ms | 4.2 ms | 27.7 ms | 141 KB |
 | Ultimate Frisbee | 16.7 / 33.4 ms | 3.1 ms | 21.0 ms | 120 KB |
+| Curling | 33.3 / 50 ms | 4.7 ms | 34.1 ms (slower container, see Basketball) | 116 KB |
 | Table Tennis | 33.3 / 50 ms | 4.3 ms | 33.8 ms (slower container, see Basketball) | 114 KB |
 | Pool | 33.3 / 50 ms | 6.1 ms | 27.7 ms (slower container, see Basketball) | 119 KB |
 | Basketball | 33.3 / 33.4 ms | 4.2 ms | 28.5 ms (on a slower container, where Ultimate Frisbee took 33) | 122 KB |
@@ -825,6 +838,7 @@ Commands:
 - Basketball: `node shared/tests/perf.js basketball --p50-ms 34 --p95-ms 51 --js-ms 7 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Pool: `node shared/tests/perf.js pool --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Table Tennis: `node shared/tests/perf.js tabletennis --p50-ms 34 --p95-ms 51 --js-ms 7 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
+- Curling: `node shared/tests/perf.js curling --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 110` (p95 is the shrinking phase, when the ground is drawn in full each frame)
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
@@ -835,7 +849,7 @@ Rules for every game: cap the canvas ratio with `fitCanvas`, run frames at the i
 
 The card pictures and the dusk sky are in `resort/src/art.js`, one function per game as `art(g, w, h)`. `resort/build.js` puts `shared/art.js`, `shared/figure.js` and that file into the page at `/*__ART__*/`, so open `site/index.html`, not `resort/src/index.html`. All of it is painted once per resize (about 350 ms on the 4x slowed phone profile), then the page idles.
 
-`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee, Basketball, Pool, Table Tennis). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
+`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee, Basketball, Pool, Table Tennis, Curling). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
 
 **Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` (`copyGame`) adds `<script>window.RESORT = 1</script>` after `<head>` in each game page it copies into `site/`. With that flag (`FROM_RESORT` in each game's `ui.js`) the game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu, both going to `../index.html`. The flag survives a reload and works from disk. The standalone builds (`sevens-rush.vercel.app`, each game's own `index.html`) have no flag and show no resort link. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
 
