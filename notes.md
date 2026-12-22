@@ -199,6 +199,8 @@ The request: games for web and phones that differ from each other more than tenn
 
 - **Basketball** from this table is built (December 2026), in `basketball/`.
 
+- **Pool** from this table is built (December 2026), in `pool/`.
+
 **Games from your list that are weaker fits**
 - American football: many players, set plays and many rules. Plays are hard to call with touch controls. Effort L.
 - Ultimate frisbee: plays much like Soccer without dribbling. Disc golf gives frisbee a more distinct game for less work.
