@@ -42,6 +42,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | Pool | hold for power and let go to shoot, put the ball down | spin, call a shot off | | | | | left and right turn the aim, up and down turn it finely. A mouse points and its button shoots |
 | Table Tennis | swing, toss and hit the serve | chop (backspin), spin serve | | | | | once a swing is booked the stick aims. Smashes happen by themselves on high balls |
 | Curling | hold for weight and let go to throw, hold to sweep, hold to hurry the CPU's stone | flip the curl, call a throw off | | | | | up and down move the broom. A mouse points and its button throws and sweeps |
+| Sumo | tap to shove, hold and let go to charge | sidestep, or throw a rival who is close and out of balance | | | | | move, and lean on the rival |
 | Chess | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)

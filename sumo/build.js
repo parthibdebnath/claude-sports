@@ -1,0 +1,2 @@
+// Sumo build: shared kit + src/ -> index.html (one self-contained file, no dependencies, no network code)
+require('../shared/sport-build')(__dirname, 'Sumo', 'Sumo for the browser: shove, charge, sidestep and throw your rival out of the ring. One or two people, three CPU levels. Keyboard, gamepad or touch.');
