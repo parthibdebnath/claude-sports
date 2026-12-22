@@ -793,6 +793,19 @@ Buggies push a giant ball into goals. Built in December 2026. `node tests/logic.
 - **Balance.** Matches won by person-like bots (30) next to a CPU team-mate of the rivals' level, against Rookie, League, Pro: newcomer 47, 23, 23%, regular 83, 40, 17%, expert 90, 57, 33%.
 - Debug hook `window.__carfoot`. localStorage keys start with `carfootball.`.
 
+## Pinball (pinball)
+
+Two tables, Lagoon and Night Flight. Built in December 2026. `node tests/logic.js [N] [rules|cpu|people]` and `node tests/flows.js OUTDIR`.
+
+- **World.** A table is 10 wide and 20 long, `y` runs down towards the player, `z` up. `TABLES` holds what differs, `Table` turns it into wall segments, posts and rails. 120 steps a second, four smaller ones inside each.
+- **Layout rules learned the hard way.** No gap between two walls may be narrower than a ball and open at the top, or balls rest in it. A stop under the arch drops a launched ball into the lanes; without it every ball ran round to the outlane. The flippers' pivots sit so that their hubs are flush with the end of the inlane guides; a hub that stands proud holds the ball where the flipper cannot reach it. The hole needs an open line from a flipper.
+- **Flippers.** `bat()` adds the bar's own speed where it touches the ball, so the contact point decides the shot. A tap shorter than 0.08 s is still a whole flip. `in.l` and `in.r` are set by `Game.update` from keys, pads and taps, because the kit's stick cannot hold both ways at once.
+- **Rails.** A ball on a ramp follows `rail` by distance, slows on the climb and rolls back when too slow. It scores after 3.2 units.
+- **Rules.** All targets light the hole, the lit hole starts three balls, ramps are then jackpots. Targets and the lit hole last from ball to ball. Lanes raise the bonus multiplier. `SAVE` seconds of ball save.
+- **View.** The room, the table and the rails are three baked pictures. On a wide phone the table is taller than the screen and the view follows the lowest ball. No figures, so `build.js` leaves shared/figure.js out.
+- **Balance.** House scores beaten by person-like bots (30), Rookie, League, Pro: newcomer 73, 22, 3%, regular 83, 60, 32%, expert 93, 77, 63%.
+- Debug hook `window.__pinball`. localStorage keys start with `pinball.`.
+
 ## Volleyball (volleyball)
 
 Beach volleyball, two against two, seen from the side. Built and tested in December 2026, and the pilot for the art direction. `node tests/logic.js [N] [rules|cpu|people]` (plain Node, the three parts can run side by side) and `node tests/flows.js OUTDIR` from `volleyball/`.
@@ -889,6 +902,7 @@ Each budget is the first measured run rounded up, with the measurement in bracke
 | Ice Hockey | 16.7 / 33.4 ms | 2.9 ms | 22.4 ms | 131 KB |
 | American Football | 33.3 / 33.4 ms | 4.2 ms | 27.7 ms | 141 KB |
 | Ultimate Frisbee | 16.7 / 33.4 ms | 3.1 ms | 21.0 ms | 120 KB |
+| Pinball | 16.7 / 33.4 ms | 2.4 ms | 20 ms | 137 KB |
 | Car Football | 33.3 / 50 ms | 5 ms | 34 ms | 133 KB |
 | Water Slides | 33.3 / 50 ms | 5.3 ms | 32 ms | 133 KB |
 | Athletics | 33.3 / 50 ms | 4.8 ms | 30 ms | 130 KB |
@@ -925,6 +939,7 @@ Commands:
 - Athletics: `node shared/tests/perf.js athletics --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Water Slides: `node shared/tests/perf.js waterslides --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Car Football: `node shared/tests/perf.js carfootball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
+- Pinball: `node shared/tests/perf.js pinball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 110` (p95 is the shrinking phase, when the ground is drawn in full each frame)
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
@@ -935,7 +950,7 @@ Rules for every game: cap the canvas ratio with `fitCanvas`, run frames at the i
 
 The card pictures and the dusk sky are in `resort/src/art.js`, one function per game as `art(g, w, h)`. `resort/build.js` puts `shared/art.js`, `shared/figure.js` and that file into the page at `/*__ART__*/`, so open `site/index.html`, not `resort/src/index.html`. All of it is painted once per resize (about 350 ms on the 4x slowed phone profile), then the page idles.
 
-`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee, Basketball, Pool, Table Tennis, Curling, Sumo, Dodgeball, Skiing, Athletics, Water Slides, Car Football). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
+`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee, Basketball, Pool, Table Tennis, Curling, Sumo, Dodgeball, Skiing, Athletics, Water Slides, Car Football, Pinball). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
 
 **Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` (`copyGame`) adds `<script>window.RESORT = 1</script>` after `<head>` in each game page it copies into `site/`. With that flag (`FROM_RESORT` in each game's `ui.js`) the game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu, both going to `../index.html`. The flag survives a reload and works from disk. The standalone builds (`sevens-rush.vercel.app`, each game's own `index.html`) have no flag and show no resort link. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
 
