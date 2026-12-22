@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>window.RESORT = /^#world=/.test(location.hash) ? '../world/index.html#' + location.hash.slice(7) : '../index.html'</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini Golf</title>
+<meta name="description" content="Mini golf for the browser. One to four players take turns on nine lantern-lit holes with banks, slopes, sand, water and moving obstacles, with CPU golfers at three levels. Plays with mouse, touch, keyboard or gamepad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f1f7f2;--mut:#9db8a8;--acc:#ffd23f;--hot:#5dff9e;--cool:#46e6ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#07161a;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.menu{position:fixed;inset:0;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,rgba(4,18,18,.93) 0%,rgba(4,18,18,.74) 45%,rgba(4,18,18,.25) 100%)}
+.menu.title{align-items:flex-end;background:linear-gradient(0deg,rgba(4,18,18,.92) 0%,rgba(4,18,18,.4) 55%,rgba(4,18,18,.1) 100%)}
+.menu.setup,.menu.settings,.menu.card{background:linear-gradient(90deg,rgba(4,18,18,.96) 0%,rgba(4,18,18,.88) 48%,rgba(4,18,18,.3) 100%)}
+.menu.card{justify-content:center}
+.menu.result,.menu.help{background:rgba(4,18,18,.86);justify-content:center}
+.title-wrap{padding:0 2vw 6vh;max-width:900px}
+.logo{margin:0;font-weight:900;font-style:italic;line-height:.86;font-size:clamp(58px,12vw,156px);letter-spacing:-.02em;text-transform:uppercase;display:flex;flex-direction:column}
+.logo span:first-child{color:var(--ink);text-shadow:0 0 18px rgba(70,230,255,.45)}
+.logo span:last-child{color:var(--hot);text-shadow:5px 5px 0 #0e5a3a,0 0 26px rgba(93,255,158,.55)}
+.logo.small{font-size:clamp(40px,6vw,68px);margin-bottom:24px}
+.tag{font-size:clamp(17px,2vw,22px);color:#dff5e8;margin:18px 0 28px;max-width:36ch}
+.hint{color:var(--mut);font-size:14px;margin:12px 0 0}
+.toresort{margin-left:14px;padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:16px}
+.toresort:hover,.toresort:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.toresort.on{outline:3px solid #fff;outline-offset:3px}
+.press{display:inline-block;min-width:180px;background:var(--acc);color:#1a1030;font-weight:800;font-size:19px;padding:14px 26px;border-radius:999px;animation:pulse 1.6s ease-in-out infinite}
+.press.on{outline:3px solid #fff;outline-offset:3px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.side{width:min(460px,100%);display:flex;flex-direction:column;justify-content:center;padding:2vh 2vw}
+.side.wide{width:min(580px,100%)}
+.center{margin:auto;width:min(720px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
+.hd{margin:0 0 8px;font-weight:900;font-style:italic;font-size:clamp(30px,4vw,46px);line-height:1.05;text-transform:uppercase}
+.foot{color:var(--mut);font-size:14px;margin:14px 0 0}
+.list{display:flex;flex-direction:column;gap:8px}
+.list.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.list>button,.srow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent;transition:transform .12s,background .12s}
+.list>button b{font-size:21px;font-weight:800}
+.list>button small{color:var(--mut);font-size:14px}
+.list>button.on,.srow.on{background:rgba(255,210,63,.13);border-color:var(--acc);transform:translateX(8px)}
+.list.row>button.on{transform:translateY(-3px)}
+.list>button.on b{color:var(--acc)}
+.list>button.go{align-items:center;margin-top:6px}
+.list>button.go b,.go{color:#1a1030}
+.go{background:var(--acc)!important;font-weight:800;align-self:flex-start;padding:12px 26px;border-radius:999px;border:2px solid transparent}
+.go.on{outline:3px solid #fff;outline-offset:2px}
+.srow{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px 9px 18px;cursor:pointer}
+.srow>span:first-child{font-weight:700;display:flex;align-items:center;gap:10px}
+.val{display:flex;align-items:center;gap:6px}
+.val b{min-width:8.5em;text-align:center;font-weight:800;color:var(--acc)}
+.arr{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
+.arr:hover{background:rgba(255,255,255,.18)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.help p{margin:0 0 10px;color:#dff5e8;max-width:62ch}
+.help b{color:var(--acc)}
+.best{margin:0;color:var(--acc);font-weight:800;font-size:20px}
+.table{display:flex;flex-direction:column;gap:6px;width:min(420px,100%)}
+.trow{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:12px;background:rgba(255,255,255,.06);font-size:19px}
+.trow:first-child{background:rgba(255,210,63,.16)}
+.trow .rk{color:var(--mut);font-weight:800;width:1.2em}
+.trow .nm{flex:1;font-weight:700}
+.trow b{font-size:26px;font-weight:900}
+.trow small{color:var(--mut);font-size:14px;margin-left:6px}
+.cardwrap{width:min(760px,100%);overflow-x:auto}
+.tbl{border-collapse:collapse;width:100%;font-size:14px;text-align:center}
+.tbl th,.tbl td{padding:6px 5px;border-bottom:1px solid rgba(255,255,255,.1)}
+.tbl th{color:var(--mut);font-weight:700}
+.tbl td:first-child,.tbl th:first-child{text-align:left;white-space:nowrap;font-weight:700}
+.tbl tr.par td{color:var(--mut)}
+.tbl td.u{color:#7dff9a;font-weight:800}
+.tbl td.o{color:#ff9a8a}
+.tbl td.t{font-weight:900;color:var(--acc)}
+@media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}.tbl{font-size:12px}.tbl th,.tbl td{padding:5px 3px}}
+#pause{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(8,24,22,.75);font-weight:900;font-size:16px}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Mini golf course"></canvas>
+<div id="menu" class="menu" hidden></div>
+<button id="pause" hidden aria-label="Pause">II</button>
+<script>
+'use strict';
+// shared/core.js: what the resort's canvas games have in common
+// helpers, storage under a per-game prefix, input (keyboard, gamepad, touch), Web Audio synth,
+// a fixed-step accumulator, a low-power main loop and a canvas sizing helper
+// Classic script with no dependencies. Load it first. Games add their own sounds and actions on top
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// ---------- storage (every access guarded because storage can be blocked)
+// store('starlight.') gives load(key, default), save(key, value) and settings(defaults)
+function store(prefix) {
+  return {
+    load(k, d) { try { const v = JSON.parse(localStorage.getItem(prefix + k)); return v == null ? d : v; } catch (e) { return d; } },
+    save(k, v) { try { localStorage.setItem(prefix + k, JSON.stringify(v)); } catch (e) { } },
+    // the defaults overlaid with what was saved under 'settings'. Save it back with save('settings', obj)
+    settings(defaults) { return Object.assign({}, defaults, this.load('settings', {})); },
+  };
+}
+
+// ---------- canvas
+// 1.5 keeps text and edges clean on 2x and 3x phone screens while filling 44% fewer pixels than 2 and 75% fewer than 3
+const DPR_CAP = 1.5;
+// sets the backing size from the CSS size. Returns the CSS size and the pixel ratio used
+function fitCanvas(cv, cap = DPR_CAP) {
+  const dpr = Math.min(cap, devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  // assigning width clears the canvas even to the same value, so only do it on a change
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  return { w, h, dpr };
+}
+
+// ---------- input
+// Poll once per frame. Actions are the values of the key map. Gamepad buttons map to the actions named
+// left, right, up, down, act, back and pause (D-pad or left stick, A, B, Start)
+const KEY_NAMES = {
+  ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', NumpadEnter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'R-Shift',
+  Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", Backslash: '\\',
+};
+const keyName = code => KEY_NAMES[code] || code.replace(/^Numpad/, 'Num ').replace(/^(Key|Digit)/, '');
+
+// ---------- the resort's control standard (CONTROLS.md at the repo root). Every game builds its key map from KEYSET with
+// stdKeys(), so a key means the same thing in every game. Roles: a = main action (gamepad A), b = second action or step back (B),
+// x and y = extra actions (X, Y), hold = held modifier such as sprint (RB), l and r = a left/right pair such as switch player or curve (LB, RB)
+// solo: what a one-player game accepts (both halves of the keyboard plus the J K L I face-button cluster), in label order
+const KEYSET = {
+  p1: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], a: ['Space', 'KeyF'], b: ['KeyG'], x: ['KeyR'], y: ['KeyT'], hold: ['ShiftLeft'], l: ['KeyQ'], r: ['KeyE'] },
+  p2: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], a: ['Period', 'Enter', 'NumpadEnter', 'Numpad1'], b: ['Slash', 'Numpad2'], x: ['Comma', 'Numpad3'], y: ['Semicolon', 'Numpad5'], hold: ['ShiftRight', 'Numpad0'], l: ['Quote'], r: ['Backslash'] },
+  // the right-hand cluster, laid out like a gamepad's face buttons: player 1's in a two-player game, everyone's in a one-player game
+  extra: { a: ['KeyJ'], b: ['KeyK'], x: ['KeyL'], y: ['KeyI'] },
+};
+KEYSET.solo = {};
+for (const r of Object.keys(KEYSET.p1)) {
+  const dir = ['up', 'down', 'left', 'right'].includes(r);
+  // label order: Space for a, then the face-button cluster (J K L I), then player 1's and player 2's keys
+  KEYSET.solo[r] = dir ? [...KEYSET.p2[r], ...KEYSET.p1[r]] : r === 'a' ? ['Space', 'KeyJ', 'KeyF', ...KEYSET.p2.a] : [...(KEYSET.extra[r] || []), ...KEYSET.p1[r], ...KEYSET.p2[r]];
+}
+// a game's key map from roles: {action: role}. two: player 2's action name (a => a + '2'), for games two people play on one keyboard.
+// shared: actions both players' keys drive (menus). extra: {KeyCode: action} mnemonic additions such as R for reset, listed first so
+// hints show them. A mnemonic may only use a key whose role the game leaves unused. Esc and P always pause, Backspace always goes back
+function stdKeys(roles, two, shared = [], extra = {}) {
+  const k = {}, add = (codes, a) => { for (const c of codes) if (!(c in k)) k[c] = a; };
+  for (const c in extra) add([c], extra[c]);
+  add(['Escape', 'KeyP'], 'pause'); add(['Backspace'], 'back');
+  for (const [a, role] of Object.entries(roles)) {
+    if (!two || shared.includes(a)) { add(KEYSET.solo[role], a); continue; }
+    add(KEYSET.p1[role], a); add(KEYSET.extra[role] || [], a); add(KEYSET.p2[role], two(a));
+  }
+  return k;
+}
+// keys: {KeyCode: action}. st: a store, so that rebound keys are kept under 'keys'
+function createInput(keys, st) {
+  const I = {
+    keys, actions: [...new Set(Object.values(keys))], over: st ? st.load('keys', {}) : {},
+    // s: held now, p: held at the last poll, held: seconds held. tap latches a press until the next poll
+    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0, gp: null,
+    init() {
+      for (const a in this.over) this.bind(a, this.over[a], false);
+      addEventListener('keydown', e => {
+        const a = this.keys[e.code]; if (!a) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault(); if (!e.repeat) this.tap[a] = true; this.kb[a] = true; this.last = 'kb';
+      });
+      addEventListener('keyup', e => { const a = this.keys[e.code]; if (a) this.kb[a] = false; });
+      addEventListener('blur', () => { this.kb = {}; this.touch = {}; });
+      // getGamepads() allocates, so it is only called once a pad has announced itself
+      addEventListener('gamepadconnected', () => this.np++);
+      addEventListener('gamepaddisconnected', () => { this.np = Math.max(0, this.np - 1); });
+    },
+    // makes codes the only keys for an action
+    bind(action, codes, save = true) {
+      for (const c in this.keys) if (this.keys[c] === action || codes.includes(c)) delete this.keys[c];
+      for (const c of codes) this.keys[c] = action;
+      if (save && st) { this.over[action] = codes; st.save('keys', this.over); }
+    },
+    // the name of the first key bound to an action, for on-screen hints
+    label(action) { for (const c in this.keys) if (this.keys[c] === action) return keyName(c); return '?'; },
+    poll(dt) {
+      const pad = this.pd; let any = false;
+      for (const a of this.actions) pad[a] = false;
+      const on = a => { pad[a] = true; any = true; };
+      // the list read here is kept in this.gp, so a game that wants analog values reads it again without a second call
+      this.gp = this.np ? navigator.getGamepads() : null;
+      if (this.gp) for (const g of this.gp) {
+        if (!g || !g.connected) continue;
+        const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+        if (b(14) || ax < -0.45) on('left');
+        if (b(15) || ax > 0.45) on('right');
+        if (b(12) || ay < -0.45) on('up');
+        if (b(13) || ay > 0.45) on('down');
+        if (b(0)) on('act');
+        if (b(1)) on('back');
+        if (b(9)) on('pause');
+      }
+      if (any) { this.last = 'pad'; Loop.poke(); }
+      this.dtLast = dt; this.active = false;
+      for (const a of this.actions) {
+        this.p[a] = this.s[a];
+        // a tap seen as released at the last poll forces one up-frame first, so pr() still fires
+        if (this.tap[a] && this.p[a] && !this.kb[a] && !this.touch[a]) this.p[a] = false;
+        this.s[a] = !!(this.kb[a] || this.touch[a] || pad[a] || this.tap[a]);
+        if (this.s[a]) this.active = true;
+        this.held[a] = this.s[a] ? (this.held[a] || 0) + dt : 0;
+      }
+      this.tap = {};
+    },
+    pr(a) { return this.s[a] && !this.p[a]; },
+    // a press, then auto-repeat while held (menus and fine adjustment)
+    rep(a) { const h = this.held[a]; return this.pr(a) || (h > 0.35 && Math.floor((h - 0.35) / 0.07) !== Math.floor((h - 0.35 - this.dtLast) / 0.07)); },
+    clear() { this.kb = {}; this.touch = {}; this.tap = {}; for (const a of this.actions) { this.s[a] = this.p[a] = false; this.held[a] = 0; } },
+  };
+  return I;
+}
+
+// ---------- audio (Web Audio, all synthesised)
+// isOn() says whether sound is enabled. A game builds its own named sounds from noise() and tone()
+// Times t are AudioContext seconds, so pass now() or later
+function createSynth(isOn) {
+  let ac = null, out = null, comp = null, buf = null;
+  const live = () => !!ac && ac.state === 'running' && isOn();
+  function env(g, t, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+  return {
+    live,
+    now: () => ac.currentTime,
+    // call from a user gesture. Creates the context once, resumes it if the browser suspended it
+    unlock() {
+      if (!ac) {
+        try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+        comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = isOn() ? 0.7 : 0;
+        comp.connect(out); out.connect(ac.destination);
+        buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const d = buf.getChannelData(0); let b = 0;
+        for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + 0.03 * w) / 1.03; d[i] = b * 3 + w * 0.15; }
+      }
+      if (ac.state === 'suspended') ac.resume();
+    },
+    setOn(v) { if (out) out.gain.value = v ? 0.7 : 0; },
+    // suspends or resumes the context, so a hidden page spends nothing on audio
+    hold(v) { if (ac) v ? ac.suspend() : ac.resume(); },
+    noise(t, dur, freq, q, peak, type = 'bandpass') {
+      const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+      const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ac.createGain(); env(g, t, 0.003, peak, dur);
+      s.connect(f); f.connect(g); g.connect(comp); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    },
+    tone(t, freq, dur, peak, type = 'sine', slide = 0) {
+      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+      const g = ac.createGain(); env(g, t, 0.006, peak, dur); o.connect(g); g.connect(comp); o.start(t); o.stop(t + dur + 0.05);
+    },
+    // a looping low-passed noise (rolling, engines, wind). Silent until its gain is set. Returns {s, f, g}
+    loopNoise(freq) {
+      const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+      const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(comp); s.start();
+      return { s, f, g };
+    },
+  };
+}
+
+// ---------- fixed steps
+// Runs a simulation at a fixed step. alpha (0 to 1) is how far the next step is under way, for interpolated drawing
+// peak is the most steps ever run in one call, which the performance test reads
+class Stepper {
+  constructor(step, max) { this.step = step; this.max = max; this.acc = 0; this.peak = 0; }
+  get alpha() { return this.acc / this.step; }
+  // calls fn once per elapsed step, at most max times, and stops early when fn returns true
+  // Time left over after that is dropped, so a slow frame cannot make the next one slower still
+  run(dt, fn, max = this.max) {
+    this.acc += dt; let n = 0;
+    while (this.acc >= this.step && n < max) { this.acc -= this.step; n++; if (fn()) break; }
+    if (this.acc >= this.step) this.acc = 0;
+    if (n > this.peak) this.peak = n;
+    return n;
+  }
+}
+
+// ---------- main loop
+// start({frame(dt), busy(), hide(), show()})
+// frame runs on requestAnimationFrame while busy() is true or for lingerMs after any key, tap or pad input
+// Otherwise it runs on a timer every idleMs, which keeps menus and quiet moments near zero CPU
+// A hidden page runs nothing. hide and show are optional hooks for pausing the game and audio
+const Loop = {
+  idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
+  o: null, last: 0, until: 0, raf: 0, timer: 0,
+  start(o) {
+    this.o = o; this.until = performance.now() + this.lingerMs;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
+      else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
+    });
+    for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => this.poke(), true);
+    this.next();
+  },
+  // asks for full-rate frames for the next lingerMs, and wakes an idle timer now
+  poke() {
+    this.until = performance.now() + this.lingerMs;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; this.next(); }
+  },
+  next() {
+    if (document.hidden || this.raf || this.timer) return;
+    if (performance.now() < this.until || this.o.busy()) this.raf = requestAnimationFrame(now => this.tick(now));
+    else this.timer = setTimeout(() => this.tick(performance.now()), this.idleMs);
+  },
+  tick(now) {
+    this.raf = this.timer = 0;
+    const dt = Math.min(this.maxDt, Math.max(0, (now - (this.last || now)) / 1000)); this.last = now;
+    this.frames++;
+    // a frame that throws must not stop the loop
+    try { this.o.frame(dt); } finally { this.next(); }
+  },
+};
+
+// shared/art.js: the resort's drawing kit, one object so it clashes with nothing and needs nothing (soccer and the courts have no shared core).
+// The look (notes.md §7): one warm key light from the upper right, shadows shifted to violet, a warm near-black outline on people and
+// play pieces, texture at two scales on every surface, haze with distance, dark framing in front.
+// Anything marked "bake" allocates, so call it only while building a cached layer
+const Art = (() => {
+  const T = Math.PI * 2, OUT = '#2b1a1f', FONT = 'Rubik,system-ui,sans-serif';
+  const mixN = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t), cl = (v, a, b) => v < a ? a : v > b ? b : v;
+  // ---------- numbers and colours
+  function rng(s) { s = (s * 7919 + 17) % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+  function noise(seed) {   // smooth value noise, 0..1
+    const r = rng(seed), v = new Float32Array(4096); for (let i = 0; i < 4096; i++) v[i] = r();
+    const at = (i, j) => v[(j & 63) * 64 + (i & 63)];
+    return (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j); return mixN(mixN(at(i, j), at(i + 1, j), fx), mixN(at(i, j + 1), at(i + 1, j + 1), fx), fy); };
+  }
+  const SH = new Map(), rgb = h => { const n = parseInt(h.slice(1), 16); return h.length < 5 ? [(n >> 8) * 17, (n >> 4 & 15) * 17, (n & 15) * 17] : [n >> 16, n >> 8 & 255, n & 255]; };
+  function shade(hex, k) {   // lighter towards the sun (k > 0) or darker towards violet (k < 0). Takes #rgb or #rrggbb
+    let m = SH.get(hex); if (!m) SH.set(hex, m = new Map()); let v = m.get(k); if (v) return v;
+    const c = rgb(hex), to = k > 0 ? [255, 244, 220] : [44, 20, 74], t = Math.abs(k);
+    v = '#' + c.map((x, i) => Math.round(mixN(x, to[i], t)).toString(16).padStart(2, '0')).join(''); m.set(k, v); return v;
+  }
+  function mix(a, b, t) { a = rgb(a); b = rgb(b); return '#' + a.map((x, i) => Math.round(mixN(x, b[i], t)).toString(16).padStart(2, '0')).join(''); }
+  // ---------- shapes
+  function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function grad(g, x0, y0, x1, y1, ...st) { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((c, i) => gr.addColorStop(i / (st.length - 1), c)); return gr; }
+  function glow(g, x, y, r, col, a = 1) { const c = rgb(col).join(','), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(.4, `rgba(${c},${a * .35})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  // bake: texture over a rectangle. f(x, y) in the caller's units gives -.5...5: positive paints light, negative dark
+  function grain(g, x, y, w, h, step, f, light = '#fff0cd', dark = '#3a1c4a', amp = .5) {
+    const c = document.createElement('canvas'), cw = c.width = Math.max(1, Math.ceil(w / step)), ch = c.height = Math.max(1, Math.ceil(h / step)), q = c.getContext('2d'), im = q.createImageData(cw, ch), d = im.data, L = rgb(light), D = rgb(dark);
+    for (let j = 0, o = 0; j < ch; j++) for (let i = 0; i < cw; i++, o += 4) { const v = f(x + (i + .5) * step, y + (j + .5) * step), k = v > 0 ? L : D; d[o] = k[0]; d[o + 1] = k[1]; d[o + 2] = k[2]; d[o + 3] = Math.min(255, Math.abs(v) * 2 * amp * 255); }
+    q.putImageData(im, 0, 0); g.drawImage(c, x, y, cw * step, ch * step); c.width = 0;
+  }
+  function vignette(g, W, H, a = .34, cy = .55) { const gr = g.createRadialGradient(W / 2, H * cy, Math.min(W, H) * .36, W / 2, H * cy, Math.max(W, H) * .8); gr.addColorStop(0, 'rgba(32,14,52,0)'); gr.addColorStop(1, `rgba(32,14,52,${a})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  // ---------- scenery (bake)
+  function clouds(g, W, y0, y1, n, s, seed) {
+    const r = rng(seed);
+    for (let i = 0; i < n; i++) {
+      const cx = (i + .2 + r() * .6) * W / n, cy = mixN(y0, y1, r()), z = s * (.6 + r() * .6), np = 5 + (r() * 4 | 0);
+      g.fillStyle = 'rgba(176,170,214,.8)'; for (let j = 0; j < np; j++) { g.beginPath(); g.ellipse(cx + (j - np / 2) * z * .75, cy + z * .25, z * .9, z * .42, 0, 0, T); g.fill(); }
+      for (let j = 0; j < np; j++) { const e = Math.sin(j / (np - 1) * Math.PI), px = cx + (j - np / 2) * z * .75 + z * .1, py = cy - e * z * .55, pr = z * (.55 + .35 * e), gr = g.createRadialGradient(px + pr * .35, py - pr * .4, pr * .1, px, py, pr); gr.addColorStop(0, '#fffdf6'); gr.addColorStop(1, '#e6def1'); g.fillStyle = gr; g.beginPath(); g.arc(px, py, pr, 0, T); g.fill(); }
+    }
+  }
+  function ridge(g, x0, x1, y, amp, col, seed, rough = 60) { const n = noise(seed); g.fillStyle = col; g.beginPath(); g.moveTo(x0, y + 1); for (let x = x0; x <= x1 + 5; x += 5) g.lineTo(x, y - amp * (.25 + .75 * n(x / rough, seed)) - amp * .12 * n(x / 9, 3)); g.lineTo(x1 + 5, y + 1); g.fill(); }
+  // a round tree seen from the side: a trunk and lit clumps of leaves
+  function tree(g, x, y, s, col, r) {
+    g.fillStyle = '#5a3d2b'; g.beginPath(); g.moveTo(x - s * .07, y); g.lineTo(x - s * .04, y - s * .5); g.lineTo(x + s * .04, y - s * .5); g.lineTo(x + s * .08, y); g.fill();
+    const c = []; for (let i = 0; i < 11; i++) { const a = r() * T, d = Math.sqrt(r()) * s * .3; c.push([x + Math.cos(a) * d * 1.15, y - s * .72 + Math.sin(a) * d, s * (.13 + r() * .1)]); }
+    for (const [k, o] of [[-.45, 0], [0, .12], [.28, .34]]) for (const [cx, cy, cr] of c) { g.fillStyle = shade(col, k); g.beginPath(); g.arc(cx + cr * o, cy - cr * o, cr * (1 - o * 1.1), 0, T); g.fill(); }
+  }
+  // the same tree from above, with its shadow thrown down and left
+  function treeTop(g, x, y, s, col, r) {
+    g.fillStyle = 'rgba(28,10,48,.34)'; g.beginPath(); g.ellipse(x - s * .42, y + s * .42, s * .98, s * .9, .7, 0, T); g.fill();
+    const n = 9, a0 = r() * T, c = [[x, y, s * .6]]; for (let i = 0; i < n; i++) { const a = a0 + i * T / n, d = s * (.5 + r() * .14); c.push([x + Math.cos(a) * d, y + Math.sin(a) * d, s * (.32 + r() * .1)]); }
+    for (let i = 0; i < 5; i++) { const a = r() * T, d = s * r() * .4; c.push([x + Math.cos(a) * d, y + Math.sin(a) * d, s * (.22 + r() * .14)]); }
+    for (const [k, o] of [[-.5, 0], [-.1, .14], [.14, .36], [.34, .6]]) for (const [cx, cy, cr] of c) { const e = (cx - x - (cy - y)) / s; if (k > .1 && e < -.35) continue; g.fillStyle = shade(col, k); g.beginPath(); g.arc(cx + cr * o * .7, cy - cr * o * .7, cr * (1 - o * .95), 0, T); g.fill(); }
+  }
+  // a spectator, s px per metre: seat height at (x, y)
+  const SHIRT = ['#ff6a3d', '#1fb5e8', '#ffd23f', '#f7f3ea', '#6d7bff', '#3ccf8e', '#ff8fb1', '#c7d0e0', '#e0453a', '#2d3b6b'], SKIN = ['#e9b48a', '#a8673f', '#f0c9a0', '#7a4a2c', '#c98b5e'], HAIR = ['#2a1a12', '#5a3820', '#141010', '#c08a3e', '#8a8078'];
+  function fan(g, x, y, s, r, dim = 0) {
+    const p = a => { const c = a[r() * a.length | 0]; return dim ? shade(c, -dim) : c; }, sh = p(SHIRT), sk = p(SKIN), hr = p(HAIR), up = r() < .13;
+    if (s < 7) { g.fillStyle = sh; g.fillRect(x - s * .2, y - s * .62, s * .4, s * .62); g.fillStyle = sk; g.fillRect(x - s * .13, y - s * .92, s * .26, s * .3); g.fillStyle = hr; g.fillRect(x - s * .14, y - s, s * .28, s * .14); return; }
+    if (up) { g.strokeStyle = sk; g.lineWidth = s * .09; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - s * .16, y - s * .5); g.lineTo(x - s * .26, y - s * 1.02); g.moveTo(x + s * .16, y - s * .5); g.lineTo(x + s * .26, y - s * 1.02); g.stroke(); }
+    g.fillStyle = shade(sh, -.25); rr(g, x - s * .21, y - s * .62, s * .42, s * .64, s * .13); g.fill(); g.fillStyle = sh; rr(g, x - s * .1, y - s * .62, s * .31, s * .62, s * .12); g.fill();
+    g.fillStyle = sk; g.beginPath(); g.arc(x, y - s * .78, s * .14, 0, T); g.fill(); g.fillStyle = hr; g.beginPath(); g.arc(x - s * .01, y - s * .81, s * .15, Math.PI * .95, T * .98); g.fill();
+  }
+  // a tapered frond of leaflets from (x0, y0) through (mx, my) to (ex, ey)
+  function leaf(g, x0, y0, mx, my, ex, ey, w, col, dark) {
+    for (let i = 1; i < 16; i++) {
+      const t = i / 16, u = 1 - t, px = u * u * x0 + 2 * u * t * mx + t * t * ex, py = u * u * y0 + 2 * u * t * my + t * t * ey, tx = u * (mx - x0) + t * (ex - mx), ty = u * (my - y0) + t * (ey - my), n = Math.hypot(tx, ty) || 1, dx = tx / n, dy = ty / n, l = w * (1.2 + 3.4 * Math.sin(t * 2.89)), b = w * .32 * (1 - t * .5);
+      for (const s of [1, -1]) { g.fillStyle = (i + (s > 0 ? 0 : 1)) % 2 ? col : dark; g.beginPath(); g.moveTo(px - dx * b, py - dy * b); g.quadraticCurveTo(px + (dx * .3 - dy * s) * l * .6, py + (dy * .3 + dx * s) * l * .45 + l * .05, px + (dx * .55 - dy * s) * l, py + (dy * .55 + dx * s) * l * .75 + l * .45); g.quadraticCurveTo(px + (dx * .6 - dy * s) * l * .45, py + (dy * .6 + dx * s) * l * .35 + l * .25, px + dx * b, py + dy * b); g.fill(); }
+    }
+    g.strokeStyle = dark; g.lineWidth = Math.max(1.5, w * .22); g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
+  }
+  // dark leaves hanging into a corner of the frame. d: 1 from the left, -1 from the right
+  function fronds(g, x, y, k, d, col = '#1c4a30', dark = '#0f2c1d') { for (let i = 0; i < 4; i++) { const a = (d > 0 ? .15 : Math.PI - .15) + d * i * .34, l = k * (4.2 + i * .5); leaf(g, x, y, x + Math.cos(a) * l * .5, y + Math.sin(a) * l * .25, x + Math.cos(a) * l, y + Math.sin(a) * l * .5 + l * .3, k * .36, col, dark); } }
+  // bake: a lit sphere of radius r CSS px. paint(g, R) draws its pattern around (0, 0), clipped
+  function ball(r, dpr, col, paint, out = 1.4) {
+    const c = document.createElement('canvas'), d = c.width = c.height = Math.ceil((r + 2) * 2 * dpr), g = c.getContext('2d'), R = r * dpr;
+    g.translate(d / 2, d / 2); g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip(); g.fillStyle = col; g.fillRect(-R, -R, R * 2, R * 2); if (paint) paint(g, R);
+    const s = g.createRadialGradient(R * .38, -R * .42, R * .08, 0, 0, R * 1.08); s.addColorStop(0, 'rgba(255,252,240,.85)'); s.addColorStop(.22, 'rgba(255,250,235,.22)'); s.addColorStop(.55, 'rgba(60,24,90,.05)'); s.addColorStop(1, 'rgba(44,16,74,.62)'); g.fillStyle = s; g.fillRect(-R, -R, R * 2, R * 2); g.restore();
+    if (out) { g.strokeStyle = OUT; g.lineWidth = out * dpr; g.beginPath(); g.arc(0, 0, R, 0, T); g.stroke(); }
+    return c;
+  }
+  // ---------- effects: a fixed pool of dust, sparks and rings, in the game's own coordinates
+  const O = [0, 0, 0, 1];
+  function puffs(n) {
+    const p = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, u: 0, v: 0, w: 0, t: 1, l: 1, r: 1, c: '', ring: 0 })); let i = 0;
+    const next = () => p[i = (i + 1) % n];
+    return {
+      p, grav: 9,
+      burst(x, y, z, m, sp, cols, r = 2, life = .5) { while (m--) { const q = next(), a = Math.random() * T, s = sp * (.3 + Math.random() * .7); q.x = x; q.y = y; q.z = z; q.u = Math.cos(a) * s; q.v = Math.sin(a) * s; q.w = sp * (.2 + Math.random() * .8); q.t = 0; q.l = life * (.6 + Math.random() * .8); q.r = r * (.6 + Math.random()); q.c = cols[Math.random() * cols.length | 0]; q.ring = 0; } },
+      ring(x, y, z, r, col, life = .3) { const q = next(); q.x = x; q.y = y; q.z = z; q.u = q.v = q.w = 0; q.t = 0; q.l = life; q.ring = r; q.c = col; },
+      step(dt) { for (const q of p) if (q.t < q.l) { q.t += dt; if (!q.ring) { q.w -= this.grav * dt; q.x += q.u * dt; q.y += q.v * dt; q.z = Math.max(0, q.z + q.w * dt); } } },
+      live() { for (const q of p) if (q.t < q.l) return true; return false; },
+      clear() { for (const q of p) q.t = q.l = 1; },
+      draw(g, pt, flat = .4) { for (const q of p) if (q.t < q.l) { const k = q.t / q.l; pt(q.x, q.y, q.z, O); g.globalAlpha = 1 - k; if (q.ring) { const r = O[3] * q.ring * (.25 + k * .75); g.strokeStyle = q.c; g.lineWidth = 1 + 3 * (1 - k); g.beginPath(); g.ellipse(O[0], O[1], r, r * flat, 0, 0, T); g.stroke(); } else { g.fillStyle = q.c; g.beginPath(); g.arc(O[0], O[1], q.r, 0, T); g.fill(); } } g.globalAlpha = 1; },
+    };
+  }
+  // ---------- broadcast graphics
+  function txt(g, s, x, y, size, col, al = 'left', it = true, w = 800) { g.font = `${it ? 'italic ' : ''}${w} ${size}px ${FONT}`; g.textAlign = al; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * .16; g.strokeStyle = 'rgba(12,6,28,.85)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); }
+  // a dark plate with a soft drop shadow, a lit top edge and an optional colour chip on the left
+  function plate(g, x, y, w, h, chip, r = 8, col = '#16183a') {
+    g.fillStyle = 'rgba(10,6,30,.32)'; rr(g, x - 1, y + 3, w + 2, h, r); g.fill(); g.fillStyle = col; rr(g, x, y, w, h, r); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + r, y, w - r * 2, 1.5); if (chip) { g.fillStyle = chip; rr(g, x, y, Math.max(4, h * .13), h, Math.min(r, 3)); g.fill(); }
+  }
+  function banner(g, W, H, text, sub, age, col = '#ffd23f', alpha = 1, at = .32, max = 92) {
+    const sc = 1 + Math.max(0, .2 - age) * 1.8, a = cl(age * 7, 0, 1) * alpha; let fs = Math.min(max, H * .16); g.save(); g.font = `italic 900 100px ${FONT}`; fs = Math.min(fs, W * .84 / (g.measureText(text).width / 100 || 1));
+    g.globalAlpha = a; g.translate(W / 2, H * at); g.scale(sc, sc); g.rotate(-.035); g.font = `italic 900 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.fillStyle = 'rgba(20,10,40,.5)'; g.fillText(text, fs * .07, fs * .1); g.lineWidth = fs * .16; g.strokeStyle = '#1a0e24'; g.strokeText(text, 0, 0); g.fillStyle = shade(col, .55); g.fillText(text, 0, -fs * .025); g.fillStyle = col; g.fillText(text, 0, fs * .012);
+    if (sub) { let s = Math.max(14, fs * .29); g.font = `700 ${s}px ${FONT}`; const w = g.measureText(sub).width; if (w > W * .86) s *= W * .86 / w; txt(g, sub, 0, fs * .74, s, '#fff', 'center', false, 700); }
+    g.restore();
+  }
+  function prompt(g, W, text, y, size) {
+    let fs = size || (W < 600 ? 13 : 15); g.font = `700 ${fs}px ${FONT}`; const m = g.measureText(text).width; if (m > W - 52) { fs = Math.max(9, fs * (W - 52) / m); g.font = `700 ${fs}px ${FONT}`; }
+    const w = g.measureText(text).width + fs * 2.2, h = fs * 2.2; g.fillStyle = 'rgba(16,10,34,.84)'; rr(g, W / 2 - w / 2, y - h / 2, w, h, h / 2); g.fill(); g.fillStyle = '#f4f1ff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, y + 1);
+  }
+  return { OUT, FONT, SKIN, HAIR, SHIRT, rng, noise, shade, mix, rgb, rr, grad, glow, grain, vignette, clouds, ridge, tree, treeTop, fan, leaf, fronds, ball, puffs, txt, plate, banner, prompt };
+})();
+
+// base.js: Mini Golf on top of shared/core.js: storage, settings, key map, input and the game's sounds
+
+const ST = store('golf.');
+const { load, save } = ST;
+
+const SETTINGS = ST.settings({ sound: 1, guide: 2 });
+const saveSettings = () => save('settings', SETTINGS);
+
+// Golf is turn based, so every device drives the same set of actions
+// keys follow the resort's control standard (CONTROLS.md, KEYSET in shared/core.js)
+const KEYS = stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', back: 'b' });
+const Input = createInput(KEYS, ST);
+
+const Sfx = (() => {
+  const syn = createSynth(() => SETTINGS.sound), { live, now, noise, tone } = syn;
+  let lastBump = 0;
+  return {
+    unlock: syn.unlock, setOn: syn.setOn, hold: syn.hold,
+    blip(h = 1) { if (!live()) return; tone(now(), 520 * h, 0.07, 0.08, 'triangle'); },
+    // a club strike: a click plus a short low thump, louder with power
+    putt(p) { if (!live()) return; const t = now(), k = 0.35 + p * 0.65; noise(t, 0.05, 2400, 1.4, 0.22 * k); tone(t, 170, 0.09, 0.2 * k, 'triangle', 0.5); },
+    // the ball hits a wall or a moving arm, v is the impact speed in m/s
+    bump(v) {
+      if (!live()) return; const t = now(); if (t - lastBump < 0.04) return; lastBump = t;
+      const k = clamp(v / 6, 0.15, 1); tone(t, 380 + Math.random() * 90, 0.06, 0.09 * k, 'square', 0.6); noise(t, 0.04, 1500, 1, 0.08 * k);
+    },
+    sand() { if (!live()) return; noise(now(), 0.28, 700, 0.6, 0.12, 'lowpass'); },
+    splash() { if (!live()) return; const t = now(); noise(t, 0.5, 900, 0.5, 0.3); tone(t, 520, 0.3, 0.08, 'sine', 0.35); },
+    sink() { if (!live()) return; const t = now(); tone(t, 330, 0.14, 0.16, 'sine', 0.5); tone(t + 0.16, 784, 0.25, 0.1, 'triangle'); tone(t + 0.26, 988, 0.3, 0.09, 'triangle'); },
+    cheer() { if (!live()) return; const t = now(); [523, 659, 784, 1047].forEach((f, i) => tone(t + 0.3 + i * 0.09, f, 0.22, 0.11, 'triangle')); noise(t + 0.35, 1, 1400, 0.4, 0.1); },
+    pick() { if (!live()) return; tone(now(), 240, 0.35, 0.09, 'sawtooth', 0.5); },
+  };
+})();
+
+// holes.js: the nine holes of Mini Golf. Units are metres, x runs right and y runs DOWN the page (screen style)
+// poly     the playable outline. Its edges are walls the ball bounces off
+// blocks   solid islands inside the outline (their edges are walls too)
+// posts    round bumpers [x, y, radius]
+// sand     high friction. water: +1 stroke, the ball goes back to where it was struck from
+// slopes   {p: polygon, a: [ax, ay]} constant acceleration in m/s^2 (keep each below 0.85 so a ball can still come to rest on it)
+// movers   spin: arms rotating about c, arm length len, thickness th, one turn per `per` seconds (arms 2 = a cross)
+//          slide: a block w x h travelling a -> b and back, one round trip per `per` seconds, `ph` shifts the phase (0..1)
+// per must be a whole number of 1/240 s ticks (a whole number of seconds is fine): the CPU relies on movers repeating exactly
+// bridge   decoration only: planks drawn over the gap between two water pools
+// par      the League CPU's average strokes on the hole, rounded up
+const HOLES = [
+  {
+    name: 'Warm-Up Strip', par: 2,
+    poly: [[0, 0], [12, 0], [12, 3], [0, 3]], tee: [1.5, 1.5], cup: [10.5, 1.5],
+  },
+  {
+    name: 'Elbow Room', par: 3,
+    poly: [[0, 0], [10, 0], [10, 9], [6.5, 9], [6.5, 3], [0, 3]], tee: [1.5, 1.5], cup: [8.25, 7.5],
+  },
+  {
+    name: 'Dune Crossing', par: 3,
+    poly: [[0, 0], [16, 0], [16, 5], [0, 5]], tee: [1.5, 2.5], cup: [14.5, 2.5],
+    sand: [[[6, 1.2], [7, 0.8], [9, 0.8], [10, 1.2], [10, 3.8], [9, 4.2], [7, 4.2], [6, 3.8]]],
+    posts: [[12.2, 1.3, 0.25], [12.2, 3.7, 0.25]],
+  },
+  {
+    name: 'Sidehill Slalom', par: 2,
+    poly: [[0, 0], [15, 0], [15, 6.5], [0, 6.5]], tee: [1.5, 3.25], cup: [13.7, 3.25],
+    slopes: [
+      { p: [[3.5, 0], [8.5, 0], [8.5, 6.5], [3.5, 6.5]], a: [0, 0.75] },
+      { p: [[8.5, 0], [13, 0], [13, 6.5], [8.5, 6.5]], a: [0, -0.75] },
+    ],
+  },
+  {
+    name: 'Over the Wall', par: 3,
+    poly: [[0, 0], [14, 0], [14, 8], [0, 8]], tee: [2, 6], cup: [11.5, 6],
+    blocks: [[[6.5, 2.5], [7.3, 2.5], [7.3, 8], [6.5, 8]]],
+  },
+  {
+    name: 'Plank Crossing', par: 2,
+    poly: [[0, 0], [16, 0], [16, 6], [0, 6]], tee: [1.5, 3], cup: [14.5, 3],
+    water: [[[6, 0], [10, 0], [10, 2.3], [6, 2.3]], [[6, 3.7], [10, 3.7], [10, 6], [6, 6]]],
+    bridge: [6, 2.3, 10, 3.7],
+  },
+  {
+    name: 'Windmill Wobble', par: 2,
+    poly: [[0, 0], [14, 0], [14, 7], [0, 7]], tee: [1.5, 3.5], cup: [12.5, 3.5],
+    movers: [{ k: 'spin', c: [7, 3.5], len: 4.4, th: 0.3, per: 4, arms: 2, a0: 0 }],
+  },
+  {
+    name: 'Slider Gate', par: 3,
+    poly: [[0, 0], [18, 0], [18, 7], [0, 7]], tee: [1.5, 3.5], cup: [16, 3.5],
+    sand: [[[13.2, 2.3], [14.6, 2.3], [14.6, 4.7], [13.2, 4.7]]],
+    posts: [[9, 1.2, 0.25], [9, 5.8, 0.25]],
+    movers: [
+      { k: 'slide', a: [6, 2], b: [6, 5], w: 0.5, h: 3, per: 4, ph: 0 },
+      { k: 'slide', a: [11.5, 2], b: [11.5, 5], w: 0.5, h: 3, per: 4, ph: 0.5 },
+    ],
+  },
+  {
+    name: 'Grand Finale', par: 4,
+    poly: [[0, 0], [16, 0], [16, 12], [2, 12], [2, 8.5], [12.5, 8.5], [12.5, 4], [0, 4]], tee: [1.5, 2], cup: [3.4, 10.25],
+    water: [[[7, 0], [9.6, 0], [9.6, 1.6], [7, 1.6]]],
+    sand: [[[4.8, 9.2], [6.1, 9.2], [6.1, 11.3], [4.8, 11.3]]],
+    posts: [[14.25, 6.2, 0.25]],
+    movers: [{ k: 'spin', c: [9.5, 10.25], len: 2.3, th: 0.25, per: 3, arms: 2, a0: 0.4 }],
+  },
+];
+
+// sim.js: ball physics, hole preparation, scoring and the CPU golfer
+// Units are metres and seconds. x runs right, y runs down the page (screen style)
+
+const STEP = 1 / 240;            // fixed physics step
+const R = 0.17;                  // ball radius
+const CUP = 0.32;                // cup radius
+const VMAX = 10;                 // ball speed at full power (m/s)
+const F0 = 0.9, K = 0.5;         // grass: constant deceleration (m/s^2) and drag (1/s)
+const SAND_F0 = 4.5, SAND_K = 1.5;
+const REST = 0.78;               // wall bounce
+const VCAP = 3.0;                // a ball crossing the cup centre slower than this drops in (the limit falls toward the rim)
+const PULL = 7;                  // pull toward the cup centre at the rim (m/s^2), curves slow near misses in
+const STILL = 30;                // steps at rest before a shot is over
+const MAXT = 30 * 240;           // a shot that is still moving after 30 s is stopped
+const OVER = 6;                  // strokes over par at which the ball is picked up
+const HOLE_COUNT = 9;
+
+// ---------- zones: polygons for sand (1), water (2) and slopes (3)
+function mkZone(kind, P, ax = 0, ay = 0) {
+  const pts = new Float64Array(P.length * 2); let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+  P.forEach((p, i) => { pts[2 * i] = p[0]; pts[2 * i + 1] = p[1]; minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]); miny = Math.min(miny, p[1]); maxy = Math.max(maxy, p[1]); });
+  return { kind, pts, n: P.length, minx, miny, maxx, maxy, ax, ay };
+}
+function inZone(z, x, y) {
+  if (x < z.minx || x > z.maxx || y < z.miny || y > z.maxy) return false;
+  let c = false; const p = z.pts;
+  for (let i = 0, j = z.n - 1; i < z.n; j = i++) {
+    const xi = p[2 * i], yi = p[2 * i + 1], xj = p[2 * j], yj = p[2 * j + 1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+// ---------- a hole ready for simulation: wall segments, zones and moving rectangles in flat typed arrays
+function prepareHole(def, id) {
+  const sg = [], gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const edges = P => { for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; sg.push([a[0], a[1], b[0], b[1], R]); } };
+  edges(def.poly); for (const b of def.blocks || []) edges(b);
+  for (const p of def.posts || []) sg.push([p[0], p[1], p[0], p[1], R + p[2]]);
+  const ns = sg.length, seg = new Float64Array(ns * 5), bb = new Float64Array(ns * 4);
+  sg.forEach((s, i) => {
+    seg.set(s, i * 5); const r = s[4];
+    bb[i * 4] = Math.min(s[0], s[2]) - r; bb[i * 4 + 1] = Math.min(s[1], s[3]) - r; bb[i * 4 + 2] = Math.max(s[0], s[2]) + r; bb[i * 4 + 3] = Math.max(s[1], s[3]) + r;
+  });
+  const terrain = [], water = [];
+  for (const p of def.sand || []) terrain.push(mkZone(1, p));
+  for (const s of def.slopes || []) terrain.push(mkZone(3, s.p, s.a[0], s.a[1]));
+  for (const p of def.water || []) water.push(mkZone(2, p));
+  // movers become rectangles (4 corners in local space) moved by pose()
+  const rects = [];
+  for (const m of def.movers || []) {
+    if (m.k === 'spin') {
+      for (let i = 0; i < m.arms; i++) rects.push({ slide: false, x0: m.c[0], y0: m.c[1], dx: 0, dy: 0, a0: (m.a0 || 0) + i * Math.PI / m.arms, w: TAU / m.per, per: m.per, ph: 0, lx: [-m.len / 2, m.len / 2, m.len / 2, -m.len / 2], ly: [-m.th / 2, -m.th / 2, m.th / 2, m.th / 2] });
+    } else rects.push({ slide: true, x0: m.a[0], y0: m.a[1], dx: m.b[0] - m.a[0], dy: m.b[1] - m.a[1], a0: 0, w: 0, per: m.per, ph: m.ph || 0, lx: [-m.w / 2, m.w / 2, m.w / 2, -m.w / 2], ly: [-m.h / 2, -m.h / 2, m.h / 2, m.h / 2] });
+  }
+  // every mover repeats after `cycle` steps, so a CPU plan made for tick T is also right at T + cycle
+  let cycle = 1; for (const r of rects) { const n = Math.round(r.per * 240); cycle = cycle / gcd(cycle, n) * n; }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of def.poly) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  return {
+    id, def, name: def.name, par: def.par, tee: def.tee, cup: def.cup, cx: def.cup[0], cy: def.cup[1], bounds: [x0, y0, x1, y1],
+    seg, bb, ns, terrain, water, rects, nr: rects.length, cycle, field: null,
+    outer: mkZone(0, def.poly), blocks: (def.blocks || []).map(b => mkZone(0, b)), posts: def.posts || [], sandZ: terrain.filter(z => z.kind === 1),
+  };
+}
+// corners and motion of every moving rectangle at a tick: 13 numbers each (4 corners, then vx, vy, spin rate, centre x, centre y)
+function pose(h, tick, out) {
+  const t = tick * STEP;
+  for (let r = 0; r < h.nr; r++) {
+    const m = h.rects[r], o = r * 13;
+    let cx, cy, vx = 0, vy = 0, th = 0, w = 0;
+    if (m.slide) {
+      const q = TAU * (t / m.per + m.ph), s = 0.5 - 0.5 * Math.cos(q), ds = 0.5 * Math.sin(q) * TAU / m.per;
+      cx = m.x0 + m.dx * s; cy = m.y0 + m.dy * s; vx = m.dx * ds; vy = m.dy * ds;
+    } else { cx = m.x0; cy = m.y0; w = m.w; th = m.a0 + w * t; }
+    const c = Math.cos(th), sn = Math.sin(th);
+    for (let i = 0; i < 4; i++) { out[o + 2 * i] = cx + m.lx[i] * c - m.ly[i] * sn; out[o + 2 * i + 1] = cy + m.lx[i] * sn + m.ly[i] * c; }
+    out[o + 8] = vx; out[o + 9] = vy; out[o + 10] = w; out[o + 11] = cx; out[o + 12] = cy;
+  }
+}
+// is a point on the playable surface (inside the outline, outside blocks and posts)?
+function onCourse(h, x, y) {
+  if (!inZone(h.outer, x, y)) return false;
+  for (const b of h.blocks) if (inZone(b, x, y)) return false;
+  for (const p of h.posts) if (Math.hypot(x - p[0], y - p[1]) < p[2]) return false;
+  return true;
+}
+function inWater(h, x, y) { for (let i = 0; i < h.water.length; i++) if (inZone(h.water[i], x, y)) return true; return false; }
+function sandAt(h, x, y) { for (let i = 0; i < h.sandZ.length; i++) if (inZone(h.sandZ[i], x, y)) return true; return false; }
+
+// ---------- the ball. One class is used for the real ball and for the CPU's trial shots
+// state: 0 in play, 1 in the cup, 2 in the water. live: a shot is under way
+class Ball {
+  constructor(h) { this.h = h; this.mv = new Float64Array(Math.max(1, h.nr) * 13); this.reset(h.tee[0], h.tee[1], 0); }
+  reset(x, y, tick) { this.x = this.px = x; this.y = this.py = y; this.vx = this.vy = 0; this.state = 0; this.live = false; this.still = 0; this.t = 0; this.tick = tick; this.hitV = 0; this.sandy = false; }
+  // push the ball out of a wall segment (a point when a = b, a post when rad is larger) and bounce it. mvx..my describe a moving wall
+  hit(ax, ay, bx, by, rad, mvx, mvy, w, mx, my) {
+    const ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey;
+    let t = l2 > 0 ? ((this.x - ax) * ex + (this.y - ay) * ey) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = ax + ex * t, qy = ay + ey * t;
+    let dx = this.x - qx, dy = this.y - qy; const d2 = dx * dx + dy * dy;
+    if (d2 >= rad * rad) return;
+    const d = Math.sqrt(d2);
+    if (d < 1e-6) {
+      // the centre is on the wall: choose the side the ball came from
+      const l = Math.sqrt(l2) || 1; dx = -ey / l; dy = ex / l;
+      if (dx * (this.px - qx) + dy * (this.py - qy) < 0) { dx = -dx; dy = -dy; }
+    } else { dx /= d; dy /= d; }
+    this.x = qx + dx * rad; this.y = qy + dy * rad;
+    const wvx = mvx - w * (qy - my), wvy = mvy + w * (qx - mx);
+    const vn = (this.vx - wvx) * dx + (this.vy - wvy) * dy;
+    if (vn < 0) {
+      const e = vn < -0.5 ? 1 + REST : 1;
+      this.vx -= e * vn * dx; this.vy -= e * vn * dy;
+      if (-vn > this.hitV) this.hitV = -vn;
+    }
+  }
+  step() {
+    const h = this.h, tz = h.terrain;
+    this.tick++; this.t++; this.px = this.x; this.py = this.y;
+    let f0 = F0, k = K, ax = 0, ay = 0;
+    for (let i = 0; i < tz.length; i++) {
+      const z = tz[i];
+      if (inZone(z, this.x, this.y)) { if (z.kind === 1) { f0 = SAND_F0; k = SAND_K; } else { ax += z.ax; ay += z.ay; } }
+    }
+    this.sandy = f0 === SAND_F0;
+    let sp = Math.hypot(this.vx, this.vy);
+    if (sp > 0) { const ns = Math.max(0, sp - (f0 + k * sp) * STEP), r = ns / sp; this.vx *= r; this.vy *= r; }
+    this.vx += ax * STEP; this.vy += ay * STEP;
+    sp = Math.hypot(this.vx, this.vy);
+    // a slow ball on a slope gentler than friction stops dead, and any shot is cut off after 30 s
+    if ((sp < 0.05 && Math.hypot(ax, ay) < f0 * 0.95) || this.t > MAXT) { this.vx = this.vy = 0; sp = 0; }
+    this.x += this.vx * STEP; this.y += this.vy * STEP;
+    if (h.nr) pose(h, this.tick, this.mv);
+    const sg = h.seg, bb = h.bb, m = this.mv;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < h.ns; i++) {
+        const o = i * 4; if (this.x < bb[o] || this.x > bb[o + 2] || this.y < bb[o + 1] || this.y > bb[o + 3]) continue;
+        const q = i * 5; this.hit(sg[q], sg[q + 1], sg[q + 2], sg[q + 3], sg[q + 4], 0, 0, 0, 0, 0);
+      }
+      for (let r = 0; r < h.nr; r++) {
+        const o = r * 13;
+        for (let e = 0; e < 4; e++) { const e2 = (e + 1) & 3; this.hit(m[o + 2 * e], m[o + 2 * e + 1], m[o + 2 * e2], m[o + 2 * e2 + 1], R, m[o + 8], m[o + 9], m[o + 10], m[o + 11], m[o + 12]); }
+      }
+    }
+    // the cup: slow enough drops in, otherwise the rim bends the path a little
+    const dx = h.cx - this.x, dy = h.cy - this.y, d2 = dx * dx + dy * dy;
+    if (d2 < CUP * CUP) {
+      const d = Math.sqrt(d2), s = Math.hypot(this.vx, this.vy);
+      if (s < VCAP * (1 - 0.6 * d / CUP)) { this.x = h.cx; this.y = h.cy; this.vx = this.vy = 0; this.state = 1; this.live = false; return; }
+      if (d > 1e-6) { const g = PULL * (1 - d / CUP) * STEP; this.vx += dx / d * g; this.vy += dy / d * g; }
+    }
+    for (let i = 0; i < h.water.length; i++) if (inZone(h.water[i], this.x, this.y)) { this.vx = this.vy = 0; this.state = 2; this.live = false; return; }
+    if (this.vx === 0 && this.vy === 0) this.still++; else this.still = 0;
+    if (this.still >= STILL) this.live = false;
+  }
+}
+// the one place a stroke is applied. A shot is a plain {angle, power}: angle in radians (0 = +x, y down), power 0..1
+function applyShot(b, s) {
+  const v = clamp(s.power, 0.03, 1) * VMAX;
+  b.vx = Math.cos(s.angle) * v; b.vy = Math.sin(s.angle) * v;
+  b.live = true; b.state = 0; b.still = 0; b.t = 0; b.hitV = 0;
+}
+// how far a ball rolls on plain grass at a launch speed (used by the aim preview)
+const stopDist = v => v / K - F0 / (K * K) * Math.log(1 + K * v / F0);
+
+// ---------- aim preview: a straight ray that bounces once off the outline. Ignores slopes, sand and movers
+function rayWall(h, ox, oy, dx, dy, maxT, nrm) {
+  let best = maxT; const sg = h.seg;
+  for (let i = 0; i < h.ns; i++) {
+    const q = i * 5; if (sg[q + 4] > R + 1e-6) continue; // posts are skipped
+    const ax = sg[q], ay = sg[q + 1], ex = sg[q + 2] - ax, ey = sg[q + 3] - ay, den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((ax - ox) * ey - (ay - oy) * ex) / den, u = ((ax - ox) * dy - (ay - oy) * dx) / den;
+    if (t < 1e-4 || u < 0 || u > 1) continue;
+    const l = Math.hypot(ex, ey); let nx = -ey / l, ny = ex / l; if (nx * dx + ny * dy > 0) { nx = -nx; ny = -ny; }
+    const tt = Math.max(0, t - R / Math.max(0.15, -(nx * dx + ny * dy)));
+    if (tt < best) { best = tt; nrm[0] = nx; nrm[1] = ny; }
+  }
+  return best;
+}
+const _nrm = [0, 0];
+// fills out with 2 or 3 points [x, y, ...] and returns how many
+function previewPath(h, x, y, ang, power, out) {
+  const D = stopDist(clamp(power, 0.03, 1) * VMAX); let dx = Math.cos(ang), dy = Math.sin(ang);
+  const t = rayWall(h, x, y, dx, dy, D, _nrm), hx = x + dx * t, hy = y + dy * t;
+  out[0] = x; out[1] = y; out[2] = hx; out[3] = hy;
+  if (t >= D) return 2;
+  const dot = dx * _nrm[0] + dy * _nrm[1]; dx -= 2 * dot * _nrm[0]; dy -= 2 * dot * _nrm[1];
+  const t2 = rayWall(h, hx, hy, dx, dy, (D - t) * 0.7, _nrm);
+  out[4] = hx + dx * t2; out[5] = hy + dy * t2;
+  return 3;
+}
+
+// ---------- path-distance field: how far each point of the course is from the cup by the way a ball can travel (water blocks, sand costs more)
+const CELL = 0.2;
+function fieldOf(h) {
+  if (h.field) return h.field;
+  const [x0, y0, x1, y1] = h.bounds, nx = Math.ceil((x1 - x0) / CELL) + 1, ny = Math.ceil((y1 - y0) / CELL) + 1;
+  const cost = new Float32Array(nx * ny), d = new Float32Array(nx * ny).fill(1e9);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + i * CELL, y = y0 + j * CELL;
+    cost[j * nx + i] = !onCourse(h, x, y) || inWater(h, x, y) ? 0 : sandAt(h, x, y) ? 1.8 : 1;
+    const dc = Math.hypot(x - h.cx, y - h.cy); if (dc < CUP && cost[j * nx + i]) d[j * nx + i] = dc;
+  }
+  const N8 = [[-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1], [-1, -1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [1, 1, 1.4142]];
+  const relax = (i, j) => {
+    const c = cost[j * nx + i]; if (!c) return false;
+    let best = d[j * nx + i], ch = false;
+    for (const [di, dj, l] of N8) {
+      const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+      if (di && dj && (!cost[j * nx + ii] || !cost[jj * nx + i])) continue; // no cutting a wall corner
+      const v = d[jj * nx + ii] + l * CELL * c; if (v < best) { best = v; ch = true; }
+    }
+    d[j * nx + i] = best; return ch;
+  };
+  let ch, it = 0;
+  do {
+    ch = false;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (relax(i, j)) ch = true;
+    for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) if (relax(i, j)) ch = true;
+  } while (ch && ++it < 300);
+  return h.field = { x0, y0, nx, ny, d };
+}
+function fieldAt(h, x, y) {
+  const F = h.field, gx = (x - F.x0) / CELL, gy = (y - F.y0) / CELL, i = Math.floor(gx), j = Math.floor(gy);
+  let best = 1e9;
+  for (let dj = 0; dj < 2; dj++) for (let di = 0; di < 2; di++) {
+    const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= F.nx || jj >= F.ny) continue;
+    const v = F.d[jj * F.nx + ii]; if (v < best) best = v;
+  }
+  return best;
+}
+// directions worth trying: straight at the cup, then toward points 2, 4 and 7 m along the best route (goes round corners)
+function routeAngles(h, x, y) {
+  const out = [Math.atan2(h.cy - y, h.cx - x)], marks = [2, 4, 7];
+  let px = x, py = y, walked = 0, mi = 0;
+  for (let n = 0; n < 60 && mi < marks.length; n++) {
+    let best = fieldAt(h, px, py), bx = px, by = py;
+    for (let k = 0; k < 16; k++) {
+      const a = k * TAU / 16, qx = px + Math.cos(a) * 0.4, qy = py + Math.sin(a) * 0.4;
+      if (!onCourse(h, qx, qy)) continue;
+      const v = fieldAt(h, qx, qy); if (v < best) { best = v; bx = qx; by = qy; }
+    }
+    if (bx === px && by === py) break;
+    walked += Math.hypot(bx - px, by - py); px = bx; py = by;
+    if (walked >= marks[mi]) { out.push(Math.atan2(py - y, px - x)); mi++; }
+  }
+  return out;
+}
+
+// ---------- scoring
+const strokeLimit = par => par + OVER;
+function cardTotal(card) { let t = 0; for (const v of card) if (v != null) t += v; return t; }
+function cardPar(card) { let t = 0; card.forEach((v, i) => { if (v != null) t += HOLES[i].par; }); return t; }
+const relText = n => n === 0 ? 'E' : n > 0 ? '+' + n : '-' + (-n);
+function holeResult(par, strokes, picked) {
+  if (picked) return 'Picked up';
+  if (strokes === 1) return 'Hole in one!';
+  const d = strokes - par;
+  return d <= -3 ? 'Albatross!' : d === -2 ? 'Eagle!' : d === -1 ? 'Birdie!' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : '+' + d;
+}
+
+// ---------- the CPU golfer
+// aim: standard deviation of the angle error (radians). pow: relative error of the power
+const CPU_LEVELS = [
+  { name: 'Rookie', aim: 0.075, pow: 0.18 },
+  { name: 'League', aim: 0.03, pow: 0.09 },
+  { name: 'Pro', aim: 0.008, pow: 0.03 },
+];
+const POWERS = [0.1, 0.17, 0.25, 0.35, 0.47, 0.6, 0.78, 1.0];
+const ROB = [[0.006, 0], [-0.006, 0], [0, 0.04], [0, -0.04]];
+// Finds a shot by trying many on the real physics: a coarse grid of angles and powers, a finer grid round the best six, then a check
+// that the shots which sink still sink when nudged. All levels plan alike, the level only decides how badly the plan is carried out
+// A trial starts at `tick`, so a hole with moving parts is planned for the moment the shot will be struck
+class Planner {
+  constructor(h, x, y, tick) {
+    this.h = h; this.x = x; this.y = y; this.tick = tick; this.b = new Ball(h); this.s = { angle: 0, power: 0 };
+    fieldOf(h);
+    const angs = routeAngles(h, x, y); for (let i = 0; i < 36; i++) angs.push(i * TAU / 36 - Math.PI);
+    this.q = []; for (const a of angs) for (const p of POWERS) this.q.push(a, p);
+    this.qi = 0; this.res = []; this.stage = 0; this.done = false; this.out = null; this.fin = null; this.tg = null;
+  }
+  // lower is better: -100 is in the cup, otherwise the path distance left (a water ball counts as going nowhere, plus a penalty)
+  sim(a, p) {
+    const b = this.b, h = this.h;
+    b.reset(this.x, this.y, this.tick); this.s.angle = a; this.s.power = p; applyShot(b, this.s);
+    while (b.live) b.step();
+    if (b.state === 1) return -100;
+    if (b.state === 2) return fieldAt(h, this.x, this.y) + 4;
+    return fieldAt(h, b.x, b.y) + (sandAt(h, b.x, b.y) ? 1 : 0);
+  }
+  // works for about ms milliseconds, returns true when the plan is ready in this.out
+  run(ms) {
+    const end = performance.now() + ms;
+    while (!this.done) {
+      if (this.qi >= this.q.length) this.advance();
+      else {
+        const a = this.q[this.qi], p = this.q[this.qi + 1], sc = this.sim(a, p);
+        if (this.stage === 2) { if (sc === -100) this.fin[this.tg[this.qi >> 1]].rob++; }
+        else this.res.push({ a, p, sc, rob: 0 });
+        this.qi += 2;
+      }
+      if (performance.now() > end) break;
+    }
+    return this.done;
+  }
+  advance() {
+    const byScore = (u, v) => u.sc - v.sc;
+    if (this.stage === 0) {
+      this.res.sort(byScore); const top = this.res.slice(0, 6);
+      this.res = []; this.q = []; this.qi = 0; this.stage = 1;
+      for (const c of top) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) this.q.push(c.a + i * 0.0436, clamp(c.p * (1 + j * 0.04), 0.03, 1));
+    } else if (this.stage === 1) {
+      this.res.sort(byScore); this.fin = this.res.slice(0, 5);
+      this.q = []; this.tg = []; this.qi = 0; this.stage = 2;
+      this.fin.forEach((c, k) => { if (c.sc === -100) for (const [da, dp] of ROB) { this.q.push(c.a + da, clamp(c.p * (1 + dp), 0.03, 1)); this.tg.push(k); } });
+    } else {
+      let best = this.fin[0];
+      for (const c of this.fin) if (c.sc === -100 && (best.sc !== -100 || c.rob > best.rob)) best = c;
+      this.out = { angle: best.a, power: best.p }; this.done = true;
+    }
+  }
+}
+// the whole plan at once (tests, and the CPU in fast-forward). Plans are cached: the same lie at the same moment of the movers' cycle gives the same plan
+const planCache = new Map();
+function planNow(h, x, y, tick) {
+  const key = h.id + ':' + Math.round(x * 1000) + ':' + Math.round(y * 1000) + ':' + (tick % h.cycle);
+  let p = planCache.get(key);
+  if (!p) { const pl = new Planner(h, x, y, tick); pl.run(Infinity); p = pl.out; planCache.set(key, p); }
+  return p;
+}
+// carry out a plan with the level's errors
+function cpuShot(level, plan) {
+  const L = CPU_LEVELS[level];
+  return { angle: plan.angle + clamp(gauss(), -2.5, 2.5) * L.aim, power: clamp(plan.power * (1 + clamp(gauss(), -2.5, 2.5) * L.pow), 0.03, 1) };
+}
+
+// render.js: the course (drawn once into an offscreen layer), moving parts, balls, aim guide and HUD. Everything is drawn in code
+// The ground is a flat top-down map (View holds a 2x3 matrix from metres to screen pixels, turned a quarter turn on tall screens), so
+// aiming stays exact. Anything with height is drawn shifted up the page by LIFT per metre, which reads as a three-quarter view.
+// Light comes from the upper right, as in every game of the resort (shared/art.js)
+const LIFT = 0.55, WALL = 0.42, SLAB = 0.75;   // wall height above the turf and how far the course stands above the garden, metres
+
+let cv, ctx, W = 0, H = 0, DPR = 1, layer = null, lctx = null;
+let PX = 0, PY = 0, WX = 0, WY = 0; // last results of proj() and unproj() / dirToWorld()
+const View = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, s: 1, key: '', dirty: true, mv: new Float64Array(13) };
+
+function initView(c) {
+  cv = c; ctx = cv.getContext('2d'); layer = document.createElement('canvas'); lctx = layer.getContext('2d');
+  resize(); addEventListener('resize', resize);
+}
+function resize() {
+  const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr;
+  layer.width = cv.width; layer.height = cv.height;
+  View.key = ''; View.dirty = true;
+}
+function proj(x, y) { PX = View.a * x + View.c * y + View.e; PY = View.b * x + View.d * y + View.f; }
+function unproj(sx, sy) {
+  const det = View.a * View.d - View.b * View.c, u = sx - View.e, v = sy - View.f;
+  WX = (View.d * u - View.c * v) / det; WY = (-View.b * u + View.a * v) / det;
+}
+// a screen vector turned into a vector on the course
+function dirToWorld(dx, dy) {
+  const det = View.a * View.d - View.b * View.c;
+  WX = (View.d * dx - View.c * dy) / det; WY = (-View.b * dx + View.a * dy) / det;
+}
+const setWorld = g => g.setTransform(DPR * View.a, DPR * View.b, DPR * View.c, DPR * View.d, DPR * View.e, DPR * View.f);
+// the same map for things at height z
+const setAt = (g, z) => g.setTransform(DPR * View.a, DPR * View.b, DPR * View.c, DPR * View.d, DPR * View.e, DPR * (View.f - z * LIFT * View.s));
+// the ground offset of a shadow cast by something z metres tall (down the page and left), written to SX, SY in world units
+let SX = 0, SY = 0; function cast(z) { dirToWorld(-z * 0.55 * View.s, z * 0.4 * View.s); SX = WX; SY = WY; }
+const setScreen = g => g.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+// fit the hole between the HUD above and the prompt below, turning it when that makes it bigger
+function layout(h) {
+  const compact = W < 700, top = compact ? 84 : 58, bot = compact ? 90 : 60, side = 14, [x0, y0, x1, y1] = h.bounds;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, aw = W - side * 2, ah = Math.max(60, H - top - bot);
+  const s0 = Math.min(aw / bw, ah / bh), s1 = Math.min(aw / bh, ah / bw), rot = s1 > s0 * 1.0001;
+  const s = Math.min(rot ? s1 : s0, 70), cx = side + aw / 2, cy = top + ah / 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  View.s = s;
+  if (!rot) { View.a = s; View.b = 0; View.c = 0; View.d = s; View.e = cx - mx * s; View.f = cy - my * s; }
+  else { View.a = 0; View.b = s; View.c = -s; View.d = 0; View.e = cx + my * s; View.f = cy - mx * s; }
+  View.mv = new Float64Array(Math.max(1, h.nr) * 13);
+  View.key = h.id + '|' + W + '|' + H;
+}
+
+// ---------- the static layer: backdrop, fairway, walls, hazards, tee, cup and flag
+function polyPath(g, P) { g.beginPath(); addPoly(g, P); }
+function addPoly(g, P) { P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
+// a solid shape: its sides from height z0 to z1, then its top. path(g) traces it on the ground
+function solid(g, path, z0, z1, side, top, lw) {
+  const n = Math.max(1, Math.ceil((z1 - z0) * LIFT * View.s * DPR)); g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = side; if (lw) g.lineWidth = lw;
+  for (let i = 0; i < n; i++) { setAt(g, z0 + (z1 - z0) * i / n); path(g); if (lw) g.stroke(); else g.fill(); }
+  setAt(g, z1); path(g); g.fillStyle = g.strokeStyle = top; if (lw) g.stroke(); else g.fill(); setWorld(g);
+}
+const THEMES = [   // lawn, two trees, flowers: the garden changes from hole to hole
+  { lawn: '#5f9a4a', t: ['#4f9a48', '#6fae4a'], f: ['#ff8fb1', '#ffd23f', '#fffaf0'] },
+  { lawn: '#6a9a48', t: ['#e88aa8', '#5aa050'], f: ['#ffd9e6', '#ff6a8a', '#ffffff'] },
+  { lawn: '#7f9a45', t: ['#e0803a', '#c9a13a'], f: ['#ff6a3d', '#ffd23f', '#fff1d6'] },
+];
+function garden(g, h, r) {
+  const T = THEMES[h.id % 3], s = clamp(Math.min(W, H) / 9, 44, 96), n1 = Art.noise(4 + h.id), n2 = Art.noise(9), [x0, y0, x1, y1] = h.bounds;
+  setScreen(g); g.fillStyle = Art.grad(g, 0, H, W, 0, Art.shade(T.lawn, -0.42), Art.shade(T.lawn, -0.08), Art.shade(T.lawn, 0.14)); g.fillRect(0, 0, W, H);
+  Art.grain(g, 0, 0, W, H, 2.5, (x, y) => (n1(x / 90, y / 70) - 0.5) * 0.8 + (n2(x / 5, y / 9) - 0.5) * 0.6, '#f5ee9c', '#143048', 0.3);
+  // the footprint of the course on the screen, so nothing grows through it
+  let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { proj(x, y); ax = Math.min(ax, PX); ay = Math.min(ay, PY); bx = Math.max(bx, PX); by = Math.max(by, PY); }
+  // a stepping-stone path wandering past the course
+  const py = by + s * 0.85 < H - 6 ? by + s * 0.85 : ay - s * 0.75, sand = q => { g.strokeStyle = q ? '#d8bd8a' : 'rgba(50,24,60,.25)'; g.lineWidth = s * (q ? 0.42 : 0.5); g.lineCap = 'round'; g.beginPath(); for (let x = -20; x <= W + 20; x += 20) g.lineTo(x, py + Math.sin(x / 130 + h.id) * s * 0.14 + (q ? 0 : 2)); g.stroke(); }; sand(0); sand(1);
+  for (let x = r() * 20; x < W; x += s * 0.42) { const y = py + Math.sin(x / 130 + h.id) * s * 0.14, w = s * (0.13 + r() * 0.03); g.fillStyle = 'rgba(60,30,60,.35)'; g.beginPath(); g.ellipse(x - 1.5, y + 2, w, w * 0.62, 0, 0, TAU); g.fill(); g.fillStyle = Art.shade('#b9ab9c', (r() - 0.4) * 0.3); g.beginPath(); g.ellipse(x, y, w, w * 0.62, 0, 0, TAU); g.fill(); }
+  // tufts and flowers, then bushes, trees and lanterns from the back of the garden to the front
+  const free = (x, y, m) => (x < ax - m || x > bx + m || y < ay - m * 0.7 || y > by + m * 0.9);
+  for (let i = 0; i < W * H / 2600; i++) { const x = r() * W, y = r() * H; if (!free(x, y, 26) || Math.abs(y - py) < s * 0.35) continue; if (r() < 0.6) { g.strokeStyle = Art.shade(T.lawn, r() < 0.5 ? 0.3 : -0.3); g.lineWidth = 1.2; g.beginPath(); for (const d of [-3, 0, 3]) { g.moveTo(x, y); g.lineTo(x + d, y - 5 - r() * 3); } g.stroke(); } else { const c = T.f[r() * 3 | 0]; for (let k = 0; k < 4; k++) { const fx = x + (r() - 0.5) * 18, fy = y + (r() - 0.5) * 12; g.fillStyle = 'rgba(40,20,60,.3)'; g.fillRect(fx - 2, fy + 1, 3, 2); g.fillStyle = c; g.beginPath(); g.arc(fx, fy, 2, 0, TAU); g.fill(); } } }
+  const it = []; for (let i = 0; i < 420 && it.length < 60; i++) { const x = r() * W, y = r() * (H + s * 0.6), k = r(), m = k < 0.5 ? s * 0.65 : s * 0.4, tall = k < 0.5 ? s * (1 + r() * 0.5) : s * 0.4; if (!free(x, y, m) || (y > by && y - tall * 0.95 < by + 14 && x > ax - m && x < bx + m) || Math.abs(y - py) < s * 0.3 || it.some(q => Math.hypot(q[0] - x, (q[1] - y) * 1.5) < m * 0.95)) continue; it.push([x, y, k, tall]); }
+  it.sort((p, q) => p[1] - q[1]);
+  for (const [x, y, k, t] of it) {
+    g.fillStyle = 'rgba(30,12,56,.34)'; g.beginPath(); g.ellipse(x - t * 0.22, y + t * 0.05, t * 0.42, t * 0.14, -0.15, 0, TAU); g.fill();
+    if (k < 0.5) Art.tree(g, x, y, t, T.t[k < 0.25 ? 0 : 1], r);
+    else if (k < 0.9) { const c = k < 0.7 ? '#4b8c46' : '#5f9e4e'; for (const [o, l, q] of [[0, -0.4, 1], [0.12, 0, 0.85], [0.3, 0.28, 0.5]]) for (const d of [-0.32, 0, 0.32]) { g.fillStyle = Art.shade(c, l); g.beginPath(); g.arc(x + (d + o * 0.4) * t, y - t * (0.28 + (d ? 0 : 0.14) + o * 0.4), t * 0.3 * q, 0, TAU); g.fill(); } if (k > 0.75) for (let i = 0; i < 6; i++) { g.fillStyle = T.f[i % 3]; g.beginPath(); g.arc(x + (r() - 0.5) * t * 0.9, y - t * (0.15 + r() * 0.5), 2.4, 0, TAU); g.fill(); } }
+    else { g.fillStyle = '#8d8798'; g.fillRect(x - t * 0.1, y - t * 0.7, t * 0.2, t * 0.7); g.fillStyle = '#c9c2cf'; g.fillRect(x + t * 0.01, y - t * 0.7, t * 0.09, t * 0.7); Art.glow(g, x, y - t * 0.92, t * 1.3, '#ffd98a', 0.4); g.fillStyle = '#ffe9a8'; g.fillRect(x - t * 0.17, y - t * 1.06, t * 0.34, t * 0.34); g.fillStyle = '#6f687d'; g.beginPath(); g.moveTo(x - t * 0.36, y - t * 1.04); g.lineTo(x, y - t * 1.38); g.lineTo(x + t * 0.36, y - t * 1.04); g.fill(); g.fillRect(x - t * 0.24, y - t * 0.74, t * 0.48, t * 0.08); }
+  }
+}
+function buildLayer(h) {
+  const g = lctx, def = h.def, [x0, y0, x1, y1] = h.bounds, r = Art.rng(h.id * 31 + 13), n1 = Art.noise(5), n2 = Art.noise(12), out = q => polyPath(q, def.poly), S = Art.shade;
+  garden(g, h, r); setWorld(g); g.lineJoin = 'round';
+  // the course stands on a plinth: its long shadow, stone sides, then the timber wall. Only the part outside the outline shows
+  cast(SLAB + WALL); g.save(); g.translate(SX, SY); out(g); g.fillStyle = g.strokeStyle = 'rgba(30,12,56,.42)'; g.lineWidth = 0.9; g.stroke(); g.fill(); g.restore();
+  // everything in the plinth is lower than the turf, so heights run from -SLAB
+  solid(g, out, -SLAB, 0.02, '#7d6f86', '#a79bab', 0.98); g.save(); setAt(g, -SLAB * 0.5); out(g); g.strokeStyle = 'rgba(40,18,60,.0)'; g.restore(); solid(g, out, -0.1, WALL, '#7a4a30', '#b97e4c', 0.86); setAt(g, WALL); out(g); g.strokeStyle = '#dca86c'; g.lineWidth = 0.7; g.stroke();
+  // wood grain and pegs along the cap, and a sunlit edge
+  out(g); g.setLineDash([0.05, 0.42]); g.strokeStyle = 'rgba(94,48,30,.55)'; g.lineWidth = 0.68; g.stroke(); g.setLineDash([]); out(g); g.strokeStyle = 'rgba(255,236,196,.55)'; g.lineWidth = 0.42; g.stroke(); out(g); g.strokeStyle = '#d39c61'; g.lineWidth = 0.34; g.stroke(); setWorld(g);
+  // the turf, seen inside the outline: mown stripes, nap, a cool edge under the wall and the wall's cast shadow
+  g.save(); out(g); g.clip(); g.fillStyle = '#3f9f55'; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.fillStyle = 'rgba(255,250,170,.13)'; for (let x = Math.floor(x0); x < x1; x += 2) g.fillRect(x, y0, 1, y1 - y0);
+  setScreen(g); let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (const [x, y] of [[x0, y0], [x1, y1]]) { proj(x, y); ax = Math.min(ax, PX); ay = Math.min(ay, PY); bx = Math.max(bx, PX); by = Math.max(by, PY); }
+  const k = View.s; Art.grain(g, ax, ay, bx - ax, by - ay, 2, (x, y) => (n1(x / k * 0.6, y / k * 0.6) - 0.5) * 0.6 + (n2(x / k * 9, y / k * 12) - 0.5) * 0.6, '#f0f5a0', '#08304a', 0.3);
+  g.fillStyle = Art.grad(g, ax, by, bx, ay, 'rgba(30,14,80,.24)', 'rgba(0,0,0,0)', 'rgba(255,236,160,.22)'); g.fillRect(ax, ay, bx - ax, by - ay); setWorld(g);
+  // slopes: a lit and a shaded side, chevrons pointing the way the ball is pushed
+  def.slopes && h.terrain.filter(z => z.kind === 3).forEach((z, q) => {
+    const ang = Math.atan2(z.ay, z.ax), cx = (z.minx + z.maxx) / 2, cy = (z.miny + z.maxy) / 2, l = Math.abs(Math.cos(ang)) * (z.maxx - z.minx) / 2 + Math.abs(Math.sin(ang)) * (z.maxy - z.miny) / 2, dx = Math.cos(ang) * l, dy = Math.sin(ang) * l;
+    polyPath(g, def.slopes[q].p); g.fillStyle = Art.grad(g, cx - dx, cy - dy, cx + dx, cy + dy, 'rgba(255,248,170,.42)', 'rgba(120,160,80,.05)', 'rgba(16,20,80,.42)'); g.fill();
+    g.lineCap = 'round'; for (let gx = z.minx + 0.6; gx < z.maxx; gx += 1.2) for (let gy = z.miny + 0.6; gy < z.maxy; gy += 1.2) { if (!inZone(z, gx, gy)) continue; g.save(); g.translate(gx, gy); g.rotate(ang); for (const [c, o] of [['rgba(20,30,60,.35)', 0.04], ['rgba(255,255,240,.62)', 0]]) { g.strokeStyle = c; g.lineWidth = 0.08; g.beginPath(); g.moveTo(-0.2 + o, -0.2 + o); g.lineTo(0.1 + o, o); g.lineTo(-0.2 + o, 0.2 + o); g.stroke(); } g.restore(); }
+  });
+  // sunk hazards: the far lip throws a shadow in, the near lip catches the sun
+  const pit = (P, w) => { g.save(); polyPath(g, P); g.clip(); cast(0.28); g.beginPath(); g.rect(x0 - 9, y0 - 9, x1 - x0 + 18, y1 - y0 + 18); const o = P.map(p => [p[0] + SX, p[1] + SY]); addPoly(g, o); g.fillStyle = 'rgba(40,14,60,.34)'; g.fill('evenodd'); g.restore(); polyPath(g, P); g.strokeStyle = w; g.lineWidth = 0.09; g.stroke(); };
+  for (const P of def.sand || []) {
+    const z = mkZone(1, P); polyPath(g, P); g.fillStyle = Art.grad(g, z.minx, z.maxy, z.maxx, z.miny, '#c99a5e', '#efd193', '#fbe6b4'); g.fill();
+    g.save(); polyPath(g, P); g.clip(); g.lineWidth = 0.04; for (let y = z.miny - 0.5; y < z.maxy + 0.5; y += 0.24) for (const [c, o] of [['rgba(150,96,50,.4)', 0], ['rgba(255,250,225,.6)', 0.06]]) { g.strokeStyle = c; g.beginPath(); for (let x = z.minx; x <= z.maxx + 0.2; x += 0.2) g.lineTo(x, y + o + Math.sin(x * 1.7 + y * 0.6) * 0.12); g.stroke(); } g.restore(); pit(P, '#8cc060');
+  }
+  for (const P of def.water || []) {
+    const z = mkZone(2, P); polyPath(g, P); g.fillStyle = Art.grad(g, z.minx, z.maxy, z.maxx, z.miny, '#1c5fa6', '#2f98c9', '#7fdcdf'); g.fill();
+    g.save(); polyPath(g, P); g.clip(); for (let i = 0; i < 46; i++) { const x = lerp(z.minx, z.maxx, r()), y = lerp(z.miny, z.maxy, r()), w = 0.1 + r() * 0.3; g.strokeStyle = r() < 0.5 ? 'rgba(255,255,245,.6)' : 'rgba(20,50,130,.3)'; g.lineWidth = 0.035; g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y - 0.07, x + w, y); g.stroke(); }
+    // lily pads
+    for (let i = 0; i < 4; i++) { const x = lerp(z.minx + 0.3, z.maxx - 0.3, r()), y = lerp(z.miny + 0.3, z.maxy - 0.3, r()), q = 0.15 + r() * 0.1, a = r() * TAU; g.fillStyle = 'rgba(12,30,80,.4)'; g.beginPath(); g.arc(x - 0.05, y + 0.06, q, 0, TAU); g.fill(); g.fillStyle = i % 2 ? '#5fb85a' : '#7ccb62'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, q, a, a + 5.6); g.fill(); if (i === 1) { g.fillStyle = '#ffb3cf'; g.beginPath(); g.arc(x, y, 0.08, 0, TAU); g.fill(); g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(x, y, 0.035, 0, TAU); g.fill(); } } g.restore(); pit(P, '#cfc3b4');
+  }
+  // the wall's own shadow on the turf, from the edges that stand between it and the sun
+  cast(WALL); g.beginPath(); g.rect(x0 - 9, y0 - 9, x1 - x0 + 18, y1 - y0 + 18); addPoly(g, def.poly.map(p => [p[0] + SX, p[1] + SY])); g.fillStyle = 'rgba(26,12,70,.34)'; g.fill('evenodd');
+  out(g); g.strokeStyle = 'rgba(16,20,60,.3)'; g.lineWidth = 0.24; g.stroke(); g.restore();
+  if (def.bridge) {
+    const [a, b, c, d] = def.bridge; g.fillStyle = 'rgba(26,12,70,.4)'; cast(0.25); g.fillRect(a + SX, b + SY, c - a, d - b);
+    g.fillStyle = '#b98350'; g.fillRect(a - 0.1, b, c - a + 0.2, d - b); for (let x = a - 0.1; x < c + 0.05; x += 0.35) { g.fillStyle = S('#c08a55', (r() - 0.5) * 0.35); g.fillRect(x, b, 0.33, d - b); g.fillStyle = 'rgba(60,28,40,.55)'; g.fillRect(x + 0.32, b, 0.03, d - b); g.fillStyle = 'rgba(255,240,205,.4)'; g.fillRect(x + 0.27, b, 0.04, d - b); for (const y of [b + 0.12, d - 0.12]) { g.fillStyle = '#5b3424'; g.beginPath(); g.arc(x + 0.16, y, 0.03, 0, TAU); g.fill(); } }
+    for (const y of [b, d]) solid(g, q => { q.beginPath(); q.moveTo(a - 0.1, y); q.lineTo(c + 0.1, y); }, 0, 0.16, '#6b3f2a', '#e0ac70', 0.1);
+  }
+  // hedges in timber boxes, and bumper posts, back ones first
+  const rot = View.b !== 0, far = p => rot ? p[0] : p[1];
+  for (const P of def.blocks || []) { cast(0.45); g.save(); g.translate(SX, SY); polyPath(g, P); g.fillStyle = 'rgba(26,12,70,.4)'; g.fill(); g.restore(); const pa = q => polyPath(q, P); solid(g, pa, 0, 0.3, '#7a4a30', '#a86f44'); setAt(g, 0.3); pa(g); g.strokeStyle = '#e0ac70'; g.lineWidth = 0.1; g.stroke(); g.save(); pa(g); g.clip(); const z = mkZone(1, P); for (const [l, o, q] of [[-0.35, 0, 1], [0, 0.05, 0.8], [0.3, 0.11, 0.42]]) { const rr2 = Art.rng(7); g.fillStyle = S('#4f9a48', l); for (let x = z.minx; x < z.maxx + 0.2; x += 0.24) for (let y = z.miny; y < z.maxy + 0.2; y += 0.24) { dirToWorld(o * View.s, -o * View.s); g.beginPath(); g.arc(x + (rr2() - 0.5) * 0.12 + WX, y + (rr2() - 0.5) * 0.12 + WY, 0.19 * q, 0, TAU); g.fill(); } } g.restore(); setWorld(g); }
+  for (const [x, y, q] of (def.posts || []).slice().sort((p, o) => far(p) - far(o))) { const c = z => o => { o.beginPath(); o.arc(x, y, z, 0, TAU); }; cast(0.5); g.fillStyle = 'rgba(26,12,70,.4)'; g.beginPath(); g.arc(x + SX * 0.6, y + SY * 0.6, q, 0, TAU); g.fill(); solid(g, c(q), 0, 0.34, '#c23a4c', '#ff6a6a'); solid(g, c(q), 0.34, 0.48, '#c9bccb', '#fffaf0'); setAt(g, 0.48); c(q * 0.5)(g); g.fillStyle = '#ff6a6a'; g.fill(); setWorld(g); }
+  // tee mat and cup
+  cast(0.06); g.save(); g.translate(h.tee[0], h.tee[1]); if (rot) g.rotate(-Math.PI / 2); g.fillStyle = 'rgba(26,12,70,.35)'; g.fillRect(-0.56, -0.44, 1.05, 1.02); g.fillStyle = '#2b6f8a'; g.fillRect(-0.5, -0.5, 1, 1); g.strokeStyle = 'rgba(255,252,235,.85)'; g.lineWidth = 0.05; g.strokeRect(-0.42, -0.42, 0.84, 0.84); g.restore();
+  g.fillStyle = 'rgba(255,252,200,.18)'; g.beginPath(); g.arc(h.cx, h.cy, 0.95, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,255,240,.4)'; g.lineWidth = 0.04; g.setLineDash([0.16, 0.12]); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#140a1c'; g.beginPath(); g.arc(h.cx, h.cy, CUP, 0, TAU); g.fill(); setScreen(g); proj(h.cx, h.cy); const cr = CUP * View.s, fx = PX, fy = PY; g.save(); g.beginPath(); g.arc(fx, fy, cr, 0, TAU); g.clip(); g.fillStyle = '#5b4a3e'; g.fillRect(fx - cr, fy - cr, cr * 2, cr * 2); g.fillStyle = '#140a1c'; g.beginPath(); g.arc(fx, fy + cr * 0.4, cr, 0, TAU); g.fill(); g.restore(); g.strokeStyle = '#fffdf2'; g.lineWidth = Math.max(1.5, View.s * 0.05); g.beginPath(); g.arc(fx, fy, cr, 0, TAU); g.stroke();
+  // the flag stands up the page whatever the view's turn, with its shadow on the turf
+  const fl = Math.max(26, Math.min(84, View.s * 1.7)), pole = (dx, dy, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + dx, fy + dy); g.stroke(); }; g.lineCap = 'round'; pole(-fl * 0.6, fl * 0.42, 'rgba(26,12,70,.35)', 3); g.fillStyle = 'rgba(26,12,70,.35)'; g.beginPath(); g.moveTo(fx - fl * 0.6, fy + fl * 0.42); g.lineTo(fx - fl * 0.2, fy + fl * 0.5); g.lineTo(fx - fl * 0.42, fy + fl * 0.29); g.fill();
+  pole(0, -fl, Art.OUT, 4.5); pole(0, -fl, '#fffaf0', 2.2); g.beginPath(); g.moveTo(fx + 1, fy - fl); g.quadraticCurveTo(fx + fl * 0.3, fy - fl * 1.04, fx + fl * 0.56, fy - fl * 0.86); g.quadraticCurveTo(fx + fl * 0.3, fy - fl * 0.78, fx + 1, fy - fl * 0.6); g.closePath(); g.strokeStyle = Art.OUT; g.lineWidth = 2.6; g.stroke(); g.fillStyle = Art.grad(g, fx, 0, fx + fl * 0.56, 0, '#d92f55', '#ff5a72', '#ff9a8a'); g.fill(); if (fl > 34) { g.fillStyle = '#fff'; g.font = `900 ${fl * 0.24}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(G_HOLE(h)), fx + fl * 0.19, fy - fl * 0.8); }
+  Art.vignette(g, W, H, 0.4);
+}
+const G_HOLE = h => HOLES.indexOf(h.def) + 1;
+
+// ---------- the live scene: the cached layer, then everything that moves
+function drawScene(G) {
+  const h = G.h;
+  if (View.key !== h.id + '|' + W + '|' + H) { layout(h); buildLayer(h); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(layer, 0, 0);
+  setWorld(ctx);
+  if (h.nr) {
+    pose(h, G.ball.tick, View.mv); const m = View.mv;
+    for (let r = 0; r < h.nr; r++) {
+      const o = r * 13, slide = h.rects[r].slide, arm = () => { ctx.beginPath(); for (let i = 0; i < 4; i++) { const x = m[o + 2 * i], y = m[o + 2 * i + 1]; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); };
+      // its shadow on the turf, sides, top, then a lit edge. Blades are painted boards, sliders are striped gates
+      cast(0.5); ctx.save(); ctx.translate(SX * 0.7, SY * 0.7); arm(); ctx.fillStyle = 'rgba(26,12,70,.38)'; ctx.fill(); ctx.restore();
+      solid(ctx, arm, 0, 0.38, slide ? '#a8561f' : '#9c2a48', slide ? '#ffb637' : '#ff6276'); setAt(ctx, 0.38); arm(); ctx.save(); ctx.clip();
+      const ux = m[o + 2] - m[o], uy = m[o + 3] - m[o + 1], vx = m[o + 6] - m[o], vy = m[o + 7] - m[o + 1], long = Math.hypot(ux, uy) > Math.hypot(vx, vy), lx = long ? ux : vx, ly = long ? uy : vy, qx = long ? vx : ux, qy = long ? vy : uy;
+      ctx.strokeStyle = '#fff6e2'; ctx.lineWidth = 0.17; ctx.beginPath(); for (let i = 0.5; i < 9; i++) { const t = i / 9, d = 0.07; ctx.moveTo(m[o] + lx * (t - d) - qx * 0.1, m[o + 1] + ly * (t - d) - qy * 0.1); ctx.lineTo(m[o] + lx * (t + d) + qx * 1.1, m[o + 1] + ly * (t + d) + qy * 1.1); } ctx.stroke(); ctx.restore();
+      arm(); ctx.strokeStyle = 'rgba(255,244,214,.8)'; ctx.lineWidth = 0.04; ctx.stroke(); setWorld(ctx);
+    }
+    for (let r = 0; r < h.nr; r++) if (!h.rects[r].slide) { const o = r * 13, hub = q => g => { g.beginPath(); g.arc(m[o + 11], m[o + 12], q, 0, TAU); }; solid(ctx, hub(0.27), 0.38, 0.62, '#6b3f2a', '#ffd23f'); setAt(ctx, 0.62); hub(0.12)(ctx); ctx.fillStyle = '#fff6d0'; ctx.fill(); setWorld(ctx); }
+  }
+  if (G.players.length) {
+    G.players.forEach((p, i) => { if (i !== G.cur && !p.done && p.str > 0) drawBall(p.x, p.y, p.color, 0.5); });
+    const P = G.P;
+    if (G.ball.state !== 1) drawBall(G.ball.x, G.ball.y, P.color, G.phase === 'water' ? 0.35 : 1);
+    if (G.aiming() && SETTINGS.guide && (P.cpu < 0 || G.cpuS)) drawGuide(G.pv, G.pvN, SETTINGS.guide === 1);
+  }
+  setScreen(ctx);
+}
+// a lit ball, baked per colour and size, standing on its shadow
+const Balls = {};
+function drawBall(x, y, col, a) {
+  const r = R * View.s, key = col + '|' + Math.round(r * 4), c = Balls[key] || (Balls[key] = Art.ball(r, DPR, col, null, 1.2)), d = r * 2 + 4;
+  setScreen(ctx); proj(x, y); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(26,12,70,.42)'; ctx.beginPath(); ctx.ellipse(PX - r * 0.55, PY + r * 0.42, r * 1.15, r * 0.72, -0.5, 0, TAU); ctx.fill();
+  ctx.drawImage(c, PX - d / 2, PY - d / 2 - r * 0.25, d, d); ctx.globalAlpha = 1; setWorld(ctx);
+}
+// dots along the preview path: the first leg bright, the bounce dimmer
+function drawGuide(pv, n, short) {
+  let left = short ? 3 : 1e9;
+  for (let s = 0; s < n - 1; s++) {
+    const ax = pv[2 * s], ay = pv[2 * s + 1], bx = pv[2 * s + 2], by = pv[2 * s + 3], len = Math.hypot(bx - ax, by - ay);
+    if (len < 1e-6) continue;
+    for (let t = 0.35; t < len && left > 0; t += 0.42, left -= 0.42) {
+      const x = ax + (bx - ax) * t / len, y = ay + (by - ay) * t / len; ctx.globalAlpha = s ? 0.5 : 1; ctx.fillStyle = 'rgba(30,14,60,.5)'; ctx.beginPath(); ctx.arc(x - 0.02, y + 0.03, 0.08, 0, TAU); ctx.fill(); ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(x, y, 0.062, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- HUD
+function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+function fitText(s, w) { if (ctx.measureText(s).width <= w) return s; while (s.length > 1 && ctx.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+const FONT = 'Rubik, system-ui, sans-serif';
+// one chip per player: colour, name, total vs par, strokes on this hole
+function drawChips(G) {
+  const ps = G.players, n = ps.length, compact = W < 700, gap = 6, ch = 40;
+  const x0 = compact ? 10 : 130, area = compact ? W - 70 : W - 200, y = compact ? 30 : 8;
+  const cw = Math.min(200, (area - (n - 1) * gap) / n), sx = x0 + (area - (cw * n + gap * (n - 1))) / 2;
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < n; i++) {
+    const p = ps[i], x = sx + i * (cw + gap), cur = i === G.cur && G.phase !== 'over', ink = cur ? '#1a1030' : '#f1f7f2';
+    Art.plate(ctx, x, y, cw, ch, p.color, 6, cur ? '#ffd23f' : '#16183a'); if (cur) { ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x + 6, y, cw - 8, ch * 0.46); }
+    ctx.textAlign = 'left'; ctx.font = `700 12px ${FONT}`; ctx.fillStyle = ink; ctx.fillText(fitText(p.name, cw - 56), x + 13, y + 14);
+    const t = cardTotal(p.card), played = p.card.some(v => v != null);
+    ctx.font = `600 11px ${FONT}`; ctx.fillStyle = cur ? '#3a3050' : '#aeb2e6';
+    ctx.fillText(played ? `Total ${t} (${relText(t - cardPar(p.card))})` : 'Total -', x + 13, y + 29);
+    ctx.textAlign = 'right'; ctx.font = `900 20px ${FONT}`; ctx.fillStyle = ink; ctx.fillText(p.str ? String(p.str) : '·', x + cw - 10, y + 20);
+  }
+}
+function drawHoleInfo(G) {
+  const h = G.h, compact = W < 700;
+  Art.plate(ctx, compact ? 4 : 6, compact ? 3 : 6, compact ? W - 62 : 122, compact ? 23 : 50, null, 6); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#f4f1ff';
+  if (compact) { ctx.font = `700 12px ${FONT}`; ctx.fillText(fitText(`Hole ${G.hole + 1}/${HOLE_COUNT} · ${h.name} · Par ${h.par} · Limit ${strokeLimit(h.par)}`, W - 70), 10, 14); }
+  else {
+    ctx.font = `800 13px ${FONT}`; ctx.fillText(`HOLE ${G.hole + 1} / ${HOLE_COUNT}`, 12, 16);
+    ctx.font = `600 11px ${FONT}`; ctx.fillStyle = '#aeb2e6'; ctx.fillText(fitText(`Par ${h.par} · Limit ${strokeLimit(h.par)}`, 112), 12, 32);
+    ctx.fillText(fitText(h.name, 112), 12, 46);
+  }
+}
+function meter(x, y, w, hgt, v, label, col) {
+  ctx.fillStyle = 'rgba(22,24,58,.92)'; rr(x - 6, y - 22, w + 12, hgt + 30, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'; rr(x, y, w, hgt, hgt / 2); ctx.fill();
+  ctx.fillStyle = col; rr(x, y, Math.max(hgt, w * v), hgt, hgt / 2); ctx.fill();
+  ctx.fillStyle = '#f1f7f2'; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y - 11);
+}
+function banner(text, sub, t, col) { Art.banner(ctx, W, H, text, sub, t, col, 1, 0.42); }
+function prompt(text) { Art.prompt(ctx, W, text, H - 30); }
+function notice(text) {
+  ctx.font = `700 ${W < 600 ? 13 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 28, y = H * 0.3;
+  ctx.fillStyle = 'rgba(255,210,63,0.95)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill();
+  ctx.fillStyle = '#1a1030'; ctx.fillText(text, W / 2, y);
+}
+function star(x, y, r1, r2) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? r2 : r1, a = i * Math.PI / 5; i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  ctx.closePath();
+}
+// confetti and water drops
+const Confetti = {
+  list: [],
+  burst(n, cols, x = W / 2, y = H * 0.42) {
+    if (this.list.length > 300) return;
+    for (let i = 0; i < n; i++) this.list.push({ x: x + (Math.random() - 0.5) * 40, y, vx: (Math.random() - 0.5) * 840, vy: -120 - Math.random() * 400, r: 3 + Math.random() * 4, a: Math.random() * TAU, va: (Math.random() - 0.5) * 16, c: cols[i % cols.length], life: 1.2 + Math.random() * 0.8 });
+  },
+  draw(dt) {
+    if (!this.list.length) return;
+    for (const p of this.list) {
+      p.vy += 700 * dt; p.vx *= 1 - 0.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; p.life -= dt;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.globalAlpha = clamp(p.life, 0, 1);
+      star(0, 0, p.r, p.r * 0.45); ctx.fill(); ctx.restore();
+    }
+    this.list = this.list.filter(p => p.life > 0 && p.y < H + 20);
+  },
+};
+
+// ui.js: the game flow (turns, holes, strokes), pointer aiming, menus, the main loop and boot
+
+const COLORS = ['#ff5d8f', '#4cc3ff', '#ffd23f', '#ff9a3c'];
+const CPU_NAMES = ['Pip', 'Willow', 'Rusty', 'Clover'];
+const SLOT_KINDS = ['Human', 'CPU · Rookie', 'CPU · League', 'CPU · Pro', 'Off'];
+const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
+const GUIDES = ['Off', 'Short', 'Full'];
+const PHASES = ['idle', 'intro', 'aim', 'cpu', 'roll', 'settle', 'sunk', 'water', 'pick', 'holeend', 'over'];
+const COURSE = HOLES.map(prepareHole);
+const BACKDROP = 6; // the hole shown behind the menus
+const wrap = a => a - TAU * Math.round(a / TAU);
+
+// ---------- one round of nine holes for 1 to 4 players
+const Game = {
+  players: [], cur: 0, hole: 0, h: COURSE[BACKDROP], ball: new Ball(COURSE[BACKDROP]), phase: 'idle', pid: 0, pt: 0, t: 0, acc: 0, fast: false, msg: null,
+  ang: 0, pow: 0.5, plan: null, cpuS: null, cpuT: 0, cpuA: 0, cpuP: 0, cpuStart: 0, pv: new Float64Array(6), pvN: 0, drag: null, wasSandy: false,
+  // slots: [{k: 0 human, 1-3 CPU level + 1, i: setup slot (fixes the colour and CPU name)}]
+  start(slots) {
+    const humans = slots.filter(s => s.k === 0).length;
+    this.players = slots.map(({ k, i }) => ({ name: k === 0 ? (humans > 1 ? 'Player ' + (i + 1) : 'You') : CPU_NAMES[i], cpu: k === 0 ? -1 : k - 1, color: COLORS[i], card: Array(HOLE_COUNT).fill(null), str: 0, x: 0, y: 0, done: false, pow: 0.5 }));
+    this.loadHole(0);
+  },
+  idle() { this.players = []; this.phase = 'idle'; this.pid = 0; this.h = COURSE[BACKDROP]; this.ball = new Ball(this.h); this.drag = null; View.dirty = true; },
+  loadHole(i) {
+    const h = COURSE[i]; this.hole = i; this.h = h; this.ball = new Ball(h); this.msg = null;
+    for (const p of this.players) { p.str = 0; p.done = false; p.x = h.tee[0]; p.y = h.tee[1]; }
+    this.cur = i % this.players.length; this.go('intro');
+  },
+  go(ph) { this.phase = ph; this.pid = PHASES.indexOf(ph); this.pt = 0; View.dirty = true; },
+  get P() { return this.players[this.cur]; },
+  aiming() { return this.phase === 'aim' || this.phase === 'cpu'; },
+  startTurn() {
+    const P = this.P, b = this.ball, h = this.h;
+    b.reset(P.x, P.y, b.tick); this.ang = Math.atan2(h.cy - P.y, h.cx - P.x); this.pow = P.pow; this.drag = null;
+    if (P.cpu >= 0) {
+      // the plan is made for tick cpuT, and the shot is struck at cpuT or a whole number of mover cycles later
+      this.cpuS = null; this.cpuA = this.ang; this.cpuP = this.pow; this.cpuT = b.tick + (this.fast ? 0 : 360);
+      if (this.fast) { this.plan = null; this.cpuS = cpuShot(P.cpu, planNow(h, P.x, P.y, b.tick)); this.cpuStart = this.pt; }
+      else this.plan = new Planner(h, P.x, P.y, this.cpuT);
+      this.go('cpu');
+    } else this.go('aim');
+  },
+  // the one entry point for a stroke: a plain {angle, power}. A later online mode can send exactly this
+  shoot(s) {
+    const P = this.P;
+    P.str++; P.pow = s.power; this.ang = s.angle; this.pow = s.power;
+    applyShot(this.ball, s); this.wasSandy = false; this.acc = 0; this.drag = null; Sfx.putt(s.power);
+    this.go('roll');
+  },
+  aimInput(dt) {
+    const hx = (Input.s.right ? 1 : 0) - (Input.s.left ? 1 : 0), hy = (Input.s.up ? 1 : 0) - (Input.s.down ? 1 : 0);
+    if (hx) this.ang = wrap(this.ang + hx * dt * (0.25 + Math.min(Input.held.left + Input.held.right, 1.5) * 1.1));
+    if (hy) this.pow = clamp(this.pow + hy * dt * (0.3 + Math.min(Input.held.up + Input.held.down, 1.2) * 0.5), 0.03, 1);
+    if (Input.pr('act')) this.shoot({ angle: this.ang, power: this.pow });
+  },
+  // the CPU turns to its planned line, charges the power, then strikes. Returns how many idle ticks to add
+  cpu(n) {
+    const P = this.P, b = this.ball;
+    if (!this.cpuS && this.plan.run(this.fast ? Infinity : 6)) { this.cpuS = cpuShot(P.cpu, this.plan.out); this.cpuStart = this.pt; }
+    if (!this.cpuS) return n;
+    const k = clamp((this.pt - this.cpuStart) / 0.8, 0, 1), e = k * k * (3 - 2 * k);
+    this.ang = this.cpuA + wrap(this.cpuS.angle - this.cpuA) * e; this.pow = lerp(this.cpuP, this.cpuS.power, e);
+    if (!this.fast && this.pt - this.cpuStart < 1.05) return n;
+    const cyc = this.h.cycle; let wait = (((this.cpuT - b.tick) % cyc) + cyc) % cyc;
+    if (wait && this.fast) { b.tick += wait; wait = 0; }
+    if (wait === 0) { this.shoot(this.cpuS); return 0; }
+    const m = Math.min(n, wait); this.acc += (n - m) * STEP; return m;
+  },
+  roll(n) {
+    const b = this.ball; let k = this.fast ? 1e9 : n;
+    while (b.live && k-- > 0) b.step();
+    if (b.hitV > 0.35) Sfx.bump(b.hitV);
+    b.hitV = 0;
+    if (b.sandy && !this.wasSandy) Sfx.sand();
+    this.wasSandy = b.sandy;
+    if (!b.live) this.shotEnd();
+  },
+  update(dt) {
+    const b = this.ball, ph = this.phase, P = this.P;
+    this.t += dt; this.pt += dt;
+    this.acc = Math.min(this.acc + dt, 0.25);
+    const n = Math.floor(this.acc / STEP); this.acc -= n * STEP;
+    let adv = n; // steps the movers advance while the ball is not rolling
+    if (ph === 'roll') { this.roll(n); adv = 0; }
+    else if (ph === 'cpu') adv = this.cpu(n);
+    else if (ph === 'intro') { if (this.pt > 1.1 || this.fast) this.startTurn(); }
+    else if (ph === 'aim') { if (P.cpu < 0) this.aimInput(dt); }
+    else if (ph === 'settle') { if (this.pt > 0.4 || this.fast) this.turnDone(); }
+    else if (ph === 'sunk') { if (this.pt > (this.msg.big ? 2 : 1.4) || this.fast) this.nextTurn(); }
+    else if (ph === 'water') { if (this.pt > 1.3 || this.fast) { b.reset(P.x, P.y, b.tick); this.turnDone(); } }
+    else if (ph === 'pick') { if (this.pt > 1.3 || this.fast) this.nextTurn(); }
+    else if (ph === 'holeend') {
+      if (this.pt > 1.4 || this.fast) { if (this.hole + 1 < HOLE_COUNT) this.loadHole(this.hole + 1); else { this.go('over'); UI.gameOver(); } }
+    }
+    this.ball.tick += adv;
+    if (this.aiming()) this.pvN = previewPath(this.h, this.ball.x, this.ball.y, this.ang, this.pow, this.pv);
+  },
+  // the ball stopped, dropped in the cup or went into the water
+  shotEnd() {
+    const b = this.ball, P = this.P, h = this.h;
+    if (b.state === 1) {
+      P.done = true; P.card[this.hole] = P.str;
+      const d = P.str - h.par, big = P.str === 1 || d <= -2;
+      this.msg = { text: holeResult(h.par, P.str, false), sub: `${P.name} · ${P.str} ${P.str === 1 ? 'stroke' : 'strokes'}`, col: d < 0 ? '#ffd23f' : d === 0 ? '#ffffff' : '#ff9a8a', big };
+      Sfx.sink(); if (big) Sfx.cheer();
+      if (!this.fast) { proj(h.cx, h.cy); Confetti.burst(big ? 80 : d < 0 ? 40 : 14, ['#ffd23f', '#5dff9e', '#46e6ff', '#ffffff'], PX, PY); }
+      this.go('sunk');
+    } else if (b.state === 2) {
+      P.str++; this.msg = { text: 'Splash!', sub: '+1 stroke, back to your last spot', col: '#6cc4ff' };
+      Sfx.splash(); if (!this.fast) { proj(b.x, b.y); Confetti.burst(18, ['#6cc4ff', '#bfe6ff', '#ffffff'], PX, PY); }
+      this.go('water');
+    } else { P.x = b.x; P.y = b.y; this.go('settle'); }
+  },
+  // after a stroke that did not hole out: pick the ball up at the limit, otherwise the next player
+  turnDone() {
+    const P = this.P, lim = strokeLimit(this.h.par);
+    if (P.str >= lim) {
+      P.done = true; P.str = lim; P.card[this.hole] = lim;
+      this.msg = { text: 'Picked up', sub: `${P.name} takes ${lim}`, col: '#ff9a8a' }; Sfx.pick(); this.go('pick');
+    } else this.nextTurn();
+  },
+  nextTurn() {
+    const n = this.players.length;
+    for (let k = 1; k <= n; k++) {
+      const j = (this.cur + k) % n;
+      if (!this.players[j].done) { this.cur = j; this.startTurn(); return; }
+    }
+    this.msg = { text: `Hole ${this.hole + 1} done`, sub: this.hole + 1 < HOLE_COUNT ? 'Next: ' + COURSE[this.hole + 1].name : '', col: '#7dffa8' };
+    this.go('holeend');
+  },
+  // a number that changes whenever the picture would, so an idle aim screen is not redrawn
+  key() { const b = this.ball; return this.ang * 1013 + this.pow * 331 + this.cur * 7 + this.pid * 3 + b.x * 17 + b.y * 29 + (this.drag && this.drag.on ? 5 : 0) + this.players.length * 11 + (SETTINGS.guide + 1) * 101; },
+  animating() {
+    if (UI.screen) return Confetti.list.length > 0;
+    const ph = this.phase;
+    return (ph !== 'aim' && ph !== 'idle') || this.h.nr > 0 || Confetti.list.length > 0;
+  },
+};
+
+// ---------- aiming with a mouse or finger: press anywhere and drag back (a slingshot), release to putt
+const Aim = {
+  id: -1,
+  init(c) {
+    c.addEventListener('pointerdown', e => this.down(e)); c.addEventListener('pointermove', e => this.move(e));
+    c.addEventListener('pointerup', e => this.up(e)); c.addEventListener('pointercancel', e => { if (e.pointerId === this.id) this.end(); });
+  },
+  ok() { return !UI.screen && Game.phase === 'aim' && Game.P.cpu < 0; },
+  down(e) {
+    Sfx.unlock();
+    if (!this.ok() || this.id >= 0 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    Input.last = e.pointerType === 'mouse' ? 'mouse' : 'touch'; this.id = e.pointerId;
+    Game.drag = { ax: e.clientX, ay: e.clientY, cx: e.clientX, cy: e.clientY, on: false };
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+  },
+  move(e) {
+    const g = Game.drag; if (!g || e.pointerId !== this.id) return;
+    g.cx = e.clientX; g.cy = e.clientY;
+    const dx = g.ax - g.cx, dy = g.ay - g.cy, d = Math.hypot(dx, dy), max = clamp(Math.min(W, H) * 0.3, 90, 200);
+    g.on = d >= 14;
+    if (g.on) { dirToWorld(dx, dy); Game.ang = Math.atan2(WY, WX); Game.pow = clamp(d / max, 0.03, 1); }
+  },
+  up(e) {
+    if (e.pointerId !== this.id) return;
+    const g = Game.drag; this.end();
+    if (g && g.on && this.ok()) Game.shoot({ angle: Game.ang, power: Game.pow });
+  },
+  end() { this.id = -1; Game.drag = null; },
+};
+
+// ---------- menus
+const UI = {
+  screen: 'title', paused: false, el: null, sel: 0, newBest: false,
+  slots: load('setup', [0, 2, 4, 4]),
+  init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },
+  show(name) {
+    this.screen = name; this.sel = 0; View.dirty = true;
+    const pb = document.getElementById('pause');
+    if (!name) { this.el.hidden = true; this.el.innerHTML = ''; pb.hidden = !(Game.players.length && !this.paused); return; }
+    pb.hidden = true; this.el.hidden = false; this.el.className = 'menu ' + name; this.el.innerHTML = this['render_' + name](); this.focus();
+  },
+  items() { return [...this.el.querySelectorAll('[data-i]')]; },
+  focus() { const it = this.items(); it.forEach((e, i) => e.classList.toggle('on', i === this.sel)); },
+  click(e) {
+    Sfx.unlock();
+    const lr = e.target.closest('[data-lr]'), row = e.target.closest('[data-k]'), b = e.target.closest('[data-act]');
+    if (lr && row) { this.ch(row.dataset.k, +lr.dataset.lr); return; }
+    if (row) { this.ch(row.dataset.k, 1); return; }
+    if (b) this['act_' + b.dataset.act](b);
+  },
+  ch(k, d) {
+    Sfx.blip(0.9);
+    if (k.startsWith('slot')) {
+      const i = +k.slice(4), n = SLOT_KINDS.length;
+      let v = (this.slots[i] + d + n) % n; if (i === 0 && v === 4) v = (v + d + n) % n;
+      this.slots[i] = v; save('setup', this.slots);
+    } else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); saveSettings(); }
+    else if (k === 'guide') { SETTINGS.guide = (SETTINGS.guide + d + 3) % 3; saveSettings(); View.dirty = true; }
+    const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = sel; this.focus();
+  },
+  // menu navigation by keyboard and gamepad (one poll per frame, done in frame())
+  nav() {
+    const it = this.items(); if (!it.length) return;
+    if (Input.rep('down')) { this.sel = (this.sel + 1) % it.length; this.focus(); Sfx.blip(0.8); }
+    if (Input.rep('up')) { this.sel = (this.sel - 1 + it.length) % it.length; this.focus(); Sfx.blip(0.8); }
+    const cur = it[this.sel];
+    if (cur && cur.dataset.k && (Input.pr('left') || Input.pr('right'))) this.ch(cur.dataset.k, Input.pr('left') ? -1 : 1);
+    if (Input.pr('act') && cur) { Sfx.unlock(); if (cur.dataset.k) this.ch(cur.dataset.k, 1); else if (cur.dataset.act) this['act_' + cur.dataset.act](cur); }
+    if ((Input.pr('back') || Input.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
+  },
+  render_title() {
+    return `<div class="title-wrap"><h1 class="logo"><span>Mini</span><span>Golf</span></h1>
+      <p class="tag">Mini golf after dark. Nine holes of banks, slopes, sand, water and spinning obstacles for one to four players.</p>
+      <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
+      <p class="hint">${isTouch ? 'Drag back and release to putt' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
+  },
+  act_play() { Sfx.unlock(); this.show('main'); },
+  render_main() {
+    const it = [['setup', 'New game', 'Up to four players, nine holes'], ['help', 'How to play', 'Controls, terrain and scoring'], ['settings', 'Settings', 'Sound and the aiming guide']];
+    if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
+    const best = load('best', 0);
+    return `<div class="side"><h1 class="logo small"><span>Mini</span><span>Golf</span></h1>
+      <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
+      <p class="foot">${best ? 'Best round on this device: ' + best + ' strokes' : 'No rounds finished yet on this device'}</p></div>`;
+  },
+  back_main() { this.show('title'); },
+  // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
+  act_resort() { location.href = window.RESORT; },
+  act_setup() { this.show('setup'); },
+  act_help() { this.show('help'); },
+  act_settings() { this.show('settings'); },
+  render_setup() {
+    const rows = this.slots.map((v, i) => `<div class="srow" data-i data-k="slot${i}"><span><i class="dot" style="background:${COLORS[i]}"></i>Player ${i + 1}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${SLOT_KINDS[v]}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`).join('');
+    return `<div class="side wide"><h2 class="hd">Players</h2><div class="list set">${rows}
+      <button data-i data-act="go" class="go">Start round</button></div>
+      <p class="foot">Players take turns, one stroke each, on the same course. Humans share the keyboard, gamepads or the screen.</p></div>`;
+  },
+  back_setup() { this.show('main'); },
+  act_go() {
+    const s = this.slots.map((k, i) => ({ k, i })).filter(o => o.k !== 4);
+    Game.fast = false; Game.start(s); this.paused = false; Input.clear(); this.show(null);
+  },
+  render_help() {
+    const pt = isTouch;
+    return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">
+      <p><b>Goal.</b> Sink the ball in as few strokes as you can over nine holes. A ball still out at ${OVER} strokes over par is picked up and scores par plus ${OVER}.</p>
+      <p><b>${pt ? 'Touch' : 'Mouse'}.</b> Press anywhere and drag back, like a slingshot. The ball goes the opposite way and a longer drag is a harder putt. Release to putt, or drag back to where you started to cancel.</p>
+      <p><b>Keyboard or gamepad.</b> ${Input.label('left')} ${Input.label('right')} turn the aim, ${Input.label('up')} ${Input.label('down')} set the power, ${Input.label('act')} (A on a gamepad) putts. ${Input.label('pause')} (Start) pauses.</p>
+      <p><b>Terrain.</b> Sand grips the ball. Arrows on the grass show a slope. Water costs one stroke and the ball goes back to where you last putted from. Windmills and sliders are timing shots.</p>
+      <p><b>The cup.</b> A ball that rolls over the cup slowly drops in. A fast one skips across.</p>
+      <p><b>Dotted line.</b> Shows your shot and its first bounce. It ignores slopes, sand and moving parts. Change it in Settings.</p></div>
+      <button data-i data-act="back" class="go">Got it</button></div>`;
+  },
+  act_back() { this.show(this.paused ? 'pause' : 'main'); },
+  back_help() { this.act_back(); },
+  render_settings() {
+    const rows = [['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'], ['guide', 'Aiming guide', GUIDES[SETTINGS.guide]]];
+    return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Decrease">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Increase">›</button></span></div>`).join('')}
+      <button data-i data-act="back" class="go">Done</button></div><p class="foot">The aiming guide shows the start of your shot (Short) or the whole shot and its first bounce (Full).</p></div>`;
+  },
+  back_settings() { this.act_back(); },
+  pause() {
+    if (this.screen || !Game.players.length || Game.phase === 'over') return;
+    this.paused = true; Aim.end(); this.show('pause');
+  },
+  render_pause() {
+    const it = [['resume', 'Resume'], ['card', 'Scorecard'], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'Restart round'], ['quit', 'Quit to menu'], ...(FROM_RESORT ? [['resort', 'Back to the resort']] : [])];
+    return `<div class="side"><h2 class="hd">Paused</h2><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav></div>`;
+  },
+  back_pause() { this.act_resume(); },
+  act_resume() { this.paused = false; Input.clear(); this.show(null); },
+  act_restart() { this.act_go(); },
+  act_quit() { this.paused = false; Game.idle(); this.show('main'); },
+  act_card() { this.show('card'); },
+  render_card() { return `<div class="center"><h2 class="hd">Scorecard</h2>${this.cardHtml()}<button data-i data-act="back" class="go">Back</button></div>`; },
+  back_card() { this.show(this.paused ? 'pause' : 'result'); },
+  cardHtml() {
+    const par = HOLES.reduce((s, h) => s + h.par, 0);
+    const rows = Game.players.map(p => `<tr><td><i class="dot" style="background:${p.color}"></i> ${p.name}</td>${p.card.map((v, i) => `<td class="${v == null ? '' : v < HOLES[i].par ? 'u' : v > HOLES[i].par ? 'o' : ''}">${v == null ? '' : v}</td>`).join('')}<td class="t">${cardTotal(p.card)}</td></tr>`).join('');
+    return `<div class="cardwrap"><table class="tbl"><tr><th>Hole</th>${HOLES.map((_, i) => `<th>${i + 1}</th>`).join('')}<th>Tot</th></tr>
+      <tr class="par"><td>Par</td>${HOLES.map(h => `<td>${h.par}</td>`).join('')}<td>${par}</td></tr>${rows}</table></div>`;
+  },
+  gameOver() {
+    const best = load('best', 0), me = Game.players.filter(p => p.cpu < 0).map(p => cardTotal(p.card));
+    this.newBest = me.length > 0 && (!best || Math.min(...me) < best);
+    if (this.newBest) save('best', Math.min(...me));
+    setTimeout(() => { if (Game.phase === 'over') this.show('result'); }, Game.fast ? 0 : 900);
+  },
+  render_result() {
+    const par = HOLES.reduce((s, h) => s + h.par, 0);
+    const ps = Game.players.map(p => ({ p, s: cardTotal(p.card) })).sort((a, c) => a.s - c.s), solo = ps.length === 1, w = ps[0];
+    const head = solo ? `${w.s} strokes` : ps[1].s === w.s ? 'A tie!' : w.p.name === 'You' ? 'You win!' : `${w.p.name} wins!`;
+    return `<div class="center"><h2 class="hd">${head}</h2>
+      ${this.newBest ? '<p class="best">New best round on this device!</p>' : ''}
+      <div class="table">${ps.map(({ p, s }, i) => `<div class="trow"><span class="rk">${i + 1}</span><i class="dot" style="background:${p.color}"></i><span class="nm">${p.name}</span><b>${s}</b><small>${relText(s - par)}</small></div>`).join('')}</div>
+      ${this.cardHtml()}
+      <nav class="list row"><button data-i data-act="again"><b>Play again</b></button><button data-i data-act="setup"><b>Change players</b></button>${FROM_RESORT ? '<button data-i data-act="resort"><b>Resort</b></button>' : '<button data-i data-act="quit"><b>Menu</b></button>'}</nav></div>`;
+  },
+  act_again() { this.act_go(); },
+  back_result() { this.act_quit(); },
+};
+
+// ---------- main loop
+// frames run at the idle rate (see Loop in shared/core.js) when nothing on screen moves or is being aimed
+let lastKey = NaN;
+const busy = () => View.dirty || Game.animating() || Input.active || !!Game.drag;
+function frame(dt) {
+  Input.poll(dt);
+  if (UI.screen) UI.nav();
+  else if (Input.pr('pause')) UI.pause();
+  else if (Game.players.length && !UI.paused) Game.update(dt);
+  // draw only when the picture can have changed: something moves, or the aim, the turn or the size did
+  const key = Game.key();
+  if (View.dirty || key !== lastKey || Game.animating()) {
+    View.dirty = false; lastKey = key;
+    drawScene(Game);
+    // behind a menu the course is a still picture with a light blur. Browsers without a canvas filter keep it sharp
+    if (UI.screen) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+    else if (Game.players.length) hud();
+    Confetti.draw(dt);
+  }
+}
+function hud() {
+  const G = Game, P = G.P, ph = G.phase;
+  if (!G.players.length) return;
+  drawHoleInfo(G); drawChips(G);
+  if (ph === 'intro') banner(G.h.name, `Hole ${G.hole + 1} · Par ${G.h.par}`, G.pt, '#ffd23f');
+  else if (G.msg && (ph === 'sunk' || ph === 'water' || ph === 'pick' || ph === 'holeend')) banner(G.msg.text, G.msg.sub, G.pt, G.msg.col);
+  if (G.drag && G.drag.on) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(G.drag.ax, G.drag.ay); ctx.lineTo(G.drag.cx, G.drag.cy); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(G.drag.ax, G.drag.ay, 5, 0, TAU); ctx.fill();
+  }
+  if (ph !== 'aim' && ph !== 'cpu') return;
+  const dev = Input.last, compact = W < 700, mw = Math.min(150, W * 0.4);
+  if (ph === 'cpu') prompt(`${P.name} (CPU ${CPU_LEVELS[P.cpu].name}) is lining up`);
+  else if (dev === 'touch' || dev === 'mouse') prompt(`${P.name}: drag back to aim, release to putt`);
+  else if (dev === 'pad') prompt(`${P.name}: D-pad aim and power · A to putt`);
+  else prompt(`${P.name}: ${Input.label('left')} ${Input.label('right')} aim · ${Input.label('up')} ${Input.label('down')} power · ${Input.label('act')} to putt`);
+  meter(compact ? (W - mw) / 2 : 16, compact ? H - 62 : H - 24, mw, 10, G.pow, `Power ${Math.round(G.pow * 100)}%`, P.color);
+}
+
+// boot() runs at the end of this file, the last script
+function boot() {
+  initView(document.getElementById('game'));
+  Input.init(); Aim.init(cv); UI.init();
+  if (isTouch) Input.last = 'touch';
+  document.getElementById('pause').addEventListener('click', () => { Sfx.unlock(); UI.pause(); });
+  window.__golf = {
+    Game, UI, Input, SETTINGS, View, COURSE, HOLES, Ball, Planner, planNow, cpuShot, applyShot, prepareHole, pose, onCourse, inWater, sandAt, fieldOf, fieldAt, previewPath,
+    CPU_LEVELS, strokeLimit, cardTotal, cardPar, holeResult, relText, R, CUP, STEP, VMAX, OVER, HOLE_COUNT, MAXT,
+  };
+  // a hidden page runs nothing, and its audio is suspended
+  Loop.start({ frame, busy, hide() { Sfx.hold(true); }, show() { Sfx.hold(false); } });
+}
+boot();
+
+</script>
+</body>
+</html>

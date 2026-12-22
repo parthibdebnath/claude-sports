@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>window.RESORT = /^#world=/.test(location.hash) ? '../world/index.html#' + location.hash.slice(7) : '../index.html'</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volleyball</title>
+<meta name="description" content="Two-on-two beach volleyball for the browser. Pass, set, spike and block against CPU teams at three levels, or with a friend on the same team or against each other. Plays with keyboard, gamepad or touch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f6f2ff;--mut:#b9add8;--acc:#ffd23f;--hot:#ff6b4a;--cool:#2ec5ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0b0719;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.menu{position:fixed;inset:0;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,rgba(12,22,44,.93) 0%,rgba(12,22,44,.74) 45%,rgba(12,22,44,.25) 100%)}
+.menu.title{align-items:flex-end;background:linear-gradient(0deg,rgba(12,22,44,.92) 0%,rgba(12,22,44,.4) 55%,rgba(12,22,44,.1) 100%)}
+.menu.setup,.menu.settings{background:linear-gradient(90deg,rgba(12,22,44,.96) 0%,rgba(12,22,44,.88) 48%,rgba(12,22,44,.3) 100%)}
+.menu.result,.menu.help{background:rgba(12,22,44,.86);justify-content:center}
+.title-wrap{padding:0 2vw 6vh;max-width:900px}
+.logo{margin:0;font-weight:900;font-style:italic;line-height:.86;font-size:clamp(58px,12vw,156px);letter-spacing:-.02em;text-transform:uppercase;display:flex;flex-direction:column}
+.logo span:first-child{color:var(--acc);text-shadow:0 0 18px rgba(255,210,63,.5)}
+.logo span:last-child{color:var(--hot);text-shadow:5px 5px 0 #5a1a0b,0 0 26px rgba(255,107,74,.55)}
+.logo.small{font-size:clamp(40px,6vw,68px);margin-bottom:24px}
+.tag{font-size:clamp(17px,2vw,22px);color:#ece4ff;margin:18px 0 28px;max-width:36ch}
+.hint{color:var(--mut);font-size:14px;margin:12px 0 0}
+.toresort{margin-left:14px;padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:16px}
+.toresort:hover,.toresort:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.toresort.on{outline:3px solid #fff;outline-offset:3px}
+.press{display:inline-block;min-width:180px;background:var(--acc);color:#1d0f30;font-weight:800;font-size:19px;padding:14px 26px;border-radius:999px;animation:pulse 1.6s ease-in-out infinite}
+.press.on{outline:3px solid #fff;outline-offset:3px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.side{width:min(460px,100%);display:flex;flex-direction:column;justify-content:center;padding:2vh 2vw}
+.side.wide{width:min(580px,100%)}
+.center{margin:auto;width:min(720px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
+.hd{margin:0 0 8px;font-weight:900;font-style:italic;font-size:clamp(30px,4vw,46px);line-height:1.05;text-transform:uppercase}
+.foot{color:var(--mut);font-size:14px;margin:14px 0 0}
+.list{display:flex;flex-direction:column;gap:8px}
+.list.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.list>button,.srow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent;transition:transform .12s,background .12s}
+.list>button b{font-size:21px;font-weight:800}
+.list>button small{color:var(--mut);font-size:14px}
+.list>button.on,.srow.on{background:rgba(255,210,63,.13);border-color:var(--acc);transform:translateX(8px)}
+.list.row>button.on{transform:translateY(-3px)}
+.list>button.on b{color:var(--acc)}
+.list>button.go{align-items:center;margin-top:6px}
+.list>button.go b,.go{color:#1d0f30}
+.go{background:var(--acc)!important;font-weight:800;align-self:flex-start;padding:12px 26px;border-radius:999px;border:2px solid transparent}
+.go.on{outline:3px solid #fff;outline-offset:2px}
+.srow{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px 9px 18px;cursor:pointer}
+.srow>span:first-child{font-weight:700;display:flex;align-items:center;gap:10px}
+.val{display:flex;align-items:center;gap:6px}
+.val b{min-width:8.5em;text-align:center;font-weight:800;color:var(--acc)}
+.arr{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
+.arr:hover{background:rgba(255,255,255,.18)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.help p{margin:0 0 10px;color:#ece4ff;max-width:62ch}
+.help b{color:var(--acc)}
+.table{display:flex;flex-direction:column;gap:6px;width:min(520px,100%)}
+.trow{display:flex;align-items:center;gap:12px;padding:9px 16px;border-radius:12px;background:rgba(255,255,255,.06);font-size:18px}
+.trow:first-child{background:rgba(255,210,63,.16)}
+.trow.me{outline:2px solid var(--cool)}
+.trow .rk{color:var(--mut);font-weight:800;width:1.2em}
+.trow .nm{flex:1;font-weight:700}
+.trow b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.trow small{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.list>button.small{align-self:flex-start;padding:9px 18px;border-radius:999px;background:rgba(255,255,255,.1);border:2px solid transparent;font-weight:800}
+#touch{position:fixed;inset:auto 0 0 0;height:50vh;pointer-events:none}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.35);font-weight:800;touch-action:none}
+.tb[data-a=act]{right:max(4vw,env(safe-area-inset-right));bottom:max(5vh,env(safe-area-inset-bottom));width:112px;height:112px;font-size:20px;background:rgba(255,107,74,.35)}
+.tb[data-a=jump]{right:calc(max(4vw,env(safe-area-inset-right)) + 128px);bottom:max(4vh,env(safe-area-inset-bottom));width:78px;height:78px;font-size:16px;background:rgba(46,197,255,.3)}
+.tb.down{background:rgba(255,210,63,.55)}
+#pause{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(12,22,44,.75);font-weight:900;font-size:16px}
+@media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Beach volleyball court"></canvas>
+<div id="menu" class="menu" hidden></div>
+<button id="pause" hidden aria-label="Pause">II</button>
+<div id="touch" hidden>
+  <button class="tb" data-a="jump" aria-label="Jump">Jump</button>
+  <button class="tb" data-a="act" aria-label="Hit">Hit</button>
+</div>
+<script>
+'use strict';
+// shared/core.js: what the resort's canvas games have in common
+// helpers, storage under a per-game prefix, input (keyboard, gamepad, touch), Web Audio synth,
+// a fixed-step accumulator, a low-power main loop and a canvas sizing helper
+// Classic script with no dependencies. Load it first. Games add their own sounds and actions on top
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// ---------- storage (every access guarded because storage can be blocked)
+// store('starlight.') gives load(key, default), save(key, value) and settings(defaults)
+function store(prefix) {
+  return {
+    load(k, d) { try { const v = JSON.parse(localStorage.getItem(prefix + k)); return v == null ? d : v; } catch (e) { return d; } },
+    save(k, v) { try { localStorage.setItem(prefix + k, JSON.stringify(v)); } catch (e) { } },
+    // the defaults overlaid with what was saved under 'settings'. Save it back with save('settings', obj)
+    settings(defaults) { return Object.assign({}, defaults, this.load('settings', {})); },
+  };
+}
+
+// ---------- canvas
+// 1.5 keeps text and edges clean on 2x and 3x phone screens while filling 44% fewer pixels than 2 and 75% fewer than 3
+const DPR_CAP = 1.5;
+// sets the backing size from the CSS size. Returns the CSS size and the pixel ratio used
+function fitCanvas(cv, cap = DPR_CAP) {
+  const dpr = Math.min(cap, devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  // assigning width clears the canvas even to the same value, so only do it on a change
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  return { w, h, dpr };
+}
+
+// ---------- input
+// Poll once per frame. Actions are the values of the key map. Gamepad buttons map to the actions named
+// left, right, up, down, act, back and pause (D-pad or left stick, A, B, Start)
+const KEY_NAMES = {
+  ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', NumpadEnter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'R-Shift',
+  Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", Backslash: '\\',
+};
+const keyName = code => KEY_NAMES[code] || code.replace(/^Numpad/, 'Num ').replace(/^(Key|Digit)/, '');
+
+// ---------- the resort's control standard (CONTROLS.md at the repo root). Every game builds its key map from KEYSET with
+// stdKeys(), so a key means the same thing in every game. Roles: a = main action (gamepad A), b = second action or step back (B),
+// x and y = extra actions (X, Y), hold = held modifier such as sprint (RB), l and r = a left/right pair such as switch player or curve (LB, RB)
+// solo: what a one-player game accepts (both halves of the keyboard plus the J K L I face-button cluster), in label order
+const KEYSET = {
+  p1: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], a: ['Space', 'KeyF'], b: ['KeyG'], x: ['KeyR'], y: ['KeyT'], hold: ['ShiftLeft'], l: ['KeyQ'], r: ['KeyE'] },
+  p2: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], a: ['Period', 'Enter', 'NumpadEnter', 'Numpad1'], b: ['Slash', 'Numpad2'], x: ['Comma', 'Numpad3'], y: ['Semicolon', 'Numpad5'], hold: ['ShiftRight', 'Numpad0'], l: ['Quote'], r: ['Backslash'] },
+  // the right-hand cluster, laid out like a gamepad's face buttons: player 1's in a two-player game, everyone's in a one-player game
+  extra: { a: ['KeyJ'], b: ['KeyK'], x: ['KeyL'], y: ['KeyI'] },
+};
+KEYSET.solo = {};
+for (const r of Object.keys(KEYSET.p1)) {
+  const dir = ['up', 'down', 'left', 'right'].includes(r);
+  // label order: Space for a, then the face-button cluster (J K L I), then player 1's and player 2's keys
+  KEYSET.solo[r] = dir ? [...KEYSET.p2[r], ...KEYSET.p1[r]] : r === 'a' ? ['Space', 'KeyJ', 'KeyF', ...KEYSET.p2.a] : [...(KEYSET.extra[r] || []), ...KEYSET.p1[r], ...KEYSET.p2[r]];
+}
+// a game's key map from roles: {action: role}. two: player 2's action name (a => a + '2'), for games two people play on one keyboard.
+// shared: actions both players' keys drive (menus). extra: {KeyCode: action} mnemonic additions such as R for reset, listed first so
+// hints show them. A mnemonic may only use a key whose role the game leaves unused. Esc and P always pause, Backspace always goes back
+function stdKeys(roles, two, shared = [], extra = {}) {
+  const k = {}, add = (codes, a) => { for (const c of codes) if (!(c in k)) k[c] = a; };
+  for (const c in extra) add([c], extra[c]);
+  add(['Escape', 'KeyP'], 'pause'); add(['Backspace'], 'back');
+  for (const [a, role] of Object.entries(roles)) {
+    if (!two || shared.includes(a)) { add(KEYSET.solo[role], a); continue; }
+    add(KEYSET.p1[role], a); add(KEYSET.extra[role] || [], a); add(KEYSET.p2[role], two(a));
+  }
+  return k;
+}
+// keys: {KeyCode: action}. st: a store, so that rebound keys are kept under 'keys'
+function createInput(keys, st) {
+  const I = {
+    keys, actions: [...new Set(Object.values(keys))], over: st ? st.load('keys', {}) : {},
+    // s: held now, p: held at the last poll, held: seconds held. tap latches a press until the next poll
+    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0, gp: null,
+    init() {
+      for (const a in this.over) this.bind(a, this.over[a], false);
+      addEventListener('keydown', e => {
+        const a = this.keys[e.code]; if (!a) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault(); if (!e.repeat) this.tap[a] = true; this.kb[a] = true; this.last = 'kb';
+      });
+      addEventListener('keyup', e => { const a = this.keys[e.code]; if (a) this.kb[a] = false; });
+      addEventListener('blur', () => { this.kb = {}; this.touch = {}; });
+      // getGamepads() allocates, so it is only called once a pad has announced itself
+      addEventListener('gamepadconnected', () => this.np++);
+      addEventListener('gamepaddisconnected', () => { this.np = Math.max(0, this.np - 1); });
+    },
+    // makes codes the only keys for an action
+    bind(action, codes, save = true) {
+      for (const c in this.keys) if (this.keys[c] === action || codes.includes(c)) delete this.keys[c];
+      for (const c of codes) this.keys[c] = action;
+      if (save && st) { this.over[action] = codes; st.save('keys', this.over); }
+    },
+    // the name of the first key bound to an action, for on-screen hints
+    label(action) { for (const c in this.keys) if (this.keys[c] === action) return keyName(c); return '?'; },
+    poll(dt) {
+      const pad = this.pd; let any = false;
+      for (const a of this.actions) pad[a] = false;
+      const on = a => { pad[a] = true; any = true; };
+      // the list read here is kept in this.gp, so a game that wants analog values reads it again without a second call
+      this.gp = this.np ? navigator.getGamepads() : null;
+      if (this.gp) for (const g of this.gp) {
+        if (!g || !g.connected) continue;
+        const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+        if (b(14) || ax < -0.45) on('left');
+        if (b(15) || ax > 0.45) on('right');
+        if (b(12) || ay < -0.45) on('up');
+        if (b(13) || ay > 0.45) on('down');
+        if (b(0)) on('act');
+        if (b(1)) on('back');
+        if (b(9)) on('pause');
+      }
+      if (any) { this.last = 'pad'; Loop.poke(); }
+      this.dtLast = dt; this.active = false;
+      for (const a of this.actions) {
+        this.p[a] = this.s[a];
+        // a tap seen as released at the last poll forces one up-frame first, so pr() still fires
+        if (this.tap[a] && this.p[a] && !this.kb[a] && !this.touch[a]) this.p[a] = false;
+        this.s[a] = !!(this.kb[a] || this.touch[a] || pad[a] || this.tap[a]);
+        if (this.s[a]) this.active = true;
+        this.held[a] = this.s[a] ? (this.held[a] || 0) + dt : 0;
+      }
+      this.tap = {};
+    },
+    pr(a) { return this.s[a] && !this.p[a]; },
+    // a press, then auto-repeat while held (menus and fine adjustment)
+    rep(a) { const h = this.held[a]; return this.pr(a) || (h > 0.35 && Math.floor((h - 0.35) / 0.07) !== Math.floor((h - 0.35 - this.dtLast) / 0.07)); },
+    clear() { this.kb = {}; this.touch = {}; this.tap = {}; for (const a of this.actions) { this.s[a] = this.p[a] = false; this.held[a] = 0; } },
+  };
+  return I;
+}
+
+// ---------- audio (Web Audio, all synthesised)
+// isOn() says whether sound is enabled. A game builds its own named sounds from noise() and tone()
+// Times t are AudioContext seconds, so pass now() or later
+function createSynth(isOn) {
+  let ac = null, out = null, comp = null, buf = null;
+  const live = () => !!ac && ac.state === 'running' && isOn();
+  function env(g, t, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+  return {
+    live,
+    now: () => ac.currentTime,
+    // call from a user gesture. Creates the context once, resumes it if the browser suspended it
+    unlock() {
+      if (!ac) {
+        try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+        comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = isOn() ? 0.7 : 0;
+        comp.connect(out); out.connect(ac.destination);
+        buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const d = buf.getChannelData(0); let b = 0;
+        for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + 0.03 * w) / 1.03; d[i] = b * 3 + w * 0.15; }
+      }
+      if (ac.state === 'suspended') ac.resume();
+    },
+    setOn(v) { if (out) out.gain.value = v ? 0.7 : 0; },
+    // suspends or resumes the context, so a hidden page spends nothing on audio
+    hold(v) { if (ac) v ? ac.suspend() : ac.resume(); },
+    noise(t, dur, freq, q, peak, type = 'bandpass') {
+      const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+      const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ac.createGain(); env(g, t, 0.003, peak, dur);
+      s.connect(f); f.connect(g); g.connect(comp); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    },
+    tone(t, freq, dur, peak, type = 'sine', slide = 0) {
+      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+      const g = ac.createGain(); env(g, t, 0.006, peak, dur); o.connect(g); g.connect(comp); o.start(t); o.stop(t + dur + 0.05);
+    },
+    // a looping low-passed noise (rolling, engines, wind). Silent until its gain is set. Returns {s, f, g}
+    loopNoise(freq) {
+      const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+      const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(comp); s.start();
+      return { s, f, g };
+    },
+  };
+}
+
+// ---------- fixed steps
+// Runs a simulation at a fixed step. alpha (0 to 1) is how far the next step is under way, for interpolated drawing
+// peak is the most steps ever run in one call, which the performance test reads
+class Stepper {
+  constructor(step, max) { this.step = step; this.max = max; this.acc = 0; this.peak = 0; }
+  get alpha() { return this.acc / this.step; }
+  // calls fn once per elapsed step, at most max times, and stops early when fn returns true
+  // Time left over after that is dropped, so a slow frame cannot make the next one slower still
+  run(dt, fn, max = this.max) {
+    this.acc += dt; let n = 0;
+    while (this.acc >= this.step && n < max) { this.acc -= this.step; n++; if (fn()) break; }
+    if (this.acc >= this.step) this.acc = 0;
+    if (n > this.peak) this.peak = n;
+    return n;
+  }
+}
+
+// ---------- main loop
+// start({frame(dt), busy(), hide(), show()})
+// frame runs on requestAnimationFrame while busy() is true or for lingerMs after any key, tap or pad input
+// Otherwise it runs on a timer every idleMs, which keeps menus and quiet moments near zero CPU
+// A hidden page runs nothing. hide and show are optional hooks for pausing the game and audio
+const Loop = {
+  idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
+  o: null, last: 0, until: 0, raf: 0, timer: 0,
+  start(o) {
+    this.o = o; this.until = performance.now() + this.lingerMs;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
+      else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
+    });
+    for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => this.poke(), true);
+    this.next();
+  },
+  // asks for full-rate frames for the next lingerMs, and wakes an idle timer now
+  poke() {
+    this.until = performance.now() + this.lingerMs;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; this.next(); }
+  },
+  next() {
+    if (document.hidden || this.raf || this.timer) return;
+    if (performance.now() < this.until || this.o.busy()) this.raf = requestAnimationFrame(now => this.tick(now));
+    else this.timer = setTimeout(() => this.tick(performance.now()), this.idleMs);
+  },
+  tick(now) {
+    this.raf = this.timer = 0;
+    const dt = Math.min(this.maxDt, Math.max(0, (now - (this.last || now)) / 1000)); this.last = now;
+    this.frames++;
+    // a frame that throws must not stop the loop
+    try { this.o.frame(dt); } finally { this.next(); }
+  },
+};
+
+// base.js: Volleyball on top of shared/core.js: storage, settings, key map, input for two local players and the game's sounds
+
+const ST = store('volleyball.');
+const { load, save } = ST;
+
+const SETTINGS = ST.settings({ sound: 1, assist: 1, marker: 1 });
+const saveSettings = () => save('settings', SETTINGS);
+const mod = (a, n) => ((a % n) + n) % n;
+
+// ---------- input
+// Player 1: A and D to run, Space or F to hit, G or W to jump. Player 2: the arrows to run, . or Enter to hit, / or ↑ to jump
+// In a one-player game every key of a role works (J hits and K jumps too). Menus accept both sets
+// keys follow the resort's control standard (CONTROLS.md, KEYSET in shared/core.js): hit is the main action (a), jump the second (b)
+const KEYS = stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', jump: 'b', back: 'b' }, a => a + '2', ['back']);
+const Input = createInput(KEYS);
+// pads[0] and pads[1]: the first two connected gamepads. x: run (-1..1), a: hit held, j: jump held
+Input.pads = [{ x: 0, a: false, j: false, pa: false, pj: false }, { x: 0, a: false, j: false, pa: false, pj: false }];
+// the touch controls: a floating stick for running on the left, Hit and Jump buttons on the right
+Input.stick = { on: false, id: -1, x: 0, ox: 0, oy: 0, cx: 0, cy: 0 };
+Input.tb = { act: false, jump: false, tapAct: false, tapJump: false };
+// key presses latched since the last poll, so a tap shorter than one frame still counts
+const latch = { act: false, act2: false, jump: false, jump2: false, up: false, up2: false };
+const pollDigital = Input.poll;
+Input.poll = dt => {
+  for (const k in latch) latch[k] = !!Input.tap[k];
+  pollDigital.call(Input, dt);
+  for (const p of Input.pads) { p.pa = p.a; p.pj = p.j; p.x = 0; p.a = p.j = false; }
+  if (!Input.gp) return;
+  let k = 0;
+  for (const g of Input.gp) {
+    if (!g || !g.connected || k > 1) continue;
+    const p = Input.pads[k++], b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0;
+    const dx = (b(15) ? 1 : 0) - (b(14) ? 1 : 0);
+    p.x = dx || (Math.abs(ax) > 0.2 ? Math.sign(ax) * Math.min(1, (Math.abs(ax) - 0.2) / 0.7) : 0);
+    // A or RB hits, B, X or D-pad up jumps
+    p.a = !!(b(0) || b(5)); p.j = !!(b(1) || b(2) || b(12));
+    if (p.x || p.a || p.j) Input.last = 'pad';
+  }
+};
+// a person's input for this step into a player's `in` {mx, a, ap, ar, b}: run, hit held, hit pressed, hit released, jump pressed
+// n: 1 or 2. solo: one person, so player 1 also gets the arrows, player 2's keys and the second gamepad
+const held = [false, false];
+function playerInput(n, solo, out) {
+  const k = Input.kb, P = Input.pads, i = n - 1;
+  let x = 0, a = false, j = false;
+  const one = n === 1 || solo, two = n === 2 || solo;
+  if (one) { x += (k.right ? 1 : 0) - (k.left ? 1 : 0); a = a || !!k.act || latch.act; j = j || latch.jump || latch.up; }
+  if (two) { x += (k.right2 ? 1 : 0) - (k.left2 ? 1 : 0); a = a || !!k.act2 || latch.act2; j = j || latch.jump2 || latch.up2; }
+  x = clamp(x, -1, 1);
+  let jp = j;
+  if (n === 1) {
+    const S = Input.stick, T = Input.tb;
+    if (S.on) x = clamp(S.x, -1, 1);
+    a = a || T.act || T.tapAct; jp = jp || T.tapJump;
+  }
+  const pads = solo ? [P[0], P[1]] : [P[i]];
+  for (const p of pads) { if (p.x) x = p.x; a = a || p.a; if (p.j && !p.pj) jp = true; }
+  // presses and releases stay set until a step has seen them (Game.update clears them): on a fast screen some frames run no step
+  out.mx = x; out.a = a; if (a && !held[i]) out.ap = true; if (!a && held[i]) out.ar = true; if (jp) out.b = true;
+  held[i] = a;
+  return out;
+}
+function clearHeld() { held[0] = held[1] = false; Input.tb.act = false; }
+
+// ---------- audio: hand and arm contacts, the spike crack, the net, whistles and the crowd by the beach
+const Sfx = (() => {
+  const syn = createSynth(() => SETTINGS.sound), { live, now, noise, tone } = syn;
+  let last = 0;
+  return {
+    unlock: syn.unlock, hold: syn.hold,
+    setOn(v) { syn.setOn(v); },
+    blip(h = 1) { if (!live()) return; tone(now(), 520 * h, 0.07, 0.08, 'triangle'); },
+    // a soft forearm pass or a set: a padded thump
+    bump(k = 0.6) { if (!live()) return; const t = now(); if (t - last < 0.04) return; last = t; noise(t, 0.09, 420, 1, 0.3 * k, 'lowpass'); tone(t, 150, 0.1, 0.16 * k, 'triangle', 0.6); },
+    set() { if (!live()) return; const t = now(); noise(t, 0.06, 900, 1.2, 0.18, 'lowpass'); tone(t, 240, 0.07, 0.1, 'triangle', 0.7); },
+    // a spike or a hard serve: a sharp slap
+    smack(k = 1) { if (!live()) return; const t = now(); noise(t, 0.12, 2400, 0.8, 0.38 * k); tone(t, 190, 0.12, 0.2 * k, 'square', 0.4); },
+    block() { if (!live()) return; const t = now(); noise(t, 0.1, 1400, 1, 0.32); tone(t, 120, 0.16, 0.18, 'square', 0.5); },
+    net() { if (!live()) return; const t = now(); noise(t, 0.35, 500, 0.7, 0.18, 'lowpass'); },
+    sand() { if (!live()) return; const t = now(); noise(t, 0.22, 700, 0.6, 0.22, 'lowpass'); },
+    whistle(n = 1) { if (!live()) return; const t = now(); for (let i = 0; i < n; i++) { tone(t + i * 0.2, 2900, 0.16, 0.07, 'sine'); tone(t + i * 0.2, 3150, 0.16, 0.05, 'sine'); } },
+    cheer(k = 1) { if (!live()) return; const t = now(); noise(t, 1.1 * k, 1600, 0.35, 0.1 * k); noise(t + 0.1, 0.9 * k, 3200, 0.5, 0.05 * k); },
+    fanfare() { if (!live()) return; const t = now(); [523, 659, 784, 1047].forEach((f, i) => tone(t + 0.15 + i * 0.11, f, 0.3, 0.11, 'triangle')); },
+  };
+})();
+
+// sim.js: beach volleyball seen from the side. The ball, the net, four players, touches, serves, blocks, the rules and score,
+// and the team brain that moves every player a person does not drive. No DOM here
+// Metres and seconds. x runs along the court (net at 0, team 0 on the left, x < 0), y is height. side(t) is -1 for team 0, +1 for team 1
+
+const STEP = 1 / 120;
+const G = 8;                 // gravity, a little low so the ball hangs like a light beach ball
+const NET_H = 2.3, COURT = 8, BALL_R = 0.13;
+const SPEED = 5.4, ACC = 38, JV = 3.7;       // run speed (m/s), acceleration, jump take-off speed (about 0.85 m and 0.9 s in the air)
+const READY_T = 0.42;        // a press of the hit button stays ready this long
+const REACH = 0.95;          // horizontal reach to the ball for a touch (m)
+const DIVE = 1.75, DIVE_HI = 1.0, DOWN_T = 0.75;   // a dive reaches this far for a ball this low, then the player is down on the sand
+const LO = 0.2, HI = 2.35, HI_HARD = 1.75;   // a ground touch: ball height above the feet (a hard ball cannot be played overhead)
+const SPK_LO = 1.85, SPK_HI = 3.0;   // a touch in the air
+const BLOCK_LO = 1.9, BLOCK_HI = 2.85;
+const SPIKE_Y = 3.05;        // the ball's height for a spike at the top of a jump
+const SERVE_X = 8.9;
+const POINT_T = 1.5, SET_T = 2.6;
+const side = t => t ? 1 : -1;
+// CPU levels. react: seconds between new reads of the ball. err: scale of touch errors. dig: share of hard hits it reaches in time.
+// block: chance it jumps to block a spike it sees coming. smart: how well it picks spike spots and serve power. pace: how hard it spikes (m/s):
+// at 15 a ball lands 0.35 s after the hit, faster than a person can react and run, so pace is what makes a level fair to defend
+const LEVELS = [
+  { name: 'Rookie', react: 0.32, err: 2.2, dig: 0.2, block: 0.25, smart: 0.2, speed: 0.75, pace: 8 },
+  { name: 'League', react: 0.22, err: 1.7, dig: 0.3, block: 0.4, smart: 0.4, speed: 0.84, pace: 9.5 },
+  { name: 'Pro', react: 0.14, err: 1.45, dig: 0.37, block: 0.5, smart: 0.7, speed: 0.9, pace: 11 },
+];
+const LENGTHS = [{ name: 'One set to 11', pts: 11, sets: 1 }, { name: 'One set to 15', pts: 15, sets: 1 }, { name: 'One set to 21', pts: 21, sets: 1 }, { name: 'Best of 3 sets', pts: 15, sets: 2 }];
+
+// seeded random numbers (mulberry32): a seed replays the same match
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// ---------- ball flight with no drag, so every prediction is exact
+// time until the ball's height is h on the way down (or Infinity)
+function tDown(b, h) {
+  const a = -G / 2, bq = b.vy, c = b.y - h, d = bq * bq - 4 * a * c;
+  if (d < 0) return Infinity;
+  const t = (-bq - Math.sqrt(d)) / (2 * a);
+  return t >= 0 ? t : Infinity;
+}
+// launch velocity from (x, y) to land at (tx, ty) with the top of the arc at height apex (apex at least the higher end + 0.05)
+function lob(x, y, tx, ty, apex, out) {
+  apex = Math.max(apex, Math.max(y, ty) + 0.05);
+  const vy = Math.sqrt(2 * G * (apex - y)), tUp = vy / G, tDn = Math.sqrt(2 * (apex - ty) / G);
+  out.vx = (tx - x) / (tUp + tDn); out.vy = vy; return out;
+}
+// a hard, straight hit from (x, y) to (tx, 0) at speed s: the flight time is the straight distance over the speed
+function drive(x, y, tx, ty, s, out) {
+  const dx = tx - x, dy = ty - y, T = Math.max(0.15, Math.hypot(dx, dy) / s);
+  out.vx = dx / T; out.vy = (dy + G * T * T / 2) / T; return out;
+}
+// the height of a flight from (x, y) with (vx, vy) where it crosses x = 0 (the net), or Infinity if it never does
+function heightAtNet(x, y, vx, vy) { if (vx === 0 || x * vx >= 0) return Infinity; const t = -x / vx; return y + vy * t - G * t * t / 2; }
+
+class Player {
+  constructor(team, i, human) {
+    this.team = team; this.i = i; this.human = human;   // human: 0 for the CPU, else the person's number (1 or 2)
+    this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.ox = 0; this.oy = 0; this.face = -side(team);
+    this.ready = 0; this.air = false; this.blocking = false; this.anim = 'idle'; this.at = 0; this.charge = -1;
+    this.tx = 0; this.jumpAt = -1; this.wantReady = -1; this.mx = 0; this.down = 0;
+    this.in = { mx: 0, a: false, ap: false, ar: false, b: false };   // a person's input this step: move, hit held / pressed / released, jump pressed
+    this.auto = false;    // a person's touches are helped (assist)
+  }
+  place(x) { this.down = 0; this.x = this.ox = x; this.y = this.oy = 0; this.vx = this.vy = 0; this.air = false; this.blocking = false; this.ready = 0; this.anim = 'idle'; this.charge = -1; this.jumpAt = -1; this.tx = x; this.wantReady = -1; }
+  jump(block) { if (this.air || this.down > 0) return false; this.vy = JV; this.air = true; this.blocking = !!block; this.anim = block ? 'block' : 'jump'; this.at = 0; return true; }
+  // keep to your own half and the sand around the court
+  step(dt, speed) {
+    this.ox = this.x; this.oy = this.y;
+    const s = side(this.team), lo = s < 0 ? -10.5 : 0.3, hi = s < 0 ? -0.3 : 10.5;
+    const want = this.down > 0 ? 0 : clamp(this.mx, -1, 1) * SPEED * speed;
+    if (this.down > 0) { this.down -= dt; if (this.down <= 0) { this.anim = 'idle'; this.at = 0.35; } }
+    if (!this.air) { const d = want - this.vx, a = (this.down > 0 ? 9 : ACC) * dt; this.vx += clamp(d, -a, a); }
+    this.x = clamp(this.x + this.vx * dt, lo, hi);
+    if (this.x === lo || this.x === hi) this.vx = 0;
+    if (this.air) { this.vy -= G * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.air = false; this.blocking = false; if (this.anim === 'jump' || this.anim === 'block' || this.anim === 'spike') this.anim = 'idle'; } }
+    if (this.ready > 0) this.ready -= dt;
+    this.at += dt;
+    if (!this.air && this.at > 0.35 && this.anim !== 'idle' && this.anim !== 'serve' && this.anim !== 'dive') this.anim = Math.abs(this.vx) > 0.6 ? 'run' : 'idle';
+    if (!this.air && this.anim === 'idle' && Math.abs(this.vx) > 0.6 && this.down <= 0) this.anim = 'run';
+    if (Math.abs(this.vx) > 0.3) this.face = Math.sign(this.vx);
+    else if (!this.air) this.face = -s;
+  }
+}
+
+class Match {
+  // o: {humans: [[team, slot]...] people and the player each drives (slot -1: the one the team picks), level, len (LENGTHS index), seed, sfx, assist}
+  constructor(o) {
+    this.level = o.level == null ? 1 : o.level; this.L = LEVELS[this.level]; this.len = LENGTHS[o.len == null ? 1 : o.len];
+    this.rnd = rng(o.seed || 1); this.sfx = !!o.sfx; this.ev = [];
+    this.levels = o.levels ? o.levels.slice() : [this.level, this.level];   // per team
+    if (!o.levels) for (const [t] of o.humans || []) this.levels[t] = Math.max(1, this.level);   // a person's partner is never a Rookie
+    this.p = [new Player(0, 0, 0), new Player(0, 1, 0), new Player(1, 0, 0), new Player(1, 1, 0)];
+    this.ctl = [];   // per person: {team, fixed (a player) or null for auto}
+    for (const [k, h] of (o.humans || []).entries()) {
+      const team = h[0], slot = h[1];
+      // in: the person's input, shared by whichever player they drive at the moment
+      const c = { team, fixed: slot >= 0 ? this.p[team * 2 + slot] : null, cur: this.p[team * 2 + (slot >= 0 ? slot : 1)], n: k + 1, in: { mx: 0, a: false, ap: false, ar: false, b: false } };
+      this.ctl.push(c); c.cur.in = c.in;
+      if (slot >= 0) this.p[team * 2 + slot].human = k + 1;
+    }
+    this.assist = o.assist !== false;
+    this.ball = { x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, spin: 0, hard: false, live: false };
+    this.score = [0, 0]; this.sets = [0, 0]; this.setNo = 1; this.serveTeam = this.rnd() < 0.5 ? 0 : 1; this.server = [0, 0];
+    this.phase = 'serve'; this.pt = 0; this.t = 0; this.done = false; this.winner = -1;
+    this.lastTeam = -1; this.lastP = null; this.touches = 0; this.lastKind = ''; this.rallyTouches = 0;
+    this.plan = [null, null];    // per team: {p, kind} the player taking the next touch
+    this.brainT = [0, 0];       // per team: time to the next fresh read of the ball
+    this.pred = [{ x: 0, t: 0 }, { x: 0, t: 0 }];
+    this.dig = [{ id: -1, miss: false, off: 0 }, { id: -1, miss: false, off: 0 }];   // per team: whether it reaches the current hard ball  // per team: the last read of where the ball comes down
+    this.stats = { rallies: 0, touches: 0, kills: 0, aces: 0, blocks: 0, errors: 0, net: 0, out: 0, serveErr: 0, digs: 0 };
+    this.newPoint();
+  }
+  get sv() { return this.p[this.serveTeam * 2 + this.server[this.serveTeam]]; }
+  // everyone to their spots for a serve
+  newPoint() {
+    const st = this.serveTeam, s = side(st), rs = -s;
+    for (const P of this.p) {
+      const me = side(P.team);
+      if (P === this.sv) P.place(s * SERVE_X);
+      else if (P.team === st) P.place(me * 2.2);
+      else P.place(me * (P.i === this.server[P.team] ? 5.4 : 2.6));
+      P.face = -me;
+    }
+    this.sv.anim = 'serve'; this.sv.charge = -1;
+    const b = this.ball; b.x = b.ox = this.sv.x - s * 0.35; b.y = b.oy = 1.2; b.vx = b.vy = 0; b.live = false; b.hard = false;
+    this.phase = 'serve'; this.pt = 0; this.lastTeam = -1; this.lastP = null; this.touches = 0; this.plan = [null, null]; this.rallyTouches = 0;
+    this.serveWait = 0.9 + this.rnd() * 0.8;
+    for (const c of this.ctl) this.pickCtl(c);
+  }
+  // which player a person drives: their own (fixed), the server when serving, the team's planned toucher, else the one nearer the net
+  pickCtl(c) {
+    if (c.fixed) { c.cur = c.fixed; c.cur.in = c.in; return; }
+    const a = this.p[c.team * 2], b = this.p[c.team * 2 + 1], pl = this.plan[c.team];
+    let want = c.cur;
+    if (this.phase === 'serve' && this.serveTeam === c.team) want = this.sv;
+    // a hard ball gives no time to get used to another player, so control stays put and the partner digs what is nearer to them
+    else if (pl && !(this.ball.hard && pl.n === 1)) want = pl.p;
+    else if (this.phase === 'serve') want = Math.abs(a.x) > Math.abs(b.x) ? a : b;
+    if (want !== c.cur) { if (c.cur) c.cur.human = 0; c.cur = want; }
+    c.cur.human = c.n; c.cur.in = c.in;
+    // the other one of the pair is the CPU's again
+    for (const q of [a, b]) if (q !== c.cur && !this.ctl.some(o => o.cur === q || o.fixed === q)) q.human = 0;
+  }
+  emit(e) { if (this.sfx) this.ev.push(e); }
+  // ---------- one step
+  tick() {
+    this.t += STEP; this.pt += STEP;
+    const b = this.ball;
+    if (this.phase === 'serve') { this.serveStep(); for (const P of this.p) { if (!P.human && P !== this.sv) this.idleMove(P); this.moveInput(P); P.step(STEP, this.speed(P)); } return; }
+    if (this.phase === 'point' || this.phase === 'setend') {
+      for (const P of this.p) { P.mx = 0; P.step(STEP, 1); }
+      if (b.live) this.ballStep();
+      if (this.pt > (this.phase === 'point' ? POINT_T : SET_T)) { if (this.done) this.phase = 'over'; else this.newPoint(); }
+      return;
+    }
+    if (this.phase === 'over') return;
+    // the rally
+    for (let t = 0; t < 2; t++) this.brain(t);
+    for (const P of this.p) { this.moveInput(P); P.step(STEP, this.speed(P)); }
+    this.ballStep();
+    if (this.phase === 'rally') for (const P of this.p) this.tryTouch(P);
+  }
+  speed(P) { return P.human ? 1 : LEVELS[this.levels[P.team]].speed; }
+  // a person's movement, jump and hit button; a CPU player's are set by the brain
+  moveInput(P) {
+    if (!P.human) return;
+    const I = P.in; P.mx = I.mx;
+    if (I.ap) { P.ready = READY_T; }
+    if (I.b && this.phase === 'rally') P.jump(Math.abs(P.x) < 1.6);
+    // an attack for a person: the hit pressed on the ground near the net under a ball that will come down through spike height
+    // schedules the jump so the hand meets the ball at the top of it (the press may come up to a second early)
+    if (I.ap && !P.air && this.phase === 'rally' && this.spikeable(P)) {
+      const ts = tDown(this.ball, SPIKE_Y), tj = JV / G;
+      if (ts < tj + 1.1) P.jumpAt = Math.max(STEP / 2, ts - tj);
+    }
+    if (P.jumpAt > 0 && !P.air) { P.jumpAt -= STEP; if (P.jumpAt <= 0) { P.jump(false); P.jumpAt = -1; P.ready = JV / G + 0.15; } }
+  }
+  // a ball this player could spike: on their side, near the net, and coming down through spike height close to them
+  spikeable(P) {
+    const b = this.ball, s = side(P.team);
+    // the third touch only: on the second a press sets (a second-ball attack needs a jump of your own)
+    if (!b.live || b.x * s <= 0 || Math.abs(P.x) > 3.4 || !(this.lastTeam === P.team && this.touches === 2)) return false;
+    const ts = tDown(b, SPIKE_Y); if (ts === Infinity) return false;
+    const x = b.x + b.vx * ts;
+    return x * s > 0 && Math.abs(x) < 3.2 && Math.abs(x - P.x) < 1.8;
+  }
+  // ---------- the serve
+  serveStep() {
+    const P = this.sv, b = this.ball, s = side(P.team);
+    b.x = P.x - s * 0.35; b.y = 1.2 + Math.sin(this.pt * 3) * 0.05; b.vx = b.vy = 0;
+    if (P.human) {
+      const I = P.in;
+      // hold the hit button to power up, let go to serve. Left and right aim short or deep
+      if (I.ap) P.charge = 0;
+      if (P.charge >= 0 && I.a) P.charge = Math.min(1, P.charge + STEP / 0.9);
+      if (P.charge >= 0 && I.ar) this.serve(P.charge, -I.mx * s);
+      return;
+    }
+    if (this.pt > this.serveWait) {
+      const L = LEVELS[this.levels[P.team]], power = clamp(L.smart * 0.75 + (this.rnd() - 0.5) * 0.4, 0, 0.95);
+      this.serve(power, (this.rnd() - 0.5) * 1.6);
+    }
+  }
+  // power 0..1 (a high float serve to a flat hard one), aim -1 short to 1 deep
+  serve(power, aim) {
+    const P = this.sv, b = this.ball, s = side(P.team), L = LEVELS[this.levels[P.team]], r = this.rnd;
+    const human = !!P.human, errK = human ? 0.6 : L.err;
+    b.x = P.x - s * 0.3; b.y = 2.75;
+    const depth = clamp(4.8 + aim * 2.2, 2.4, 7.4) + (r() - 0.5) * (0.6 + power * 2.2) * errK;
+    const tx = -s * depth, apex = lerp(6.2, 3.3, power) + (r() - 0.5) * 0.5 * errK;
+    lob(b.x, b.y, tx, BALL_R, apex, b);
+    // a hard serve flies flatter and can find the net
+    if (power > 0.5 && r() < (power - 0.5) * 0.3 * errK) { if (r() < 0.5) b.vy *= 0.8; else lob(b.x, b.y, -s * (8.4 + r() * 1.5), BALL_R, apex, b); }
+    b.live = true; b.hard = power > 0.75; b.spin = 8 + power * 10;
+    P.anim = 'spike'; P.at = 0; P.charge = -1;
+    if (P.human === 0) P.jump(false);
+    this.phase = 'rally'; this.pt = 0; this.lastTeam = P.team; this.lastP = P; this.touches = 3; this.lastKind = 'serve'; this.rallyTouches = 0;
+    this.emit({ k: 'serve', p: P, power });
+    for (const c of this.ctl) this.pickCtl(c);
+  }
+  // ---------- the ball: gravity, the net, the sand
+  ballStep() {
+    const b = this.ball; b.ox = b.x; b.oy = b.y;
+    b.vy -= G * STEP; const nx = b.x + b.vx * STEP, ny = b.y + b.vy * STEP;
+    // the net: a vertical band from the sand to the tape. Crossing it below the tape, the ball falls back
+    if (b.live && (b.x < 0) !== (nx < 0) || (b.live && Math.abs(nx) < BALL_R && ny < NET_H)) {
+      if (ny < NET_H - BALL_R * 0.3) {
+        b.vx = -b.vx * 0.25; b.x = Math.sign(b.x || -b.vx) * (BALL_R + 0.02); b.y = ny; b.hard = false;
+        this.emit({ k: 'net' }); return;
+      }
+    }
+    // the tape: a ball clipping it loses speed and may roll over or drop back
+    const dx = nx, dy = ny - NET_H, d = Math.hypot(dx, dy);
+    if (b.live && d < BALL_R + 0.03 && Math.abs(nx) < 0.3) {
+      const nX = dx / (d || 1), nY = dy / (d || 1), vn = b.vx * nX + b.vy * nY;
+      if (vn < 0) { b.vx -= 1.5 * vn * nX; b.vy -= 1.5 * vn * nY; b.vx *= 0.7; this.emit({ k: 'tape' }); }
+    }
+    b.x = nx; b.y = ny;
+    // blocks
+    if (b.live) for (const P of this.p) if (P.blocking && P.air) this.tryBlock(P);
+    if (b.y <= BALL_R && b.live) { b.y = BALL_R; this.land(); }
+    if (!b.live && b.y <= BALL_R) { b.y = BALL_R; b.vy = -b.vy * 0.25; b.vx *= 0.5; }
+  }
+  tryBlock(P) {
+    const b = this.ball, s = side(P.team);
+    if (Math.abs(P.x) > 1.2 || b.vx * s <= 0 || this.lastTeam === P.team) return;
+    const h = b.y - P.y;
+    if (h < BLOCK_LO || h > BLOCK_HI || b.x * s < -0.45 || b.x * s > Math.abs(P.x) + 0.35) return;
+    // one chance per attack: the hitter may go round, over or off the hands
+    if (P.blockId === this.rallyTouches) return; P.blockId = this.rallyTouches;
+    if (this.rnd() > (P.human ? 0.55 : 0.45) * clamp(1.4 - Math.abs(P.vy) / 3, 0.3, 1)) return;
+    // stuffed back into the attackers' court, or softened up into the blockers' own
+    const up = this.rnd() < 0.3;
+    if (up) { b.vx = s * 2 + (this.rnd() - 0.5); b.vy = 3.5; }
+    else { b.vx = -s * (2.5 + Math.abs(b.vx) * 0.25); b.vy = -Math.abs(b.vy) * 0.3 - 1; }
+    b.hard = false; this.lastTeam = P.team; this.lastP = P; this.touches = 1; this.lastKind = 'block';
+    this.stats.blocks++; this.emit({ k: 'block', p: P });
+    // the block counts as the first touch, as on the beach, and the blocker may play the next one too
+    this.lastP = null;
+  }
+  // the ball reached the sand: in on a side wins it for the other team, out counts against whoever touched it last
+  land() {
+    const b = this.ball, inside = Math.abs(b.x) <= COURT + BALL_R * 0.5, onLeft = b.x < 0;
+    b.live = false; b.vy = -b.vy * 0.25; b.vx *= 0.4;
+    this.emit({ k: 'land', x: b.x });
+    let win, why;
+    if (inside) { win = onLeft ? 1 : 0; why = this.lastKind === 'serve' && this.lastTeam === win ? 'ace' : this.lastKind === 'spike' && this.lastTeam === win ? 'kill' : this.lastKind === 'block' && this.lastTeam === win ? 'stuff' : 'in'; }
+    else { win = this.lastTeam < 0 ? (onLeft ? 1 : 0) : 1 - this.lastTeam; why = 'out'; }
+    this.point(win, why);
+  }
+  point(win, why) {
+    const s = this.stats; s.rallies++; this.ball.live = false;   // a fault ends the rally with the ball still in the air: it must not score again when it lands
+    if (why === 'ace') s.aces++; else if (why === 'kill') s.kills++; else if (why === 'out') { s.out++; s.errors++; if (this.lastKind === 'serve') s.serveErr++; } else if (why === 'net' || why === 'four') s.errors++;
+    this.score[win]++; this.lastWin = win; this.lastWhy = why;
+    // side-out: the team that wins the rally serves, and a team takes turns between its two servers
+    if (win !== this.serveTeam) { this.serveTeam = win; this.server[win] ^= 1; }
+    this.phase = 'point'; this.pt = 0; this.plan = [null, null];
+    const tgt = this.len.pts, a = this.score[win], o = this.score[1 - win];
+    let setWon = a >= tgt && a - o >= 2;
+    this.emit({ k: 'point', team: win, why });
+    if (setWon) {
+      this.sets[win]++;
+      if (this.sets[win] >= this.len.sets) { this.done = true; this.winner = win; this.emit({ k: 'over', team: win }); this.phase = 'point'; }
+      else { this.phase = 'setend'; this.emit({ k: 'set', team: win }); }
+      this.lastSet = this.score.slice(); this.setNo++;
+      if (!this.done) { this.score = [0, 0]; }
+    }
+  }
+  // set or match point for a team, for the banner
+  pointFor(t) {
+    const tgt = this.len.pts, a = this.score[t], o = this.score[1 - t];
+    if (!(a + 1 >= tgt && a + 1 - o >= 2)) return '';
+    return this.sets[t] + 1 >= this.len.sets ? 'Match point' : 'Set point';
+  }
+  // ---------- touching the ball
+  tryTouch(P) {
+    const b = this.ball; if (!b.live) return;
+    if (this.lastP === P) return;   // no one touches twice in a row
+    const s = side(P.team), dx = b.x - P.x, h = b.y - P.y;
+    if (Math.abs(dx) > DIVE) return;
+    if (P.down > 0) return;
+    const inAir = P.air && h >= SPK_LO && h <= SPK_HI, onGround = !P.air && h >= LO && h <= (b.hard ? HI_HARD : HI);
+    // a dive: a low ball just out of reach, for a player who pressed (a person) or who is going for it (the CPU)
+    if (!inAir && !onGround && !P.air && P.ready > 0 && h >= 0.08 && h <= DIVE_HI && Math.abs(dx) <= DIVE && b.vy < 0 && b.x * side(P.team) >= 0) {
+      P.vx = Math.sign(dx) * 5.5; P.down = DOWN_T; this.touch(P, false, false, true); if (P.down > 0) { P.anim = 'dive'; P.face = Math.sign(dx) || P.face; } return;
+    }
+    if (Math.abs(dx) > REACH) return;
+    if (!inAir && !onGround) return;
+    // a ball on the far side of the net cannot be reached
+    if (b.x * s < 0) return;
+    // a person touches when ready, or with help when the ball would otherwise be lost; the CPU when its plan says so
+    const wanted = P.ready > 0 || (P.human && this.assist && (h < 0.9 || (b.vy < 0 && h < 1.5)) && !P.air);
+    if (!wanted) return;
+    this.touch(P, inAir, P.ready > 0);
+  }
+  touch(P, inAir, clean, dive) {
+    const b = this.ball, s = side(P.team), r = this.rnd, L = LEVELS[this.levels[P.team]];
+    if (this.lastTeam !== P.team) this.touches = 0;
+    this.touches++; this.rallyTouches++; this.stats.touches++;
+    if (this.touches > 3) { this.point(1 - P.team, 'four'); return; }
+    const inSpeed = Math.hypot(b.vx, b.vy), hard = b.hard;
+    // the quality of the touch: the player's skill, the pace of the incoming ball, and how cleanly it was met
+    let err = (P.human ? 0.7 : L.err) * (1 + Math.max(0, inSpeed - 8) / 9) * (clean ? 1 : 1.9) * (dive ? 1.3 : 1);
+    if (hard && this.touches === 1) this.stats.digs++;
+    const g = () => (r() + r() + r() - 1.5) * 1.2;
+    let kind;
+    const nearNet = Math.abs(P.x) < 3.4, high = b.y > NET_H + 0.35;
+    if (inAir && high && nearNet) {
+      // a spike: aimed deep or short by the stick (a person) or at the gap (the CPU)
+      kind = 'spike';
+      let depth;
+      if (P.human) depth = 4.2 + (P.in.mx * -s) * 2.6;
+      else depth = this.spikeSpot(P.team, L);
+      depth = clamp(depth + g() * 0.6 * err, 0.8, 9.2);
+      const miss = r() < 0.07 * err ? (r() < 0.55 ? 'long' : 'net') : '';
+      if (miss === 'long') depth = 8.3 + r() * 1.5;
+      const speed = (P.human ? 16 : L.pace) + r() * 2;
+      drive(b.x, b.y, -s * depth, BALL_R, speed, b);
+      // a spike from too low or too far must loop to clear the net
+      const hn = heightAtNet(b.x, b.y, b.vx, b.vy);
+      if (miss === 'net') { b.vy -= 3 + r() * 2; }
+      else if (hn < NET_H + 0.15) { if (r() < 0.25 * err) { /* into the net */ } else lob(b.x, b.y, -s * depth, BALL_R, b.y + 0.4, b); }
+      b.hard = true; b.spin = 14;
+    } else if (this.touches >= 3) {
+      // the last touch must go over: a high free ball to the deep part of the other court
+      kind = 'free';
+      const depth = clamp(5 + g() * 1.5 * err, 1, 9.5);
+      lob(b.x, b.y, -s * depth, BALL_R, 5 + r(), b); b.hard = false; b.spin = 4;
+      // from right under the tape only a steep ball clears it: higher and shorter until it does
+      const nx = b.x - s * BALL_R; for (let k = 1; k < 12 && heightAtNet(nx, b.y, b.vx, b.vy) < NET_H + 0.3; k++) lob(b.x, b.y, -s * Math.max(0.5, depth * (1 - k * 0.08)), BALL_R, 5 + k * 0.2, b);
+    } else if (this.touches === 1) {
+      // the pass: up to the setting spot near the net
+      kind = 'pass';
+      // a shank: a hard ball off the arms flies anywhere, and usually loses the point. Likelier as a rally drags on
+      if (r() < (hard ? 0.13 : 0.03) * err + Math.max(0, this.rallyTouches - 14) * 0.008) {
+        const tx = r() < 0.6 ? s * (8.5 + r() * 3) : -s * (1 + r() * 9);
+        lob(b.x, b.y, tx, BALL_R, 2.6 + r() * 2.5, b); kind = 'shank';
+      } else lob(b.x, b.y, s * clamp(1.4 + g() * 0.9 * err, 0.4, 6), 2.2, 4.6 + g() * 0.5 * err, b);
+      b.hard = false; b.spin = 3;
+    } else {
+      // the set: high and close to the net for the attacker
+      kind = 'set';
+      const tx = s * clamp(1.0 + g() * 0.55 * err, 0.3, 4), apex = 4.4 + g() * 0.35 * err;
+      lob(b.x, b.y, tx, 2.9, apex, b); b.hard = false; b.spin = 2;
+    }
+    if (kind === 'shank') this.stats.shanks = (this.stats.shanks || 0) + 1;
+    P.anim = kind === 'spike' ? 'spike' : kind === 'set' ? 'set' : 'bump'; P.at = 0; P.ready = 0; P.jumpAt = -1;
+    this.lastTeam = P.team; this.lastP = P; this.lastKind = kind;
+    this.emit({ k: 'touch', p: P, kind, n: this.touches });
+    this.plan[P.team] = null; this.plan[1 - P.team] = null; this.brainT = [0, 0];
+    for (const c of this.ctl) this.pickCtl(c);
+  }
+  // where the CPU spikes: away from the deep defender, shallow if they play deep
+  spikeSpot(team, L) {
+    const s = side(team), d1 = this.p[(1 - team) * 2], d2 = this.p[(1 - team) * 2 + 1], r = this.rnd;
+    if (r() > L.smart) return 2 + r() * 5;
+    const back = Math.max(Math.abs(d1.x), Math.abs(d2.x));
+    return back > 5 ? 2.2 + r() * 1.2 : 6.2 + r();
+  }
+  // ---------- the team brain: who takes the next touch, where everyone stands, when to jump
+  brain(t) {
+    const b = this.ball, s = side(t), L = LEVELS[this.levels[t]], me = [this.p[t * 2], this.p[t * 2 + 1]];
+    this.brainT[t] -= STEP;
+    const comingOver = b.vx * s > 0 && b.x * s < 0, onOurs = b.x * s >= 0;
+    if (this.brainT[t] <= 0) {
+      this.brainT[t] = L.react * (0.8 + this.rnd() * 0.4);
+      // a fresh read of the ball: where it comes down to touch height on our side
+      const P = this.pred[t];
+      const ourTurn = b.live && (onOurs || comingOver) && !(this.lastTeam === t && this.touches >= 3);
+      if (ourTurn) {
+        const nextN = this.lastTeam === t ? this.touches + 1 : 1;
+        // the attack: hit the set at the top of a jump near the net
+        const spike = nextN === 3 || (nextN === 2 && L.smart > 0.9 && this.rnd() < 0.08);
+        const h = nextN === 1 ? 0.95 : nextN === 2 ? 2.0 : 1.2;
+        let tt = tDown(b, h), x = b.x + b.vx * tt;
+        if (spike) { const ts = tDown(b, 3.0); if (ts < Infinity && Math.abs(b.x + b.vx * ts) < 3.2) { tt = ts; x = b.x + b.vx * ts; } }
+        // a ball that never comes down to touch height (it is already below it): play it where it is
+        if (!(tt < Infinity)) { tt = 0; x = b.x; }
+        P.x = x; P.t = tt; P.n = nextN; P.spike = spike && tDown(b, 3.0) < Infinity;
+        // a hard hit: the defenders may simply not get there in time. Decided once per ball, so a fresh read cannot fix it
+        if (b.hard && nextN === 1) {
+          const D = this.dig[t];
+          // long rallies wear the defence down, so they end (tired)
+          if (D.id !== this.rallyTouches) { D.id = this.rallyTouches; const tired = clamp(1 - (this.rallyTouches - 12) * 0.02, 0.4, 1); D.miss = this.rnd() > tired * (this.lastKind === 'serve' ? 1 - (1 - L.dig) * 0.45 : L.dig); D.off = (this.rnd() < 0.5 ? -1 : 1) * (1.6 + this.rnd()); }
+        }
+        const pl = this.plan[t];
+        // a CPU defender's read of a hard ball stands: a second look would correct a misread
+        if (pl && b.hard && nextN === 1 && !pl.p.human) { pl.t = P.t; } else if (!pl || pl.n !== nextN || Math.abs(pl.x - P.x) > 0.6) {
+          // whoever gets there first, never the player who touched last
+          let best = null, bt = Infinity;
+          for (const q of me) {
+            if (this.lastP === q && this.lastTeam === t) continue;
+            const tr = Math.abs(q.x - P.x) / SPEED + (q.human ? -0.05 : 0);
+            if (tr < bt) { bt = tr; best = q; }
+          }
+          // the misread moves only a CPU defender: a person makes their own mistakes
+          if (best && !best.human && b.hard && nextN === 1 && this.dig[t].miss) P.x += this.dig[t].off;
+          this.plan[t] = best ? { p: best, x: P.x, t: P.t, n: nextN, spike: P.spike } : null;
+          for (const c of this.ctl) if (c.team === t) this.pickCtl(c);
+        } else { pl.x = P.x; pl.t = P.t; pl.spike = P.spike; }
+      } else this.plan[t] = null;
+    }
+    const pl = this.plan[t];
+    for (const q of me) {
+      if (q.human) continue;
+      q.mx = 0;
+      if (pl && pl.p === q) {
+        // the toucher: stand under the ball, a little behind it, and get ready as it arrives
+        const off = pl.spike ? -s * 0.25 : -s * 0.15, tx = pl.x + off, dt = tDown(b, pl.n === 1 ? 0.95 : 2.0);
+        if (pl.spike && !q.air) {
+          const ts = tDown(b, 3.05), tJump = JV / G;
+          q.mx = clamp((tx - q.x) * 3, -1, 1);
+          if (ts < Infinity && ts <= tJump + 0.02 && Math.abs(tx - q.x) < 1.2) q.jump(false);
+          if (ts < tJump + 0.6) q.ready = READY_T;
+        } else {
+          q.mx = clamp((tx - q.x) * 3, -1, 1);
+          if (dt < 0.4 || b.vy < 0 && Math.abs(b.x - q.x) < 1.1 && b.y - q.y < 2.6) q.ready = READY_T;
+          if (q.air) q.ready = READY_T;
+        }
+      } else if (pl) {
+        // the partner: to the setting spot for the pass, out wide to approach for the attack
+        const n = pl.n, tx = n === 1 ? s * 1.3 : n === 2 ? s * 3.2 : s * 4.5;
+        q.mx = clamp((tx - q.x) * 2, -1, 1);
+      } else this.defend(q, t, L);
+    }
+  }
+  // without the ball: one at the net to block, one deep. Jump to block a spike that is coming
+  defend(q, t, L) {
+    const s = side(t), b = this.ball, mate = this.p[t * 2 + (1 - q.i)];
+    const front = Math.abs(q.x) <= Math.abs(mate.x) || mate.human && !this.ctl.length;
+    let tx = front ? s * 0.7 : s * 5.2;
+    // the other team is about to attack: the blocker shadows the ball at the net and jumps on time
+    const opp = 1 - t, attacking = this.lastTeam === opp && this.touches === 2 && b.x * s < 0 && Math.abs(b.x) < 3;
+    if (front && attacking) {
+      tx = s * 0.6;
+      const ts = tDown(b, 3.0);
+      if (!q.air && ts < 0.42 && ts > 0.28 && q.blockRoll !== this.rallyTouches) { q.blockRoll = this.rallyTouches; if (this.rnd() < L.block) q.jump(true); }
+    }
+    if (!front && attacking) tx = s * 4.6;
+    q.mx = clamp((tx - q.x) * 2, -1, 1);
+  }
+  // a CPU idle walk to the serve spots
+  idleMove(P) { P.mx = 0; }
+}
+
+// render.js: the beach in a three-quarter view, lit by a late-afternoon sun from the upper right.
+// Art direction (the resort's, see notes.md §7): one light direction for everything, shadows hue-shifted cool, highlights warm,
+// a warm dark outline on characters, texture at two scales on every surface, and depth from haze, overlap and framing.
+// The sim is one-dimensional (x along the court, y up). The view adds a depth z for looks only: the court is 8 m deep and each
+// player stands a little in front of or behind the centre line. Everything still is baked once per screen size into Bg.
+// A frame is one copy of Bg, the people, the net and the ball drawn back to front, then sand, flashes and the HUD
+
+let cv, ctx, W = 0, H = 0, DPR = 1;
+const FONT = 'Rubik, system-ui, sans-serif';
+const TEAM_COL = [['#ff6a3d', '#ff9a3d'], ['#1fb5e8', '#6d7bff']];   // per team: the two players' shirts
+const TEAM_NAME = ['Coral', 'Lagoon'];
+const OUTLINE = '#2b1a1f';
+// the four players' looks: skin, hair colour, hair style, extras
+const LOOK = [
+  { skin: '#e9b48a', hair: '#3b2416', style: 'cap', name: 'Mara', glasses: false, num: '7' },
+  { skin: '#a8673f', hair: '#1c120c', style: 'bun', name: 'Teo', glasses: true, num: '11' },
+  { skin: '#f0c9a0', hair: '#d9a441', style: 'pony', name: 'Juno', glasses: false, num: '3' },
+  { skin: '#7a4a2c', hair: '#141010', style: 'curls', name: 'Kai', glasses: false, num: '9' },
+];
+const DEPTH = 4, SHEAR = 0.42, RISE = 0.34, PERSP = 0.035;   // the court's half depth, and how depth shows on screen
+const Z_OF = [-0.7, 0.55];                                    // each team's player 0 and 1 depth
+// k: CSS pixels per metre at z = 0. x0, gy: the screen point of (0, 0, 0). still: the picture behind a menu is drawn. shake: seconds left
+const Cam = { k: 40, x0: 0, gy: 0, still: false, shake: 0, sx: 0, sy: 0 };
+const Bg = { c: null, ball: null, br: 0 };
+// PX, PY: screen position of the last projected point, PS: pixels per metre there
+let PX = 0, PY = 0, PS = 1;
+function proj(x, y, z) { const f = 1 / (1 + PERSP * z); PX = Cam.x0 + Cam.sx + (x + z * SHEAR) * Cam.k * f; PY = Cam.gy + Cam.sy - (y + z * RISE) * Cam.k * f; PS = Cam.k * f; }
+
+// sand spray and impact rings, fixed pools so a frame allocates nothing
+const Fx = {
+  p: Array.from({ length: 64 }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, t: 1, life: 1, r: 2, c: '' })), n: 0,
+  ring: Array.from({ length: 6 }, () => ({ x: 0, y: 0, t: 1, big: false })), rn: 0,
+  clear() { for (const q of this.p) q.t = q.life = 1; for (const q of this.ring) q.t = 1; },
+  puff(x, y, n, sp) {
+    for (let i = 0; i < n; i++) {
+      const q = this.p[this.n = (this.n + 1) % this.p.length];
+      q.x = x; q.y = y; q.z = (Math.random() - 0.5) * 0.8; q.vx = (Math.random() - 0.5) * sp; q.vy = (0.3 + Math.random()) * sp * 0.55;
+      q.t = 0; q.life = 0.45 + Math.random() * 0.5; q.r = 1.2 + Math.random() * 2.4; q.c = Math.random() < 0.5 ? '#f3d9a4' : '#d8b173';
+    }
+  },
+  hit(x, y, big) { const q = this.ring[this.rn = (this.rn + 1) % this.ring.length]; q.x = x; q.y = y; q.t = 0; q.big = big; },
+  step(dt) {
+    for (const q of this.p) if (q.t < q.life) { q.t += dt; q.vy -= 9 * dt; q.x += q.vx * dt; q.y = Math.max(0, q.y + q.vy * dt); }
+    for (const q of this.ring) if (q.t < 1) q.t += dt / 0.22;
+    if (Cam.shake > 0) Cam.shake -= dt;
+  },
+  live() { for (const q of this.p) if (q.t < q.life) return true; for (const q of this.ring) if (q.t < 1) return true; return Cam.shake > 0; },
+};
+
+function initView(c) {
+  cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize);
+  if (document.fonts) document.fonts.ready.then(() => { Bg.c = null; Cam.still = false; });
+}
+function resize() {
+  const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = false;
+  const portrait = H > W;
+  // the court with sand either side and the shear of its depth, and about 6.5 m of air above it, under the scoreboard
+  Cam.k = Math.min(W / (portrait ? 19 : 25), H * (portrait ? 0.5 : 0.78) / 8.2);
+  Cam.x0 = W / 2 - Cam.k * 0.2;
+  Cam.gy = Math.round(portrait ? H * 0.56 : H - Cam.k * (DEPTH * RISE + 0.9));
+  Bg.c = null;
+}
+
+// ---------- small drawing helpers
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+// value noise for textures, baked only
+function noise2(seed) {
+  const r = rng(seed), N = 64, v = new Float32Array(N * N); for (let i = 0; i < v.length; i++) v[i] = r();
+  const at = (i, j) => v[((j & (N - 1)) * N) + (i & (N - 1))], sm = t => t * t * (3 - 2 * t);
+  return (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j); return lerp(lerp(at(i, j), at(i + 1, j), fx), lerp(at(i, j + 1), at(i + 1, j + 1), fx), fy); };
+}
+function quad(g, pts) { g.beginPath(); for (let i = 0; i < pts.length; i += 3) { proj(pts[i], pts[i + 1], pts[i + 2]); if (i) g.lineTo(PX, PY); else g.moveTo(PX, PY); } g.closePath(); }
+
+// ---------- the scenery, drawn once per size
+function makeBg() {
+  if (Bg.c) Bg.c.width = Bg.c.height = 0;
+  const c = document.createElement('canvas'); c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
+  const g = c.getContext('2d'), k = Cam.k, r = rng(11), n1 = noise2(3), n2 = noise2(8);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  proj(0, 0, 30); const hz = Math.min(PY, Cam.gy - k * 4.6);          // the horizon, far behind the court
+  // sky: three stops warming to the horizon, with a little noise so the gradient does not band
+  let gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, '#2f7fd0'); gr.addColorStop(0.55, '#7cc2ec'); gr.addColorStop(0.9, '#ffd9a8'); gr.addColorStop(1, '#ffc58c');
+  g.fillStyle = gr; g.fillRect(0, 0, W, hz + 1);
+  const sunX = W * 0.82, sunY = hz - (hz) * 0.42, sr = k * 0.9;
+  gr = g.createRadialGradient(sunX, sunY, sr * 0.6, sunX, sunY, sr * 7); gr.addColorStop(0, 'rgba(255,244,214,0.95)'); gr.addColorStop(0.2, 'rgba(255,226,170,0.45)'); gr.addColorStop(1, 'rgba(255,214,150,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, hz);
+  g.fillStyle = '#fff8e6'; g.beginPath(); g.arc(sunX, sunY, sr, 0, TAU); g.fill();
+  // clouds: a cool shadowed base with warm lit puffs on top, facing the sun
+  for (let i = 0; i < 6; i++) {
+    const cx = (i + 0.3 + r() * 0.5) * W / 6, cy = hz * (0.18 + r() * 0.42), s = k * (0.55 + r() * 0.6) * (1 - cy / hz * 0.3), np = 5 + (r() * 4 | 0);
+    g.fillStyle = 'rgba(176,170,214,0.85)';
+    for (let j = 0; j < np; j++) { g.beginPath(); g.ellipse(cx + (j - np / 2) * s * 0.75, cy + s * 0.25, s * 0.9, s * 0.45, 0, 0, TAU); g.fill(); }
+    for (let j = 0; j < np; j++) {
+      const px = cx + (j - np / 2) * s * 0.75 + s * 0.1, py = cy - (Math.sin(j / (np - 1) * Math.PI)) * s * 0.55, pr = s * (0.55 + 0.35 * Math.sin(j / (np - 1) * Math.PI));
+      gr = g.createRadialGradient(px + pr * 0.35, py - pr * 0.4, pr * 0.1, px, py, pr); gr.addColorStop(0, '#fffdf6'); gr.addColorStop(1, '#e9e1f2');
+      g.fillStyle = gr; g.beginPath(); g.arc(px, py, pr, 0, TAU); g.fill();
+    }
+  }
+  // distant land in haze: two ridges, the far one paler, a lighthouse on the near one
+  const ridge = (y0, amp, col, seed, x0, x1) => { const nn = noise2(seed); g.fillStyle = col; g.beginPath(); g.moveTo(x0, hz + 1); for (let x = x0; x <= x1; x += 6) { const t = (x - x0) / (x1 - x0); g.lineTo(x, y0 - Math.sin(t * Math.PI) * amp * (0.6 + 0.6 * nn(x / 40, seed))); } g.lineTo(x1, hz + 1); g.fill(); };
+  ridge(hz, k * 1.3, '#a9b9c6', 21, -W * 0.05, W * 0.42); ridge(hz, k * 0.8, '#7f9aa3', 22, W * 0.02, W * 0.3);
+  // the sea, deep at the horizon, turquoise near the shore, with the sun's glitter and waves in perspective
+  proj(0, 0, DEPTH + 6); const shore = PY;
+  gr = g.createLinearGradient(0, hz, 0, shore); gr.addColorStop(0, '#2a7fb8'); gr.addColorStop(0.6, '#2fa6c4'); gr.addColorStop(1, '#5fd1cf');
+  g.fillStyle = gr; g.fillRect(0, hz, W, shore - hz + 2);
+  for (let i = 0; i < 160; i++) {
+    const t = r(), y = hz + 2 + t * t * (shore - hz - 6), w = (0.15 + t) * k * (0.4 + r() * 0.6);
+    const x = r() * W, near = Math.abs(x - sunX) < (0.3 + t * 2) * k * 1.6;
+    g.fillStyle = near ? 'rgba(255,246,214,0.85)' : 'rgba(255,255,255,0.22)';
+    g.fillRect(x, y, w, Math.max(1, t * 2.5));
+  }
+  // a few sails for life
+  for (const [sx, s] of [[0.56, 0.5], [0.66, 0.32]]) { const x = W * sx, y = hz + (shore - hz) * 0.18; g.fillStyle = '#f7f3ea'; g.beginPath(); g.moveTo(x, y - k * s); g.lineTo(x + k * s * 0.6, y); g.lineTo(x, y); g.fill(); g.fillStyle = '#58606b'; g.fillRect(x - k * s * 0.15, y, k * s * 0.85, k * s * 0.12); }
+  // the shore: foam lace, then wet sand that darkens and mirrors a little of the sky
+  g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.moveTo(0, shore);
+  for (let x = 0; x <= W; x += 8) g.lineTo(x, shore + Math.sin(x * 0.05) * 2 + n1(x / 30, 1) * 4); g.lineTo(W, shore + 7); g.lineTo(0, shore + 7); g.fill();
+  // the beach: warm lit sand that falls to a deeper tone in the foreground
+  gr = g.createLinearGradient(0, shore + 5, 0, H); gr.addColorStop(0, '#d9b57e'); gr.addColorStop(0.08, '#f2d6a0'); gr.addColorStop(0.55, '#ebc88a'); gr.addColorStop(1, '#c99a5c');
+  g.fillStyle = gr; g.fillRect(0, shore + 5, W, H - shore);
+  // texture at two scales: soft blotches and fine grain, then wind ripples
+  const step = Math.max(3, k * 0.12);
+  for (let y = shore + 6; y < H; y += step) for (let x = 0; x < W; x += step) {
+    const v = n1(x / (k * 1.6), y / (k * 0.7)) * 0.7 + n2(x / (k * 0.35), y / (k * 0.18)) * 0.3 - 0.5;
+    if (Math.abs(v) < 0.08) continue;
+    g.fillStyle = v > 0 ? `rgba(255,240,205,${(v * 0.35).toFixed(3)})` : `rgba(150,96,48,${(-v * 0.3).toFixed(3)})`; g.fillRect(x, y, step, step);
+  }
+  g.lineCap = 'round';
+  for (let i = 0; i < 90; i++) {
+    const y = shore + 10 + r() * (H - shore), x = r() * W, w = k * (0.4 + r() * 1.1), depthK = (y - shore) / (H - shore);
+    g.strokeStyle = 'rgba(150,100,55,0.18)'; g.lineWidth = 1 + depthK * 1.5; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 2 - depthK * 2, x + w, y); g.stroke();
+    g.strokeStyle = 'rgba(255,244,215,0.35)'; g.beginPath(); g.moveTo(x, y - 1.5); g.quadraticCurveTo(x + w / 2, y - 3.5 - depthK * 2, x + w, y - 1.5); g.stroke();
+  }
+  // the crowd on low stands behind the far sideline, softened by distance
+  crowd(g, r);
+  // the court: raked sand inside the lines, a little lighter, with footprint scuffs
+  g.fillStyle = 'rgba(255,238,200,0.3)'; quad(g, [-COURT, 0, -DEPTH, COURT, 0, -DEPTH, COURT, 0, DEPTH, -COURT, 0, DEPTH]); g.fill();
+  for (let i = 0; i < 70; i++) { const x = (r() - 0.5) * 2 * COURT, z = (r() - 0.5) * 2 * DEPTH * 0.9; proj(x, 0, z); g.fillStyle = 'rgba(140,92,50,0.16)'; g.beginPath(); g.ellipse(PX, PY, PS * 0.1, PS * 0.05, 0, 0, TAU); g.fill(); }
+  // tape lines: blue ribbons with a thin shadow, pinned at the corners
+  const tape = 0.06;
+  const line = (x0, z0, x1, z1) => {
+    const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), nx = -dz / l * tape, nz = dx / l * tape;
+    g.fillStyle = 'rgba(80,50,20,0.28)'; quad(g, [x0 + nx - 0.03, 0, z0 + nz - 0.05, x1 + nx - 0.03, 0, z1 + nz - 0.05, x1 - nx - 0.03, 0, z1 - nz - 0.05, x0 - nx - 0.03, 0, z0 - nz - 0.05]); g.fill();
+    g.fillStyle = '#2468d8'; quad(g, [x0 + nx, 0, z0 + nz, x1 + nx, 0, z1 + nz, x1 - nx, 0, z1 - nz, x0 - nx, 0, z0 - nz]); g.fill();
+  };
+  line(-COURT, -DEPTH, COURT, -DEPTH); line(-COURT, DEPTH, COURT, DEPTH); line(-COURT, -DEPTH, -COURT, DEPTH); line(COURT, -DEPTH, COURT, DEPTH);
+  // a palm on each side in the middle distance
+  proj(-COURT - 3.2, 0, DEPTH + 2.5); palm(g, PX, PY, PS, 0.12, r, 1);
+  proj(COURT + 2.8, 0, DEPTH + 3.5); palm(g, PX, PY, PS * 0.95, -0.1, r, 1);
+  // props on the sand: a cooler, a ball bag and towels near the near corners
+  proj(-COURT - 1.4, 0, -DEPTH - 0.4); cooler(g, PX, PY, PS);
+  proj(COURT + 1.6, 0, -DEPTH + 0.6); towel(g, PX, PY, PS, '#ff6a3d', '#fff1d6');
+  // the far post (the near one is drawn with the net every frame, in front of the far-side players)
+  post(g, -DEPTH - 0.6);
+  // the umpire on a stand beside the far post
+  proj(0.2, 0, DEPTH + 1.3); umpire(g, PX, PY, PS);
+  // foreground framing: big dark fronds in the top corners and a cool vignette
+  fronds(g, -k * 0.6, -k * 0.4, k * 1.2, 1); fronds(g, W + k * 0.6, -k * 0.2, k * 1.05, -1);
+  gr = g.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.8); gr.addColorStop(0, 'rgba(40,20,60,0)'); gr.addColorStop(1, 'rgba(40,20,60,0.32)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  Bg.c = c;
+  makeBall();
+}
+function crowd(g, r) {
+  const zb = DEPTH + 2.2;
+  // the stands: three steps of painted wood
+  for (let row = 0; row < 3; row++) {
+    const z = zb + row * 0.9, y = row * 0.45;
+    g.fillStyle = row % 2 ? '#c06a4a' : '#d77c55'; quad(g, [-9.5, y + 0.45, z, 9.5, y + 0.45, z, 9.5, y, z, -9.5, y, z]); g.fill();
+    g.fillStyle = '#e9a27c'; quad(g, [-9.5, y + 0.45, z, 9.5, y + 0.45, z, 9.5, y + 0.45, z + 0.9, -9.5, y + 0.45, z + 0.9]); g.fill();
+  }
+  const shirts = ['#ff6a3d', '#1fb5e8', '#ffd23f', '#ffffff', '#6d7bff', '#3ccf8e', '#ff8fb1', '#f4efe6'], skins = ['#e9b48a', '#a8673f', '#f0c9a0', '#7a4a2c', '#c98b5e'];
+  // people, back rows first, each with a shirt, a head and sometimes a hat or a raised arm
+  for (let row = 2; row >= 0; row--) for (let x = -9.2; x < 9.2; x += 0.42 + r() * 0.25) {
+    if (r() < 0.18) continue;
+    const z = zb + row * 0.9 + 0.4, y = row * 0.45 + 0.45;
+    proj(x, y, z); const s = PS, bx = PX, by = PY;
+    g.fillStyle = shirts[r() * shirts.length | 0]; rr2(g, bx - s * 0.17, by - s * 0.62, s * 0.34, s * 0.5, s * 0.12); g.fill();
+    g.fillStyle = skins[r() * skins.length | 0]; g.beginPath(); g.arc(bx, by - s * 0.78, s * 0.13, 0, TAU); g.fill();
+    if (r() < 0.25) { g.fillStyle = r() < 0.5 ? '#f4efe6' : '#2b2b3a'; g.beginPath(); g.ellipse(bx, by - s * 0.86, s * 0.2, s * 0.06, 0, 0, TAU); g.fill(); g.fillRect(bx - s * 0.1, by - s * 0.96, s * 0.2, s * 0.1); }
+    if (r() < 0.12) { g.strokeStyle = g.fillStyle; g.lineWidth = s * 0.08; g.beginPath(); g.moveTo(bx + s * 0.12, by - s * 0.55); g.lineTo(bx + s * 0.25, by - s * 1.05); g.stroke(); }
+  }
+  // a little haze over the stands so they sit behind the court
+  proj(0, 0, zb - 0.3); const y0 = PY; proj(0, 2.5, zb + 2.5);
+  g.fillStyle = 'rgba(255,226,190,0.22)'; g.fillRect(0, PY, W, y0 - PY);
+  // sponsor-free banners along the front of the stands
+  for (let i = -2; i <= 2; i++) {
+    const x0 = i * 3.6 - 1.5;
+    g.fillStyle = i % 2 ? '#1d4fa8' : '#f4efe6'; quad(g, [x0, 0.42, zb - 0.05, x0 + 3, 0.42, zb - 0.05, x0 + 3, 0, zb - 0.05, x0, 0, zb - 0.05]); g.fill();
+    proj(x0, 0, zb - 0.05); const bl = PX; proj(x0 + 3, 0, zb - 0.05); const bw = PX - bl;
+    proj(x0 + 1.5, 0.21, zb - 0.05); g.fillStyle = i % 2 ? '#ffd23f' : '#1d4fa8'; g.font = `italic 900 ${Math.min(PS * 0.26, bw / 8.5)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(i % 2 ? 'CLAUDE SPORTS' : 'BEACH OPEN', PX, PY);
+  }
+}
+function rr2(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function palm(g, x, y, k, lean, r, haze) {
+  const h = k * (6 + r() * 1.2), tx = x + lean * h, ty = y - h;
+  // trunk: segments shaded on the side away from the sun, ringed
+  const segs = 14;
+  for (let i = 0; i < segs; i++) {
+    const t0 = i / segs, t1 = (i + 1) / segs, w = k * (0.32 - t0 * 0.12);
+    const ax = x + (tx - x) * t0 + Math.sin(t0 * 2.4) * lean * k * 1.2, ay = y + (ty - y) * t0, bx = x + (tx - x) * t1 + Math.sin(t1 * 2.4) * lean * k * 1.2, by = y + (ty - y) * t1;
+    g.fillStyle = '#7c5a3a'; g.beginPath(); g.moveTo(ax - w / 2, ay); g.lineTo(bx - w / 2.2, by); g.lineTo(bx + w / 2.2, by); g.lineTo(ax + w / 2, ay); g.fill();
+    g.fillStyle = '#a07c52'; g.beginPath(); g.moveTo(ax + w * 0.05, ay); g.lineTo(bx + w * 0.05, by); g.lineTo(bx + w / 2.2, by); g.lineTo(ax + w / 2, ay); g.fill();
+    g.strokeStyle = 'rgba(60,38,22,0.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(bx - w / 2.2, by); g.lineTo(bx + w / 2.2, by + 1.5); g.stroke();
+  }
+  // fronds: tapered leaves with leaflets, darker underneath
+  const top = [tx + Math.sin(2.4) * lean * k * 1.2, ty];
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + (i - 4) * 0.48 + (r() - 0.5) * 0.25, l = k * (2.3 + r() * 0.9), droop = l * (0.35 + Math.abs(i - 4) * 0.1);
+    const ex = top[0] + Math.cos(a) * l, ey = top[1] + Math.sin(a) * l * 0.5 + droop, mx = top[0] + Math.cos(a) * l * 0.55, my = top[1] + Math.sin(a) * l * 0.5 - k * 0.35;
+    leaf(g, top[0], top[1], mx, my, ex, ey, k * 0.24, i % 2 ? '#2e8a4c' : '#3aa35a', '#1f6a3a');
+  }
+  g.fillStyle = '#5b3d22'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(top[0] + (i - 1) * k * 0.2, top[1] + k * 0.18, k * 0.15, 0, TAU); g.fill(); }
+}
+// a frond along a curve from (x0, y0) through (mx, my) to (ex, ey): filled, tapered leaflets either side of a rib,
+// alternating two greens, drooping under their own weight
+function leaf(g, x0, y0, mx, my, ex, ey, w, col, dark) {
+  const n = 16;
+  for (let i = 1; i < n; i++) {
+    const t = i / n, u = 1 - t, px = u * u * x0 + 2 * u * t * mx + t * t * ex, py = u * u * y0 + 2 * u * t * my + t * t * ey;
+    const tx = 2 * u * (mx - x0) + 2 * t * (ex - mx), ty = 2 * u * (my - y0) + 2 * t * (ey - my), tl = Math.hypot(tx, ty) || 1, dx = tx / tl, dy = ty / tl;
+    const l = w * (1.2 + 3.4 * Math.sin(t * Math.PI * 0.92)), bw = w * 0.32 * (1 - t * 0.5);
+    for (const sd of [1, -1]) {
+      // the leaflet points forward along the rib and out to the side, then sags
+      const lx = px + (dx * 0.55 - dy * sd) * l, ly = py + (dy * 0.55 + dx * sd) * l * 0.75 + l * 0.45;
+      g.fillStyle = (i + (sd > 0 ? 0 : 1)) % 2 ? col : dark;
+      g.beginPath(); g.moveTo(px - dx * bw, py - dy * bw); g.quadraticCurveTo(px + (dx * 0.3 - dy * sd) * l * 0.6, py + (dy * 0.3 + dx * sd) * l * 0.45 + l * 0.05, lx, ly);
+      g.quadraticCurveTo(px + (dx * 0.6 - dy * sd) * l * 0.45, py + (dy * 0.6 + dx * sd) * l * 0.35 + l * 0.25, px + dx * bw, py + dy * bw); g.fill();
+    }
+  }
+  g.strokeStyle = dark; g.lineWidth = Math.max(1.5, w * 0.22); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
+}
+// big fronds hanging into the frame from a corner, nearly black, for depth
+function fronds(g, x, y, k, d) {
+  for (let i = 0; i < 4; i++) {
+    const a = (d > 0 ? 0.15 : Math.PI - 0.15) + d * i * 0.34, l = k * (4.2 + i * 0.5);
+    leaf(g, x, y, x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.25, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.5 + l * 0.3, k * 0.36, i % 2 ? '#1c4a30' : '#173f29', '#0f2c1d');
+  }
+}
+function post(g, z) {
+  proj(0, 0, z); const bx = PX, by = PY, s = PS; proj(0, NET_H + 0.15, z);
+  g.fillStyle = '#8f9aa8'; g.fillRect(bx - s * 0.07, PY, s * 0.14, by - PY);
+  g.fillStyle = '#c9d2dc'; g.fillRect(bx - s * 0.02, PY, s * 0.05, by - PY);
+  // padding in the colours of the event
+  g.fillStyle = '#1d4fa8'; g.fillRect(bx - s * 0.12, by - s * 1.5, s * 0.24, s * 1.4); g.fillStyle = '#ffd23f'; g.fillRect(bx - s * 0.12, by - s * 1.0, s * 0.24, s * 0.2);
+  g.fillStyle = 'rgba(80,50,20,0.3)'; g.beginPath(); g.ellipse(bx - s * 0.15, by + s * 0.03, s * 0.3, s * 0.07, 0, 0, TAU); g.fill();
+}
+function cooler(g, x, y, s) {
+  g.fillStyle = 'rgba(80,50,20,0.3)'; g.beginPath(); g.ellipse(x - s * 0.2, y + s * 0.04, s * 0.6, s * 0.12, 0, 0, TAU); g.fill();
+  g.fillStyle = '#d8453c'; rr2(g, x - s * 0.4, y - s * 0.45, s * 0.8, s * 0.45, s * 0.06); g.fill();
+  g.fillStyle = '#f4efe6'; rr2(g, x - s * 0.43, y - s * 0.56, s * 0.86, s * 0.14, s * 0.05); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x - s * 0.4, y - s * 0.22, s * 0.8, s * 0.05);
+}
+function towel(g, x, y, s, a, b) {
+  for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? b : a; g.beginPath(); g.moveTo(x + (i * 0.3 - 0.75) * s, y); g.lineTo(x + ((i + 1) * 0.3 - 0.75) * s, y); g.lineTo(x + ((i + 1) * 0.3 - 0.45) * s, y - s * 0.32); g.lineTo(x + (i * 0.3 - 0.45) * s, y - s * 0.32); g.fill(); }
+}
+function umpire(g, x, y, s) {
+  g.strokeStyle = '#6b4a2c'; g.lineWidth = s * 0.07;
+  g.beginPath(); g.moveTo(x - s * 0.35, y); g.lineTo(x - s * 0.2, y - s * 1.5); g.moveTo(x + s * 0.35, y); g.lineTo(x + s * 0.2, y - s * 1.5); g.stroke();
+  g.fillStyle = '#8a6440'; g.fillRect(x - s * 0.35, y - s * 1.58, s * 0.7, s * 0.12);
+  g.fillStyle = '#26323e'; rr2(g, x - s * 0.17, y - s * 2.15, s * 0.34, s * 0.6, s * 0.1); g.fill();
+  g.fillStyle = '#c98b5e'; g.beginPath(); g.arc(x, y - s * 2.3, s * 0.13, 0, TAU); g.fill();
+  g.fillStyle = '#f4efe6'; g.beginPath(); g.ellipse(x, y - s * 2.38, s * 0.19, s * 0.05, 0, 0, TAU); g.fill(); g.fillRect(x - s * 0.1, y - s * 2.48, s * 0.2, s * 0.1);
+}
+// the ball: a lit sphere with three curved panels and a highlight, baked once and turned as it spins
+function makeBall() {
+  const r = Math.max(7, BALL_R * Cam.k * 1.5), d = Math.ceil(r * 2 + 4) * DPR, c = document.createElement('canvas'); c.width = c.height = d;
+  const g = c.getContext('2d'), m = d / 2, R = r * DPR;
+  g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(m, m, R, 0, TAU); g.fill();
+  g.save(); g.beginPath(); g.arc(m, m, R, 0, TAU); g.clip();
+  const cols = ['#ffc93c', '#1fb5e8', '#ff6a3d'];
+  for (let i = 0; i < 3; i++) { const a = i * TAU / 3; g.fillStyle = cols[i]; g.beginPath(); g.arc(m + Math.cos(a) * R * 1.25, m + Math.sin(a) * R * 1.25, R * 1.02, 0, TAU); g.arc(m + Math.cos(a) * R * 1.25, m + Math.sin(a) * R * 1.25, R * 0.72, 0, TAU, true); g.fill(); }
+  const sh = g.createRadialGradient(m + R * 0.35, m - R * 0.4, R * 0.1, m, m, R * 1.05); sh.addColorStop(0, 'rgba(255,255,255,0.55)'); sh.addColorStop(0.45, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(60,30,80,0.45)');
+  g.fillStyle = sh; g.fillRect(0, 0, d, d); g.restore();
+  g.strokeStyle = OUTLINE; g.lineWidth = 1.4 * DPR; g.beginPath(); g.arc(m, m, R, 0, TAU); g.stroke();
+  if (Bg.ball) Bg.ball.width = 0;
+  Bg.ball = c; Bg.br = r;
+}
+
+// ---------- people. A pose is ten angles (radians from straight down, positive towards the way the player faces):
+// torso lean, front thigh, front shin, back thigh, back shin, front upper arm, front forearm, back upper arm, back forearm, and a hop (m)
+const POSES = {
+  idle: [0.18, 0.55, -0.15, 0.25, -0.3, 0.75, 1.3, 0.55, 1.1, 0],
+  ready: [0.32, 0.75, -0.25, 0.45, -0.4, 1.0, 1.25, 0.9, 1.15, 0],
+  bump: [0.38, 0.85, -0.25, 0.55, -0.4, 1.12, 1.22, 1.05, 1.15, 0],
+  set: [-0.06, 0.3, -0.1, 0.1, -0.2, 2.55, 3.25, 2.45, 3.1, 0],
+  wind: [-0.28, 0.75, -0.55, 0.25, -0.75, 3.5, 4.3, 2.3, 2.5, 0],
+  swing: [0.35, 0.5, -0.4, 0.15, -0.6, 1.55, 1.4, 0.7, 0.5, 0],
+  block: [0, 0.08, -0.02, -0.05, -0.1, 3.1, 3.12, 3.02, 3.05, 0],
+  jump: [0.05, 0.55, -0.45, 0.2, -0.6, 2.75, 3.0, 2.55, 2.8, 0],
+  serve: [0.1, 0.35, -0.05, 0.05, -0.2, -0.25, -0.1, 1.35, 1.65, 0],
+  charge: [-0.15, 0.4, -0.05, 0.05, -0.25, 3.55, 4.35, 2.9, 3.0, 0],
+  cheer: [-0.05, 0.25, -0.05, 0.02, -0.15, 2.7, 2.95, 2.6, 2.85, 0.12],
+  sad: [0.62, 0.7, -0.1, 0.45, -0.2, 0.55, 0.3, 0.5, 0.25, 0],
+};
+const BODY = { thigh: 0.46, shin: 0.45, ua: 0.3, fa: 0.29, torso: 0.56 };
+// per player: the pose being shown, eased towards the wanted one, and a run cycle phase
+const Pose = [0, 1, 2, 3].map(() => ({ cur: new Float32Array(POSES.idle), phase: 0, lastX: 0 }));
+function wantPose(M, P, out) {
+  const A = P.anim, s = P.team ? 1 : -1;
+  let p = POSES.idle;
+  if (M.phase === 'point' || M.phase === 'setend' || M.phase === 'over') p = M.lastWin === P.team ? POSES.cheer : POSES.sad;
+  else if (A === 'bump') p = POSES.bump;
+  else if (A === 'set') p = POSES.set;
+  else if (A === 'spike') p = P.at < 0.1 && P.air ? POSES.wind : POSES.swing;
+  else if (A === 'block') p = POSES.block;
+  else if (A === 'jump') p = P.jumpAt > 0 ? POSES.ready : POSES.wind;
+  else if (A === 'serve') p = P.charge >= 0 ? POSES.charge : POSES.serve;
+  else if (P.ready > 0 || M.phase === 'rally') p = POSES.ready;
+  for (let i = 0; i < 10; i++) out[i] = p[i];
+  // a spiker on the way up cocks the arm, at the top it swings
+  if (A === 'jump' && P.air && P.vy < 0.6) { for (let i = 0; i < 10; i++) out[i] = POSES.swing[i]; }
+  return out;
+}
+const WANT = new Float32Array(10);
+function stepPoses(M, dt) {
+  for (const P of M.p) {
+    const S = Pose[P.team * 2 + P.i]; wantPose(M, P, WANT);
+    const e = 1 - Math.exp(-dt * (P.anim === 'spike' || P.anim === 'bump' ? 30 : 14));
+    for (let i = 0; i < 10; i++) S.cur[i] += (WANT[i] - S.cur[i]) * e;
+    S.phase += Math.abs(P.x - S.lastX) * 3.4; S.lastX = P.x;
+  }
+}
+// forward kinematics into J (metres, local: x forward, y up from the feet), then drawn in screen space
+const J = new Float32Array(24);
+function drawPerson(M, P, a) {
+  const S = Pose[P.team * 2 + P.i], L = LOOK[P.team * 2 + P.i], q = S.cur, f = P.face || (P.team ? -1 : 1);
+  const x = lerp(P.ox, P.x, a), y = lerp(P.oy, P.y, a), z = Z_OF[P.i] * (P.team ? -1 : 1);
+  const running = !P.air && P.anim !== 'dive' && Math.abs(P.vx) > 0.8 && M.phase !== 'point';
+  let th1 = q[1], sh1 = q[2], th2 = q[3], sh2 = q[4], ua1 = q[5], fa1 = q[6], ua2 = q[7], fa2 = q[8], lean = q[0];
+  if (running) {
+    const c = Math.sin(S.phase), k = Math.min(1, Math.abs(P.vx) / 4);
+    th1 = lerp(th1, 0.35 + c * 0.75, k); sh1 = lerp(sh1, th1 - 0.35 - Math.max(0, -c) * 1.1, k);
+    th2 = lerp(th2, 0.35 - c * 0.75, k); sh2 = lerp(sh2, th2 - 0.35 - Math.max(0, c) * 1.1, k);
+    if (P.anim === 'run' || P.anim === 'idle') { ua1 = lerp(ua1, 0.4 - c * 0.9, k); fa1 = lerp(fa1, ua1 + 1.2, k); ua2 = lerp(ua2, 0.4 + c * 0.9, k); fa2 = lerp(fa2, ua2 + 1.2, k); lean = lerp(lean, 0.3, k); }
+  }
+  proj(x, y, z); const bx = PX, by = PY, s = PS;
+  if (P.anim === 'dive') { drawDiver(bx, by, s, f, P, L); return; }
+  // hip height from the longer leg, so the feet stay on the sand
+  const legH = (t, sh) => Math.cos(t) * BODY.thigh + Math.cos(sh) * BODY.shin;
+  const hip = Math.max(legH(th1, sh1), legH(th2, sh2)) + q[9] * (M.phase === 'point' ? Math.abs(Math.sin(M.pt * 9)) : 0);
+  const kx1 = Math.sin(th1) * BODY.thigh, ky1 = hip - Math.cos(th1) * BODY.thigh, fx1 = kx1 + Math.sin(sh1) * BODY.shin, fy1 = ky1 - Math.cos(sh1) * BODY.shin;
+  const kx2 = Math.sin(th2) * BODY.thigh, ky2 = hip - Math.cos(th2) * BODY.thigh, fx2 = kx2 + Math.sin(sh2) * BODY.shin, fy2 = ky2 - Math.cos(sh2) * BODY.shin;
+  const nx = Math.sin(lean) * BODY.torso, ny = hip + Math.cos(lean) * BODY.torso;     // the neck
+  const shx = nx - Math.sin(lean) * 0.06, shy = ny - Math.cos(lean) * 0.06;            // the shoulders
+  const arm = (ua, fa) => { const ex = shx + Math.sin(ua) * BODY.ua, ey = shy - Math.cos(ua) * BODY.ua; return [ex, ey, ex + Math.sin(fa) * BODY.fa, ey - Math.cos(fa) * BODY.fa]; };
+  const A1 = arm(ua1, fa1), A2 = arm(ua2, fa2);
+  const hx = nx + Math.sin(lean) * 0.17, hy = ny + Math.cos(lean) * 0.17;             // the head
+  const X = v => bx + f * v * s, Y = v => by - v * s;
+  const lw = Math.max(3, s * 0.13), ol = Math.max(1.4, s * 0.035), col = TEAM_COL[P.team][P.i];
+  const dark = shade(L.skin, -0.28), light = shade(L.skin, 0.22);
+  // the far limbs first, a step darker
+  limb([0, hip, kx2, ky2, fx2, fy2], X, Y, lw, dark, dark, ol);
+  foot(X(fx2), Y(fy2), f, s, '#3b2a22');
+  limb([shx, shy, A2[0], A2[1], A2[2], A2[3]], X, Y, lw * 0.85, dark, dark, ol);
+  // shorts, then the shirt: a tapered torso, shadowed on the side away from the sun, lit on the near edge
+  ctx.lineJoin = 'round';
+  const tw = 0.2, hw = 0.17, ux = Math.cos(lean), uy = -Math.sin(lean);  // the torso's sideways unit, local
+  const tp = [nx - ux * tw, ny - uy * tw, nx + ux * tw, ny + uy * tw, ux * hw, hip + uy * hw, -ux * hw, hip - uy * hw];
+  ctx.fillStyle = '#1f2a44'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = ol;
+  ctx.beginPath(); ctx.moveTo(X(-ux * hw), Y(hip - uy * hw)); ctx.lineTo(X(ux * hw), Y(hip + uy * hw)); ctx.lineTo(X(ux * hw * 1.05 + 0.08), Y(hip - 0.24)); ctx.lineTo(X(-ux * hw * 1.05 - 0.04), Y(hip - 0.24)); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X(tp[0]), Y(tp[1])); ctx.lineTo(X(tp[2]), Y(tp[3])); ctx.lineTo(X(tp[4]), Y(tp[5])); ctx.lineTo(X(tp[6]), Y(tp[7])); ctx.closePath();
+  ctx.fillStyle = shade(col, -0.22); ctx.fill(); ctx.stroke();
+  // the lit part: the same shape pulled towards the sun side (screen right)
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(X(tp[0]) + s * 0.1, Y(tp[1])); ctx.lineTo(X(tp[2]) + s * 0.3, Y(tp[3])); ctx.lineTo(X(tp[4]) + s * 0.3, Y(tp[5])); ctx.lineTo(X(tp[6]) + s * 0.1, Y(tp[7])); ctx.fill();
+  ctx.fillStyle = 'rgba(255,240,210,0.35)'; ctx.fillRect(Math.max(X(tp[0]), X(tp[2])) - s * 0.06, Y(Math.max(tp[1], tp[3])), s * 0.06, s * 0.6);
+  // the shirt number
+  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = `900 ${Math.max(7, s * 0.2)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(L.num, X((nx + 0) / 2 + Math.sin(lean) * 0.0), Y((ny + hip) / 2));
+  ctx.restore();
+  // the near leg and arm
+  limb([0, hip, kx1, ky1, fx1, fy1], X, Y, lw, L.skin, light, ol);
+  foot(X(fx1), Y(fy1), f, s, '#4a3428');
+  // head and hair
+  head(X(hx), Y(hy), s, f, L, P.team, ol);
+  limb([shx, shy, A1[0], A1[1], A1[2], A1[3]], X, Y, lw * 0.85, L.skin, light, ol);
+}
+// a two-part limb with an outline, a fill and a highlight on the sun side
+function limb(p, X, Y, w, fill, hi, ol) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(X(p[2]), Y(p[3])); ctx.lineTo(X(p[4]), Y(p[5]));
+  ctx.strokeStyle = OUTLINE; ctx.lineWidth = w + ol * 2; ctx.stroke();
+  ctx.strokeStyle = fill; ctx.lineWidth = w; ctx.stroke();
+  if (hi !== fill) { ctx.beginPath(); ctx.moveTo(X(p[0]) + w * 0.2, Y(p[1]) - w * 0.1); ctx.lineTo(X(p[2]) + w * 0.2, Y(p[3]) - w * 0.1); ctx.lineTo(X(p[4]) + w * 0.2, Y(p[5]) - w * 0.1); ctx.strokeStyle = hi; ctx.lineWidth = w * 0.3; ctx.stroke(); }
+}
+function foot(x, y, f, s, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x + f * s * 0.06, y, s * 0.11, s * 0.045, 0, 0, TAU); ctx.fill(); }
+function head(x, y, s, f, L, team, ol) {
+  const r = s * 0.15;
+  // hair behind the head
+  ctx.fillStyle = L.hair; ctx.strokeStyle = OUTLINE; ctx.lineWidth = ol;
+  if (L.style === 'pony') { ctx.beginPath(); ctx.ellipse(x - f * r * 1.15, y + r * 0.2, r * 0.45, r * 0.7, f * 0.5, 0, TAU); ctx.fill(); ctx.stroke(); }
+  if (L.style === 'bun') { ctx.beginPath(); ctx.arc(x - f * r * 0.6, y - r * 0.95, r * 0.45, 0, TAU); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = L.skin; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
+  // shade on the side away from the sun
+  ctx.fillStyle = 'rgba(80,30,40,0.18)'; ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 0.55, Math.PI * 1.45); ctx.fill();
+  // the hair on top
+  ctx.fillStyle = L.hair;
+  if (L.style === 'curls') { for (let i = 0; i < 6; i++) { const a = Math.PI * (1.05 + i * 0.18); ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.85, r * 0.4, 0, TAU); ctx.fill(); } }
+  else { ctx.beginPath(); ctx.arc(x, y - r * 0.1, r * 1.03, Math.PI * (f > 0 ? 1.0 : 1.15), Math.PI * (f > 0 ? 1.85 : 2.0)); ctx.closePath(); ctx.fill(); }
+  if (L.style === 'cap') {
+    ctx.fillStyle = TEAM_COL[team][0]; ctx.beginPath(); ctx.arc(x, y - r * 0.15, r * 1.05, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x + f * r * 0.95, y - r * 0.35, r * 0.6, r * 0.14, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  }
+  // the face: an eye, or sunglasses
+  if (L.glasses) { ctx.fillStyle = '#16161e'; rr(x + f * r * 0.15 - (f < 0 ? r * 0.75 : 0), y - r * 0.28, r * 0.75, r * 0.3, r * 0.1); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(x + f * r * 0.45, y - r * 0.24, r * 0.12, r * 0.08); }
+  else { ctx.fillStyle = '#1b1414'; ctx.beginPath(); ctx.arc(x + f * r * 0.5, y - r * 0.1, Math.max(1.2, r * 0.12), 0, TAU); ctx.fill(); }
+}
+function drawDiver(bx, by, s, f, P, L) {
+  const ol = Math.max(1.4, s * 0.035), lw = Math.max(3, s * 0.13), y = 0.22, col = TEAM_COL[P.team][P.i];
+  const X = v => bx + f * v * s, Y = v => by - v * s;
+  limb([-0.3, y, -0.75, y + 0.08, -1.2, y + 0.02], X, Y, lw, shade(L.skin, -0.28), shade(L.skin, -0.28), ol);
+  ctx.fillStyle = col; ctx.strokeStyle = OUTLINE; ctx.lineWidth = ol;
+  ctx.beginPath(); ctx.moveTo(X(-0.35), Y(y + 0.16)); ctx.lineTo(X(0.3), Y(y + 0.2)); ctx.lineTo(X(0.3), Y(y - 0.12)); ctx.lineTo(X(-0.35), Y(y - 0.1)); ctx.closePath(); ctx.fill(); ctx.stroke();
+  limb([0.25, y + 0.1, 0.65, y + 0.12, 1.05, y + 0.18], X, Y, lw * 0.85, L.skin, shade(L.skin, 0.22), ol);
+  head(X(0.5), Y(y + 0.18), s, f, L, P.team, ol);
+}
+// a colour lighter (k > 0) or darker (k < 0), darker shades shifted towards violet. Results are cached by key
+const SHADES = new Map();
+function shade(hex, k) {
+  const key = hex + k; let v = SHADES.get(key); if (v) return v;
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const m = k > 0 ? [255, 244, 220] : [60, 30, 90], t = Math.abs(k);
+  v = `rgb(${Math.round(lerp(r, m[0], t))},${Math.round(lerp(g, m[1], t))},${Math.round(lerp(b, m[2], t))})`; SHADES.set(key, v); return v;
+}
+
+// ---------- the net: a mesh across the court, in front of the left half and behind the right
+function drawNet() {
+  const z0 = -DEPTH - 0.6, z1 = DEPTH + 0.6, top = NET_H, bot = NET_H - 1;
+  ctx.fillStyle = 'rgba(30,30,40,0.16)'; ctx.beginPath(); proj(0, top, z0); ctx.moveTo(PX, PY); proj(0, top, z1); ctx.lineTo(PX, PY); proj(0, bot, z1); ctx.lineTo(PX, PY); proj(0, bot, z0); ctx.lineTo(PX, PY); ctx.fill();
+  ctx.strokeStyle = 'rgba(25,25,35,0.42)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let z = z0; z <= z1; z += 0.25) { proj(0, top, z); ctx.moveTo(PX, PY); proj(0, bot, z); ctx.lineTo(PX, PY); }
+  for (let y = bot; y <= top; y += 0.2) { proj(0, y, z0); ctx.moveTo(PX, PY); proj(0, y, z1); ctx.lineTo(PX, PY); }
+  ctx.stroke();
+  // the white tape top and bottom, and the antennae over the sidelines
+  ctx.lineCap = 'butt'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, Cam.k * 0.08);
+  ctx.beginPath(); proj(0, top, z0); ctx.moveTo(PX, PY); proj(0, top, z1); ctx.lineTo(PX, PY); ctx.stroke();
+  ctx.lineWidth = Math.max(1.5, Cam.k * 0.04); ctx.beginPath(); proj(0, bot, z0); ctx.moveTo(PX, PY); proj(0, bot, z1); ctx.lineTo(PX, PY); ctx.stroke();
+  for (const z of [-DEPTH, DEPTH]) for (let i = 0; i < 8; i++) {
+    ctx.strokeStyle = i % 2 ? '#ffffff' : '#e63946'; ctx.lineWidth = Math.max(2, Cam.k * 0.045);
+    ctx.beginPath(); proj(0, top + i * 0.1, z); ctx.moveTo(PX, PY); proj(0, top + (i + 1) * 0.1, z); ctx.lineTo(PX, PY); ctx.stroke();
+  }
+}
+function drawNearPost() {
+  const z = DEPTH + 0.6; proj(0, 0, -z); const bx = PX, by = PY, s = PS; proj(0, NET_H + 0.15, -z);
+  ctx.fillStyle = '#8f9aa8'; ctx.fillRect(bx - s * 0.07, PY, s * 0.14, by - PY); ctx.fillStyle = '#d3dbe4'; ctx.fillRect(bx - s * 0.02, PY, s * 0.05, by - PY);
+  ctx.fillStyle = '#1d4fa8'; ctx.fillRect(bx - s * 0.13, by - s * 1.5, s * 0.26, s * 1.4); ctx.fillStyle = '#ffd23f'; ctx.fillRect(bx - s * 0.13, by - s * 1.0, s * 0.26, s * 0.2);
+}
+
+// ---------- the scene
+const TRAIL = Array.from({ length: 6 }, () => ({ x: 0, y: 0 })); let trailN = 0;
+function drawView(M, a, dt) {
+  if (!Bg.c) makeBg();
+  Cam.sx = Cam.sy = 0;
+  if (Cam.shake > 0 && dt > 0) { const k = Cam.shake * 24; Cam.sx = (Math.random() - 0.5) * k; Cam.sy = (Math.random() - 0.5) * k; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(Bg.c, Cam.sx * DPR, Cam.sy * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (!M) return;
+  stepPoses(M, dt || 1);
+  const b = M.ball, bx = lerp(b.ox, b.x, a), by = lerp(b.oy, b.y, a);
+  // shadows, cast towards the viewer and away from the sun
+  ctx.fillStyle = 'rgba(96,52,70,0.28)';
+  for (const P of M.p) {
+    const x = lerp(P.ox, P.x, a), y = lerp(P.oy, P.y, a), z = Z_OF[P.i] * (P.team ? -1 : 1);
+    proj(x - 0.25 - y * 0.25, 0, z - 0.15); const w = PS * (P.anim === 'dive' ? 0.9 : 0.5) * (1 - Math.min(0.5, y * 0.35));
+    ctx.beginPath(); ctx.ellipse(PX, PY, w, PS * 0.14, -0.15, 0, TAU); ctx.fill();
+  }
+  proj(bx - by * 0.25, 0, -by * 0.08); ctx.beginPath(); ctx.ellipse(PX, PY, PS * Math.max(0.06, 0.17 - by * 0.012), PS * 0.06, 0, 0, TAU); ctx.fill();
+  // where the ball comes down: a ring in the colour of the court it lands in, dashed when out
+  if (SETTINGS.marker && b.live && M.phase === 'rally') {
+    const t = tDown(b, BALL_R), lx = b.x + b.vx * t;
+    if (t < Infinity && t > 0.05) {
+      const inC = Math.abs(lx) <= COURT; proj(lx, 0, 0);
+      ctx.strokeStyle = inC ? (lx < 0 ? TEAM_COL[0][0] : TEAM_COL[1][0]) : 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.5; if (!inC) ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.ellipse(PX, PY, PS * 0.34, PS * 0.12, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  // back to front: the right team stands in front of the net, the left behind it (the net crosses the view at a slant)
+  drawPeople(M, 0, a); if (bx < 0) drawBall(bx, by, b, M, dt);
+  drawNet(); drawNearPost();
+  drawPeople(M, 1, a); if (bx >= 0) drawBall(bx, by, b, M, dt);
+  // sand and impact rings
+  for (const q of Fx.p) if (q.t < q.life) { proj(q.x, q.y, q.z); ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.c; ctx.fillRect(PX - q.r, PY - q.r, q.r * 2, q.r * 2); }
+  ctx.globalAlpha = 1;
+  for (const q of Fx.ring) if (q.t < 1) { proj(q.x, q.y, 0); ctx.globalAlpha = 1 - q.t; ctx.strokeStyle = '#fff8e0'; ctx.lineWidth = 3 * (1 - q.t) + 1; ctx.beginPath(); ctx.arc(PX, PY, PS * (0.2 + q.t * (q.big ? 0.9 : 0.5)), 0, TAU); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+function drawPeople(M, team, a) {
+  // the player further back first
+  const p0 = M.p[team * 2], p1 = M.p[team * 2 + 1], z0 = Z_OF[0] * (team ? -1 : 1), z1 = Z_OF[1] * (team ? -1 : 1);
+  if (z0 > z1) { drawPerson(M, p0, a); drawPerson(M, p1, a); } else { drawPerson(M, p1, a); drawPerson(M, p0, a); }
+}
+function drawBall(x, y, b, M, dt) {
+  // a streak behind a hard ball
+  if (dt > 0) { const t = TRAIL[trailN = (trailN + 1) % TRAIL.length]; t.x = x; t.y = y; }
+  if (b.hard && b.live) for (let i = 1; i < TRAIL.length; i++) { const t = TRAIL[(trailN - i + TRAIL.length) % TRAIL.length]; proj(t.x, t.y, 0); ctx.globalAlpha = 0.28 * (1 - i / TRAIL.length); ctx.fillStyle = '#fff3d0'; ctx.beginPath(); ctx.arc(PX, PY, Bg.br * (1 - i * 0.1), 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  proj(x, y, 0);
+  const r = Bg.br, rot = M.t * (b.spin || 2) * (b.vx < 0 ? -1 : 1);
+  ctx.save(); ctx.translate(PX, PY); ctx.rotate(rot); ctx.drawImage(Bg.ball, -r - 2, -r - 2, r * 2 + 4, r * 2 + 4); ctx.restore();
+  // the sun's highlight stays put while the panels turn
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(PX + r * 0.35, PY - r * 0.4, r * 0.3, r * 0.2, -0.6, 0, TAU); ctx.fill();
+}
+
+// ---------- HUD (CSS pixels): a broadcast scoreboard, markers over the people's players, the serve meter and banners
+function txt(s, x, y, size, col, align = 'left', italic = true, w = 800) {
+  ctx.font = `${italic ? 'italic ' : ''}${w} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(12,6,28,0.85)'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+function banner(text, sub, age, col, alpha = 1) {
+  const sc = 1 + Math.max(0, 0.22 - age) * 1.8;
+  ctx.save(); ctx.globalAlpha = clamp(age * 6, 0, 1) * alpha; ctx.translate(W / 2, H * 0.34); ctx.scale(sc, sc); ctx.rotate(-0.04);
+  const fs = Math.min(96, W / Math.max(5, text.length) * 1.3);
+  ctx.font = `italic 900 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(20,10,40,0.55)'; ctx.fillText(text, fs * 0.06, fs * 0.08);
+  ctx.lineWidth = fs * 0.12; ctx.strokeStyle = '#1a0e24'; ctx.strokeText(text, 0, 0); ctx.fillStyle = col; ctx.fillText(text, 0, 0);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillText(text, 0, -fs * 0.04);
+  ctx.fillStyle = col; ctx.globalAlpha *= 0.85; ctx.fillText(text, 0, fs * 0.01);
+  ctx.globalAlpha = clamp(age * 6, 0, 1) * alpha;
+  if (sub) txt(sub, 0, fs * 0.72, Math.max(15, fs * 0.28), '#fff', 'center', false, 700);
+  ctx.restore();
+}
+function prompt(text, y) {
+  let fs = W < 600 ? 13 : 15; ctx.font = `700 ${fs}px ${FONT}`;
+  const tw = ctx.measureText(text).width; if (tw > W - 48) { fs = Math.max(9, fs * (W - 48) / tw); ctx.font = `700 ${fs}px ${FONT}`; }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 28;
+  ctx.fillStyle = 'rgba(16,10,34,0.82)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill(); ctx.fillStyle = '#f4f1ff'; ctx.fillText(text, W / 2, y);
+}
+const NUM = Array.from({ length: 100 }, (_, i) => String(i));
+function hud(G) {
+  const M = G.m, u = clamp(Math.min(W, H) / 22, 12, 22);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // markers over the people's players
+  for (const c of M.ctl) {
+    const P = c.cur; if (!P) continue;
+    proj(lerp(P.ox, P.x, G.st.alpha), lerp(P.oy, P.y, G.st.alpha) + 2.35, Z_OF[P.i] * (P.team ? -1 : 1));
+    const col = c.n === 1 ? '#ffd23f' : '#7cf25a', y = PY - Math.abs(Math.sin(M.t * 5)) * u * 0.2;
+    ctx.fillStyle = col; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(PX - u * 0.42, y - u * 0.55); ctx.lineTo(PX + u * 0.42, y - u * 0.55); ctx.lineTo(PX, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (M.ctl.length > 1) txt(c.n === 1 ? 'P1' : 'P2', PX, y - u * 1.05, u * 0.75, col, 'center');
+  }
+  // the serve power bar while a person holds the button
+  const sv = M.sv;
+  if (M.phase === 'serve' && sv.human && sv.charge >= 0) {
+    proj(sv.x, 2.7, Z_OF[sv.i] * (sv.team ? -1 : 1));
+    const x = PX + (sv.team ? -u * 1.6 : u * 0.8), y = PY, h = u * 4;
+    ctx.fillStyle = 'rgba(16,10,34,0.8)'; rr(x - 3, y - h - 3, u * 0.8 + 6, h + 6, 7); ctx.fill();
+    ctx.fillStyle = sv.charge > 0.8 ? '#ff5a5a' : sv.charge > 0.5 ? '#ffd23f' : '#7cf25a'; rr(x, y - h * sv.charge, u * 0.8, h * sv.charge, 4); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x, y - h * 0.8, u * 0.8, 2);
+  }
+  // the scoreboard: team plates with player names, the score in a lit block, the server's ball, sets as pips
+  // on a narrow screen the board drops below the pause button
+  const narrow = W < 560, cx = W / 2, top = narrow ? 66 : Math.max(10, H * 0.02), sw = u * 2.4, pw = Math.min(W / 2 - sw - 12, u * 10), ph = u * 2.4;
+  ctx.fillStyle = 'rgba(10,8,30,0.35)'; rr(cx - pw - sw - 4, top + 4, (pw + sw) * 2 + 8, ph, 12); ctx.fill();
+  for (let t = 0; t < 2; t++) {
+    const d = t ? 1 : -1, x = t ? cx + sw : cx - sw - pw;
+    ctx.fillStyle = '#16183a'; rr(x, top, pw, ph, t ? 0 : 10); ctx.fill();
+    ctx.fillStyle = TEAM_COL[t][0]; ctx.fillRect(t ? x + pw - u * 0.35 : x, top, u * 0.35, ph);
+    const nx = t ? x + pw - u * 0.75 : x + u * 0.75, al = t ? 'right' : 'left';
+    txt(G.names[t], nx, top + ph * 0.34, u * 0.72, '#fff', al, false, 800);
+    ctx.font = `600 ${u * 0.52}px ${FONT}`; ctx.fillStyle = 'rgba(220,220,255,0.7)'; ctx.textAlign = al;
+    ctx.fillText(LOOK[t * 2].name + ' · ' + LOOK[t * 2 + 1].name, nx, top + ph * 0.72);
+    // the score block
+    const sx0 = t ? cx : cx - sw;
+    ctx.fillStyle = t ? '#22265a' : '#272b63'; ctx.fillRect(sx0, top, sw, ph);
+    txt(NUM[Math.min(99, M.score[t])], sx0 + sw / 2, top + ph / 2, u * 1.4, '#fff', 'center', true, 900);
+    if (M.serveTeam === t && M.phase !== 'over') { const bx = t ? x + pw - u * 2.6 : x + pw - u * 0.6; ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(t ? x + u * 0.6 : x + pw - u * 0.6, top + ph * 0.5, u * 0.2, 0, TAU); ctx.fill(); }
+    if (M.len.sets > 1) for (let s = 0; s < M.len.sets; s++) { ctx.fillStyle = s < M.sets[t] ? '#ffd23f' : 'rgba(255,255,255,0.2)'; ctx.beginPath(); ctx.arc(sx0 + sw / 2 + (s - (M.len.sets - 1) / 2) * u * 0.55, top + ph + u * 0.45, u * 0.17, 0, TAU); ctx.fill(); }
+  }
+  // the touches used by the team with the ball, as three dots under its plate
+  if (M.phase === 'rally' && M.lastTeam >= 0 && M.lastKind !== 'serve' && M.touches > 0) {
+    const t = M.lastTeam, y = top + ph + u * 0.55;
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = i < M.touches ? TEAM_COL[t][0] : 'rgba(16,10,34,0.45)'; ctx.beginPath(); ctx.arc(cx + (t ? 1 : -1) * (sw + u * 0.6 + i * u * 0.6), y, u * 0.2, 0, TAU); ctx.fill(); }
+  }
+  if (M.phase === 'serve') {
+    const t0 = M.pointFor(0), t1 = M.pointFor(1), w = t0 ? 0 : t1 ? 1 : -1;
+    if (w >= 0) txt((w ? t1 : t0).toUpperCase() + ' · ' + G.names[w], cx, top + ph + u * 1.2, u * 0.7, '#ffd23f', 'center');
+  }
+  if (G.banner) banner(G.banner.text, G.banner.sub, G.banner.age, G.banner.col, clamp((G.banner.dur - G.banner.age) * 3, 0, 1));
+  if (G.help && G.helpT > 0) prompt(G.help, top + ph + u * 2.6);
+  const S = Input.stick;
+  if (S.on) {
+    const rad = stickR();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(S.ox, S.oy, rad, 0, TAU); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(S.ox + clamp(S.x, -1, 1) * rad, S.oy, rad * 0.42, 0, TAU); ctx.fill();
+  }
+}
+const stickR = () => clamp(Math.min(W, H) * 0.12, 40, 80);
+
+// ui.js: the match flow (banners, sounds, sand), menus, touch controls, main loop and boot
+
+const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
+// who plays: one person with a CPU partner, two people on one team, two people against each other
+const MODES = [
+  { name: '1 player', sub: 'You and a CPU partner against the CPU', humans: [[0, -1]], names: ['You', 'CPU'] },
+  { name: '2 players, one team', sub: 'Side by side against the CPU', humans: [[0, 0], [0, 1]], names: ['P1 & P2', 'CPU'] },
+  { name: '2 players, head to head', sub: 'Each with a CPU partner', humans: [[0, -1], [1, -1]], names: ['P1', 'P2'] },
+];
+const WATCH = { humans: [], names: TEAM_NAME };
+
+// a key's label, preferring the face-button cluster (J K) in a one-player game when it is bound to the action
+const soloLab = (a, code) => Input.keys[code] === a ? keyName(code) : Input.label(a);
+// the controls line shown for the first rallies, built from the current key bindings
+function helpText(two) {
+  const I = Input;
+  if (I.last === 'touch') return 'Drag on the left to run · Hit as the ball arrives, hold it to serve · Jump to block';
+  if (I.last === 'pad') return 'Stick to run · A to hit (hold to serve) · B to jump and block';
+  if (two) return `P1: ${I.label('left')} ${I.label('right')} run, ${I.label('act')} hit, ${I.label('jump')} jump · P2: ${I.label('left2')} ${I.label('right2')} run, ${I.label('act2')} hit, ${I.label('jump2')} jump`;
+  return `${I.label('left2')} ${I.label('right2')} to run · ${I.label('act')} to hit as the ball arrives (hold to serve) · ${soloLab('jump', 'KeyK')} or ${I.label('up2')} to jump and block`;
+}
+
+const WHY = {
+  ace: ['ACE!', '#ffd23f'], kill: ['KILL!', '#ff5a5a'], stuff: ['STUFF BLOCK!', '#7c6cff'], out: ['OUT', '#ffffff'],
+  in: ['IN', '#ffffff'], four: ['FOUR HITS', '#ffffff'], net: ['IN THE NET', '#ffffff'],
+};
+
+// ---------- the current match, and the CPU match shown still behind the menus
+const Game = {
+  m: null, demo: null, banner: null, help: '', helpT: 0, names: TEAM_NAME, mode: null, st: new Stepper(STEP, 14),
+  start(s, watch) {
+    Sfx.unlock(); this.demo = null; Fx.clear();
+    const md = watch ? WATCH : MODES[s.mode];
+    this.mode = watch ? -1 : s.mode; this.names = md.names;
+    this.m = new Match({ humans: md.humans, level: s.level, len: s.len, seed: (Math.random() * 1e9) | 0, sfx: true, assist: !!SETTINGS.assist });
+    this.banner = null; this.help = watch ? '' : helpText(md.humans.length > 1); this.helpT = watch ? 0 : 2; this.st.acc = 0; clearHeld();
+  },
+  startDemo() {
+    this.m = null; Fx.clear(); this.names = TEAM_NAME;
+    const D = this.demo = new Match({ humans: [], level: 2, len: 1, seed: (Math.random() * 1e9) | 0 });
+    // a few seconds in, stopped while the ball is in the air
+    for (let i = 0; i < 120 * 30 && !(D.phase === 'rally' && D.t > 6 && D.ball.y > 2.6); i++) D.tick();
+  },
+  update(dt) {
+    const M = this.m, solo = M.ctl.length === 1;
+    for (const c of M.ctl) playerInput(c.n, solo, c.in);
+    let first = true;
+    this.st.run(dt, () => {
+      M.tick();
+      // a press counts once: later steps of the same frame see it held, not pressed again
+      if (first) { first = false; for (const c of M.ctl) { c.in.ap = c.in.ar = c.in.b = false; } }
+      return M.phase === 'over';
+    });
+    for (const e of M.ev) this.event(e);
+    M.ev.length = 0;
+    Fx.step(dt);
+    if (this.banner && (this.banner.age += dt) > this.banner.dur) this.banner = null;
+    if (this.helpT > 0 && M.phase === 'point') this.helpT -= dt / POINT_T;
+    if (M.phase === 'over') UI.finish();
+  },
+  // the side the people play on, for cheers (-1 when there is no single side: head to head or watching)
+  mine() { return this.mode === 0 || this.mode === 1 ? 0 : -1; },
+  event(e) {
+    const M = this.m;
+    if (e.k === 'serve') { if (e.power > 0.6) Sfx.smack(0.8); else Sfx.bump(0.7); }
+    else if (e.k === 'touch') { if (e.kind === 'spike') { Sfx.smack(1); Fx.hit(M.ball.x, M.ball.y, true); } else if (e.kind === 'set') Sfx.set(); else Sfx.bump(e.kind === 'shank' ? 1 : 0.6); }
+    else if (e.k === 'block') { Sfx.block(); Fx.hit(M.ball.x, M.ball.y, false); }
+    else if (e.k === 'net' || e.k === 'tape') Sfx.net();
+    else if (e.k === 'land') { Sfx.sand(); Fx.puff(e.x, 0.05, 16, 4); if (M.lastKind === 'spike' && Math.abs(e.x) <= COURT) Cam.shake = 0.18; }
+    else if (e.k === 'point') {
+      Sfx.whistle(1);
+      const w = WHY[e.why] || WHY.in, team = this.names[e.team];
+      const ours = this.mine() === e.team;
+      if (ours || this.mine() < 0 && e.why !== 'out' && e.why !== 'four') Sfx.cheer(e.why === 'kill' || e.why === 'ace' || e.why === 'stuff' ? 1 : 0.6);
+      const sub = (team === 'You' ? 'Your point' : 'Point ' + team) + (e.team !== M.serveTeam ? '' : '');
+      this.banner = { text: w[0], sub, col: e.team === 0 ? TEAM_COL[0][0] : TEAM_COL[1][0], age: 0, dur: POINT_T * 0.95 };
+    } else if (e.k === 'set') {
+      Sfx.whistle(2);
+      this.banner = { text: 'SET ' + (M.setNo - 1), sub: this.names[e.team] + ' take it ' + M.lastSet[e.team] + '–' + M.lastSet[1 - e.team], col: TEAM_COL[e.team][0], age: 0, dur: SET_T };
+    } else if (e.k === 'over') { Sfx.whistle(3); if (this.mine() === e.team || this.mode === 2) Sfx.fanfare(); }
+  },
+  draw(dt) {
+    const M = this.m || this.demo;
+    drawView(M, this.m ? this.st.alpha : 0, dt);
+    if (this.m && !UI.screen) hud(this);
+  },
+};
+
+// ---------- menus
+const UI = {
+  screen: 'title', paused: false, el: null, sel: 0,
+  setup: (() => {
+    const s = Object.assign({ mode: 0, level: 1, len: 1 }, load('setup', {}));
+    s.mode = clamp(s.mode | 0, 0, MODES.length - 1); s.level = clamp(s.level | 0, 0, LEVELS.length - 1); s.len = clamp(s.len | 0, 0, LENGTHS.length - 1); return s;
+  })(),
+  init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },
+  show(name) {
+    this.screen = name; this.sel = 0;
+    if (!name) { this.el.hidden = true; this.el.innerHTML = ''; Touch.show(!!Game.m && !this.paused); return; }
+    this.el.hidden = false; this.el.className = 'menu ' + name; this.el.innerHTML = this['render_' + name]();
+    Touch.show(false); this.focus();
+  },
+  items() { return [...this.el.querySelectorAll('[data-i]')]; },
+  focus() { const it = this.items(); it.forEach((e, i) => e.classList.toggle('on', i === this.sel)); },
+  click(e) {
+    Sfx.unlock();
+    const lr = e.target.closest('[data-lr]'), row = e.target.closest('[data-k]'), b = e.target.closest('[data-act]');
+    if (lr && row) { this.ch(row.dataset.k, +lr.dataset.lr); return; }
+    if (row) { this.ch(row.dataset.k, 1); return; }
+    if (b) this['act_' + b.dataset.act](b);
+  },
+  ch(k, d) {
+    Sfx.blip(0.9);
+    const s = this.setup;
+    if (k === 'mode') s.mode = mod(s.mode + d, MODES.length);
+    else if (k === 'level') s.level = mod(s.level + d, LEVELS.length);
+    else if (k === 'len') s.len = mod(s.len + d, LENGTHS.length);
+    else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); saveSettings(); }
+    else if (k === 'assist') { SETTINGS.assist = SETTINGS.assist ? 0 : 1; saveSettings(); if (Game.m) Game.m.assist = !!SETTINGS.assist; }
+    else if (k === 'marker') { SETTINGS.marker = SETTINGS.marker ? 0 : 1; saveSettings(); }
+    if (k === 'mode' || k === 'level' || k === 'len') save('setup', s);
+    const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = sel; this.focus();
+  },
+  // menu navigation by keyboard and gamepad (one poll per frame, done in frame()). Both players' keys work here
+  nav() {
+    const it = this.items(); if (!it.length) return;
+    const I = Input;
+    if (I.rep('down') || I.rep('down2')) { this.sel = (this.sel + 1) % it.length; this.focus(); Sfx.blip(0.8); }
+    if (I.rep('up') || I.rep('up2')) { this.sel = (this.sel - 1 + it.length) % it.length; this.focus(); Sfx.blip(0.8); }
+    const cur = it[this.sel], left = I.pr('left') || I.pr('left2'), right = I.pr('right') || I.pr('right2');
+    if (cur && cur.dataset.k && (left || right)) this.ch(cur.dataset.k, left ? -1 : 1);
+    if ((I.pr('act') || I.pr('act2')) && cur) { Sfx.unlock(); if (cur.dataset.k) this.ch(cur.dataset.k, 1); else if (cur.dataset.act) this['act_' + cur.dataset.act](cur); }
+    else if ((I.pr('back') || I.pr('jump') || I.pr('jump2') || I.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
+  },
+  row(k, n, v) { return `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`; },
+  render_title() {
+    return `<div class="title-wrap"><h1 class="logo"><span>Volleyball</span></h1>
+      <p class="tag">Two against two on the sand. Pass, set and spike, and block at the net.</p>
+      <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
+      <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
+  },
+  act_play() { Sfx.unlock(); this.show('main'); },
+  render_main() {
+    const it = [['setup', 'Play', 'Against the CPU, or two players'], ['watch', 'Watch', 'Two CPU teams play a set'], ['help', 'How to play', 'Controls, touches and scoring'], ['settings', 'Settings', 'Sound, assist and the landing marker']];
+    if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
+    const st = load('stats', { played: 0, won: 0 });
+    return `<div class="side"><h1 class="logo small"><span>Volleyball</span></h1>
+      <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
+      <p class="foot">${st.played ? `Matches won against the CPU on this device: ${st.won} of ${st.played}` : 'No matches against the CPU yet on this device'}</p></div>`;
+  },
+  back_main() { this.show('title'); },
+  // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
+  act_resort() { location.href = window.RESORT; },
+  act_setup() { this.show('setup'); },
+  act_menu() { this.show('main'); },
+  act_help() { this.show('help'); },
+  act_settings() { this.show('settings'); },
+  act_watch() { this.paused = false; this.watching = true; Game.start(this.setup, true); Input.clear(); this.show(null); },
+  render_setup() {
+    const s = this.setup;
+    return `<div class="side wide"><h2 class="hd">Match</h2><div class="list set">${this.row('mode', 'Players', MODES[s.mode].name)}${this.row('level', 'CPU', LEVELS[s.level].name)}${this.row('len', 'Length', LENGTHS[s.len].name)}
+      <button data-i data-act="go" class="go">Start match</button><button data-i data-act="menu" class="small">Back</button></div>
+      <p class="foot">${MODES[s.mode].sub}. Two players share the keyboard (W A S D side and arrow side), or each takes a gamepad.</p></div>`;
+  },
+  back_setup() { this.show('main'); },
+  act_go() { this.paused = false; this.watching = false; Game.start(this.setup); Input.clear(); this.show(null); },
+  render_help() {
+    const I = Input;
+    return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">
+      <p><b>The rally.</b> Each team may touch the ball three times before it goes back over: a pass, a set to the net, and a spike. The ball landing in a court wins the point for the other team. Out of the court, the point goes against whoever touched it last.</p>
+      <p><b>Hit.</b> Press ${I.label('act')} as the ball arrives. You pass with the first touch, set with the second, and on the third you send it over. Get under a high ball near the net and press Hit, and your player jumps to spike it at the top of the jump. Push towards the net while spiking to hit deep, away from it to hit short.</p>
+      <p><b>Jump.</b> ${I.label('jump')} (or ${I.label('up')}) jumps. At the net it is a block: time it as their hitter swings.</p>
+      <p><b>Serve.</b> Hold ${I.label('act')} to build power and let go. Low power floats high and safe, full power flies flat and hard but can go long or into the net. Push towards the net for a deep serve.</p>
+      <p><b>Your player.</b> With a CPU partner you control whichever of you plays the ball next, marked by the arrow. When a spike comes at you, you keep the player you have, and your partner digs what lands nearer to them. In a two-player team each of you keeps your own player.</p>
+      <p><b>Assist</b> (Settings) plays a low ball you did not press for, a little less cleanly. The ring on the sand shows where the ball comes down.</p>
+      <p><b>Scoring.</b> Every rally scores a point. A set ends at the target with a two-point lead. The team that wins a rally serves, and partners take turns to serve.</p>
+      <p><b>Keys.</b> One player: arrows or A D run, Space or J hits, K or ↑ jumps. Two players: P1 ${I.label('left')} ${I.label('right')}, ${I.label('act')}, ${I.label('jump')} · P2 ${I.label('left2')} ${I.label('right2')}, ${I.label('act2')}, ${I.label('jump2')}. ${I.label('pause')} pauses. <b>Gamepad:</b> stick, A hits, B jumps, Start pauses. <b>Touch:</b> drag on the left to run, Hit and Jump on the right.</p></div>
+      <button data-i data-act="back" class="go">Got it</button></div>`;
+  },
+  act_back() { this.show(this.paused ? 'pause' : 'main'); },
+  back_help() { this.act_back(); },
+  render_settings() {
+    return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${this.row('sound', 'Sound', SETTINGS.sound ? 'On' : 'Off')}${this.row('assist', 'Assist', SETTINGS.assist ? 'On' : 'Off')}${this.row('marker', 'Landing marker', SETTINGS.marker ? 'On' : 'Off')}
+      <button data-i data-act="back" class="go">Done</button></div></div>`;
+  },
+  back_settings() { this.act_back(); },
+  pause() {
+    if (this.screen || !Game.m || Game.m.phase === 'over') return;
+    this.paused = true; clearHeld(); this.show('pause');
+  },
+  render_pause() {
+    const it = [['resume', 'Resume'], ['restart', this.watching ? 'Restart' : 'Restart match'], ['help', 'How to play'], ['settings', 'Settings'], ['quit', 'Quit to menu'], ...(FROM_RESORT ? [['resort', 'Back to the resort']] : [])];
+    return `<div class="side"><h2 class="hd">Paused</h2><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav></div>`;
+  },
+  back_pause() { this.act_resume(); },
+  act_resume() { this.paused = false; Input.clear(); clearHeld(); this.show(null); },
+  act_restart() { if (this.watching) this.act_watch(); else this.act_go(); },
+  act_quit() { this.paused = false; Game.startDemo(); this.show('main'); },
+  // the match is over: count it and show the score (called by Game.update)
+  finish() {
+    if (this.screen) return;
+    const M = Game.m;
+    if (Game.mine() === 0) { const st = load('stats', { played: 0, won: 0 }); st.played++; if (M.winner === 0) st.won++; save('stats', st); }
+    this.show('result');
+  },
+  render_result() {
+    const M = Game.m, w = M.winner, n = Game.names[w];
+    const head = n === 'You' ? 'You win!' : Game.mine() === 0 ? 'The CPU wins' : n + ' win!';
+    const sets = M.len.sets > 1 ? `Sets ${M.sets[0]}–${M.sets[1]} · last set ${M.lastSet[0]}–${M.lastSet[1]}` : `${M.lastSet[0]}–${M.lastSet[1]}`;
+    const S = M.stats;
+    return `<div class="center"><h2 class="hd">${head}</h2>
+      <div class="table"><div class="trow"><i class="dot" style="background:${TEAM_COL[0][0]}"></i><span class="nm">${Game.names[0]}</span><b>${M.len.sets > 1 ? M.sets[0] : M.lastSet[0]}</b></div>
+      <div class="trow"><i class="dot" style="background:${TEAM_COL[1][0]}"></i><span class="nm">${Game.names[1]}</span><b>${M.len.sets > 1 ? M.sets[1] : M.lastSet[1]}</b></div></div>
+      <p class="foot">${sets}. ${[['rallies', 'rally'], ['kills', 'kill'], ['aces', 'ace'], ['blocks', 'block']].map(([k, one]) => S[k] + ' ' + (S[k] === 1 ? one : k)).join(', ')}. CPU: ${LEVELS[M.level].name}.</p>
+      <nav class="list row"><button data-i data-act="${this.watching ? 'watch' : 'go'}"><b>${this.watching ? 'Watch again' : 'Play again'}</b></button><button data-i data-act="setup"><b>Change match</b></button>${FROM_RESORT ? '<button data-i data-act="resort"><b>Resort</b></button>' : '<button data-i data-act="quit"><b>Menu</b></button>'}</nav></div>`;
+  },
+  back_result() { this.act_quit(); },
+};
+
+// ---------- touch: a floating stick under the left thumb for running, Hit and Jump buttons on the right
+const Touch = {
+  el: null,
+  init() {
+    this.el = document.getElementById('touch');
+    for (const b of this.el.querySelectorAll('.tb')) {
+      const a = b.dataset.a, T = Input.tb;
+      const on = e => { e.preventDefault(); Sfx.unlock(); Input.last = 'touch'; b.classList.add('down'); if (a === 'act') { T.act = true; T.tapAct = true; } else T.tapJump = true; try { b.setPointerCapture(e.pointerId); } catch (x) { } };
+      const off = e => { e.preventDefault(); b.classList.remove('down'); if (a === 'act') T.act = false; };
+      b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+    }
+    cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e));
+    cv.addEventListener('pointerup', e => this.up(e)); cv.addEventListener('pointercancel', e => this.up(e));
+    document.getElementById('pause').addEventListener('click', () => { Sfx.unlock(); UI.pause(); });
+  },
+  down(e) {
+    Sfx.unlock();
+    const S = Input.stick;
+    if (UI.screen || !Game.m || e.pointerType === 'mouse' || S.id >= 0 || e.clientX > W * 0.55) return;
+    S.id = e.pointerId; S.on = true; S.ox = S.cx = e.clientX; S.oy = S.cy = e.clientY; S.x = 0; Input.last = 'touch';
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+  },
+  move(e) {
+    const S = Input.stick; if (e.pointerId !== S.id) return;
+    const rad = stickR(); let dx = e.clientX - S.ox;
+    if (Math.abs(dx) > rad) { S.ox += dx - Math.sign(dx) * rad; dx = e.clientX - S.ox; }
+    S.cx = e.clientX; S.cy = e.clientY; S.x = Math.abs(dx) < rad * 0.15 ? 0 : dx / rad;
+  },
+  up(e) { if (e.pointerId === Input.stick.id) this.end(); },
+  end() { const S = Input.stick; S.id = -1; S.on = false; S.x = 0; },
+  show(v) { this.el.hidden = !(v && isTouch && !UI.watching); document.getElementById('pause').hidden = !v; if (!v) { this.end(); clearHeld(); } },
+};
+
+// ---------- main loop
+// behind a menu the scene is a still picture with a light blur (the demo match, or the paused or finished one), drawn once
+// busy() is false behind a menu, so the loop drops to the idle rate (Loop in shared/core.js)
+function frame(dt) {
+  Input.poll(dt);
+  // touch taps are latched until the step loop has seen them
+  const T = Input.tb;
+  if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
+  if (UI.screen) {
+    T.tapAct = T.tapJump = false;
+    if (Cam.still) return;
+    Game.draw(0); Cam.still = true;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore();
+    return;
+  }
+  Cam.still = false;
+  Game.update(dt);
+  T.tapAct = T.tapJump = false;
+  Game.draw(dt);
+}
+
+function boot() {
+  initView(document.getElementById('game'));
+  Input.init(); Touch.init(); UI.init();
+  if (isTouch) Input.last = 'touch';
+  Game.startDemo();
+  window.__volley = { Game, UI, Match, Player, LEVELS, LENGTHS, MODES, STEP, G, NET_H, COURT, BALL_R, JV, SPIKE_Y, READY_T, SETTINGS, Input, Cam, Fx, playerInput, helpText, tDown, lob, drive, heightAtNet };
+  // a hidden page pauses a running match and its audio and runs nothing else
+  Loop.start({ frame, busy: () => !UI.screen, hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
+}
+boot();
+
+</script>
+</body>
+</html>

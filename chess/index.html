@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>window.RESORT = /^#world=/.test(location.hash) ? '../world/index.html#' + location.hash.slice(7) : '../index.html'</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a110c">
+<title>Chess</title>
+<meta name="description" content="Chess in a quiet lounge. Play a CPU opponent at three levels or a friend on the same device, with hints, take-backs and a saved game to come back to. Plays with mouse, touch, keyboard or gamepad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fbf1e4;--mut:#c4ad95;--acc:#ffc861;--hot:#e8735a;--bg:22,12,34}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#1a110c;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.menu{position:fixed;inset:0;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,rgba(var(--bg),.94) 0%,rgba(var(--bg),.76) 45%,rgba(var(--bg),.25) 100%)}
+.menu.title{align-items:flex-end;background:linear-gradient(0deg,rgba(var(--bg),.92) 0%,rgba(var(--bg),.4) 55%,rgba(var(--bg),.1) 100%)}
+.menu.setup,.menu.settings{background:linear-gradient(90deg,rgba(var(--bg),.96) 0%,rgba(var(--bg),.88) 48%,rgba(var(--bg),.3) 100%)}
+.menu.result,.menu.help{background:rgba(var(--bg),.82);justify-content:center}
+.menu.promo{background:rgba(var(--bg),.55);justify-content:center;align-items:center}
+.title-wrap{padding:0 2vw 6vh;max-width:900px}
+.logo{margin:0;font-weight:900;font-style:italic;line-height:.86;font-size:clamp(58px,12vw,150px);letter-spacing:-.02em;text-transform:uppercase;display:flex;flex-direction:column}
+.logo span:first-child{color:var(--hot);text-shadow:4px 4px 0 #4a1a12}
+.logo span:last-child{color:var(--acc);text-shadow:5px 5px 0 #5a3a10,0 0 26px rgba(255,200,97,.35)}
+.logo.small{font-size:clamp(40px,6vw,66px);margin-bottom:24px}
+.tag{font-size:clamp(17px,2vw,22px);color:#f3e3cf;margin:18px 0 28px;max-width:36ch}
+.hint{color:var(--mut);font-size:14px;margin:12px 0 0}
+.toresort{margin-left:14px;padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:16px}
+.toresort:hover,.toresort:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.toresort.on{outline:3px solid #fff;outline-offset:3px}
+.press{display:inline-block;min-width:180px;background:var(--acc);color:#2a1606;font-weight:800;font-size:19px;padding:14px 26px;border-radius:999px;animation:pulse 1.6s ease-in-out infinite}
+.press.on{outline:3px solid #fff;outline-offset:3px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.press{animation:none}}
+.side{width:min(460px,100%);display:flex;flex-direction:column;justify-content:center;padding:2vh 2vw}
+.side.wide{width:min(580px,100%)}
+.center{margin:auto;width:min(720px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
+.hd{margin:0 0 8px;font-weight:900;font-style:italic;font-size:clamp(30px,4vw,46px);line-height:1.05;text-transform:uppercase;text-align:inherit}
+.sub{margin:-6px 0 6px;color:#f3e3cf;font-size:18px;text-align:center}
+.foot{color:var(--mut);font-size:14px;margin:14px 0 0}
+.best{color:var(--acc);font-weight:800;margin:0}
+.list{display:flex;flex-direction:column;gap:8px}
+.list.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.list>button,.srow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent;transition:transform .12s,background .12s}
+.list>button b{font-size:21px;font-weight:800}
+.list>button small{color:var(--mut);font-size:14px}
+.list>button.on,.srow.on{background:rgba(255,200,97,.13);border-color:var(--acc);transform:translateX(8px)}
+.list.row>button.on{transform:translateY(-3px)}
+.list>button.on b{color:var(--acc)}
+.go{background:var(--acc)!important;color:#2a1606;font-weight:800;align-self:flex-start;padding:12px 26px;border-radius:999px;border:2px solid transparent;margin-top:6px}
+.go.on{outline:3px solid #fff;outline-offset:2px}
+.srow{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px 9px 18px;cursor:pointer}
+.srow>span:first-child{font-weight:700}
+.val{display:flex;align-items:center;gap:6px}
+.val b{min-width:8.5em;text-align:center;font-weight:800;color:var(--acc)}
+.arr{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
+.arr:hover{background:rgba(255,255,255,.18)}
+.help p{margin:0 0 10px;color:#f3e3cf;max-width:62ch}
+.help b{color:var(--acc)}
+.pgrid{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.pgrid button{width:92px;height:92px;border-radius:16px;background:rgba(255,255,255,.1);border:3px solid transparent;display:grid;place-items:center}
+.pgrid button.on{border-color:var(--acc);background:rgba(255,200,97,.18)}
+.pgrid canvas{width:72px;height:72px}
+.moves{font-size:14px;color:var(--mut);max-width:60ch;text-align:center;margin:0}
+@media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}.pgrid button{width:72px;height:72px}.pgrid canvas{width:56px;height:56px}}
+#pause{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(30,18,12,.82);font-weight:900;font-size:16px;outline:none}
+#tools{position:fixed;display:flex;gap:8px}
+#tools button{height:42px;padding:0 16px;border-radius:999px;background:rgba(30,18,12,.85);border:2px solid rgba(255,200,97,.45);font-weight:800;font-size:15px;outline:none}
+#tools button:active{background:rgba(255,200,97,.25)}
+#tools button:disabled{opacity:.35;cursor:default}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Chess board"></canvas>
+<div id="tools" hidden><button id="undo" aria-label="Take back">↶ Undo</button><button id="hint" aria-label="Hint">Hint</button></div>
+<div id="menu" class="menu" hidden></div>
+<button id="pause" hidden aria-label="Pause">II</button>
+<script>
+'use strict';
+// shared/core.js: what the resort's canvas games have in common
+// helpers, storage under a per-game prefix, input (keyboard, gamepad, touch), Web Audio synth,
+// a fixed-step accumulator, a low-power main loop and a canvas sizing helper
+// Classic script with no dependencies. Load it first. Games add their own sounds and actions on top
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// ---------- storage (every access guarded because storage can be blocked)
+// store('starlight.') gives load(key, default), save(key, value) and settings(defaults)
+function store(prefix) {
+  return {
+    load(k, d) { try { const v = JSON.parse(localStorage.getItem(prefix + k)); return v == null ? d : v; } catch (e) { return d; } },
+    save(k, v) { try { localStorage.setItem(prefix + k, JSON.stringify(v)); } catch (e) { } },
+    // the defaults overlaid with what was saved under 'settings'. Save it back with save('settings', obj)
+    settings(defaults) { return Object.assign({}, defaults, this.load('settings', {})); },
+  };
+}
+
+// ---------- canvas
+// 1.5 keeps text and edges clean on 2x and 3x phone screens while filling 44% fewer pixels than 2 and 75% fewer than 3
+const DPR_CAP = 1.5;
+// sets the backing size from the CSS size. Returns the CSS size and the pixel ratio used
+function fitCanvas(cv, cap = DPR_CAP) {
+  const dpr = Math.min(cap, devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  // assigning width clears the canvas even to the same value, so only do it on a change
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  return { w, h, dpr };
+}
+
+// ---------- input
+// Poll once per frame. Actions are the values of the key map. Gamepad buttons map to the actions named
+// left, right, up, down, act, back and pause (D-pad or left stick, A, B, Start)
+const KEY_NAMES = {
+  ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', NumpadEnter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'R-Shift',
+  Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", Backslash: '\\',
+};
+const keyName = code => KEY_NAMES[code] || code.replace(/^Numpad/, 'Num ').replace(/^(Key|Digit)/, '');
+
+// ---------- the resort's control standard (CONTROLS.md at the repo root). Every game builds its key map from KEYSET with
+// stdKeys(), so a key means the same thing in every game. Roles: a = main action (gamepad A), b = second action or step back (B),
+// x and y = extra actions (X, Y), hold = held modifier such as sprint (RB), l and r = a left/right pair such as switch player or curve (LB, RB)
+// solo: what a one-player game accepts (both halves of the keyboard plus the J K L I face-button cluster), in label order
+const KEYSET = {
+  p1: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], a: ['Space', 'KeyF'], b: ['KeyG'], x: ['KeyR'], y: ['KeyT'], hold: ['ShiftLeft'], l: ['KeyQ'], r: ['KeyE'] },
+  p2: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], a: ['Period', 'Enter', 'NumpadEnter', 'Numpad1'], b: ['Slash', 'Numpad2'], x: ['Comma', 'Numpad3'], y: ['Semicolon', 'Numpad5'], hold: ['ShiftRight', 'Numpad0'], l: ['Quote'], r: ['Backslash'] },
+  // the right-hand cluster, laid out like a gamepad's face buttons: player 1's in a two-player game, everyone's in a one-player game
+  extra: { a: ['KeyJ'], b: ['KeyK'], x: ['KeyL'], y: ['KeyI'] },
+};
+KEYSET.solo = {};
+for (const r of Object.keys(KEYSET.p1)) {
+  const dir = ['up', 'down', 'left', 'right'].includes(r);
+  // label order: Space for a, then the face-button cluster (J K L I), then player 1's and player 2's keys
+  KEYSET.solo[r] = dir ? [...KEYSET.p2[r], ...KEYSET.p1[r]] : r === 'a' ? ['Space', 'KeyJ', 'KeyF', ...KEYSET.p2.a] : [...(KEYSET.extra[r] || []), ...KEYSET.p1[r], ...KEYSET.p2[r]];
+}
+// a game's key map from roles: {action: role}. two: player 2's action name (a => a + '2'), for games two people play on one keyboard.
+// shared: actions both players' keys drive (menus). extra: {KeyCode: action} mnemonic additions such as R for reset, listed first so
+// hints show them. A mnemonic may only use a key whose role the game leaves unused. Esc and P always pause, Backspace always goes back
+function stdKeys(roles, two, shared = [], extra = {}) {
+  const k = {}, add = (codes, a) => { for (const c of codes) if (!(c in k)) k[c] = a; };
+  for (const c in extra) add([c], extra[c]);
+  add(['Escape', 'KeyP'], 'pause'); add(['Backspace'], 'back');
+  for (const [a, role] of Object.entries(roles)) {
+    if (!two || shared.includes(a)) { add(KEYSET.solo[role], a); continue; }
+    add(KEYSET.p1[role], a); add(KEYSET.extra[role] || [], a); add(KEYSET.p2[role], two(a));
+  }
+  return k;
+}
+// keys: {KeyCode: action}. st: a store, so that rebound keys are kept under 'keys'
+function createInput(keys, st) {
+  const I = {
+    keys, actions: [...new Set(Object.values(keys))], over: st ? st.load('keys', {}) : {},
+    // s: held now, p: held at the last poll, held: seconds held. tap latches a press until the next poll
+    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0, gp: null,
+    init() {
+      for (const a in this.over) this.bind(a, this.over[a], false);
+      addEventListener('keydown', e => {
+        const a = this.keys[e.code]; if (!a) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault(); if (!e.repeat) this.tap[a] = true; this.kb[a] = true; this.last = 'kb';
+      });
+      addEventListener('keyup', e => { const a = this.keys[e.code]; if (a) this.kb[a] = false; });
+      addEventListener('blur', () => { this.kb = {}; this.touch = {}; });
+      // getGamepads() allocates, so it is only called once a pad has announced itself
+      addEventListener('gamepadconnected', () => this.np++);
+      addEventListener('gamepaddisconnected', () => { this.np = Math.max(0, this.np - 1); });
+    },
+    // makes codes the only keys for an action
+    bind(action, codes, save = true) {
+      for (const c in this.keys) if (this.keys[c] === action || codes.includes(c)) delete this.keys[c];
+      for (const c of codes) this.keys[c] = action;
+      if (save && st) { this.over[action] = codes; st.save('keys', this.over); }
+    },
+    // the name of the first key bound to an action, for on-screen hints
+    label(action) { for (const c in this.keys) if (this.keys[c] === action) return keyName(c); return '?'; },
+    poll(dt) {
+      const pad = this.pd; let any = false;
+      for (const a of this.actions) pad[a] = false;
+      const on = a => { pad[a] = true; any = true; };
+      // the list read here is kept in this.gp, so a game that wants analog values reads it again without a second call
+      this.gp = this.np ? navigator.getGamepads() : null;
+      if (this.gp) for (const g of this.gp) {
+        if (!g || !g.connected) continue;
+        const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+        if (b(14) || ax < -0.45) on('left');
+        if (b(15) || ax > 0.45) on('right');
+        if (b(12) || ay < -0.45) on('up');
+        if (b(13) || ay > 0.45) on('down');
+        if (b(0)) on('act');
+        if (b(1)) on('back');
+        if (b(9)) on('pause');
+      }
+      if (any) { this.last = 'pad'; Loop.poke(); }
+      this.dtLast = dt; this.active = false;
+      for (const a of this.actions) {
+        this.p[a] = this.s[a];
+        // a tap seen as released at the last poll forces one up-frame first, so pr() still fires
+        if (this.tap[a] && this.p[a] && !this.kb[a] && !this.touch[a]) this.p[a] = false;
+        this.s[a] = !!(this.kb[a] || this.touch[a] || pad[a] || this.tap[a]);
+        if (this.s[a]) this.active = true;
+        this.held[a] = this.s[a] ? (this.held[a] || 0) + dt : 0;
+      }
+      this.tap = {};
+    },
+    pr(a) { return this.s[a] && !this.p[a]; },
+    // a press, then auto-repeat while held (menus and fine adjustment)
+    rep(a) { const h = this.held[a]; return this.pr(a) || (h > 0.35 && Math.floor((h - 0.35) / 0.07) !== Math.floor((h - 0.35 - this.dtLast) / 0.07)); },
+    clear() { this.kb = {}; this.touch = {}; this.tap = {}; for (const a of this.actions) { this.s[a] = this.p[a] = false; this.held[a] = 0; } },
+  };
+  return I;
+}
+
+// ---------- audio (Web Audio, all synthesised)
+// isOn() says whether sound is enabled. A game builds its own named sounds from noise() and tone()
+// Times t are AudioContext seconds, so pass now() or later
+function createSynth(isOn) {
+  let ac = null, out = null, comp = null, buf = null;
+  const live = () => !!ac && ac.state === 'running' && isOn();
+  function env(g, t, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+  return {
+    live,
+    now: () => ac.currentTime,
+    // call from a user gesture. Creates the context once, resumes it if the browser suspended it
+    unlock() {
+      if (!ac) {
+        try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+        comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = isOn() ? 0.7 : 0;
+        comp.connect(out); out.connect(ac.destination);
+        buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const d = buf.getChannelData(0); let b = 0;
+        for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + 0.03 * w) / 1.03; d[i] = b * 3 + w * 0.15; }
+      }
+      if (ac.state === 'suspended') ac.resume();
+    },
+    setOn(v) { if (out) out.gain.value = v ? 0.7 : 0; },
+    // suspends or resumes the context, so a hidden page spends nothing on audio
+    hold(v) { if (ac) v ? ac.suspend() : ac.resume(); },
+    noise(t, dur, freq, q, peak, type = 'bandpass') {
+      const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+      const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ac.createGain(); env(g, t, 0.003, peak, dur);
+      s.connect(f); f.connect(g); g.connect(comp); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    },
+    tone(t, freq, dur, peak, type = 'sine', slide = 0) {
+      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+      const g = ac.createGain(); env(g, t, 0.006, peak, dur); o.connect(g); g.connect(comp); o.start(t); o.stop(t + dur + 0.05);
+    },
+    // a looping low-passed noise (rolling, engines, wind). Silent until its gain is set. Returns {s, f, g}
+    loopNoise(freq) {
+      const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+      const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(comp); s.start();
+      return { s, f, g };
+    },
+  };
+}
+
+// ---------- fixed steps
+// Runs a simulation at a fixed step. alpha (0 to 1) is how far the next step is under way, for interpolated drawing
+// peak is the most steps ever run in one call, which the performance test reads
+class Stepper {
+  constructor(step, max) { this.step = step; this.max = max; this.acc = 0; this.peak = 0; }
+  get alpha() { return this.acc / this.step; }
+  // calls fn once per elapsed step, at most max times, and stops early when fn returns true
+  // Time left over after that is dropped, so a slow frame cannot make the next one slower still
+  run(dt, fn, max = this.max) {
+    this.acc += dt; let n = 0;
+    while (this.acc >= this.step && n < max) { this.acc -= this.step; n++; if (fn()) break; }
+    if (this.acc >= this.step) this.acc = 0;
+    if (n > this.peak) this.peak = n;
+    return n;
+  }
+}
+
+// ---------- main loop
+// start({frame(dt), busy(), hide(), show()})
+// frame runs on requestAnimationFrame while busy() is true or for lingerMs after any key, tap or pad input
+// Otherwise it runs on a timer every idleMs, which keeps menus and quiet moments near zero CPU
+// A hidden page runs nothing. hide and show are optional hooks for pausing the game and audio
+const Loop = {
+  idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
+  o: null, last: 0, until: 0, raf: 0, timer: 0,
+  start(o) {
+    this.o = o; this.until = performance.now() + this.lingerMs;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
+      else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
+    });
+    for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => this.poke(), true);
+    this.next();
+  },
+  // asks for full-rate frames for the next lingerMs, and wakes an idle timer now
+  poke() {
+    this.until = performance.now() + this.lingerMs;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; this.next(); }
+  },
+  next() {
+    if (document.hidden || this.raf || this.timer) return;
+    if (performance.now() < this.until || this.o.busy()) this.raf = requestAnimationFrame(now => this.tick(now));
+    else this.timer = setTimeout(() => this.tick(performance.now()), this.idleMs);
+  },
+  tick(now) {
+    this.raf = this.timer = 0;
+    const dt = Math.min(this.maxDt, Math.max(0, (now - (this.last || now)) / 1000)); this.last = now;
+    this.frames++;
+    // a frame that throws must not stop the loop
+    try { this.o.frame(dt); } finally { this.next(); }
+  },
+};
+
+// shared/art.js: the resort's drawing kit, one object so it clashes with nothing and needs nothing (soccer and the courts have no shared core).
+// The look (notes.md §7): one warm key light from the upper right, shadows shifted to violet, a warm near-black outline on people and
+// play pieces, texture at two scales on every surface, haze with distance, dark framing in front.
+// Anything marked "bake" allocates, so call it only while building a cached layer
+const Art = (() => {
+  const T = Math.PI * 2, OUT = '#2b1a1f', FONT = 'Rubik,system-ui,sans-serif';
+  const mixN = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t), cl = (v, a, b) => v < a ? a : v > b ? b : v;
+  // ---------- numbers and colours
+  function rng(s) { s = (s * 7919 + 17) % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+  function noise(seed) {   // smooth value noise, 0..1
+    const r = rng(seed), v = new Float32Array(4096); for (let i = 0; i < 4096; i++) v[i] = r();
+    const at = (i, j) => v[(j & 63) * 64 + (i & 63)];
+    return (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j); return mixN(mixN(at(i, j), at(i + 1, j), fx), mixN(at(i, j + 1), at(i + 1, j + 1), fx), fy); };
+  }
+  const SH = new Map(), rgb = h => { const n = parseInt(h.slice(1), 16); return h.length < 5 ? [(n >> 8) * 17, (n >> 4 & 15) * 17, (n & 15) * 17] : [n >> 16, n >> 8 & 255, n & 255]; };
+  function shade(hex, k) {   // lighter towards the sun (k > 0) or darker towards violet (k < 0). Takes #rgb or #rrggbb
+    let m = SH.get(hex); if (!m) SH.set(hex, m = new Map()); let v = m.get(k); if (v) return v;
+    const c = rgb(hex), to = k > 0 ? [255, 244, 220] : [44, 20, 74], t = Math.abs(k);
+    v = '#' + c.map((x, i) => Math.round(mixN(x, to[i], t)).toString(16).padStart(2, '0')).join(''); m.set(k, v); return v;
+  }
+  function mix(a, b, t) { a = rgb(a); b = rgb(b); return '#' + a.map((x, i) => Math.round(mixN(x, b[i], t)).toString(16).padStart(2, '0')).join(''); }
+  // ---------- shapes
+  function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function grad(g, x0, y0, x1, y1, ...st) { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((c, i) => gr.addColorStop(i / (st.length - 1), c)); return gr; }
+  function glow(g, x, y, r, col, a = 1) { const c = rgb(col).join(','), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(.4, `rgba(${c},${a * .35})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  // bake: texture over a rectangle. f(x, y) in the caller's units gives -.5...5: positive paints light, negative dark
+  function grain(g, x, y, w, h, step, f, light = '#fff0cd', dark = '#3a1c4a', amp = .5) {
+    const c = document.createElement('canvas'), cw = c.width = Math.max(1, Math.ceil(w / step)), ch = c.height = Math.max(1, Math.ceil(h / step)), q = c.getContext('2d'), im = q.createImageData(cw, ch), d = im.data, L = rgb(light), D = rgb(dark);
+    for (let j = 0, o = 0; j < ch; j++) for (let i = 0; i < cw; i++, o += 4) { const v = f(x + (i + .5) * step, y + (j + .5) * step), k = v > 0 ? L : D; d[o] = k[0]; d[o + 1] = k[1]; d[o + 2] = k[2]; d[o + 3] = Math.min(255, Math.abs(v) * 2 * amp * 255); }
+    q.putImageData(im, 0, 0); g.drawImage(c, x, y, cw * step, ch * step); c.width = 0;
+  }
+  function vignette(g, W, H, a = .34, cy = .55) { const gr = g.createRadialGradient(W / 2, H * cy, Math.min(W, H) * .36, W / 2, H * cy, Math.max(W, H) * .8); gr.addColorStop(0, 'rgba(32,14,52,0)'); gr.addColorStop(1, `rgba(32,14,52,${a})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  // ---------- scenery (bake)
+  function clouds(g, W, y0, y1, n, s, seed) {
+    const r = rng(seed);
+    for (let i = 0; i < n; i++) {
+      const cx = (i + .2 + r() * .6) * W / n, cy = mixN(y0, y1, r()), z = s * (.6 + r() * .6), np = 5 + (r() * 4 | 0);
+      g.fillStyle = 'rgba(176,170,214,.8)'; for (let j = 0; j < np; j++) { g.beginPath(); g.ellipse(cx + (j - np / 2) * z * .75, cy + z * .25, z * .9, z * .42, 0, 0, T); g.fill(); }
+      for (let j = 0; j < np; j++) { const e = Math.sin(j / (np - 1) * Math.PI), px = cx + (j - np / 2) * z * .75 + z * .1, py = cy - e * z * .55, pr = z * (.55 + .35 * e), gr = g.createRadialGradient(px + pr * .35, py - pr * .4, pr * .1, px, py, pr); gr.addColorStop(0, '#fffdf6'); gr.addColorStop(1, '#e6def1'); g.fillStyle = gr; g.beginPath(); g.arc(px, py, pr, 0, T); g.fill(); }
+    }
+  }
+  function ridge(g, x0, x1, y, amp, col, seed, rough = 60) { const n = noise(seed); g.fillStyle = col; g.beginPath(); g.moveTo(x0, y + 1); for (let x = x0; x <= x1 + 5; x += 5) g.lineTo(x, y - amp * (.25 + .75 * n(x / rough, seed)) - amp * .12 * n(x / 9, 3)); g.lineTo(x1 + 5, y + 1); g.fill(); }
+  // a round tree seen from the side: a trunk and lit clumps of leaves
+  function tree(g, x, y, s, col, r) {
+    g.fillStyle = '#5a3d2b'; g.beginPath(); g.moveTo(x - s * .07, y); g.lineTo(x - s * .04, y - s * .5); g.lineTo(x + s * .04, y - s * .5); g.lineTo(x + s * .08, y); g.fill();
+    const c = []; for (let i = 0; i < 11; i++) { const a = r() * T, d = Math.sqrt(r()) * s * .3; c.push([x + Math.cos(a) * d * 1.15, y - s * .72 + Math.sin(a) * d, s * (.13 + r() * .1)]); }
+    for (const [k, o] of [[-.45, 0], [0, .12], [.28, .34]]) for (const [cx, cy, cr] of c) { g.fillStyle = shade(col, k); g.beginPath(); g.arc(cx + cr * o, cy - cr * o, cr * (1 - o * 1.1), 0, T); g.fill(); }
+  }
+  // the same tree from above, with its shadow thrown down and left
+  function treeTop(g, x, y, s, col, r) {
+    g.fillStyle = 'rgba(28,10,48,.34)'; g.beginPath(); g.ellipse(x - s * .42, y + s * .42, s * .98, s * .9, .7, 0, T); g.fill();
+    const n = 9, a0 = r() * T, c = [[x, y, s * .6]]; for (let i = 0; i < n; i++) { const a = a0 + i * T / n, d = s * (.5 + r() * .14); c.push([x + Math.cos(a) * d, y + Math.sin(a) * d, s * (.32 + r() * .1)]); }
+    for (let i = 0; i < 5; i++) { const a = r() * T, d = s * r() * .4; c.push([x + Math.cos(a) * d, y + Math.sin(a) * d, s * (.22 + r() * .14)]); }
+    for (const [k, o] of [[-.5, 0], [-.1, .14], [.14, .36], [.34, .6]]) for (const [cx, cy, cr] of c) { const e = (cx - x - (cy - y)) / s; if (k > .1 && e < -.35) continue; g.fillStyle = shade(col, k); g.beginPath(); g.arc(cx + cr * o * .7, cy - cr * o * .7, cr * (1 - o * .95), 0, T); g.fill(); }
+  }
+  // a spectator, s px per metre: seat height at (x, y)
+  const SHIRT = ['#ff6a3d', '#1fb5e8', '#ffd23f', '#f7f3ea', '#6d7bff', '#3ccf8e', '#ff8fb1', '#c7d0e0', '#e0453a', '#2d3b6b'], SKIN = ['#e9b48a', '#a8673f', '#f0c9a0', '#7a4a2c', '#c98b5e'], HAIR = ['#2a1a12', '#5a3820', '#141010', '#c08a3e', '#8a8078'];
+  function fan(g, x, y, s, r, dim = 0) {
+    const p = a => { const c = a[r() * a.length | 0]; return dim ? shade(c, -dim) : c; }, sh = p(SHIRT), sk = p(SKIN), hr = p(HAIR), up = r() < .13;
+    if (s < 7) { g.fillStyle = sh; g.fillRect(x - s * .2, y - s * .62, s * .4, s * .62); g.fillStyle = sk; g.fillRect(x - s * .13, y - s * .92, s * .26, s * .3); g.fillStyle = hr; g.fillRect(x - s * .14, y - s, s * .28, s * .14); return; }
+    if (up) { g.strokeStyle = sk; g.lineWidth = s * .09; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - s * .16, y - s * .5); g.lineTo(x - s * .26, y - s * 1.02); g.moveTo(x + s * .16, y - s * .5); g.lineTo(x + s * .26, y - s * 1.02); g.stroke(); }
+    g.fillStyle = shade(sh, -.25); rr(g, x - s * .21, y - s * .62, s * .42, s * .64, s * .13); g.fill(); g.fillStyle = sh; rr(g, x - s * .1, y - s * .62, s * .31, s * .62, s * .12); g.fill();
+    g.fillStyle = sk; g.beginPath(); g.arc(x, y - s * .78, s * .14, 0, T); g.fill(); g.fillStyle = hr; g.beginPath(); g.arc(x - s * .01, y - s * .81, s * .15, Math.PI * .95, T * .98); g.fill();
+  }
+  // a tapered frond of leaflets from (x0, y0) through (mx, my) to (ex, ey)
+  function leaf(g, x0, y0, mx, my, ex, ey, w, col, dark) {
+    for (let i = 1; i < 16; i++) {
+      const t = i / 16, u = 1 - t, px = u * u * x0 + 2 * u * t * mx + t * t * ex, py = u * u * y0 + 2 * u * t * my + t * t * ey, tx = u * (mx - x0) + t * (ex - mx), ty = u * (my - y0) + t * (ey - my), n = Math.hypot(tx, ty) || 1, dx = tx / n, dy = ty / n, l = w * (1.2 + 3.4 * Math.sin(t * 2.89)), b = w * .32 * (1 - t * .5);
+      for (const s of [1, -1]) { g.fillStyle = (i + (s > 0 ? 0 : 1)) % 2 ? col : dark; g.beginPath(); g.moveTo(px - dx * b, py - dy * b); g.quadraticCurveTo(px + (dx * .3 - dy * s) * l * .6, py + (dy * .3 + dx * s) * l * .45 + l * .05, px + (dx * .55 - dy * s) * l, py + (dy * .55 + dx * s) * l * .75 + l * .45); g.quadraticCurveTo(px + (dx * .6 - dy * s) * l * .45, py + (dy * .6 + dx * s) * l * .35 + l * .25, px + dx * b, py + dy * b); g.fill(); }
+    }
+    g.strokeStyle = dark; g.lineWidth = Math.max(1.5, w * .22); g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
+  }
+  // dark leaves hanging into a corner of the frame. d: 1 from the left, -1 from the right
+  function fronds(g, x, y, k, d, col = '#1c4a30', dark = '#0f2c1d') { for (let i = 0; i < 4; i++) { const a = (d > 0 ? .15 : Math.PI - .15) + d * i * .34, l = k * (4.2 + i * .5); leaf(g, x, y, x + Math.cos(a) * l * .5, y + Math.sin(a) * l * .25, x + Math.cos(a) * l, y + Math.sin(a) * l * .5 + l * .3, k * .36, col, dark); } }
+  // bake: a lit sphere of radius r CSS px. paint(g, R) draws its pattern around (0, 0), clipped
+  function ball(r, dpr, col, paint, out = 1.4) {
+    const c = document.createElement('canvas'), d = c.width = c.height = Math.ceil((r + 2) * 2 * dpr), g = c.getContext('2d'), R = r * dpr;
+    g.translate(d / 2, d / 2); g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip(); g.fillStyle = col; g.fillRect(-R, -R, R * 2, R * 2); if (paint) paint(g, R);
+    const s = g.createRadialGradient(R * .38, -R * .42, R * .08, 0, 0, R * 1.08); s.addColorStop(0, 'rgba(255,252,240,.85)'); s.addColorStop(.22, 'rgba(255,250,235,.22)'); s.addColorStop(.55, 'rgba(60,24,90,.05)'); s.addColorStop(1, 'rgba(44,16,74,.62)'); g.fillStyle = s; g.fillRect(-R, -R, R * 2, R * 2); g.restore();
+    if (out) { g.strokeStyle = OUT; g.lineWidth = out * dpr; g.beginPath(); g.arc(0, 0, R, 0, T); g.stroke(); }
+    return c;
+  }
+  // ---------- effects: a fixed pool of dust, sparks and rings, in the game's own coordinates
+  const O = [0, 0, 0, 1];
+  function puffs(n) {
+    const p = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, u: 0, v: 0, w: 0, t: 1, l: 1, r: 1, c: '', ring: 0 })); let i = 0;
+    const next = () => p[i = (i + 1) % n];
+    return {
+      p, grav: 9,
+      burst(x, y, z, m, sp, cols, r = 2, life = .5) { while (m--) { const q = next(), a = Math.random() * T, s = sp * (.3 + Math.random() * .7); q.x = x; q.y = y; q.z = z; q.u = Math.cos(a) * s; q.v = Math.sin(a) * s; q.w = sp * (.2 + Math.random() * .8); q.t = 0; q.l = life * (.6 + Math.random() * .8); q.r = r * (.6 + Math.random()); q.c = cols[Math.random() * cols.length | 0]; q.ring = 0; } },
+      ring(x, y, z, r, col, life = .3) { const q = next(); q.x = x; q.y = y; q.z = z; q.u = q.v = q.w = 0; q.t = 0; q.l = life; q.ring = r; q.c = col; },
+      step(dt) { for (const q of p) if (q.t < q.l) { q.t += dt; if (!q.ring) { q.w -= this.grav * dt; q.x += q.u * dt; q.y += q.v * dt; q.z = Math.max(0, q.z + q.w * dt); } } },
+      live() { for (const q of p) if (q.t < q.l) return true; return false; },
+      clear() { for (const q of p) q.t = q.l = 1; },
+      draw(g, pt, flat = .4) { for (const q of p) if (q.t < q.l) { const k = q.t / q.l; pt(q.x, q.y, q.z, O); g.globalAlpha = 1 - k; if (q.ring) { const r = O[3] * q.ring * (.25 + k * .75); g.strokeStyle = q.c; g.lineWidth = 1 + 3 * (1 - k); g.beginPath(); g.ellipse(O[0], O[1], r, r * flat, 0, 0, T); g.stroke(); } else { g.fillStyle = q.c; g.beginPath(); g.arc(O[0], O[1], q.r, 0, T); g.fill(); } } g.globalAlpha = 1; },
+    };
+  }
+  // ---------- broadcast graphics
+  function txt(g, s, x, y, size, col, al = 'left', it = true, w = 800) { g.font = `${it ? 'italic ' : ''}${w} ${size}px ${FONT}`; g.textAlign = al; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * .16; g.strokeStyle = 'rgba(12,6,28,.85)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); }
+  // a dark plate with a soft drop shadow, a lit top edge and an optional colour chip on the left
+  function plate(g, x, y, w, h, chip, r = 8, col = '#16183a') {
+    g.fillStyle = 'rgba(10,6,30,.32)'; rr(g, x - 1, y + 3, w + 2, h, r); g.fill(); g.fillStyle = col; rr(g, x, y, w, h, r); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + r, y, w - r * 2, 1.5); if (chip) { g.fillStyle = chip; rr(g, x, y, Math.max(4, h * .13), h, Math.min(r, 3)); g.fill(); }
+  }
+  function banner(g, W, H, text, sub, age, col = '#ffd23f', alpha = 1, at = .32, max = 92) {
+    const sc = 1 + Math.max(0, .2 - age) * 1.8, a = cl(age * 7, 0, 1) * alpha; let fs = Math.min(max, H * .16); g.save(); g.font = `italic 900 100px ${FONT}`; fs = Math.min(fs, W * .84 / (g.measureText(text).width / 100 || 1));
+    g.globalAlpha = a; g.translate(W / 2, H * at); g.scale(sc, sc); g.rotate(-.035); g.font = `italic 900 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.fillStyle = 'rgba(20,10,40,.5)'; g.fillText(text, fs * .07, fs * .1); g.lineWidth = fs * .16; g.strokeStyle = '#1a0e24'; g.strokeText(text, 0, 0); g.fillStyle = shade(col, .55); g.fillText(text, 0, -fs * .025); g.fillStyle = col; g.fillText(text, 0, fs * .012);
+    if (sub) { let s = Math.max(14, fs * .29); g.font = `700 ${s}px ${FONT}`; const w = g.measureText(sub).width; if (w > W * .86) s *= W * .86 / w; txt(g, sub, 0, fs * .74, s, '#fff', 'center', false, 700); }
+    g.restore();
+  }
+  function prompt(g, W, text, y, size) {
+    let fs = size || (W < 600 ? 13 : 15); g.font = `700 ${fs}px ${FONT}`; const m = g.measureText(text).width; if (m > W - 52) { fs = Math.max(9, fs * (W - 52) / m); g.font = `700 ${fs}px ${FONT}`; }
+    const w = g.measureText(text).width + fs * 2.2, h = fs * 2.2; g.fillStyle = 'rgba(16,10,34,.84)'; rr(g, W / 2 - w / 2, y - h / 2, w, h, h / 2); g.fill(); g.fillStyle = '#f4f1ff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, y + 1);
+  }
+  return { OUT, FONT, SKIN, HAIR, SHIRT, rng, noise, shade, mix, rgb, rr, grad, glow, grain, vignette, clouds, ridge, tree, treeTop, fan, leaf, fronds, ball, puffs, txt, plate, banner, prompt };
+})();
+
+// base.js: Chess on top of shared/core.js: storage, settings, key map, input and the game's sounds
+
+const ST = store('chess.');
+const { load, save } = ST;
+
+// dots: show where the picked piece can go. coords: file and rank letters on the board. theme: board colours (THEMES in render.js)
+// turn: in a two-player game, turn the board to face whoever is to move
+const SETTINGS = ST.settings({ sound: 1, dots: 1, coords: 1, theme: 0, turn: 0 });
+const saveSettings = () => save('settings', SETTINGS);
+
+// Chess is turn based, so one set of keys serves both players. The cursor moves with the arrows or W A S D,
+// the main action picks up and puts down, the second action lets go of the picked piece, x takes a move back and y asks for a hint
+// keys follow the resort's control standard (CONTROLS.md, KEYSET in shared/core.js)
+const KEYS = stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', back: 'b', undo: 'x', hint: 'y' });
+const Input = createInput(KEYS, ST);
+const pollCore = Input.poll;
+// on top of the core's poll: gamepad X takes back and Y asks for a hint. Setting s after the core's poll keeps pr() working,
+// because the next poll copies s into p before it reads the keys again
+Input.poll = dt => {
+  pollCore.call(Input, dt);
+  if (!Input.gp) return;
+  for (const g of Input.gp) {
+    if (!g || !g.connected) continue;
+    if (g.buttons[2] && g.buttons[2].pressed) { Input.s.undo = true; Input.active = true; }
+    if (g.buttons[3] && g.buttons[3].pressed) { Input.s.hint = true; Input.active = true; }
+  }
+};
+
+const Sfx = (() => {
+  const syn = createSynth(() => SETTINGS.sound), { live, now, noise, tone } = syn;
+  return {
+    unlock: syn.unlock, setOn: syn.setOn, hold: syn.hold,
+    blip(h = 1) { if (!live()) return; tone(now(), 520 * h, 0.07, 0.07, 'triangle'); },
+    // a wooden piece set down on the board
+    place() { if (!live()) return; const t = now(); noise(t, 0.05, 1900, 3, 0.22); tone(t, 260, 0.06, 0.08, 'triangle', 0.7); },
+    // a capture: the knock of two pieces and the board
+    take() { if (!live()) return; const t = now(); noise(t, 0.07, 1300, 2.5, 0.3); tone(t, 180, 0.1, 0.12, 'triangle', 0.6); noise(t + 0.06, 0.05, 2200, 3, 0.15); },
+    castle() { if (!live()) return; const t = now(); noise(t, 0.05, 1900, 3, 0.2); noise(t + 0.11, 0.05, 1700, 3, 0.2); },
+    check() { if (!live()) return; const t = now(); tone(t, 880, 0.35, 0.07, 'sine'); tone(t + 0.08, 1320, 0.35, 0.05, 'sine'); },
+    nope() { if (!live()) return; tone(now(), 170, 0.12, 0.08, 'square', 0.8); },
+    win() { if (!live()) return; const t = now(); [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.12, f, 0.4, 0.1, 'triangle')); },
+    lose() { if (!live()) return; const t = now(); [392, 330, 262].forEach((f, i) => tone(t + i * 0.16, f, 0.4, 0.09, 'triangle')); },
+    draw() { if (!live()) return; const t = now(); [440, 440 * 1.25].forEach((f, i) => tone(t + i * 0.16, f, 0.5, 0.08, 'sine')); },
+  };
+})();
+
+// engine.js: the rules of chess and the CPU's search, in one self-contained function with no DOM and no globals,
+// so the same code runs on the page (rules), in a Web Worker (the CPU thinking off the main thread) and in Node (tests)
+// makeEngine() returns the API. The board is 0x88: square = rank * 16 + file, rank 0 is White's back rank, a1 = 0, h8 = 119
+// Pieces: type 1 pawn, 2 knight, 3 bishop, 4 rook, 5 queen, 6 king, plus 8 for Black. 0 is an empty square
+function makeEngine() {
+  'use strict';
+  const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6, BLACK = 8;
+  const F_CAP = 1, F_EP = 2, F_CASTLE = 4, F_DOUBLE = 8, F_PROMO = 16;
+  // a move is one integer: from (7 bits), to (7 bits), promotion type (3 bits), flags (5 bits), captured piece (4 bits)
+  const mv = (f, t, promo, flags, cap) => f | (t << 7) | (promo << 14) | (flags << 17) | (cap << 22);
+  const mFrom = m => m & 127, mTo = m => (m >> 7) & 127, mPromo = m => (m >> 14) & 7, mFlags = m => (m >> 17) & 31, mCap = m => (m >> 22) & 15;
+  const KN = [33, 31, 18, 14, -33, -31, -18, -14], KG = [1, -1, 16, -16, 17, 15, -17, -15], DIAG = [17, 15, -17, -15], ORTH = [1, -1, 16, -16];
+  const sqName = s => 'abcdefgh'[s & 7] + ((s >> 4) + 1);
+  const sqOf = n => (n.charCodeAt(1) - 49) * 16 + (n.charCodeAt(0) - 97);
+  const LETTER = ' pnbrqk';
+  // castling rights lost when a piece leaves or a rook is taken on these squares: 1 White short, 2 White long, 4 Black short, 8 Black long
+  const CASTLE_MASK = new Uint8Array(128).fill(15);
+  CASTLE_MASK[4] = 15 & ~3; CASTLE_MASK[7] = 15 & ~1; CASTLE_MASK[0] = 15 & ~2; CASTLE_MASK[116] = 15 & ~12; CASTLE_MASK[119] = 15 & ~4; CASTLE_MASK[112] = 15 & ~8;
+
+  // ---------- Zobrist keys: two 32-bit halves, so a position's key is (h1, h2). Fixed seed, the same in every copy of the engine
+  let seed = 0x9e3779b9;
+  const r32 = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed; };
+  const Z1 = new Uint32Array(16 * 128), Z2 = new Uint32Array(16 * 128);
+  for (let i = 0; i < Z1.length; i++) { Z1[i] = r32(); Z2[i] = r32(); }
+  const ZS1 = r32(), ZS2 = r32(), ZC1 = new Uint32Array(16), ZC2 = new Uint32Array(16), ZE1 = new Uint32Array(8), ZE2 = new Uint32Array(8);
+  for (let i = 0; i < 16; i++) { ZC1[i] = r32(); ZC2[i] = r32(); }
+  for (let i = 0; i < 8; i++) { ZE1[i] = r32(); ZE2[i] = r32(); }
+
+  // ---------- a position
+  class Pos {
+    constructor() {
+      this.b = new Int8Array(128); this.side = 0; this.castle = 0; this.ep = -1; this.half = 0; this.full = 1;
+      this.k = [4, 116]; this.h1 = 0; this.h2 = 0;
+      // undo stack and the key history for repetitions
+      this.st = []; this.hist1 = []; this.hist2 = [];
+    }
+    rehash() {
+      let a = 0, c = 0;
+      for (let s = 0; s < 128; s++) if (!(s & 0x88) && this.b[s]) { a ^= Z1[this.b[s] * 128 + s]; c ^= Z2[this.b[s] * 128 + s]; }
+      if (this.side) { a ^= ZS1; c ^= ZS2; }
+      a ^= ZC1[this.castle]; c ^= ZC2[this.castle];
+      if (this.ep >= 0) { a ^= ZE1[this.ep & 7]; c ^= ZE2[this.ep & 7]; }
+      this.h1 = a >>> 0; this.h2 = c >>> 0;
+    }
+    // is square s attacked by colour by (0 White, 1 Black)?
+    attacked(s, by) {
+      const b = this.b, c = by ? BLACK : 0;
+      // pawns attack diagonally forward, so look one rank back from s
+      const pd = by ? 16 : -16;
+      for (const d of [pd + 1, pd - 1]) { const t = s + d; if (!(t & 0x88) && b[t] === (c | P)) return true; }
+      for (const d of KN) { const t = s + d; if (!(t & 0x88) && b[t] === (c | N)) return true; }
+      for (const d of KG) { const t = s + d; if (!(t & 0x88) && b[t] === (c | K)) return true; }
+      for (const d of DIAG) for (let t = s + d; !(t & 0x88); t += d) { const p = b[t]; if (p) { if (p === (c | B) || p === (c | Q)) return true; break; } }
+      for (const d of ORTH) for (let t = s + d; !(t & 0x88); t += d) { const p = b[t]; if (p) { if (p === (c | R) || p === (c | Q)) return true; break; } }
+      return false;
+    }
+    inCheck(side = this.side) { return this.attacked(this.k[side], side ^ 1); }
+    // pseudo-legal moves into out (an array), captures only when caps. Returns out
+    gen(out, caps) {
+      const b = this.b, us = this.side, them = us ^ 1, uc = us ? BLACK : 0;
+      const own = p => p && (p >> 3) === us, foe = p => p && (p >> 3) === them;
+      for (let s = 0; s < 128; s++) {
+        if (s & 0x88) { s += 7; continue; }
+        const p = b[s]; if (!own(p)) continue;
+        const t = p & 7;
+        if (t === P) {
+          const fw = us ? -16 : 16, r = s >> 4, last = us ? 1 : 6, start = us ? 6 : 1;
+          const one = s + fw;
+          if (!(one & 0x88) && !b[one]) {
+            if (r === last) { for (const pr of [Q, N, R, B]) out.push(mv(s, one, pr, F_PROMO, 0)); }
+            else if (!caps) {
+              out.push(mv(s, one, 0, 0, 0));
+              if (r === start && !b[one + fw]) out.push(mv(s, one + fw, 0, F_DOUBLE, 0));
+            }
+          }
+          for (const d of [fw + 1, fw - 1]) {
+            const to = s + d; if (to & 0x88) continue;
+            if (foe(b[to])) {
+              if (r === last) for (const pr of [Q, N, R, B]) out.push(mv(s, to, pr, F_PROMO | F_CAP, b[to]));
+              else out.push(mv(s, to, 0, F_CAP, b[to]));
+            } else if (to === this.ep) out.push(mv(s, to, 0, F_CAP | F_EP, them ? BLACK | P : P));
+          }
+        } else if (t === N || t === K) {
+          for (const d of t === N ? KN : KG) {
+            const to = s + d; if (to & 0x88) continue;
+            const q = b[to];
+            if (!q) { if (!caps) out.push(mv(s, to, 0, 0, 0)); } else if (foe(q)) out.push(mv(s, to, 0, F_CAP, q));
+          }
+          if (t === K && !caps) {
+            // castling: the rights, empty squares between, and the king not passing through or out of check
+            const home = us ? 116 : 4, rights = this.castle >> (us * 2);
+            if (s === home && (rights & 3)) {
+              if ((rights & 1) && !b[home + 1] && !b[home + 2] && b[home + 3] === (uc | R) && !this.attacked(home, them) && !this.attacked(home + 1, them) && !this.attacked(home + 2, them))
+                out.push(mv(home, home + 2, 0, F_CASTLE, 0));
+              if ((rights & 2) && !b[home - 1] && !b[home - 2] && !b[home - 3] && b[home - 4] === (uc | R) && !this.attacked(home, them) && !this.attacked(home - 1, them) && !this.attacked(home - 2, them))
+                out.push(mv(home, home - 2, 0, F_CASTLE, 0));
+            }
+          }
+        } else {
+          const dirs = t === B ? DIAG : t === R ? ORTH : KG;
+          for (const d of dirs) for (let to = s + d; !(to & 0x88); to += d) {
+            const q = b[to];
+            if (!q) { if (!caps) out.push(mv(s, to, 0, 0, 0)); continue; }
+            if (foe(q)) out.push(mv(s, to, 0, F_CAP, q));
+            break;
+          }
+        }
+      }
+      return out;
+    }
+    // plays m. Returns false (and takes it back) when it leaves the mover's king in check
+    make(m) {
+      const b = this.b, f = mFrom(m), t = mTo(m), fl = mFlags(m), us = this.side, p = b[f];
+      this.st.push(this.castle, this.ep, this.half, this.h1, this.h2, m);
+      this.hist1.push(this.h1); this.hist2.push(this.h2);
+      let h1 = this.h1, h2 = this.h2;
+      const zx = (pc, s) => { h1 ^= Z1[pc * 128 + s]; h2 ^= Z2[pc * 128 + s]; };
+      if (this.ep >= 0) { h1 ^= ZE1[this.ep & 7]; h2 ^= ZE2[this.ep & 7]; }
+      h1 ^= ZC1[this.castle]; h2 ^= ZC2[this.castle];
+      if (fl & F_EP) { const cs = t + (us ? 16 : -16); zx(b[cs], cs); b[cs] = 0; }
+      else if (b[t]) zx(b[t], t);
+      zx(p, f); b[f] = 0;
+      const np = fl & F_PROMO ? (p & BLACK) | mPromo(m) : p;
+      b[t] = np; zx(np, t);
+      if ((p & 7) === K) this.k[us] = t;
+      if (fl & F_CASTLE) {
+        const rf = t > f ? t + 1 : t - 2, rt = t > f ? t - 1 : t + 1, rk = b[rf];
+        zx(rk, rf); b[rf] = 0; b[rt] = rk; zx(rk, rt);
+      }
+      this.castle &= CASTLE_MASK[f] & CASTLE_MASK[t];
+      this.ep = fl & F_DOUBLE ? (f + t) >> 1 : -1;
+      this.half = (p & 7) === P || (fl & F_CAP) ? 0 : this.half + 1;
+      if (us) this.full++;
+      this.side ^= 1; h1 ^= ZS1; h2 ^= ZS2;
+      h1 ^= ZC1[this.castle]; h2 ^= ZC2[this.castle];
+      if (this.ep >= 0) { h1 ^= ZE1[this.ep & 7]; h2 ^= ZE2[this.ep & 7]; }
+      this.h1 = h1 >>> 0; this.h2 = h2 >>> 0;
+      if (this.attacked(this.k[us], us ^ 1)) { this.unmake(); return false; }
+      return true;
+    }
+    unmake() {
+      const st = this.st, m = st.pop(), b = this.b;
+      this.h2 = st.pop(); this.h1 = st.pop(); this.half = st.pop(); this.ep = st.pop(); this.castle = st.pop();
+      this.hist1.pop(); this.hist2.pop();
+      this.side ^= 1; const us = this.side;
+      if (us) this.full--;
+      const f = mFrom(m), t = mTo(m), fl = mFlags(m);
+      let p = b[t]; if (fl & F_PROMO) p = (p & BLACK) | P;
+      b[f] = p; b[t] = 0;
+      if ((p & 7) === K) this.k[us] = f;
+      if (fl & F_EP) b[t + (us ? 16 : -16)] = mCap(m);
+      else if (fl & F_CAP) b[t] = mCap(m);
+      if (fl & F_CASTLE) { const rf = t > f ? t + 1 : t - 2, rt = t > f ? t - 1 : t + 1; b[rf] = b[rt]; b[rt] = 0; }
+    }
+    // a pass, for null-move pruning in the search
+    makeNull() {
+      this.st.push(this.castle, this.ep, this.half, this.h1, this.h2, -1); this.hist1.push(this.h1); this.hist2.push(this.h2);
+      let h1 = this.h1 ^ ZS1, h2 = this.h2 ^ ZS2;
+      if (this.ep >= 0) { h1 ^= ZE1[this.ep & 7]; h2 ^= ZE2[this.ep & 7]; }
+      this.ep = -1; this.half++; this.side ^= 1; this.h1 = h1 >>> 0; this.h2 = h2 >>> 0;
+    }
+    unmakeNull() {
+      const st = this.st; st.pop(); this.h2 = st.pop(); this.h1 = st.pop(); this.half = st.pop(); this.ep = st.pop(); this.castle = st.pop();
+      this.hist1.pop(); this.hist2.pop(); this.side ^= 1;
+    }
+    legal() { const out = [], res = []; this.gen(out, false); for (const m of out) if (this.make(m)) { this.unmake(); res.push(m); } return res; }
+    // how often this position has stood before with the same side to move, counting back to the last pawn move or capture
+    reps() {
+      let n = 0; const H1 = this.hist1, H2 = this.hist2, L = H1.length;
+      for (let i = L - 2, k = 0; i >= 0 && k + 2 <= this.half; i -= 2, k += 2) if (H1[i] === this.h1 && H2[i] === this.h2) n++;
+      return n;
+    }
+    // no side can mate: kings alone, a king and one minor piece, or bishops all on squares of one colour
+    insufficient() {
+      let minors = 0, bishopsColour = -1, mixed = false;
+      for (let s = 0; s < 128; s++) {
+        if (s & 0x88) continue; const t = this.b[s] & 7;
+        if (!t || t === K) continue;
+        if (t === P || t === R || t === Q) return false;
+        minors++;
+        if (t === B) { const c = ((s >> 4) + (s & 7)) & 1; if (bishopsColour < 0) bishopsColour = c; else if (c !== bishopsColour) mixed = true; }
+        else mixed = true;
+      }
+      if (minors <= 1) return true;
+      return !mixed;
+    }
+    fen() {
+      let s = '';
+      for (let r = 7; r >= 0; r--) {
+        let e = 0;
+        for (let f = 0; f < 8; f++) {
+          const p = this.b[r * 16 + f];
+          if (!p) { e++; continue; }
+          if (e) { s += e; e = 0; }
+          const l = LETTER[p & 7]; s += p & BLACK ? l : l.toUpperCase();
+        }
+        if (e) s += e; if (r) s += '/';
+      }
+      const c = (this.castle & 1 ? 'K' : '') + (this.castle & 2 ? 'Q' : '') + (this.castle & 4 ? 'k' : '') + (this.castle & 8 ? 'q' : '');
+      return `${s} ${this.side ? 'b' : 'w'} ${c || '-'} ${this.ep >= 0 ? sqName(this.ep) : '-'} ${this.half} ${this.full}`;
+    }
+  }
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  function fromFen(fen) {
+    const p = new Pos(), [bd, side, cas, ep, half, full] = fen.trim().split(/\s+/);
+    let r = 7, f = 0;
+    for (const ch of bd) {
+      if (ch === '/') { r--; f = 0; continue; }
+      if (ch >= '1' && ch <= '8') { f += +ch; continue; }
+      const t = LETTER.indexOf(ch.toLowerCase()), pc = t | (ch === ch.toLowerCase() ? BLACK : 0);
+      p.b[r * 16 + f] = pc; if (t === K) p.k[pc & BLACK ? 1 : 0] = r * 16 + f; f++;
+    }
+    p.side = side === 'b' ? 1 : 0;
+    p.castle = (cas || '-').split('').reduce((a, c) => a | ({ K: 1, Q: 2, k: 4, q: 8 }[c] || 0), 0);
+    p.ep = ep && ep !== '-' ? sqOf(ep) : -1;
+    p.half = +half || 0; p.full = +full || 1;
+    p.rehash();
+    return p;
+  }
+  function perft(p, d) {
+    if (!d) return 1;
+    const ms = p.gen([], false); let n = 0;
+    for (const m of ms) if (p.make(m)) { n += d === 1 ? 1 : perft(p, d - 1); p.unmake(); }
+    return n;
+  }
+
+  // ---------- notation
+  const uci = m => sqName(mFrom(m)) + sqName(mTo(m)) + (mFlags(m) & F_PROMO ? LETTER[mPromo(m)] : '');
+  function fromUci(p, s) { for (const m of p.legal()) if (uci(m) === s) return m; return 0; }
+  // standard algebraic notation, with + for check and # for mate. legal: p's legal moves (passed in to save work)
+  function san(p, m, legal = p.legal()) {
+    const f = mFrom(m), t = mTo(m), fl = mFlags(m), pc = p.b[f] & 7;
+    let s;
+    if (fl & F_CASTLE) s = t > f ? 'O-O' : 'O-O-O';
+    else {
+      const cap = fl & F_CAP;
+      if (pc === P) s = (cap ? 'abcdefgh'[f & 7] + 'x' : '') + sqName(t) + (fl & F_PROMO ? '=' + LETTER[mPromo(m)].toUpperCase() : '');
+      else {
+        // name the file, rank or both when another piece of the same kind could go to the same square
+        let sameFile = false, sameRank = false, other = false;
+        for (const o of legal) {
+          if (o === m || mTo(o) !== t || mFrom(o) === f || (p.b[mFrom(o)] & 7) !== pc) continue;
+          other = true; if ((mFrom(o) & 7) === (f & 7)) sameFile = true; if ((mFrom(o) >> 4) === (f >> 4)) sameRank = true;
+        }
+        const dis = !other ? '' : !sameFile ? 'abcdefgh'[f & 7] : !sameRank ? String((f >> 4) + 1) : sqName(f);
+        s = LETTER[pc].toUpperCase() + dis + (cap ? 'x' : '') + sqName(t);
+      }
+    }
+    p.make(m);
+    if (p.inCheck()) s += p.legal().length ? '+' : '#';
+    p.unmake();
+    return s;
+  }
+  // where a game stands: 'play', or the way it ended. Draws by repetition and the fifty-move rule are automatic here
+  function status(p) {
+    const legal = p.legal();
+    if (!legal.length) return p.inCheck() ? 'mate' : 'stalemate';
+    if (p.half >= 100) return 'fifty';
+    if (p.reps() >= 2) return 'repetition';
+    if (p.insufficient()) return 'material';
+    return 'play';
+  }
+
+  // ---------- evaluation: material and piece-square values, centipawns from the side to move. Tables are from White's side, a8 first
+  const VAL = [0, 100, 320, 330, 500, 900, 0];
+  const PST_TXT = {
+    1: `0 0 0 0 0 0 0 0|50 50 50 50 50 50 50 50|10 10 20 30 30 20 10 10|5 5 10 25 25 10 5 5|0 0 0 20 20 0 0 0|5 -5 -10 0 0 -10 -5 5|5 10 10 -20 -20 10 10 5|0 0 0 0 0 0 0 0`,
+    2: `-50 -40 -30 -30 -30 -30 -40 -50|-40 -20 0 0 0 0 -20 -40|-30 0 10 15 15 10 0 -30|-30 5 15 20 20 15 5 -30|-30 0 15 20 20 15 0 -30|-30 5 10 15 15 10 5 -30|-40 -20 0 5 5 0 -20 -40|-50 -40 -30 -30 -30 -30 -40 -50`,
+    3: `-20 -10 -10 -10 -10 -10 -10 -20|-10 0 0 0 0 0 0 -10|-10 0 5 10 10 5 0 -10|-10 5 5 10 10 5 5 -10|-10 0 10 10 10 10 0 -10|-10 10 10 10 10 10 10 -10|-10 5 0 0 0 0 5 -10|-20 -10 -10 -10 -10 -10 -10 -20`,
+    4: `0 0 0 0 0 0 0 0|5 10 10 10 10 10 10 5|-5 0 0 0 0 0 0 -5|-5 0 0 0 0 0 0 -5|-5 0 0 0 0 0 0 -5|-5 0 0 0 0 0 0 -5|-5 0 0 0 0 0 0 -5|0 0 0 5 5 0 0 0`,
+    5: `-20 -10 -10 -5 -5 -10 -10 -20|-10 0 0 0 0 0 0 -10|-10 0 5 5 5 5 0 -10|-5 0 5 5 5 5 0 -5|0 0 5 5 5 5 0 -5|-10 5 5 5 5 5 0 -10|-10 0 5 0 0 0 0 -10|-20 -10 -10 -5 -5 -10 -10 -20`,
+    6: `-30 -40 -40 -50 -50 -40 -40 -30|-30 -40 -40 -50 -50 -40 -40 -30|-30 -40 -40 -50 -50 -40 -40 -30|-30 -40 -40 -50 -50 -40 -40 -30|-20 -30 -30 -40 -40 -30 -30 -20|-10 -20 -20 -20 -20 -20 -20 -10|20 20 0 0 0 0 20 20|20 30 10 0 0 10 30 20`,
+    7: `-50 -40 -30 -20 -20 -30 -40 -50|-30 -20 -10 0 0 -10 -20 -30|-30 -10 20 30 30 20 -10 -30|-30 -10 30 40 40 30 -10 -30|-30 -10 30 40 40 30 -10 -30|-30 -10 20 30 30 20 -10 -30|-30 -30 0 0 0 0 -30 -30|-50 -30 -30 -30 -30 -30 -30 -50`,
+  };
+  // PST[t][colour][square]: the value for a piece of type t (7 is the king in the endgame) of that colour on that 0x88 square
+  const PST = [];
+  for (let t = 1; t <= 7; t++) {
+    const rows = PST_TXT[t].split('|').map(r => r.trim().split(/\s+/).map(Number)), w = new Int16Array(128), bl = new Int16Array(128);
+    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { w[r * 16 + f] = rows[7 - r][f]; bl[r * 16 + f] = rows[r][f]; }
+    PST[t] = [w, bl];
+  }
+  const PHASE = [0, 0, 1, 1, 2, 4, 0];   // 24 at the start, 0 with only kings and pawns
+  function evaluate(p) {
+    const b = p.b; let mg = 0, eg = 0, phase = 0, bish0 = 0, bish1 = 0;
+    for (let s = 0; s < 128; s++) {
+      if (s & 0x88) { s += 7; continue; }
+      const pc = b[s]; if (!pc) continue;
+      const t = pc & 7, c = pc >> 3, sg = c ? -1 : 1;
+      phase += PHASE[t];
+      if (t === K) { mg += sg * PST[6][c][s]; eg += sg * PST[7][c][s]; continue; }
+      const v = VAL[t] + PST[t][c][s]; mg += sg * v; eg += sg * v;
+      if (t === B) { if (c) bish1++; else bish0++; }
+      // passed pawns grow in the endgame: no enemy pawn ahead on this file or the next ones
+      if (t === P) {
+        const fw = c ? -16 : 16, enemy = c ? P : BLACK | P; let passed = true;
+        for (let q = s + fw; !(q & 0x88) && passed; q += fw) for (const d of [-1, 0, 1]) { const x = q + d; if (!(x & 0x88) && b[x] === enemy) { passed = false; break; } }
+        if (passed) { const adv = c ? 6 - (s >> 4) : (s >> 4) - 1; eg += sg * (10 + adv * adv * 4); mg += sg * adv * 3; }
+      }
+    }
+    if (bish0 >= 2) { mg += 30; eg += 40; } if (bish1 >= 2) { mg -= 30; eg -= 40; }
+    phase = Math.min(phase, 24);
+    const sc = (mg * phase + eg * (24 - phase)) / 24;
+    return (p.side ? -sc : sc) + 10;   // a small bonus for having the move
+  }
+  // material of each colour in pawns (for the captured pieces bar)
+  function material(p) { const m = [0, 0]; for (let s = 0; s < 128; s++) if (!(s & 0x88) && p.b[s]) m[p.b[s] >> 3] += [0, 1, 3, 3, 5, 9, 0][p.b[s] & 7]; return m; }
+
+  // ---------- search: iterative deepening negamax with alpha-beta, a transposition table, quiescence on captures,
+  // null-move pruning, late-move reductions, killer moves and a history table
+  const MATE = 30000, INF = 32000, TT_N = 1 << 18, TT_MASK = TT_N - 1;
+  const ttK1 = new Uint32Array(TT_N), ttK2 = new Uint32Array(TT_N), ttM = new Int32Array(TT_N), ttS = new Int16Array(TT_N), ttD = new Int8Array(TT_N), ttF = new Uint8Array(TT_N);
+  const killers = new Int32Array(128 * 2), hist = new Int32Array(16 * 128);
+  let nodes = 0, stopAt = 0, nodeCap = Infinity, stopped = false, now = () => Date.now();
+  function ttStore(p, d, sc, fl, m, ply) {
+    const i = p.h1 & TT_MASK;
+    if (ttK1[i] === p.h1 && ttK2[i] === p.h2 && ttD[i] > d && ttM[i]) return;
+    // mate scores are kept relative to this node
+    if (sc > MATE - 200) sc += ply; else if (sc < -MATE + 200) sc -= ply;
+    ttK1[i] = p.h1; ttK2[i] = p.h2; ttS[i] = sc; ttD[i] = d; ttF[i] = fl; ttM[i] = m;
+  }
+  const scoreMoves = (p, ms, tm, ply, sc) => {
+    for (let i = 0; i < ms.length; i++) {
+      const m = ms[i];
+      if (m === tm) sc[i] = 1e7;
+      else if (mFlags(m) & F_CAP) sc[i] = 1e6 + VAL[mCap(m) & 7] * 10 - VAL[p.b[mFrom(m)] & 7] / 10;
+      else if (mFlags(m) & F_PROMO) sc[i] = 9e5 + mPromo(m);
+      else if (m === killers[ply * 2]) sc[i] = 8e5; else if (m === killers[ply * 2 + 1]) sc[i] = 7e5;
+      else sc[i] = hist[p.b[mFrom(m)] * 128 + mTo(m)];
+    }
+  };
+  // selection sort step: brings the best remaining move to index i
+  const pick = (ms, sc, i) => { let bi = i; for (let j = i + 1; j < ms.length; j++) if (sc[j] > sc[bi]) bi = j; if (bi !== i) { const t = ms[i]; ms[i] = ms[bi]; ms[bi] = t; const u = sc[i]; sc[i] = sc[bi]; sc[bi] = u; } };
+  function checkTime() { if ((nodes & 1023) === 0 && (now() > stopAt || nodes > nodeCap)) stopped = true; }
+  function quiesce(p, a, bt, ply) {
+    nodes++; checkTime(); if (stopped) return 0;
+    const stand = evaluate(p);
+    if (stand >= bt) return stand;
+    if (stand > a) a = stand;
+    if (ply > 60) return stand;
+    const ms = p.gen([], true), sc = new Array(ms.length); scoreMoves(p, ms, 0, Math.min(ply, 127), sc);
+    for (let i = 0; i < ms.length; i++) {
+      pick(ms, sc, i); const m = ms[i];
+      // delta pruning: a capture that cannot lift the score to alpha even with a margin is skipped
+      if (!(mFlags(m) & F_PROMO) && stand + VAL[mCap(m) & 7] + 200 < a) continue;
+      if (!p.make(m)) continue;
+      const s = -quiesce(p, -bt, -a, ply + 1); p.unmake();
+      if (stopped) return 0;
+      if (s >= bt) return s;
+      if (s > a) a = s;
+    }
+    return a;
+  }
+  function search(p, d, a, bt, ply, nullOk) {
+    if (ply && (p.half >= 100 || p.reps() >= 1 || p.insufficient())) return 0;
+    const check = p.inCheck();
+    if (check) d++;
+    if (d <= 0) return quiesce(p, a, bt, ply);
+    nodes++; checkTime(); if (stopped) return 0;
+    const i = p.h1 & TT_MASK; let tm = 0;
+    if (ttK1[i] === p.h1 && ttK2[i] === p.h2) {
+      tm = ttM[i];
+      if (ply && ttD[i] >= d) {
+        let s = ttS[i]; if (s > MATE - 200) s -= ply; else if (s < -MATE + 200) s += ply;
+        if (ttF[i] === 0) return s; if (ttF[i] === 1 && s >= bt) return s; if (ttF[i] === 2 && s <= a) return s;
+      }
+    }
+    // null move: if passing still fails high, this node is good enough. Not in check, not near zugzwang (pieces besides pawns)
+    if (nullOk && !check && d >= 3 && ply && bt < MATE - 200) {
+      let big = 0; for (let s = 0; s < 128; s++) if (!(s & 0x88) && p.b[s] && (p.b[s] >> 3) === p.side && (p.b[s] & 7) > P && (p.b[s] & 7) < K) { big = 1; break; }
+      if (big && evaluate(p) >= bt) {
+        p.makeNull(); const s = -search(p, d - 3, -bt, -bt + 1, ply + 1, false); p.unmakeNull();
+        if (stopped) return 0;
+        if (s >= bt) return s;
+      }
+    }
+    const ms = p.gen([], false), sc = new Array(ms.length); scoreMoves(p, ms, tm, Math.min(ply, 127), sc);
+    let best = -INF, bm = 0, legal = 0; const a0 = a;
+    for (let k = 0; k < ms.length; k++) {
+      pick(ms, sc, k); const m = ms[k];
+      if (!p.make(m)) continue;
+      legal++;
+      let s;
+      const quiet = !(mFlags(m) & (F_CAP | F_PROMO));
+      if (legal === 1) s = -search(p, d - 1, -bt, -a, ply + 1, true);
+      else {
+        // late quiet moves are searched shallower first, then again in full if they look good
+        const red = quiet && !check && d >= 3 && legal > 3 && !p.inCheck() ? 1 + (legal > 8 ? 1 : 0) : 0;
+        s = -search(p, d - 1 - red, -a - 1, -a, ply + 1, true);
+        if (s > a && (red || s < bt)) s = -search(p, d - 1, -bt, -a, ply + 1, true);
+      }
+      p.unmake();
+      if (stopped) return 0;
+      if (s > best) { best = s; bm = m; }
+      if (s > a) a = s;
+      if (a >= bt) {
+        if (quiet) { const kp = Math.min(ply, 127) * 2; if (killers[kp] !== m) { killers[kp + 1] = killers[kp]; killers[kp] = m; } hist[p.b[mFrom(m)] * 128 + mTo(m)] += d * d; }
+        break;
+      }
+    }
+    if (!legal) return check ? -MATE + ply : 0;
+    ttStore(p, d, best, best >= bt ? 1 : best <= a0 ? 2 : 0, bm, ply);
+    return best;
+  }
+  // the CPU's move. o: {depth, ms, nodes, noise (centipawns of random scatter on the root moves), seed}
+  // Returns {move (uci), score, depth, nodes, pv}. With noise the root moves are scored at the last finished depth
+  // with scatter added, so a weak level chooses among moves it judges close, and sometimes a worse one
+  function think(fen, prev, o) {
+    const p = fromFen(fen);
+    // the keys of earlier positions, for repetitions: prev is a list of [h1, h2]
+    if (prev) for (const [a, c] of prev) { p.hist1.push(a); p.hist2.push(c); }
+    const legal = p.legal();
+    if (!legal.length) return null;
+    const t0 = now(); stopAt = t0 + (o.ms || 1e9); nodeCap = o.nodes || Infinity; stopped = false; nodes = 0;
+    killers.fill(0); for (let i = 0; i < hist.length; i++) hist[i] >>= 2;
+    let rs = o.seed >>> 0 || (Math.random() * 4294967296) >>> 0;
+    const rand = () => { rs ^= rs << 13; rs >>>= 0; rs ^= rs >>> 17; rs ^= rs << 5; rs >>>= 0; return rs / 4294967296; };
+    const gauss = () => { let u = 0, v = 0; while (!u) u = rand(); while (!v) v = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * v); };
+    // root: with noise every legal move gets an exact score (a full window), so the scatter compares real values.
+    // Without noise it is plain alpha-beta: a move that fails low only has an upper bound, so the best move is kept by index
+    let scores = legal.map(() => 0), done = 0, bestScore = 0, bestI = 0;
+    const maxD = o.depth || 64;
+    for (let d = 1; d <= maxD; d++) {
+      const cur = new Array(legal.length).fill(-INF);
+      // the previous best first, so a depth cut short by the clock has looked at the most important line
+      const order = legal.map((m, i) => i).sort((x, y) => scores[y] - scores[x]);
+      let a = -INF, bi = order[0];
+      for (const i of order) {
+        p.make(legal[i]);
+        const s = o.noise ? -search(p, d - 1, -INF, INF, 1, true) : -search(p, d - 1, -INF, -a, 1, true);
+        p.unmake();
+        if (stopped) break;
+        cur[i] = s;
+        if (s > a) { a = s; bi = i; }
+      }
+      if (stopped && d > 1) {
+        // a better move found before the clock ran out still counts
+        if (!o.noise && bi !== bestI && cur[bi] > bestScore) { bestI = bi; bestScore = cur[bi]; }
+        break;
+      }
+      // fail-low moves sort after the best one next time
+      for (let i = 0; i < legal.length; i++) scores[i] = i === bi ? a : cur[i] - 1;
+      done = d; bestScore = a; bestI = bi;
+      if (Math.abs(a) > MATE - 200) break;      // a forced mate was found
+      if (now() - t0 > (o.ms || 1e9) * 0.55) break;   // the next depth would not finish in time
+    }
+    let bi = bestI;
+    if (o.noise) {
+      let bv = -Infinity;
+      for (let i = 0; i < legal.length; i++) {
+        const v = scores[i] + (Math.abs(scores[i]) < MATE - 200 ? gauss() * o.noise : 0) + rand() * 0.5;
+        if (v > bv) { bv = v; bi = i; }
+      }
+    }
+    return { move: uci(legal[bi]), score: scores[bi], best: bestScore, depth: done, nodes, ms: now() - t0 };
+  }
+
+  return {
+    P, N, B, R, Q, K, BLACK, F_CAP, F_EP, F_CASTLE, F_DOUBLE, F_PROMO, START, LETTER, VAL,
+    Pos, fromFen, perft, uci, fromUci, san, status, evaluate, material, think, sqName, sqOf, mFrom, mTo, mPromo, mFlags, mCap,
+    setClock(f) { now = f; },
+  };
+}
+
+// render.js: the layout, the lounge and board (drawn once into a cached layer), piece sprites, highlights, player cards and the move list
+// Everything but the pieces (the lichess cburnett set, embedded as SVG below) is drawn in code. A frame is drawn only when something changed (View.dirty), see frame() in ui.js
+
+let cv, ctx, W = 0, H = 0, DPR = 1;
+const FONT = 'Rubik, system-ui, sans-serif';
+const THEMES = [
+  { name: 'Walnut', light: '#ecd5b1', dark: '#a4714a', frame: '#4e2f1b', edge: '#7a4c2c' },
+  { name: 'Club green', light: '#efecd3', dark: '#6e9658', frame: '#3a2618', edge: '#5e3f27' },
+  { name: 'Slate', light: '#dde1e6', dark: '#7b8898', frame: '#262a33', edge: '#454b58' },
+];
+// L: the layout. bx, by, S: the board's playing area (8 squares of size q). land: landscape with a side panel.
+// cards: the two player cards [bottom, top]. list: the move list box (landscape only). tools: where the Undo and Hint buttons go
+const L = { bx: 0, by: 0, S: 0, q: 0, fw: 0, land: true, cards: [null, null], list: null, tools: { x: 0, y: 0 } };
+const View = { dirty: true, flip: false, bg: null, bgKey: '' };
+
+function initView(c) {
+  cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize); loadPieces();
+  // the art has text in it, so it is drawn again once the web font is ready
+  if (document.fonts) document.fonts.ready.then(() => { View.bgKey = ''; for (const k in sprites) delete sprites[k]; shades = {}; View.dirty = true; Loop.poke(); });
+}
+function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; layout(); View.dirty = true; }
+function layout() {
+  const compact = Math.min(W, H) < 520, pad = compact ? 8 : 16, cardH = compact ? 50 : 62, toolsH = 48;
+  L.land = W > H * 1.15;
+  if (L.land) {
+    const panelW = clamp(W * 0.3, 210, 340), top = 8;
+    const S = Math.max(120, Math.min(H - 2 * pad, W - panelW - 3 * pad));
+    L.fw = Math.round(S * 0.042); L.S = S - 2 * L.fw; L.q = L.S / 8;
+    const left = (W - panelW - pad - S) / 2;
+    L.bx = left + L.fw; L.by = (H - S) / 2 + L.fw;
+    const px = W - panelW - pad, py = Math.max(top + 52, pad);
+    L.cards[1] = { x: px, y: py, w: panelW, h: cardH };
+    L.cards[0] = { x: px, y: H - pad - toolsH - 8 - cardH, w: panelW, h: cardH };
+    L.list = { x: px, y: py + cardH + 10, w: panelW, h: Math.max(0, L.cards[0].y - 10 - (py + cardH + 10)) };
+    L.tools = { x: px, y: H - pad - toolsH + 4, w: panelW };
+  } else {
+    const top = 56;
+    const S = Math.max(120, Math.min(W - 2 * pad, H - top - 2 * cardH - toolsH - 4 * pad));
+    L.fw = Math.round(S * 0.042); L.S = S - 2 * L.fw; L.q = L.S / 8;
+    const y0 = top + cardH + pad + Math.max(0, (H - top - 2 * cardH - toolsH - 4 * pad - S) / 2);
+    L.bx = (W - S) / 2 + L.fw; L.by = y0 + L.fw;
+    const cw = Math.min(S, 520), cx = (W - cw) / 2;
+    L.cards[1] = { x: cx, y: y0 - pad - cardH, w: cw, h: cardH };
+    L.cards[0] = { x: cx, y: y0 + S + pad, w: cw, h: cardH };
+    L.list = null;
+    L.tools = { x: cx, y: y0 + S + 2 * pad + cardH, w: cw };
+  }
+  View.bgKey = '';
+}
+// the screen position (CSS px, top left) of a square, and the square under a point (-1 off the board)
+let SX = 0, SY = 0;
+function sqXY(s) { const f = s & 7, r = s >> 4, c = View.flip ? 7 - f : f, row = View.flip ? r : 7 - r; SX = L.bx + c * L.q; SY = L.by + row * L.q; }
+function sqAt(x, y) {
+  const c = Math.floor((x - L.bx) / L.q), row = Math.floor((y - L.by) / L.q);
+  if (c < 0 || c > 7 || row < 0 || row > 7) return -1;
+  const f = View.flip ? 7 - c : c, r = View.flip ? row : 7 - row;
+  return r * 16 + f;
+}
+
+// ---------- the table and the board: one cached layer at the screen's resolution. Kit: shared/art.js. Sunlight falls through a window at the upper right
+// a tea cup from above, a potted plant, a closed book and a pencil. (x, y) is the middle, r the size
+function cup(g, x, y, r) {
+  const S = Art.shade, disc = (dx, dy, q, c) => { g.fillStyle = c; g.beginPath(); g.arc(x + dx * r, y + dy * r, q * r, 0, TAU); g.fill(); };
+  disc(-0.16, 0.2, 1.04, 'rgba(24,8,40,.5)'); disc(0, 0, 1, '#b9a8b4'); disc(0.01, -0.01, 0.95, Art.grad(g, x - r, y + r, x + r, y - r, '#cfc0c4', '#fffaf0')); disc(0, 0, 0.7, '#d9c9c8'); disc(0.01, -0.02, 0.67, '#f3e8df');
+  disc(-0.14, 0.16, 0.62, 'rgba(40,14,60,.4)'); g.strokeStyle = '#8c3f3a'; g.lineCap = 'round'; g.lineWidth = r * 0.2; g.beginPath(); g.arc(x + r * 0.56, y + r * 0.38, r * 0.17, -1.2, 2.6); g.stroke(); g.strokeStyle = '#e0665a'; g.lineWidth = r * 0.11; g.stroke();
+  disc(0, 0, 0.58, '#8c3f3a'); disc(0.02, -0.02, 0.55, Art.grad(g, x - r * 0.5, y + r * 0.5, x + r * 0.5, y - r * 0.5, '#c4503f', '#ff9a80')); disc(0, 0, 0.47, '#5a2030'); disc(-0.02, 0.03, 0.44, Art.grad(g, x - r * 0.4, y + r * 0.4, x + r * 0.4, y - r * 0.4, '#a4521c', '#6d2c1a'));
+  g.strokeStyle = 'rgba(255,220,160,.75)'; g.lineWidth = r * 0.05; g.beginPath(); g.arc(x, y, r * 0.35, -1.2, -0.2); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(x, y, r * 0.9, -1.3, -0.3); g.stroke();
+}
+function plant(g, x, y, r, seed) {
+  const rn = Art.rng(seed), leaf = (a, l, w, c, sh) => { g.save(); g.translate(x + (sh ? -r * 0.22 : 0), y + (sh ? r * 0.26 : 0)); g.rotate(a); g.fillStyle = sh ? 'rgba(24,8,40,.34)' : c; g.beginPath(); g.moveTo(r * 0.1, 0); g.quadraticCurveTo(l * 0.5, -w, l, 0); g.quadraticCurveTo(l * 0.5, w, r * 0.1, 0); g.fill(); if (!sh) { g.fillStyle = 'rgba(255,250,190,.2)'; g.beginPath(); g.moveTo(r * 0.1, 0); g.quadraticCurveTo(l * 0.5, Math.cos(a + 0.8) > 0 ? -w : w, l, 0); g.fill(); g.strokeStyle = 'rgba(20,50,50,.35)'; g.lineWidth = r * 0.02; g.beginPath(); g.moveTo(r * 0.1, 0); g.lineTo(l * 0.95, 0); g.stroke(); } g.restore(); };
+  const P = Array.from({ length: 20 }, (_, i) => [i * 2.4 + rn() * 0.4, r * (1.25 - i * 0.045) * (0.85 + rn() * 0.3), r * (0.32 - i * 0.006), Art.shade('#4d8f5a', -0.5 + i * 0.036)]);
+  for (const q of P) leaf(...q, true); g.fillStyle = '#7a3a30'; g.beginPath(); g.arc(x, y, r * 0.52, 0, TAU); g.fill(); g.fillStyle = '#d9754c'; g.beginPath(); g.arc(x + r * 0.02, y - r * 0.02, r * 0.48, 0, TAU); g.fill(); g.fillStyle = '#4a2a30'; g.beginPath(); g.arc(x, y, r * 0.38, 0, TAU); g.fill(); for (const q of P) leaf(...q, false);
+}
+function book(g, x, y, r, a, col) {
+  g.save(); g.translate(x - r * 0.12, y + r * 0.16); g.rotate(a); g.fillStyle = 'rgba(24,8,40,.45)'; rr(g, -r, -r * 0.7, r * 2, r * 1.4, r * 0.05); g.fill(); g.restore();
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = Art.shade(col, -0.5); rr(g, -r, -r * 0.7, r * 2, r * 1.44, r * 0.05); g.fill(); g.fillStyle = '#e9dcc6'; g.fillRect(-r * 0.97, r * 0.62, r * 1.92, r * 0.08); g.fillStyle = Art.grad(g, -r, r, r, -r, Art.shade(col, -0.2), Art.shade(col, 0.18)); rr(g, -r, -r * 0.74, r * 2, r * 1.36, r * 0.05); g.fill();
+  g.fillStyle = 'rgba(30,10,50,.3)'; g.fillRect(-r * 0.86, -r * 0.74, r * 0.05, r * 1.36); g.strokeStyle = '#ffd98a'; g.lineWidth = r * 0.025; g.strokeRect(-r * 0.7, -r * 0.62, r * 1.58, r * 1.12); g.fillStyle = '#ffd98a'; g.font = `900 ${r * 0.24}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('OPENINGS', r * 0.09, -r * 0.06); g.restore();
+}
+// wood along x: broad tone, long wavering fibres and fine pores
+function wood(g, x, y, w, h, seed, amp, sc) { const n1 = Art.noise(seed), n2 = Art.noise(seed + 9); Art.grain(g, x, y, w, h, 1 / DPR + 0.35, (u, v) => { const a = u / sc, b = v / sc, q = n1(a * 0.5, b * 3.2); return (n2(q * 6 + a * 0.3, b * 15) - 0.5) * 0.62 + (n1(a * 2.4, b * 42) - 0.5) * 0.45; }, '#ffe2b0', '#2c0e34', amp); }
+function drawBg(live) {
+  const key = `${W}x${H}:${DPR}:${SETTINGS.theme}:${SETTINGS.coords}:${View.flip}:${live}`;
+  if (View.bgKey === key && View.bg) return;
+  if (!View.bg) View.bg = document.createElement('canvas');
+  const c = View.bg; c.width = cv.width; c.height = cv.height;
+  const g = c.getContext('2d', { alpha: false }), T = THEMES[SETTINGS.theme] || THEMES[0], S8 = L.S, q = L.q, rn = Art.rng(7);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // the table: wide planks of dark wood
+  const pl = Math.max(70, H / 6); for (let y = -pl * 0.3, i = 0; y < H; y += pl, i++) { g.fillStyle = ['#7d4a38', '#744334', '#86513b', '#6e4032'][i % 4]; g.fillRect(0, y, W, pl); wood(g, 0, y, W, pl, 20 + i, 0.5, 130); g.fillStyle = 'rgba(24,8,40,.6)'; g.fillRect(0, y - 1.5, W, 3); g.fillStyle = 'rgba(255,220,170,.16)'; g.fillRect(0, y + 1.5, W, 1.2); const e = rn() * W; g.fillStyle = 'rgba(24,8,40,.5)'; g.fillRect(e, y, 2, pl); }
+  // the window's light across it, in panes, broken by leaves outside
+  const u = Math.max(W, H); g.save(); g.globalCompositeOperation = 'soft-light'; g.translate(W * 0.62, H * 0.36); g.rotate(-0.62); g.transform(1, 0, 0.22, 1, 0, 0);
+  for (let i = -2; i < 2; i++) for (let j = -1; j < 2; j++) { g.fillStyle = 'rgba(255,226,150,.5)'; g.fillRect(i * u * 0.24 + 8, j * u * 0.2 - u * 0.1 + 8, u * 0.24 - u * 0.022, u * 0.2 - u * 0.022); } g.restore();
+  g.globalCompositeOperation = 'multiply'; for (let i = 0; i < 26; i++) { const x = W * (0.45 + rn() * 0.6), y = H * rn() * 0.6, a = rn() * 3, r = u * (0.02 + rn() * 0.025); g.fillStyle = 'rgba(120,80,130,.22)'; g.beginPath(); g.ellipse(x, y, r, r * 0.42, a, 0, TAU); g.fill(); } g.globalCompositeOperation = 'source-over';
+  // things on the table, tucked under the board's edge where there is little room
+  const fw = L.fw, x0 = L.bx - fw, y0 = L.by - fw, S = S8 + 2 * fw, m = Math.min(W, H), px = L.cards[0].x;
+  if (L.land) { const l = Math.max(40, x0), k = clamp(l * 0.62, 34, m * 0.16); plant(g, l * 0.3, H * 0.1, k * 1.25, 3); book(g, l * 0.2, H * 0.52, k * 1.15, 1.42, '#3f6f8c'); cup(g, l * 0.42, H * 0.88, k * 0.82); const gap = px - x0 - S; if (gap > 60) cup(g, x0 + S + gap * 0.5, H * 0.2, Math.min(44, gap * 0.36)); }
+  else { const top = y0 - 60; plant(g, W * 0.04, top * 0.3, m * 0.15, 3); if (H - y0 - S > 170) { book(g, W * 0.86, H - 12, m * 0.17, -0.3, '#3f6f8c'); cup(g, W * 0.1, H - 22, m * 0.1); } }
+  // the board: its shadow, the thickness of the near side, then a mitred frame with an inlaid line
+  const d = Math.max(5, fw * 0.55), o = fw * 0.35; for (const [e, al] of [[14, 0.14], [8, 0.2], [3, 0.3]]) { g.fillStyle = `rgba(22,6,40,${al})`; rr(g, x0 - e * 1.6, y0 + e * 0.6, S + e, S + d + e * 1.5, o + e); g.fill(); }
+  g.fillStyle = Art.shade(T.frame, -0.55); rr(g, x0, y0 + d, S, S, o); g.fill(); g.fillStyle = Art.grad(g, x0, 0, x0 + S, 0, Art.shade(T.frame, -0.35), Art.shade(T.frame, 0.05)); rr(g, x0, y0 + d - 2, S, S, o); g.fill();
+  g.save(); rr(g, x0, y0, S, S, o); g.clip();
+  for (const [P, k, turn] of [[[0, 0, S, 0, S - fw, fw, fw, fw], 0.06, 0], [[S, 0, S, S, S - fw, S - fw, S - fw, fw], 0.12, 1], [[0, S, S, S, S - fw, S - fw, fw, S - fw], -0.28, 0], [[0, 0, 0, S, fw, S - fw, fw, fw], -0.36, 1]]) {
+    g.save(); g.beginPath(); for (let i = 0; i < 8; i += 2) g.lineTo(x0 + P[i], y0 + P[i + 1]); g.closePath(); g.fillStyle = Art.shade(T.edge, k); g.fill(); g.clip();
+    if (turn) { g.translate(x0 + P[0] ? x0 + (P[0] ? S : fw) : 0, y0); g.rotate(Math.PI / 2); wood(g, 0, 0, S, fw + 1, 5 + k * 10, 0.42, 60); } else wood(g, x0, y0 + (P[1] ? S - fw : 0), S, fw + 1, 8 + k * 10, 0.42, 60); g.restore();
+  }
+  g.strokeStyle = 'rgba(22,6,40,.4)'; g.lineWidth = 1; for (const [a, e, i, j] of [[0, 0, fw, fw], [S, 0, S - fw, fw], [0, S, fw, S - fw], [S, S, S - fw, S - fw]]) { g.beginPath(); g.moveTo(x0 + a, y0 + e); g.lineTo(x0 + i, y0 + j); g.stroke(); }
+  g.restore(); g.strokeStyle = 'rgba(255,232,190,.5)'; g.lineWidth = 1.2; rr(g, x0 + 1, y0 + 1, S - 2, S - 2, o); g.stroke(); g.strokeStyle = '#e0b063'; g.lineWidth = Math.max(1, fw * 0.09); g.strokeRect(x0 + fw * 0.55, y0 + fw * 0.55, S - fw * 1.1, S - fw * 1.1);
+  g.fillStyle = 'rgba(22,6,40,.7)'; g.fillRect(L.bx - 2, L.by - 2, S8 + 4, S8 + 4);
+  // the squares: each its own piece of veneer
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { sqXY(r * 16 + f); const lt = (r + f) & 1; g.fillStyle = Art.shade(lt ? T.light : T.dark, Math.round((rn() - 0.55) * 9) / 100); g.fillRect(SX, SY, q + 0.5, q + 0.5); }
+  for (let i = 0; i < 8; i++) wood(g, L.bx, L.by + i * q, S8, q, 40 + i, SETTINGS.theme === 2 ? 0.1 : 0.16, q * 1.5);
+  g.fillStyle = 'rgba(22,6,40,.16)'; for (let i = 1; i < 8; i++) { g.fillRect(L.bx + i * q - 0.5, L.by, 1, S8); g.fillRect(L.bx, L.by + i * q - 0.5, S8, 1); }
+  // the frame stands a little proud of the squares, and varnish catches the light
+  g.fillStyle = Art.grad(g, 0, L.by, 0, L.by + q * 0.12, 'rgba(22,6,40,.42)', 'rgba(22,6,40,0)'); g.fillRect(L.bx, L.by, S8, q * 0.12); g.fillStyle = Art.grad(g, L.bx + S8, 0, L.bx + S8 - q * 0.12, 0, 'rgba(22,6,40,.42)', 'rgba(22,6,40,0)'); g.fillRect(L.bx + S8 - q * 0.12, L.by, q * 0.12, S8);
+  g.fillStyle = Art.grad(g, L.bx, L.by + S8, L.bx + S8, L.by, 'rgba(40,14,80,.17)', 'rgba(40,14,80,0)', 'rgba(255,240,200,.05)', 'rgba(255,240,200,.24)'); g.fillRect(L.bx, L.by, S8, S8);
+  Art.vignette(g, W, H, 0.55, 0.45);
+  if (live) {
+    // the score sheet the moves are written on
+    const b = L.list; if (b && b.h >= 60) {
+      g.fillStyle = 'rgba(22,6,40,.42)'; g.fillRect(b.x - 4, b.y + 5, b.w + 2, b.h); g.fillStyle = Art.grad(g, b.x, b.y + b.h, b.x + b.w, b.y, '#dcc8b4', '#fbf1dc'); g.fillRect(b.x, b.y, b.w, b.h);
+      const n = Art.noise(3); Art.grain(g, b.x, b.y, b.w, b.h, 1.2, (x, y) => (n(x / 1.6, y / 1.6) - 0.5) * 0.7 + (n(x / 50, y / 60) - 0.5) * 0.5, '#ffffff', '#6a3a4a', 0.12);
+      g.fillStyle = 'rgba(80,110,170,.3)'; for (let y = b.y + 8 + 22; y < b.y + b.h - 4; y += 22) g.fillRect(b.x + 8, y, b.w - 16, 1); g.fillStyle = 'rgba(208,70,70,.45)'; g.fillRect(b.x + 44, b.y, 1.2, b.h);
+    }
+    for (const k of L.cards) if (k) Art.plate(g, k.x, k.y, k.w, k.h, null, 9);
+  }
+  if (SETTINGS.coords) {
+    g.font = `700 ${Math.max(9, q * 0.17)}px ${FONT}`; g.textBaseline = 'alphabetic';
+    for (let i = 0; i < 8; i++) {
+      // files along the bottom row, ranks up the left column, each in the colour of the other square
+      const fs = View.flip ? 7 - i : i, bottomRank = View.flip ? 7 : 0;
+      sqXY(bottomRank * 16 + fs); g.fillStyle = (bottomRank + fs) & 1 ? T.dark : T.light; g.textAlign = 'right';
+      g.fillText('abcdefgh'[fs], SX + q - q * 0.07, SY + q - q * 0.07);
+      const rk = View.flip ? i : 7 - i, leftFile = View.flip ? 7 : 0;
+      sqXY(rk * 16 + leftFile); g.fillStyle = (rk + leftFile) & 1 ? T.dark : T.light; g.textAlign = 'left';
+      g.fillText(String(rk + 1), SX + q * 0.07, SY + q * 0.22);
+    }
+  }
+  View.bgKey = key;
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+// ---------- pieces: the lichess default set, "cburnett" by Colin M.L. Burnett (https://en.wikipedia.org/wiki/User:Cburnett),
+// licensed GPLv2 or later as listed in lichess's COPYING.md (github.com/lichess-org/lila). Keyed by piece code, drawn once per piece and size
+const PIECE_SVG = {
+  1: '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45"><path fill="#fff" stroke="#000" stroke-linecap="round" stroke-width="1.5" d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/></svg>',
+  2: '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path fill="#fff" d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path fill="#fff" d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><path fill="#000" d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0m5.433-9.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5"/></g></svg>',
+  3: '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path stroke-linejoin="miter" d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5"/></g></svg>',
+  4: '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linecap="butt" d="M9 39h27v-3H9zm3-3v-4h21v4zm-1-22V9h4v2h5V9h5v2h5V9h4v5"/><path d="m34 14-3 3H14l-3-3"/><path stroke-linecap="butt" stroke-linejoin="miter" d="M31 17v12.5H14V17"/><path d="m31 29.5 1.5 2.5h-20l1.5-2.5"/><path fill="none" stroke-linejoin="miter" d="M11 14h23"/></g></svg>',
+  5: '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0m16.5-4.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/><path stroke-linecap="butt" d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14z"/><path stroke-linecap="butt" d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path fill="none" d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0"/></g></svg>',
+  6: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linejoin="miter" d="M22.5 11.63V6M20 8h5"/><path fill="#fff" stroke-linecap="butt" stroke-linejoin="miter" d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path fill="#fff" d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>',
+  9: '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45"><path stroke="#000" stroke-linecap="round" stroke-width="1.5" d="M22.5 9a4 4 0 0 0-3.22 6.38 6.48 6.48 0 0 0-.87 10.65c-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47a6.46 6.46 0 0 0-.87-10.65A4.01 4.01 0 0 0 22.5 9z"/></svg>',
+  10: '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path fill="#000" d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path fill="#000" d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.04-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-1-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-2 2.5-3c1 0 1 3 1 3"/><path fill="#ececec" stroke="#ececec" d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0m5.43-9.75a.5 1.5 30 1 1-.86-.5.5 1.5 30 1 1 .86.5"/><path fill="#ececec" stroke="none" d="m24.55 10.4-.45 1.45.5.15c3.15 1 5.65 2.49 7.9 6.75S35.75 29.06 35.25 39l-.05.5h2.25l.05-.5c.5-10.06-.88-16.85-3.25-21.34s-5.79-6.64-9.19-7.16z"/></g></svg>',
+  11: '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><g fill="#000" stroke-linecap="butt"><path d="M9 36c3.4-1 10.1.4 13.5-2 3.4 2.4 10.1 1 13.5 2 0 0 1.6.5 3 2-.7 1-1.6 1-3 .5-3.4-1-10.1.5-13.5-1-3.4 1.5-10.1 0-13.5 1-1.4.5-2.3.5-3-.5 1.4-2 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path stroke="#ececec" stroke-linejoin="miter" d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5"/></g></svg>',
+  12: '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45"><g fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linecap="butt" d="M9 39h27v-3H9zm3.5-7 1.5-2.5h17l1.5 2.5zm-.5 4v-4h21v4z"/><path stroke-linecap="butt" stroke-linejoin="miter" d="M14 29.5v-13h17v13z"/><path stroke-linecap="butt" d="M14 16.5 11 14h23l-3 2.5zM11 14V9h4v2h5V9h5v2h5V9h4v5z"/><path fill="none" stroke="#ececec" stroke-linejoin="miter" stroke-width="1" d="M12 35.5h21m-20-4h19m-18-2h17m-17-13h17M11 14h23"/></g></svg>',
+  13: '<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45"><g fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><g stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path stroke-linecap="butt" d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5z"/><path stroke-linecap="butt" d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path fill="none" stroke-linecap="butt" d="M11 38.5a35 35 1 0 0 23 0"/><path fill="none" stroke="#ececec" d="M11 29a35 35 1 0 1 23 0m-21.5 2.5h20m-21 3a35 35 1 0 0 22 0m-23 3a35 35 1 0 0 24 0"/></g></svg>',
+  14: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linejoin="miter" d="M22.5 11.6V6"/><path fill="#000" stroke-linecap="butt" stroke-linejoin="miter" d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path fill="#000" d="M11.5 37a22.3 22.3 0 0 0 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z"/><path stroke-linejoin="miter" d="M20 8h5"/><path stroke="#ececec" d="M32 29.5s8.5-4 6-9.7C34.1 14 25 18 22.5 24.6v2.1-2.1C20 18 9.9 14 7 19.9c-2.5 5.6 4.8 9 4.8 9"/><path stroke="#ececec" d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>',
+};
+const sprites = {}, pieceImg = {};
+let piecesReady = 0;
+function loadPieces() {
+  for (const k in PIECE_SVG) {
+    const im = new Image();
+    im.onload = () => { if (++piecesReady === 12) { for (const s in sprites) delete sprites[s]; shades = {}; View.dirty = true; if (UI.screen === 'promo') UI.paintPromo(); Loop.poke(); } };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PIECE_SVG[k]);
+    pieceImg[k] = im;
+  }
+}
+// pc: piece code (type, plus 8 for Black). px: size in device pixels. Null until the images have loaded
+function sprite(pc, px) {
+  if (piecesReady < 12) return null;
+  px = Math.max(8, Math.round(px)); const key = pc * 10000 + px;
+  if (sprites[key]) return sprites[key];
+  const c = document.createElement('canvas'); c.width = c.height = px;
+  c.getContext('2d').drawImage(pieceImg[pc], 0, 0, px, px);
+  return sprites[key] = c;
+}
+// a piece's shadow on the board: its own shape in violet, a little down and left. h: how high it is held, in squares
+let shades = {};
+function shadeOf(pc, size, x, y, h, alpha = 1) {
+  const px = Math.max(8, Math.round(size * DPR)), s = sprite(pc, px); if (!s) return; const key = pc * 10000 + px; let c = shades[key];
+  if (!c) { c = shades[key] = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'); g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1e0a3c'; g.fillRect(0, 0, px, px); }
+  ctx.globalAlpha = 0.34 * alpha; ctx.drawImage(c, x - size * h, y + size * h * 0.75, size, size); if (h < 0.1) { ctx.globalAlpha = 0.18 * alpha; ctx.drawImage(c, x - size * h * 1.7, y + size * h * 1.3, size, size); } ctx.globalAlpha = 1;
+}
+function drawPiece(pc, x, y, size, alpha = 1, h = 0) {
+  const s = sprite(pc, size * DPR); if (!s) return;
+  if (h) shadeOf(pc, size, x, y, h, alpha);
+  if (alpha !== 1) ctx.globalAlpha = alpha;
+  ctx.drawImage(s, x, y, size, size); if (alpha !== 1) ctx.globalAlpha = 1;
+}
+
+// ---------- a frame
+function drawScene(G) {
+  drawBg(!!G.live);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(View.bg, 0, 0);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const p = G.pos, q = L.q, E = Eng;
+  // the last move, the picked piece, a king in check
+  if (G.last) for (const s of [E.mFrom(G.last), E.mTo(G.last)]) { sqXY(s); ctx.fillStyle = 'rgba(255,205,60,0.42)'; ctx.fillRect(SX, SY, q, q); ctx.strokeStyle = 'rgba(255,236,150,.55)'; ctx.lineWidth = Math.max(1.5, q * 0.03); ctx.strokeRect(SX + ctx.lineWidth / 2, SY + ctx.lineWidth / 2, q - ctx.lineWidth, q - ctx.lineWidth); }
+  if (G.sel >= 0) { sqXY(G.sel); ctx.fillStyle = 'rgba(255,200,60,0.55)'; ctx.fillRect(SX, SY, q, q); }
+  if (G.checkSq >= 0) {
+    sqXY(G.checkSq); const cg = ctx.createRadialGradient(SX + q / 2, SY + q / 2, q * 0.1, SX + q / 2, SY + q / 2, q * 0.7);
+    cg.addColorStop(0, 'rgba(255,40,30,0.85)'); cg.addColorStop(1, 'rgba(255,40,30,0)'); ctx.fillStyle = cg; ctx.fillRect(SX, SY, q, q);
+  }
+  // the pieces, except those sliding or being dragged
+  const an = G.anim, hideA = an ? an.to : -1, hideB = an && an.rookTo >= 0 ? an.rookTo : -1, hideD = G.drag && G.drag.on ? G.sel : -1;
+  for (let s = 0; s < 128; s++) {
+    if (s & 0x88) { s += 7; continue; }
+    const pc = p.b[s]; if (!pc || s === hideA || s === hideB || s === hideD) continue;
+    sqXY(s); drawPiece(pc, SX, SY, q, 1, 0.05);
+  }
+  // where the picked piece can go: a dot on an empty square, a ring round a piece it can take
+  if (G.sel >= 0 && SETTINGS.dots) {
+    for (const m of G.targets) {
+      const t = E.mTo(m); sqXY(t); const cx = SX + q / 2, cy = SY + q / 2;
+      ctx.fillStyle = 'rgba(30,20,10,0.32)'; ctx.strokeStyle = 'rgba(30,20,10,0.32)';
+      if (p.b[t] || (E.mFlags(m) & E.F_EP)) { ctx.lineWidth = q * 0.08; ctx.beginPath(); ctx.arc(cx, cy, q * 0.44, 0, TAU); ctx.stroke(); }
+      else { ctx.beginPath(); ctx.arc(cx, cy, q * 0.15, 0, TAU); ctx.fill(); }
+    }
+  }
+  if (G.hintMove) arrow(E.mFrom(G.hintMove), E.mTo(G.hintMove), 'rgba(74,200,130,0.88)');
+  // the keyboard and gamepad cursor
+  if (G.cursorOn) {
+    sqXY(G.cursor); ctx.lineWidth = Math.max(2, q * 0.06); ctx.strokeStyle = '#fff'; ctx.strokeRect(SX + ctx.lineWidth / 2, SY + ctx.lineWidth / 2, q - ctx.lineWidth, q - ctx.lineWidth);
+  }
+  // sliding pieces
+  if (an) {
+    const k = an.t / an.dur, e = k * k * (3 - 2 * k);
+    sqXY(an.from); const fx = SX, fy = SY; sqXY(an.to);
+    if (an.taken) drawPiece(an.taken, SX, SY, q, 1 - e, 0.05);
+    if (an.rookTo >= 0) { sqXY(an.rookFrom); const rx = SX, ry = SY; sqXY(an.rookTo); drawPiece(an.rook, lerp(rx, SX, e), lerp(ry, SY, e), q, 1, 0.07); sqXY(an.to); }
+    { const up = Math.sin(k * Math.PI), z = q * (1 + up * 0.1); drawPiece(an.pc, lerp(fx, SX, e) - (z - q) / 2, lerp(fy, SY, e) - (z - q) / 2 - up * q * 0.06, z, 1, 0.05 + up * 0.12); }   // lifted, carried and set down
+  }
+  // the dragged piece follows the pointer, a little larger
+  if (hideD >= 0) { const s = q * 1.12; drawPiece(p.b[G.sel], G.drag.x - s / 2, G.drag.y - s * 0.62, s, 1, 0.17); }
+  // behind the title and main menu, before any game, the board stands alone
+  if (!G.live) return;
+  drawCards(G);
+  if (L.list) drawList(G);
+}
+function arrow(f, t, col) {
+  const q = L.q; sqXY(f); const x0 = SX + q / 2, y0 = SY + q / 2; sqXY(t); const x1 = SX + q / 2, y1 = SY + q / 2;
+  const a = Math.atan2(y1 - y0, x1 - x0), len = Math.hypot(x1 - x0, y1 - y0) - q * 0.3, w = q * 0.14;
+  ctx.save(); ctx.translate(x0, y0); ctx.rotate(a); ctx.fillStyle = col; ctx.beginPath();
+  ctx.moveTo(0, -w / 2); ctx.lineTo(len - w * 1.6, -w / 2); ctx.lineTo(len - w * 1.6, -w * 1.4); ctx.lineTo(len, 0); ctx.lineTo(len - w * 1.6, w * 1.4); ctx.lineTo(len - w * 1.6, w / 2); ctx.lineTo(0, w / 2);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function txt(s, x, y, size, col, align = 'left', weight = 800) {
+  ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+function fitTxt(s, w) { if (ctx.measureText(s).width <= w) return s; while (s.length > 1 && ctx.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+// a player card: colour, name, what they have taken and the material lead, and a status chip on the side to move
+function drawCards(G) {
+  for (let i = 0; i < 2; i++) {
+    const c = L.cards[i]; if (!c) continue;
+    const col = G.cardColour(i), info = G.cardInfo(col), on = G.pos.side === col && !G.over;
+    if (on) { ctx.fillStyle = '#2b2f72'; rr(ctx, c.x, c.y, c.w, c.h, 9); ctx.fill(); ctx.fillStyle = '#ffd23f'; rr(ctx, c.x, c.y, 6, c.h, 3); ctx.fill(); }   // the plates themselves are in the cached layer
+    const small = c.h < 56, r = small ? 9 : 11, cx = c.x + 16 + r, cy = c.y + (small ? 17 : 21);
+    ctx.fillStyle = col ? '#1d140f' : '#fbf1e4'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = col ? '#aeb2e6' : '#0c0e2a'; ctx.stroke();
+    const chipW = info.chip ? Math.min(130, c.w * 0.42) : 0;
+    ctx.font = `800 ${small ? 15 : 17}px ${FONT}`;
+    txt(fitTxt(info.name, c.w - (cx + r + 10 - c.x) - chipW - 12), cx + r + 10, cy, small ? 15 : 17, '#fbf1e4');
+    // taken pieces as small sprites, then +N
+    const sz = small ? 15 : 18; let x = c.x + 14, y = c.y + c.h - sz - (small ? 4 : 7);
+    if (info.taken.length) { ctx.fillStyle = 'rgba(214,218,255,.3)'; rr(ctx, x - 3, y - 1, Math.min(info.taken.length * sz * 0.72 + sz * 0.28 + 6, c.w - 40), sz + 2, 5); ctx.fill(); }
+    for (const pc of info.taken) { if (x > c.x + c.w - 40) break; drawPiece(pc, x, y, sz); x += sz * 0.72; }
+    if (info.lead > 0) txt('+' + info.lead, x + 6, y + sz / 2, small ? 12 : 13, '#aeb2e6', 'left', 700);
+    if (info.chip) {
+      const cw = chipW, ch = small ? 22 : 26, chx = c.x + c.w - cw - 10, chy = c.y + 8;
+      ctx.fillStyle = info.chipCol || '#ffd23f'; rr(ctx, chx, chy, cw, ch, ch / 2); ctx.fill();
+      txt(fitTxt(info.chip, cw - 12), chx + cw / 2, chy + ch / 2 + 1, small ? 12 : 13, '#2a1606', 'center');
+    }
+  }
+}
+// the moves so far in pairs, the newest at the bottom
+function drawList(G) {
+  const b = L.list; if (!b || b.h < 60) return;
+  const lh = 22, rows = Math.floor((b.h - 16) / lh), n = Math.ceil(G.moves.length / 2), first = Math.max(0, n - rows);
+  if (!G.moves.length) { txt('No moves yet', b.x + b.w / 2, b.y + b.h / 2, 14, '#8a6f78', 'center', 700); return; }
+  for (let r = first; r < n; r++) {
+    const y = b.y + 8 + (r - first) * lh + lh / 2;
+    txt(r + 1 + '.', b.x + 14, y, 14, '#8a6f78', 'left', 700);
+    for (let k = 0; k < 2; k++) {
+      const i = r * 2 + k; if (i >= G.moves.length) break;
+      const lastOne = i === G.moves.length - 1;
+      txt(G.moves[i].san, b.x + 52 + k * (b.w - 60) / 2, y, 15, lastOne ? '#c02f3c' : '#2c2348', 'left', lastOne ? 800 : 600);
+    }
+  }
+}
+
+// ui.js: the game (turns, the CPU off the main thread, take-backs, hints, the saved game), pointer and key control, menus, the loop and boot
+
+const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
+const Eng = makeEngine();
+// o: what the CPU's search gets (engine.js think()). Rookie looks one move ahead with captures and picks loosely,
+// League three moves with a little scatter, Pro thinks for 1.2 s with no scatter
+const LEVELS = [
+  { name: 'Rookie', cpu: 'Pip', o: { depth: 1, noise: 150 } },
+  { name: 'League', cpu: 'Marlowe', o: { depth: 3, noise: 25 } },
+  { name: 'Pro', cpu: 'Duchess', o: { ms: 1200 } },
+];
+const SIDES = ['White', 'Black', 'Random'];
+const MODES = ['Against the CPU', 'Two players'];
+const HINT_O = { ms: 700 };
+const ANIM_T = 0.16, CPU_ANIM_T = 0.26, CPU_MIN_T = 0.45;   // seconds: a person's move slides, the CPU's slides slower, and the CPU waits at least this long
+const START_COUNT = [0, 8, 2, 2, 2, 1, 1];
+const RESULTS = {
+  mate: 'Checkmate', stalemate: 'Stalemate', fifty: 'Fifty moves without a capture or a pawn move', repetition: 'The same position three times',
+  material: 'Not enough pieces left to mate', resign: 'Resigned',
+};
+
+// ---------- the CPU thinks in a Web Worker made from the engine's own source, so the page never stalls.
+// Where a worker cannot start, it thinks on the page for at most 400 ms
+const WORKER_TAIL = '\nconst E = makeEngine(); self.onmessage = e => { const d = e.data; self.postMessage({ id: d.id, res: E.think(d.fen, d.hist, d.o) }); };';
+const Brain = {
+  w: null, id: 0, cb: null, failed: false, busy: false,
+  start() {
+    if (this.w || this.failed) return;
+    try {
+      const url = URL.createObjectURL(new Blob([makeEngine.toString() + WORKER_TAIL], { type: 'text/javascript' }));
+      this.w = new Worker(url);
+      this.w.onmessage = e => { if (e.data.id === this.id) this.done(e.data.res); };
+      this.w.onerror = e => { e.preventDefault && e.preventDefault(); this.failed = true; this.w = null; if (this.job) this.local(this.job); };
+    } catch (e) { this.failed = true; this.w = null; }
+  },
+  // fen, the keys of the earlier positions (for repetitions), the search options, and what to do with {move, score, ...}
+  ask(fen, prev, o, cb) {
+    this.cancel(); this.id++; this.cb = cb; this.busy = true;
+    const job = this.job = { id: this.id, fen, hist: prev, o };
+    this.start();
+    if (this.w) this.w.postMessage(job); else this.local(job);
+  },
+  local(job) {
+    setTimeout(() => { if (job.id !== this.id) return; this.done(Eng.think(job.fen, job.hist, Object.assign({}, job.o, { ms: Math.min(job.o.ms || 400, 400) }))); }, 30);
+  },
+  done(res) { const f = this.cb; this.cb = null; this.busy = false; this.job = null; if (f) f(res); View.dirty = true; Loop.poke(); },
+  // a search still running is stopped by ending the worker. The next ask starts a fresh one
+  cancel() { this.id++; this.cb = null; this.job = null; if (this.busy && this.w) { this.w.terminate(); this.w = null; } this.busy = false; },
+};
+
+// ---------- the game
+const Game = {
+  live: false, mode: 0, level: 1, human: 0, pos: Eng.fromFen(Eng.START), moves: [], legal: [], last: 0, sel: -1, targets: [],
+  cursor: 20, cursorOn: false, drag: null, anim: null, hintMove: 0, hinting: false, over: null, checkSq: -1, thinking: false, promo: null, wait: 0,
+  // o: {mode 0 CPU or 1 two players, level, human (0 White, 1 Black)}, ucis: moves to replay (a saved game)
+  start(o, ucis = []) {
+    Brain.cancel();
+    this.mode = o.mode; this.level = o.level; this.human = o.human; this.live = true; this.over = null;
+    this.rebuild(ucis); this.cursor = this.human ? 100 : 20; this.cursorOn = false;   // e7 or e2
+    this.save(); this.refresh(); this.next();
+  },
+  idle() { Brain.cancel(); this.live = false; this.over = null; this.pos = Eng.fromFen(Eng.START); this.moves = []; this.last = 0; this.sel = -1; this.anim = null; this.drag = null; this.hintMove = 0; this.thinking = false; this.refresh(); },
+  // replays a list of moves from the start (a saved game, a take-back). Stops at the first move that is not legal
+  rebuild(ucis) {
+    this.pos = Eng.fromFen(Eng.START); this.moves = []; this.last = 0;
+    for (const u of ucis) {
+      const legal = this.pos.legal(), m = legal.find(x => Eng.uci(x) === u); if (!m) break;
+      this.moves.push({ m, uci: u, san: Eng.san(this.pos, m, legal) }); this.pos.make(m); this.last = m;
+    }
+    this.sel = -1; this.targets = []; this.anim = null; this.drag = null; this.hintMove = 0; this.thinking = false; this.promo = null;
+  },
+  refresh() {
+    const p = this.pos; this.legal = p.legal(); this.checkSq = p.inCheck() ? p.k[p.side] : -1;
+    View.flip = this.mode === 0 ? this.human === 1 : !!(SETTINGS.turn && p.side === 1 && this.live);
+    View.dirty = true;
+  },
+  // whether a person moves now (not the CPU, not over, not mid-slide)
+  myTurn() { return this.live && !this.over && !this.anim && (this.mode === 1 || this.pos.side === this.human); },
+  cpuTurn() { return this.live && !this.over && this.mode === 0 && this.pos.side !== this.human; },
+  next() {
+    const st = Eng.status(this.pos);
+    if (st !== 'play') { this.end(st); return; }
+    if (this.cpuTurn()) this.askCpu();
+  },
+  askCpu() {
+    this.thinking = true; View.dirty = true; const t0 = performance.now(), p = this.pos;
+    Brain.ask(p.fen(), p.hist1.map((h, i) => [h, p.hist2[i]]), LEVELS[this.level].o, r => {
+      const go = () => { this.thinking = false; const m = r && Eng.fromUci(this.pos, r.move); if (m && this.cpuTurn()) this.play(m, CPU_ANIM_T); };
+      const left = CPU_MIN_T * 1000 - (performance.now() - t0);
+      if (left > 0) { const id = Brain.id; setTimeout(() => { if (id === Brain.id) { go(); View.dirty = true; Loop.poke(); } }, left); } else go();
+    });
+  },
+  // the one place a move is made
+  play(m, dur = ANIM_T) {
+    const p = this.pos, f = Eng.mFrom(m), t = Eng.mTo(m), fl = Eng.mFlags(m);
+    const san = Eng.san(p, m, this.legal), cast = fl & Eng.F_CASTLE;
+    this.anim = { from: f, to: t, pc: p.b[f], taken: (fl & Eng.F_EP) ? 0 : p.b[t], t: 0, dur, rookFrom: -1, rookTo: -1, rook: 0 };
+    if (fl & Eng.F_PROMO) this.anim.pc = (p.b[f] & 8) | Eng.mPromo(m);
+    if (cast) { const a = this.anim; a.rookFrom = t > f ? t + 1 : t - 2; a.rookTo = t > f ? t - 1 : t + 1; a.rook = p.b[a.rookFrom]; }
+    p.make(m); this.moves.push({ m, uci: Eng.uci(m), san }); this.last = m;
+    this.sel = -1; this.targets = []; this.hintMove = 0; this.drag = null; this.promo = null;
+    if (san.endsWith('+') || san.endsWith('#')) Sfx.check();
+    if (fl & Eng.F_CAP) Sfx.take(); else if (cast) Sfx.castle(); else Sfx.place();
+    this.refresh(); this.save(); this.next();
+  },
+  // a person points at a square: pick up a piece of the side to move, or put the picked piece down
+  pick(s) {
+    if (!this.myTurn() || s < 0) return;
+    const p = this.pos, pc = p.b[s];
+    if (this.sel >= 0) {
+      const ms = this.targets.filter(m => Eng.mTo(m) === s);
+      if (ms.length > 1) { this.promo = { moves: ms }; UI.show('promo'); return; }
+      if (ms.length === 1) { this.play(ms[0]); return; }
+      if (s === this.sel) { this.sel = -1; this.targets = []; View.dirty = true; return; }
+    }
+    if (pc && (pc >> 3) === p.side) {
+      const ts = this.legal.filter(m => Eng.mFrom(m) === s);
+      if (!ts.length) { Sfx.nope(); this.sel = -1; this.targets = []; View.dirty = true; return; }
+      this.sel = s; this.targets = ts; Sfx.blip(1.1); View.dirty = true; return;
+    }
+    if (this.sel >= 0) Sfx.nope();
+    this.sel = -1; this.targets = []; View.dirty = true;
+  },
+  drop() { this.sel = -1; this.targets = []; this.drag = null; View.dirty = true; },
+  // take back: against the CPU, back to your last turn (your move and its reply). Two players: one move
+  canUndo() {
+    if (!this.live || !this.moves.length) return false;
+    return this.mode === 1 || this.moves.length > (this.human === 1 ? 1 : 0);
+  },
+  undo() {
+    if (!this.canUndo()) { Sfx.nope(); return; }
+    Brain.cancel();
+    const u = this.moves.map(x => x.uci);
+    if (this.mode === 1) u.pop();
+    else { do u.pop(); while (u.length && (u.length % 2 === 0 ? 0 : 1) !== this.human); }
+    this.over = null; this.rebuild(u); Sfx.blip(0.8); this.refresh(); this.save(); this.next();
+  },
+  // a hint: the move a strong player would make, shown as an arrow
+  hint() {
+    if (!this.myTurn() || this.hinting) return;
+    this.hinting = true; View.dirty = true; const p = this.pos, key = this.moves.length;
+    Brain.ask(p.fen(), p.hist1.map((h, i) => [h, p.hist2[i]]), HINT_O, r => {
+      this.hinting = false;
+      if (r && this.moves.length === key && this.myTurn()) { this.hintMove = Eng.fromUci(this.pos, r.move); Sfx.blip(1.3); }
+    });
+  },
+  resign() { if (!this.live || this.over) return; Brain.cancel(); this.thinking = this.hinting = false; this.end('resign', this.mode === 0 ? this.human : this.pos.side); },
+  // the game is over. loser: the side that was mated or resigned. Draws have none
+  end(kind, loser) {
+    if (kind === 'mate') loser = this.pos.side;
+    const winner = kind === 'mate' || kind === 'resign' ? loser ^ 1 : -1;
+    this.over = { kind, winner }; this.thinking = false; this.sel = -1; this.targets = [];
+    ST.save('game', null);
+    if (this.mode === 0) {
+      const st = load('stats', [[0, 0, 0], [0, 0, 0], [0, 0, 0]]), r = st[this.level] || (st[this.level] = [0, 0, 0]);
+      if (winner === this.human) r[0]++; else if (winner < 0) r[1]++; else r[2]++;
+      save('stats', st);
+    }
+    if (winner < 0) Sfx.draw(); else if (this.mode === 1 || winner === this.human) Sfx.win(); else Sfx.lose();
+    View.dirty = true;
+    UI.resultSoon();
+  },
+  save() { if (this.live && !this.over) save('game', { mode: this.mode, level: this.level, human: this.human, uci: this.moves.map(x => x.uci) }); },
+  update(dt) {
+    if (this.anim) { this.anim.t += dt; View.dirty = true; if (this.anim.t >= this.anim.dur) this.anim = null; }
+  },
+  // card 0 is at the bottom of the board, card 1 at the top
+  cardColour(i) { const bottom = View.flip ? 1 : 0; return i === 0 ? bottom : bottom ^ 1; },
+  cardInfo(col) {
+    const p = this.pos, other = col ^ 1, n = [0, 0, 0, 0, 0, 0, 0];
+    for (let s = 0; s < 128; s++) if (!(s & 0x88) && p.b[s] && (p.b[s] >> 3) === other) n[p.b[s] & 7]++;
+    const taken = [];
+    for (const t of [5, 4, 3, 2, 1]) for (let k = n[t]; k < START_COUNT[t]; k++) taken.push(t | (other ? 8 : 0));
+    const mat = Eng.material(p), lead = mat[col] - mat[other];
+    const name = this.mode === 1 ? (col ? 'Black' : 'White') : col === this.human ? 'You' : `${LEVELS[this.level].cpu} · ${LEVELS[this.level].name}`;
+    let chip = '', chipCol = '';
+    if (!this.live) chip = '';
+    else if (this.over) { if (this.over.winner === col) chip = 'Winner'; else if (this.over.winner < 0) chip = 'Draw'; chipCol = 'rgba(255,200,97,0.9)'; }
+    else if (p.side === col) {
+      if (this.thinking) chip = 'Thinking…';
+      else if (this.hinting) chip = 'Finding a hint…';
+      else if (this.checkSq >= 0) { chip = 'Check!'; chipCol = 'rgba(255,120,100,0.95)'; }
+      else chip = this.mode === 0 ? 'Your move' : 'To move';
+    }
+    return { name, taken, lead, chip, chipCol };
+  },
+};
+
+// ---------- pointer: tap a piece and then a square, or drag it there
+const Ptr = {
+  id: -1,
+  init() {
+    cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e));
+    cv.addEventListener('pointerup', e => this.up(e)); cv.addEventListener('pointercancel', e => { if (e.pointerId === this.id) { this.id = -1; Game.drag = null; View.dirty = true; } });
+  },
+  down(e) {
+    Sfx.unlock();
+    if (UI.screen || !Game.myTurn() || this.id >= 0 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    Input.last = e.pointerType === 'mouse' ? 'mouse' : 'touch'; Game.cursorOn = false;
+    const s = sqAt(e.clientX, e.clientY); if (s < 0) { if (Game.sel >= 0) Game.drop(); return; }
+    const wasSel = Game.sel, pc = Game.pos.b[s];
+    // a piece of the side to move can be dragged. Pressing the picked piece again lets go of it on release, unless it was dragged
+    if (pc && (pc >> 3) === Game.pos.side && s !== wasSel) { Game.pick(s); if (Game.sel === s) this.grab(e, s, false); }
+    else if (s === wasSel) this.grab(e, s, true);
+    else Game.pick(s);
+    View.dirty = true;
+  },
+  grab(e, s, again) { this.id = e.pointerId; Game.drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, on: false, again }; try { cv.setPointerCapture(e.pointerId); } catch (x) { } },
+  move(e) {
+    const d = Game.drag; if (!d || e.pointerId !== this.id) return;
+    d.x = e.clientX; d.y = e.clientY; if (!d.on && Math.hypot(d.x - d.sx, d.y - d.sy) > Math.max(6, L.q * 0.15)) d.on = true;
+    View.dirty = true;
+  },
+  up(e) {
+    if (e.pointerId !== this.id) return;
+    const d = Game.drag; this.id = -1; Game.drag = null; View.dirty = true;
+    if (!d) return;
+    const s = sqAt(e.clientX, e.clientY);
+    if (d.on) { if (s >= 0 && s !== Game.sel) Game.pick(s); }
+    else if (d.again) Game.drop();
+  },
+};
+
+// ---------- keyboard and gamepad: a cursor square
+function keyControl() {
+  const I = Input, dirs = [['left', -1, 0], ['right', 1, 0], ['up', 0, 1], ['down', 0, -1]];
+  for (const [a, dx, dy] of dirs) {
+    if (!I.rep(a)) continue;
+    if (!Game.cursorOn) { Game.cursorOn = true; if (Game.sel >= 0) Game.cursor = Game.sel; View.dirty = true; continue; }
+    const k = View.flip ? -1 : 1, f = clamp((Game.cursor & 7) + dx * k, 0, 7), r = clamp((Game.cursor >> 4) + dy * k, 0, 7);
+    Game.cursor = r * 16 + f; View.dirty = true; Sfx.blip(0.7);
+  }
+  if (I.pr('act')) { if (!Game.cursorOn) { Game.cursorOn = true; View.dirty = true; } else Game.pick(Game.cursor); }
+  if (I.pr('back') && Game.sel >= 0) { Game.drop(); Sfx.blip(0.8); }
+  if (I.pr('undo')) Game.undo();
+  if (I.pr('hint')) Game.hint();
+}
+
+// ---------- menus
+const UI = {
+  screen: 'title', paused: false, el: null, sel: 0,
+  setup: (() => {
+    const s = Object.assign({ mode: 0, level: 1, side: 0 }, load('setup', {}));
+    s.mode = clamp(s.mode | 0, 0, 1); s.level = clamp(s.level | 0, 0, 2); s.side = clamp(s.side | 0, 0, 2); return s;
+  })(),
+  init() {
+    this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title');
+    document.getElementById('pause').addEventListener('click', () => { Sfx.unlock(); this.pause(); });
+    document.getElementById('undo').addEventListener('click', () => { Sfx.unlock(); Game.undo(); });
+    document.getElementById('hint').addEventListener('click', () => { Sfx.unlock(); Game.hint(); });
+  },
+  show(name) {
+    this.screen = name; this.sel = 0; View.dirty = true;
+    if (!name) { this.el.hidden = true; this.el.innerHTML = ''; this.tools(); return; }
+    this.el.hidden = false; this.el.className = 'menu ' + name; this.el.innerHTML = this['render_' + name](); this.focus();
+    if (name === 'promo') this.paintPromo();
+    this.tools();
+  },
+  // the pause button and the Undo and Hint buttons show only during a game with no menu up
+  tools() {
+    const on = !this.screen && Game.live, t = document.getElementById('tools');
+    document.getElementById('pause').hidden = !on; t.hidden = !on || !!Game.over;
+    if (on) {
+      t.style.left = L.tools.x + 'px'; t.style.top = L.tools.y + 'px';
+      document.getElementById('undo').disabled = !Game.canUndo();
+      document.getElementById('hint').disabled = !Game.myTurn() || Game.hinting;
+    }
+  },
+  items() { return [...this.el.querySelectorAll('[data-i]')]; },
+  focus() { const it = this.items(); it.forEach((e, i) => e.classList.toggle('on', i === this.sel)); },
+  click(e) {
+    Sfx.unlock();
+    const lr = e.target.closest('[data-lr]'), row = e.target.closest('[data-k]'), b = e.target.closest('[data-act]');
+    if (lr && row) { this.ch(row.dataset.k, +lr.dataset.lr); return; }
+    if (row) { this.ch(row.dataset.k, 1); return; }
+    if (b) this['act_' + b.dataset.act](b);
+  },
+  ch(k, d) {
+    Sfx.blip(0.9);
+    const s = this.setup;
+    if (k === 'mode') s.mode = (s.mode + 1) % 2;
+    else if (k === 'level') s.level = (s.level + d + 3) % 3;
+    else if (k === 'side') s.side = (s.side + d + 3) % 3;
+    else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); }
+    else if (k === 'dots' || k === 'coords' || k === 'turn') SETTINGS[k] = SETTINGS[k] ? 0 : 1;
+    else if (k === 'theme') SETTINGS.theme = (SETTINGS.theme + d + THEMES.length) % THEMES.length;
+    if (k === 'mode' || k === 'level' || k === 'side') save('setup', s); else { saveSettings(); Game.refresh(); }
+    const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = Math.min(sel, this.items().length - 1); this.focus();
+  },
+  // menu navigation by keyboard and gamepad (one poll per frame, done in frame())
+  nav() {
+    const it = this.items(); if (!it.length) return;
+    const I = Input, grid = this.screen === 'promo';
+    if (I.rep(grid ? 'right' : 'down')) { this.sel = (this.sel + 1) % it.length; this.focus(); Sfx.blip(0.8); }
+    if (I.rep(grid ? 'left' : 'up')) { this.sel = (this.sel - 1 + it.length) % it.length; this.focus(); Sfx.blip(0.8); }
+    const cur = it[this.sel];
+    if (!grid && cur && cur.dataset.k && (I.pr('left') || I.pr('right'))) this.ch(cur.dataset.k, I.pr('left') ? -1 : 1);
+    if (I.pr('act') && cur) { Sfx.unlock(); if (cur.dataset.k) this.ch(cur.dataset.k, 1); else if (cur.dataset.act) this['act_' + cur.dataset.act](cur); }
+    if ((I.pr('back') || I.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
+  },
+  render_title() {
+    return `<div class="title-wrap"><h1 class="logo"><span>Chess</span></h1>
+      <p class="tag">Chess in a quiet lounge. Take on a CPU player at three levels or a friend across the table.</p>
+      <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
+      <p class="hint">${isTouch ? 'Tap a piece, then tap where it goes' : `Click, press ${Input.label('act')} or press A on a gamepad`}</p></div>`;
+  },
+  act_play() { Sfx.unlock(); this.show('main'); },
+  saved() { const g = load('game', null); return g && Array.isArray(g.uci) ? g : null; },
+  render_main() {
+    const g = this.saved(), it = [];
+    if (g) it.push(['continue', 'Continue', `${g.mode === 1 ? 'Two players' : 'Against ' + LEVELS[g.level].cpu + ' (' + LEVELS[g.level].name + ')'} · move ${Math.floor(g.uci.length / 2) + 1}`]);
+    it.push(['setup', 'New game', 'Against the CPU or a friend'], ['help', 'How to play', 'Moves, special rules and the controls'], ['settings', 'Settings', 'Board, move dots and sound']);
+    if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
+    const st = load('stats', null), rec = st ? LEVELS.map((l, i) => st[i] && st[i][0] + st[i][1] + st[i][2] ? `${l.name} ${st[i][0]}–${st[i][1]}–${st[i][2]}` : '').filter(Boolean).join(' · ') : '';
+    return `<div class="side"><h1 class="logo small"><span>Chess</span></h1>
+      <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
+      <p class="foot">${rec ? 'Your record (won, drawn, lost): ' + rec : 'No games finished against the CPU yet'}</p></div>`;
+  },
+  back_main() { this.show('title'); },
+  act_continue() { const g = this.saved(); if (!g) return; this.paused = false; Game.start({ mode: g.mode | 0, level: clamp(g.level | 0, 0, 2), human: g.human ? 1 : 0 }, g.uci); Input.clear(); this.show(null); },
+  // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
+  act_resort() { location.href = window.RESORT; },
+  act_setup() { this.show('setup'); },
+  act_help() { this.show('help'); },
+  act_settings() { this.show('settings'); },
+  render_setup() {
+    const s = this.setup, rows = [['mode', 'Opponent', MODES[s.mode]]];
+    if (s.mode === 0) rows.push(['level', 'CPU player', `${LEVELS[s.level].cpu} · ${LEVELS[s.level].name}`], ['side', 'Your pieces', SIDES[s.side]]);
+    return `<div class="side wide"><h2 class="hd">New game</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`).join('')}
+      <button data-i data-act="go" class="go">Start game</button></div>
+      <p class="foot">${s.mode === 0 ? 'Pip is new to the game, Marlowe plays at the club, Duchess thinks hard about every move.' : 'Take turns on this device. Turn the board each move in Settings.'}${this.saved() ? ' Starting a new game replaces the saved one.' : ''}</p></div>`;
+  },
+  back_setup() { this.show('main'); },
+  act_go() {
+    const s = this.setup, human = s.mode === 1 ? 0 : s.side === 2 ? (Math.random() < 0.5 ? 0 : 1) : s.side;
+    this.paused = false; Game.start({ mode: s.mode, level: s.level, human }); Input.clear(); this.show(null);
+  },
+  render_help() {
+    const I = Input, k = I.label('up') + I.label('left') + I.label('down') + I.label('right');
+    return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">
+      <p><b>Goal.</b> Checkmate the other king: attack it so it has no safe square and nothing can block or take the attacker. White moves first.</p>
+      <p><b>Moving.</b> ${isTouch ? 'Tap' : 'Click'} a piece, then the square it goes to, or drag it there. Dots show where it can go and rings show what it can take. Keys: ${k} move the square cursor, ${I.label('act')} picks a piece up and puts it down, ${I.label('back')} lets go of it. ${I.label('pause')} pauses.</p>
+      <p><b>Help.</b> Undo (${I.label('undo')}, gamepad X) takes your last move back, with the CPU's reply. Hint (${I.label('hint')}, gamepad Y) draws an arrow on a good move.</p>
+      <p><b>Special moves.</b> Castling: move the king two squares toward a rook that has not moved, and the rook jumps over. Not out of, through or into check. En passant: a pawn that has just moved two squares can be taken by a pawn beside it as if it had moved one. A pawn reaching the far side becomes a queen, rook, bishop or knight, your choice.</p>
+      <p><b>Draws.</b> Stalemate (no legal move, not in check), the same position three times, fifty moves each with no capture or pawn move, or too few pieces left to mate.</p>
+      <p><b>Your game is saved.</b> Leave any time and pick it up again with Continue.</p>
+      <p class="foot">Pieces: the lichess "cburnett" set by Colin M.L. Burnett, GPLv2 or later.</p></div>
+      <button data-i data-act="back" class="go">Got it</button></div>`;
+  },
+  act_back() { this.show(this.paused ? 'pause' : 'main'); },
+  back_help() { this.act_back(); },
+  render_settings() {
+    const rows = [['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'], ['dots', 'Show moves', SETTINGS.dots ? 'On' : 'Off'], ['coords', 'Coordinates', SETTINGS.coords ? 'On' : 'Off'],
+      ['theme', 'Board', THEMES[SETTINGS.theme].name], ['turn', 'Two players: turn the board', SETTINGS.turn ? 'On' : 'Off']];
+    return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`).join('')}
+      <button data-i data-act="back" class="go">Done</button></div></div>`;
+  },
+  back_settings() { this.act_back(); },
+  pause() {
+    if (this.screen || !Game.live || Game.over) return;
+    this.paused = true; Ptr.id = -1; Game.drag = null; this.show('pause');
+  },
+  render_pause() {
+    const it = [['resume', 'Resume']];
+    if (Game.canUndo()) it.push(['undo', 'Take back a move']);
+    it.push(['resign', Game.mode === 0 ? 'Resign' : `Resign for ${Game.pos.side ? 'Black' : 'White'}`], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'New game, same setup'], ['quit', 'Save and quit to menu']); if (FROM_RESORT) it.push(['resort', 'Back to the resort']);
+    return `<div class="side"><h2 class="hd">Paused</h2><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav></div>`;
+  },
+  back_pause() { this.act_resume(); },
+  act_resume() { this.paused = false; Input.clear(); this.show(null); },
+  act_undo() { this.act_resume(); Game.undo(); },
+  act_resign() { this.paused = false; this.show(null); Game.resign(); },
+  act_restart() { this.paused = false; Game.start({ mode: Game.mode, level: Game.level, human: Game.mode === 1 ? 0 : this.setup.side === 2 ? (Math.random() < 0.5 ? 0 : 1) : Game.human }); Input.clear(); this.show(null); },
+  act_quit() { this.paused = false; Game.idle(); this.show('main'); },
+  // promotion: four pieces to choose from
+  render_promo() {
+    return `<div class="center"><h2 class="hd">Promote to</h2><div class="pgrid">${[5, 4, 3, 2].map(t => `<button data-i data-act="promo" data-p="${t}" aria-label="${['', '', 'Knight', 'Bishop', 'Rook', 'Queen'][t]}"><canvas width="96" height="96"></canvas></button>`).join('')}</div></div>`;
+  },
+  paintPromo() {
+    const side = Game.pos.side ? 8 : 0;
+    this.el.querySelectorAll('[data-p]').forEach(b => { const c = b.querySelector('canvas'), g = c.getContext('2d'), sp = sprite(+b.dataset.p | side, 96); g.clearRect(0, 0, 96, 96); if (sp) g.drawImage(sp, 0, 0); });
+  },
+  act_promo(b) {
+    const pr = Game.promo; this.show(null); Input.clear();
+    if (!pr) return; const m = pr.moves.find(x => Eng.mPromo(x) === +b.dataset.p); if (m) Game.play(m);
+  },
+  back_promo() { Game.promo = null; this.show(null); Input.clear(); },
+  resultSoon() { const n = Game.moves.length; setTimeout(() => { if (Game.over && Game.moves.length === n && !this.screen) this.show('result'); }, Game.over.kind === 'resign' ? 0 : 1100); },
+  render_result() {
+    const o = Game.over, you = Game.mode === 0, side = c => c ? 'Black' : 'White';
+    const head = o.winner < 0 ? 'A draw' : you ? (o.winner === Game.human ? 'You win!' : `${LEVELS[Game.level].cpu} wins`) : `${side(o.winner)} wins!`;
+    const how = o.kind === 'resign' ? (you ? (o.winner === Game.human ? `${LEVELS[Game.level].cpu} resigned` : 'You resigned') : `${side(o.winner ^ 1)} resigned`) : RESULTS[o.kind];
+    const n = Game.moves.length, tail = Game.moves.slice(-6).map((x, i) => x.san).join('  ');
+    return `<div class="center"><h2 class="hd">${head}</h2><p class="sub">${how} · ${Math.ceil(n / 2)} moves</p>
+      ${n ? `<p class="moves">… ${tail}</p>` : ''}
+      <nav class="list row"><button data-i data-act="restart"><b>Play again</b></button><button data-i data-act="setup"><b>Change setup</b></button>${FROM_RESORT ? '<button data-i data-act="resort"><b>Resort</b></button>' : '<button data-i data-act="quit"><b>Menu</b></button>'}</nav></div>`;
+  },
+  back_result() { this.act_quit(); },
+};
+
+// ---------- main loop: frames run at the idle rate (Loop in shared/core.js) unless a piece slides, is dragged or a key is held
+let lastTools = '';
+const busy = () => View.dirty || !!Game.anim || !!Game.drag || Input.active;
+function frame(dt) {
+  Input.poll(dt);
+  if (UI.screen) UI.nav();
+  else if (Input.pr('pause')) UI.pause();
+  else if (Game.live) keyControl();
+  Game.update(dt);
+  // keep the Undo and Hint buttons in step with the game
+  const tk = `${UI.screen}:${Game.canUndo()}:${Game.myTurn()}:${Game.hinting}:${!!Game.over}:${L.tools.x}:${L.tools.y}`;
+  if (tk !== lastTools) { lastTools = tk; UI.tools(); }
+  if (!View.dirty) return;
+  View.dirty = false;
+  drawScene(Game);
+  // behind a menu the board is a still picture with a light blur. Browsers without a canvas filter keep it sharp
+  if (UI.screen && UI.screen !== 'promo' && UI.screen !== 'result') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+}
+
+function boot() {
+  initView(document.getElementById('game'));
+  Input.init(); Ptr.init(); UI.init();
+  if (isTouch) Input.last = 'touch';
+  Game.refresh();
+  window.__chess = { Game, UI, Eng, Brain, LEVELS, HINT_O, SETTINGS, Input, View, L, sqXY, sqAt, makeEngine, get SX() { return SX; }, get SY() { return SY; } };
+  // a hidden page pauses the game and its audio
+  Loop.start({ frame, busy, hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
+}
+boot();
+
+</script>
+</body>
+</html>

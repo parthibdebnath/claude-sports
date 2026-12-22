@@ -1,0 +1,2196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>window.RESORT = /^#world=/.test(location.hash) ? '../world/index.html#' + location.hash.slice(7) : '../index.html'</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bowling</title>
+<meta name="description" content="Ten-pin bowling for the browser. One to four bowlers take turns on a neon-lit lane, with hook and spin, full ten-frame scoring and CPU bowlers at three levels. Plays with keyboard, gamepad or touch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f4f1ff;--mut:#b4abcf;--acc:#ffd23f;--hot:#ff4fd8;--cool:#46e6ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0c0a18;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.menu{position:fixed;inset:0;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,rgba(10,6,24,.93) 0%,rgba(10,6,24,.74) 45%,rgba(10,6,24,.25) 100%)}
+.menu.title{align-items:flex-end;background:linear-gradient(0deg,rgba(10,6,24,.92) 0%,rgba(10,6,24,.4) 55%,rgba(10,6,24,.1) 100%)}
+.menu.setup,.menu.settings{background:linear-gradient(90deg,rgba(10,6,24,.96) 0%,rgba(10,6,24,.88) 48%,rgba(10,6,24,.3) 100%)}
+.menu.result,.menu.help{background:rgba(10,6,24,.84);justify-content:center}
+.title-wrap{padding:0 2vw 6vh;max-width:900px}
+.logo{margin:0;font-weight:900;font-style:italic;line-height:.86;font-size:clamp(58px,12vw,156px);letter-spacing:-.02em;text-transform:uppercase;display:flex;flex-direction:column}
+.logo span:first-child{color:var(--ink);text-shadow:0 0 18px rgba(70,230,255,.45)}
+.logo span:last-child{color:var(--hot);text-shadow:5px 5px 0 #3b1a7a,0 0 26px rgba(255,79,216,.6)}
+.logo.small{font-size:clamp(40px,6vw,68px);margin-bottom:24px}
+.tag{font-size:clamp(17px,2vw,22px);color:#e6e0ff;margin:18px 0 28px;max-width:36ch}
+.hint{color:var(--mut);font-size:14px;margin:12px 0 0}
+.toresort{margin-left:14px;padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.1);font-weight:700;font-size:16px}
+.toresort:hover,.toresort:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.toresort.on{outline:3px solid #fff;outline-offset:3px}
+.press{display:inline-block;min-width:180px;background:var(--acc);color:#1a1030;font-weight:800;font-size:19px;padding:14px 26px;border-radius:999px;animation:pulse 1.6s ease-in-out infinite}
+.press.on{outline:3px solid #fff;outline-offset:3px}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.side{width:min(460px,100%);display:flex;flex-direction:column;justify-content:center;padding:2vh 2vw}
+.side.wide{width:min(580px,100%)}
+.center{margin:auto;width:min(720px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0}
+.hd{margin:0 0 8px;font-weight:900;font-style:italic;font-size:clamp(30px,4vw,46px);line-height:1.05;text-transform:uppercase}
+.foot{color:var(--mut);font-size:14px;margin:14px 0 0}
+.list{display:flex;flex-direction:column;gap:8px}
+.list.row{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.list>button,.srow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent;transition:transform .12s,background .12s}
+.list>button b{font-size:21px;font-weight:800}
+.list>button small{color:var(--mut);font-size:14px}
+.list>button.on,.srow.on{background:rgba(255,210,63,.13);border-color:var(--acc);transform:translateX(8px)}
+.list.row>button.on{transform:translateY(-3px)}
+.list>button.on b{color:var(--acc)}
+.list>button.go{align-items:center;margin-top:6px}
+.list>button.go b,.go{color:#1a1030}
+.go{background:var(--acc)!important;font-weight:800;align-self:flex-start;padding:12px 26px;border-radius:999px;border:2px solid transparent}
+.go.on{outline:3px solid #fff;outline-offset:2px}
+.srow{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px 9px 18px;cursor:pointer}
+.srow>span:first-child{font-weight:700;display:flex;align-items:center;gap:10px}
+.val{display:flex;align-items:center;gap:6px}
+.val b{min-width:8.5em;text-align:center;font-weight:800;color:var(--acc)}
+.arr{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none}
+.arr:hover{background:rgba(255,255,255,.18)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.help p{margin:0 0 10px;color:#e6e0ff;max-width:62ch}
+.help b{color:var(--acc)}
+.best{margin:0;color:var(--acc);font-weight:800;font-size:20px}
+.table{display:flex;flex-direction:column;gap:6px;width:min(420px,100%)}
+.trow{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:12px;background:rgba(255,255,255,.06);font-size:19px}
+.trow:first-child{background:rgba(255,210,63,.16)}
+.trow .rk{color:var(--mut);font-weight:800;width:1.2em}
+.trow .nm{flex:1;font-weight:700}
+.trow b{font-size:26px;font-weight:900}
+.fld{display:flex;flex-direction:column;gap:4px;margin:0 0 14px;font-weight:700}
+.fld input,.code input{font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 12px;-webkit-user-select:text;user-select:text;touch-action:auto}
+.fld input:focus,.code input:focus{outline:none;border-color:var(--acc)}
+.code{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.code p{margin:6px 0 0;font-weight:700}
+.room{font-size:48px;font-weight:800;line-height:1.1;letter-spacing:.12em;color:var(--acc);-webkit-user-select:text;user-select:text}
+.code p.room{margin:0}
+.code input.room{font-size:24px;color:var(--ink);max-width:200px}
+.list>button.small,.code>button.small{align-self:flex-start;padding:9px 18px;border-radius:999px;background:rgba(255,255,255,.1);border:2px solid transparent;font-weight:800}
+.code>button.small.on{border-color:var(--acc)}
+.err{color:#ff8a8a;font-weight:700;margin:8px 0}
+.ok{color:#7dff7a;font-weight:700;margin:12px 0}
+.wait,.ping{color:var(--mut)}
+.ping{font-size:13px;margin-right:6px}
+.flash{background:rgba(255,210,63,.15);border:2px solid var(--acc);border-radius:10px;padding:8px 12px;font-weight:700;margin:0 0 12px}
+#touch{position:fixed;inset:auto 0 0 0;height:40vh;pointer-events:none}
+.tb{position:absolute;pointer-events:auto;width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);font-weight:800;font-size:22px;touch-action:none}
+.tb.down{background:rgba(255,210,63,.5)}
+.tb[data-a=left]{left:max(4vw,env(safe-area-inset-left));bottom:max(4vh,env(safe-area-inset-bottom))}
+.tb[data-a=right]{left:calc(max(4vw,env(safe-area-inset-left)) + 90px);bottom:max(4vh,env(safe-area-inset-bottom))}
+.tb[data-a=act]{right:max(4vw,env(safe-area-inset-right));bottom:max(4vh,env(safe-area-inset-bottom));width:96px;height:96px;font-size:17px;background:rgba(255,79,216,.32)}
+.tb[data-a=back]{right:calc(max(4vw,env(safe-area-inset-right)) + 110px);bottom:max(4vh,env(safe-area-inset-bottom));width:58px;height:58px;font-size:20px}
+#pause{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(14,10,30,.75);font-weight:900;font-size:16px}
+@media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Bowling lane"></canvas>
+<div id="menu" class="menu" hidden></div>
+<button id="pause" hidden aria-label="Pause">II</button>
+<div id="touch" hidden>
+  <button class="tb" data-a="left" aria-label="Left">◀</button>
+  <button class="tb" data-a="right" aria-label="Right">▶</button>
+  <button class="tb" data-a="back" aria-label="Back">↺</button>
+  <button class="tb" data-a="act">Roll</button>
+</div>
+<script>
+'use strict';
+// shared/core.js: what the resort's canvas games have in common
+// helpers, storage under a per-game prefix, input (keyboard, gamepad, touch), Web Audio synth,
+// a fixed-step accumulator, a low-power main loop and a canvas sizing helper
+// Classic script with no dependencies. Load it first. Games add their own sounds and actions on top
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+// ---------- storage (every access guarded because storage can be blocked)
+// store('starlight.') gives load(key, default), save(key, value) and settings(defaults)
+function store(prefix) {
+  return {
+    load(k, d) { try { const v = JSON.parse(localStorage.getItem(prefix + k)); return v == null ? d : v; } catch (e) { return d; } },
+    save(k, v) { try { localStorage.setItem(prefix + k, JSON.stringify(v)); } catch (e) { } },
+    // the defaults overlaid with what was saved under 'settings'. Save it back with save('settings', obj)
+    settings(defaults) { return Object.assign({}, defaults, this.load('settings', {})); },
+  };
+}
+
+// ---------- canvas
+// 1.5 keeps text and edges clean on 2x and 3x phone screens while filling 44% fewer pixels than 2 and 75% fewer than 3
+const DPR_CAP = 1.5;
+// sets the backing size from the CSS size. Returns the CSS size and the pixel ratio used
+function fitCanvas(cv, cap = DPR_CAP) {
+  const dpr = Math.min(cap, devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  // assigning width clears the canvas even to the same value, so only do it on a change
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  return { w, h, dpr };
+}
+
+// ---------- input
+// Poll once per frame. Actions are the values of the key map. Gamepad buttons map to the actions named
+// left, right, up, down, act, back and pause (D-pad or left stick, A, B, Start)
+const KEY_NAMES = {
+  ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc', NumpadEnter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'R-Shift',
+  Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", Backslash: '\\',
+};
+const keyName = code => KEY_NAMES[code] || code.replace(/^Numpad/, 'Num ').replace(/^(Key|Digit)/, '');
+
+// ---------- the resort's control standard (CONTROLS.md at the repo root). Every game builds its key map from KEYSET with
+// stdKeys(), so a key means the same thing in every game. Roles: a = main action (gamepad A), b = second action or step back (B),
+// x and y = extra actions (X, Y), hold = held modifier such as sprint (RB), l and r = a left/right pair such as switch player or curve (LB, RB)
+// solo: what a one-player game accepts (both halves of the keyboard plus the J K L I face-button cluster), in label order
+const KEYSET = {
+  p1: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], a: ['Space', 'KeyF'], b: ['KeyG'], x: ['KeyR'], y: ['KeyT'], hold: ['ShiftLeft'], l: ['KeyQ'], r: ['KeyE'] },
+  p2: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], a: ['Period', 'Enter', 'NumpadEnter', 'Numpad1'], b: ['Slash', 'Numpad2'], x: ['Comma', 'Numpad3'], y: ['Semicolon', 'Numpad5'], hold: ['ShiftRight', 'Numpad0'], l: ['Quote'], r: ['Backslash'] },
+  // the right-hand cluster, laid out like a gamepad's face buttons: player 1's in a two-player game, everyone's in a one-player game
+  extra: { a: ['KeyJ'], b: ['KeyK'], x: ['KeyL'], y: ['KeyI'] },
+};
+KEYSET.solo = {};
+for (const r of Object.keys(KEYSET.p1)) {
+  const dir = ['up', 'down', 'left', 'right'].includes(r);
+  // label order: Space for a, then the face-button cluster (J K L I), then player 1's and player 2's keys
+  KEYSET.solo[r] = dir ? [...KEYSET.p2[r], ...KEYSET.p1[r]] : r === 'a' ? ['Space', 'KeyJ', 'KeyF', ...KEYSET.p2.a] : [...(KEYSET.extra[r] || []), ...KEYSET.p1[r], ...KEYSET.p2[r]];
+}
+// a game's key map from roles: {action: role}. two: player 2's action name (a => a + '2'), for games two people play on one keyboard.
+// shared: actions both players' keys drive (menus). extra: {KeyCode: action} mnemonic additions such as R for reset, listed first so
+// hints show them. A mnemonic may only use a key whose role the game leaves unused. Esc and P always pause, Backspace always goes back
+function stdKeys(roles, two, shared = [], extra = {}) {
+  const k = {}, add = (codes, a) => { for (const c of codes) if (!(c in k)) k[c] = a; };
+  for (const c in extra) add([c], extra[c]);
+  add(['Escape', 'KeyP'], 'pause'); add(['Backspace'], 'back');
+  for (const [a, role] of Object.entries(roles)) {
+    if (!two || shared.includes(a)) { add(KEYSET.solo[role], a); continue; }
+    add(KEYSET.p1[role], a); add(KEYSET.extra[role] || [], a); add(KEYSET.p2[role], two(a));
+  }
+  return k;
+}
+// keys: {KeyCode: action}. st: a store, so that rebound keys are kept under 'keys'
+function createInput(keys, st) {
+  const I = {
+    keys, actions: [...new Set(Object.values(keys))], over: st ? st.load('keys', {}) : {},
+    // s: held now, p: held at the last poll, held: seconds held. tap latches a press until the next poll
+    s: {}, p: {}, held: {}, kb: {}, touch: {}, tap: {}, pd: {}, last: 'kb', active: false, dtLast: 0, np: 0, gp: null,
+    init() {
+      for (const a in this.over) this.bind(a, this.over[a], false);
+      addEventListener('keydown', e => {
+        const a = this.keys[e.code]; if (!a) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        e.preventDefault(); if (!e.repeat) this.tap[a] = true; this.kb[a] = true; this.last = 'kb';
+      });
+      addEventListener('keyup', e => { const a = this.keys[e.code]; if (a) this.kb[a] = false; });
+      addEventListener('blur', () => { this.kb = {}; this.touch = {}; });
+      // getGamepads() allocates, so it is only called once a pad has announced itself
+      addEventListener('gamepadconnected', () => this.np++);
+      addEventListener('gamepaddisconnected', () => { this.np = Math.max(0, this.np - 1); });
+    },
+    // makes codes the only keys for an action
+    bind(action, codes, save = true) {
+      for (const c in this.keys) if (this.keys[c] === action || codes.includes(c)) delete this.keys[c];
+      for (const c of codes) this.keys[c] = action;
+      if (save && st) { this.over[action] = codes; st.save('keys', this.over); }
+    },
+    // the name of the first key bound to an action, for on-screen hints
+    label(action) { for (const c in this.keys) if (this.keys[c] === action) return keyName(c); return '?'; },
+    poll(dt) {
+      const pad = this.pd; let any = false;
+      for (const a of this.actions) pad[a] = false;
+      const on = a => { pad[a] = true; any = true; };
+      // the list read here is kept in this.gp, so a game that wants analog values reads it again without a second call
+      this.gp = this.np ? navigator.getGamepads() : null;
+      if (this.gp) for (const g of this.gp) {
+        if (!g || !g.connected) continue;
+        const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+        if (b(14) || ax < -0.45) on('left');
+        if (b(15) || ax > 0.45) on('right');
+        if (b(12) || ay < -0.45) on('up');
+        if (b(13) || ay > 0.45) on('down');
+        if (b(0)) on('act');
+        if (b(1)) on('back');
+        if (b(9)) on('pause');
+      }
+      if (any) { this.last = 'pad'; Loop.poke(); }
+      this.dtLast = dt; this.active = false;
+      for (const a of this.actions) {
+        this.p[a] = this.s[a];
+        // a tap seen as released at the last poll forces one up-frame first, so pr() still fires
+        if (this.tap[a] && this.p[a] && !this.kb[a] && !this.touch[a]) this.p[a] = false;
+        this.s[a] = !!(this.kb[a] || this.touch[a] || pad[a] || this.tap[a]);
+        if (this.s[a]) this.active = true;
+        this.held[a] = this.s[a] ? (this.held[a] || 0) + dt : 0;
+      }
+      this.tap = {};
+    },
+    pr(a) { return this.s[a] && !this.p[a]; },
+    // a press, then auto-repeat while held (menus and fine adjustment)
+    rep(a) { const h = this.held[a]; return this.pr(a) || (h > 0.35 && Math.floor((h - 0.35) / 0.07) !== Math.floor((h - 0.35 - this.dtLast) / 0.07)); },
+    clear() { this.kb = {}; this.touch = {}; this.tap = {}; for (const a of this.actions) { this.s[a] = this.p[a] = false; this.held[a] = 0; } },
+  };
+  return I;
+}
+
+// ---------- audio (Web Audio, all synthesised)
+// isOn() says whether sound is enabled. A game builds its own named sounds from noise() and tone()
+// Times t are AudioContext seconds, so pass now() or later
+function createSynth(isOn) {
+  let ac = null, out = null, comp = null, buf = null;
+  const live = () => !!ac && ac.state === 'running' && isOn();
+  function env(g, t, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+  return {
+    live,
+    now: () => ac.currentTime,
+    // call from a user gesture. Creates the context once, resumes it if the browser suspended it
+    unlock() {
+      if (!ac) {
+        try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+        comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = isOn() ? 0.7 : 0;
+        comp.connect(out); out.connect(ac.destination);
+        buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const d = buf.getChannelData(0); let b = 0;
+        for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = (b + 0.03 * w) / 1.03; d[i] = b * 3 + w * 0.15; }
+      }
+      if (ac.state === 'suspended') ac.resume();
+    },
+    setOn(v) { if (out) out.gain.value = v ? 0.7 : 0; },
+    // suspends or resumes the context, so a hidden page spends nothing on audio
+    hold(v) { if (ac) v ? ac.suspend() : ac.resume(); },
+    noise(t, dur, freq, q, peak, type = 'bandpass') {
+      const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+      const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ac.createGain(); env(g, t, 0.003, peak, dur);
+      s.connect(f); f.connect(g); g.connect(comp); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    },
+    tone(t, freq, dur, peak, type = 'sine', slide = 0) {
+      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+      const g = ac.createGain(); env(g, t, 0.006, peak, dur); o.connect(g); g.connect(comp); o.start(t); o.stop(t + dur + 0.05);
+    },
+    // a looping low-passed noise (rolling, engines, wind). Silent until its gain is set. Returns {s, f, g}
+    loopNoise(freq) {
+      const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+      const g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(comp); s.start();
+      return { s, f, g };
+    },
+  };
+}
+
+// ---------- fixed steps
+// Runs a simulation at a fixed step. alpha (0 to 1) is how far the next step is under way, for interpolated drawing
+// peak is the most steps ever run in one call, which the performance test reads
+class Stepper {
+  constructor(step, max) { this.step = step; this.max = max; this.acc = 0; this.peak = 0; }
+  get alpha() { return this.acc / this.step; }
+  // calls fn once per elapsed step, at most max times, and stops early when fn returns true
+  // Time left over after that is dropped, so a slow frame cannot make the next one slower still
+  run(dt, fn, max = this.max) {
+    this.acc += dt; let n = 0;
+    while (this.acc >= this.step && n < max) { this.acc -= this.step; n++; if (fn()) break; }
+    if (this.acc >= this.step) this.acc = 0;
+    if (n > this.peak) this.peak = n;
+    return n;
+  }
+}
+
+// ---------- main loop
+// start({frame(dt), busy(), hide(), show()})
+// frame runs on requestAnimationFrame while busy() is true or for lingerMs after any key, tap or pad input
+// Otherwise it runs on a timer every idleMs, which keeps menus and quiet moments near zero CPU
+// A hidden page runs nothing. hide and show are optional hooks for pausing the game and audio
+const Loop = {
+  idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
+  o: null, last: 0, until: 0, raf: 0, timer: 0,
+  start(o) {
+    this.o = o; this.until = performance.now() + this.lingerMs;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
+      else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
+    });
+    for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => this.poke(), true);
+    this.next();
+  },
+  // asks for full-rate frames for the next lingerMs, and wakes an idle timer now
+  poke() {
+    this.until = performance.now() + this.lingerMs;
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; this.next(); }
+  },
+  next() {
+    if (document.hidden || this.raf || this.timer) return;
+    if (performance.now() < this.until || this.o.busy()) this.raf = requestAnimationFrame(now => this.tick(now));
+    else this.timer = setTimeout(() => this.tick(performance.now()), this.idleMs);
+  },
+  tick(now) {
+    this.raf = this.timer = 0;
+    const dt = Math.min(this.maxDt, Math.max(0, (now - (this.last || now)) / 1000)); this.last = now;
+    this.frames++;
+    // a frame that throws must not stop the loop
+    try { this.o.frame(dt); } finally { this.next(); }
+  },
+};
+
+// shared/art.js: the resort's drawing kit, one object so it clashes with nothing and needs nothing (soccer and the courts have no shared core).
+// The look (notes.md §7): one warm key light from the upper right, shadows shifted to violet, a warm near-black outline on people and
+// play pieces, texture at two scales on every surface, haze with distance, dark framing in front.
+// Anything marked "bake" allocates, so call it only while building a cached layer
+const Art = (() => {
+  const T = Math.PI * 2, OUT = '#2b1a1f', FONT = 'Rubik,system-ui,sans-serif';
+  const mixN = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t), cl = (v, a, b) => v < a ? a : v > b ? b : v;
+  // ---------- numbers and colours
+  function rng(s) { s = (s * 7919 + 17) % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+  function noise(seed) {   // smooth value noise, 0..1
+    const r = rng(seed), v = new Float32Array(4096); for (let i = 0; i < 4096; i++) v[i] = r();
+    const at = (i, j) => v[(j & 63) * 64 + (i & 63)];
+    return (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j); return mixN(mixN(at(i, j), at(i + 1, j), fx), mixN(at(i, j + 1), at(i + 1, j + 1), fx), fy); };
+  }
+  const SH = new Map(), rgb = h => { const n = parseInt(h.slice(1), 16); return h.length < 5 ? [(n >> 8) * 17, (n >> 4 & 15) * 17, (n & 15) * 17] : [n >> 16, n >> 8 & 255, n & 255]; };
+  function shade(hex, k) {   // lighter towards the sun (k > 0) or darker towards violet (k < 0). Takes #rgb or #rrggbb
+    let m = SH.get(hex); if (!m) SH.set(hex, m = new Map()); let v = m.get(k); if (v) return v;
+    const c = rgb(hex), to = k > 0 ? [255, 244, 220] : [44, 20, 74], t = Math.abs(k);
+    v = '#' + c.map((x, i) => Math.round(mixN(x, to[i], t)).toString(16).padStart(2, '0')).join(''); m.set(k, v); return v;
+  }
+  function mix(a, b, t) { a = rgb(a); b = rgb(b); return '#' + a.map((x, i) => Math.round(mixN(x, b[i], t)).toString(16).padStart(2, '0')).join(''); }
+  // ---------- shapes
+  function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function grad(g, x0, y0, x1, y1, ...st) { const gr = g.createLinearGradient(x0, y0, x1, y1); st.forEach((c, i) => gr.addColorStop(i / (st.length - 1), c)); return gr; }
+  function glow(g, x, y, r, col, a = 1) { const c = rgb(col).join(','), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(.4, `rgba(${c},${a * .35})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  // bake: texture over a rectangle. f(x, y) in the caller's units gives -.5...5: positive paints light, negative dark
+  function grain(g, x, y, w, h, step, f, light = '#fff0cd', dark = '#3a1c4a', amp = .5) {
+    const c = document.createElement('canvas'), cw = c.width = Math.max(1, Math.ceil(w / step)), ch = c.height = Math.max(1, Math.ceil(h / step)), q = c.getContext('2d'), im = q.createImageData(cw, ch), d = im.data, L = rgb(light), D = rgb(dark);
+    for (let j = 0, o = 0; j < ch; j++) for (let i = 0; i < cw; i++, o += 4) { const v = f(x + (i + .5) * step, y + (j + .5) * step), k = v > 0 ? L : D; d[o] = k[0]; d[o + 1] = k[1]; d[o + 2] = k[2]; d[o + 3] = Math.min(255, Math.abs(v) * 2 * amp * 255); }
+    q.putImageData(im, 0, 0); g.drawImage(c, x, y, cw * step, ch * step); c.width = 0;
+  }
+  function vignette(g, W, H, a = .34, cy = .55) { const gr = g.createRadialGradient(W / 2, H * cy, Math.min(W, H) * .36, W / 2, H * cy, Math.max(W, H) * .8); gr.addColorStop(0, 'rgba(32,14,52,0)'); gr.addColorStop(1, `rgba(32,14,52,${a})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  // ---------- scenery (bake)
+  function clouds(g, W, y0, y1, n, s, seed) {
+    const r = rng(seed);
+    for (let i = 0; i < n; i++) {
+      const cx = (i + .2 + r() * .6) * W / n, cy = mixN(y0, y1, r()), z = s * (.6 + r() * .6), np = 5 + (r() * 4 | 0);
+      g.fillStyle = 'rgba(176,170,214,.8)'; for (let j = 0; j < np; j++) { g.beginPath(); g.ellipse(cx + (j - np / 2) * z * .75, cy + z * .25, z * .9, z * .42, 0, 0, T); g.fill(); }
+      for (let j = 0; j < np; j++) { const e = Math.sin(j / (np - 1) * Math.PI), px = cx + (j - np / 2) * z * .75 + z * .1, py = cy - e * z * .55, pr = z * (.55 + .35 * e), gr = g.createRadialGradient(px + pr * .35, py - pr * .4, pr * .1, px, py, pr); gr.addColorStop(0, '#fffdf6'); gr.addColorStop(1, '#e6def1'); g.fillStyle = gr; g.beginPath(); g.arc(px, py, pr, 0, T); g.fill(); }
+    }
+  }
+  function ridge(g, x0, x1, y, amp, col, seed, rough = 60) { const n = noise(seed); g.fillStyle = col; g.beginPath(); g.moveTo(x0, y + 1); for (let x = x0; x <= x1 + 5; x += 5) g.lineTo(x, y - amp * (.25 + .75 * n(x / rough, seed)) - amp * .12 * n(x / 9, 3)); g.lineTo(x1 + 5, y + 1); g.fill(); }
+  // a round tree seen from the side: a trunk and lit clumps of leaves
+  function tree(g, x, y, s, col, r) {
+    g.fillStyle = '#5a3d2b'; g.beginPath(); g.moveTo(x - s * .07, y); g.lineTo(x - s * .04, y - s * .5); g.lineTo(x + s * .04, y - s * .5); g.lineTo(x + s * .08, y); g.fill();
+    const c = []; for (let i = 0; i < 11; i++) { const a = r() * T, d = Math.sqrt(r()) * s * .3; c.push([x + Math.cos(a) * d * 1.15, y - s * .72 + Math.sin(a) * d, s * (.13 + r() * .1)]); }
+    for (const [k, o] of [[-.45, 0], [0, .12], [.28, .34]]) for (const [cx, cy, cr] of c) { g.fillStyle = shade(col, k); g.beginPath(); g.arc(cx + cr * o, cy - cr * o, cr * (1 - o * 1.1), 0, T); g.fill(); }
+  }
+  // the same tree from above, with its shadow thrown down and left
+  function treeTop(g, x, y, s, col, r) {
+    g.fillStyle = 'rgba(28,10,48,.34)'; g.beginPath(); g.ellipse(x - s * .42, y + s * .42, s * .98, s * .9, .7, 0, T); g.fill();
+    const n = 9, a0 = r() * T, c = [[x, y, s * .6]]; for (let i = 0; i < n; i++) { const a = a0 + i * T / n, d = s * (.5 + r() * .14); c.push([x + Math.cos(a) * d, y + Math.sin(a) * d, s * (.32 + r() * .1)]); }
+    for (let i = 0; i < 5; i++) { const a = r() * T, d = s * r() * .4; c.push([x + Math.cos(a) * d, y + Math.sin(a) * d, s * (.22 + r() * .14)]); }
+    for (const [k, o] of [[-.5, 0], [-.1, .14], [.14, .36], [.34, .6]]) for (const [cx, cy, cr] of c) { const e = (cx - x - (cy - y)) / s; if (k > .1 && e < -.35) continue; g.fillStyle = shade(col, k); g.beginPath(); g.arc(cx + cr * o * .7, cy - cr * o * .7, cr * (1 - o * .95), 0, T); g.fill(); }
+  }
+  // a spectator, s px per metre: seat height at (x, y)
+  const SHIRT = ['#ff6a3d', '#1fb5e8', '#ffd23f', '#f7f3ea', '#6d7bff', '#3ccf8e', '#ff8fb1', '#c7d0e0', '#e0453a', '#2d3b6b'], SKIN = ['#e9b48a', '#a8673f', '#f0c9a0', '#7a4a2c', '#c98b5e'], HAIR = ['#2a1a12', '#5a3820', '#141010', '#c08a3e', '#8a8078'];
+  function fan(g, x, y, s, r, dim = 0) {
+    const p = a => { const c = a[r() * a.length | 0]; return dim ? shade(c, -dim) : c; }, sh = p(SHIRT), sk = p(SKIN), hr = p(HAIR), up = r() < .13;
+    if (s < 7) { g.fillStyle = sh; g.fillRect(x - s * .2, y - s * .62, s * .4, s * .62); g.fillStyle = sk; g.fillRect(x - s * .13, y - s * .92, s * .26, s * .3); g.fillStyle = hr; g.fillRect(x - s * .14, y - s, s * .28, s * .14); return; }
+    if (up) { g.strokeStyle = sk; g.lineWidth = s * .09; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - s * .16, y - s * .5); g.lineTo(x - s * .26, y - s * 1.02); g.moveTo(x + s * .16, y - s * .5); g.lineTo(x + s * .26, y - s * 1.02); g.stroke(); }
+    g.fillStyle = shade(sh, -.25); rr(g, x - s * .21, y - s * .62, s * .42, s * .64, s * .13); g.fill(); g.fillStyle = sh; rr(g, x - s * .1, y - s * .62, s * .31, s * .62, s * .12); g.fill();
+    g.fillStyle = sk; g.beginPath(); g.arc(x, y - s * .78, s * .14, 0, T); g.fill(); g.fillStyle = hr; g.beginPath(); g.arc(x - s * .01, y - s * .81, s * .15, Math.PI * .95, T * .98); g.fill();
+  }
+  // a tapered frond of leaflets from (x0, y0) through (mx, my) to (ex, ey)
+  function leaf(g, x0, y0, mx, my, ex, ey, w, col, dark) {
+    for (let i = 1; i < 16; i++) {
+      const t = i / 16, u = 1 - t, px = u * u * x0 + 2 * u * t * mx + t * t * ex, py = u * u * y0 + 2 * u * t * my + t * t * ey, tx = u * (mx - x0) + t * (ex - mx), ty = u * (my - y0) + t * (ey - my), n = Math.hypot(tx, ty) || 1, dx = tx / n, dy = ty / n, l = w * (1.2 + 3.4 * Math.sin(t * 2.89)), b = w * .32 * (1 - t * .5);
+      for (const s of [1, -1]) { g.fillStyle = (i + (s > 0 ? 0 : 1)) % 2 ? col : dark; g.beginPath(); g.moveTo(px - dx * b, py - dy * b); g.quadraticCurveTo(px + (dx * .3 - dy * s) * l * .6, py + (dy * .3 + dx * s) * l * .45 + l * .05, px + (dx * .55 - dy * s) * l, py + (dy * .55 + dx * s) * l * .75 + l * .45); g.quadraticCurveTo(px + (dx * .6 - dy * s) * l * .45, py + (dy * .6 + dx * s) * l * .35 + l * .25, px + dx * b, py + dy * b); g.fill(); }
+    }
+    g.strokeStyle = dark; g.lineWidth = Math.max(1.5, w * .22); g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
+  }
+  // dark leaves hanging into a corner of the frame. d: 1 from the left, -1 from the right
+  function fronds(g, x, y, k, d, col = '#1c4a30', dark = '#0f2c1d') { for (let i = 0; i < 4; i++) { const a = (d > 0 ? .15 : Math.PI - .15) + d * i * .34, l = k * (4.2 + i * .5); leaf(g, x, y, x + Math.cos(a) * l * .5, y + Math.sin(a) * l * .25, x + Math.cos(a) * l, y + Math.sin(a) * l * .5 + l * .3, k * .36, col, dark); } }
+  // bake: a lit sphere of radius r CSS px. paint(g, R) draws its pattern around (0, 0), clipped
+  function ball(r, dpr, col, paint, out = 1.4) {
+    const c = document.createElement('canvas'), d = c.width = c.height = Math.ceil((r + 2) * 2 * dpr), g = c.getContext('2d'), R = r * dpr;
+    g.translate(d / 2, d / 2); g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip(); g.fillStyle = col; g.fillRect(-R, -R, R * 2, R * 2); if (paint) paint(g, R);
+    const s = g.createRadialGradient(R * .38, -R * .42, R * .08, 0, 0, R * 1.08); s.addColorStop(0, 'rgba(255,252,240,.85)'); s.addColorStop(.22, 'rgba(255,250,235,.22)'); s.addColorStop(.55, 'rgba(60,24,90,.05)'); s.addColorStop(1, 'rgba(44,16,74,.62)'); g.fillStyle = s; g.fillRect(-R, -R, R * 2, R * 2); g.restore();
+    if (out) { g.strokeStyle = OUT; g.lineWidth = out * dpr; g.beginPath(); g.arc(0, 0, R, 0, T); g.stroke(); }
+    return c;
+  }
+  // ---------- effects: a fixed pool of dust, sparks and rings, in the game's own coordinates
+  const O = [0, 0, 0, 1];
+  function puffs(n) {
+    const p = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, u: 0, v: 0, w: 0, t: 1, l: 1, r: 1, c: '', ring: 0 })); let i = 0;
+    const next = () => p[i = (i + 1) % n];
+    return {
+      p, grav: 9,
+      burst(x, y, z, m, sp, cols, r = 2, life = .5) { while (m--) { const q = next(), a = Math.random() * T, s = sp * (.3 + Math.random() * .7); q.x = x; q.y = y; q.z = z; q.u = Math.cos(a) * s; q.v = Math.sin(a) * s; q.w = sp * (.2 + Math.random() * .8); q.t = 0; q.l = life * (.6 + Math.random() * .8); q.r = r * (.6 + Math.random()); q.c = cols[Math.random() * cols.length | 0]; q.ring = 0; } },
+      ring(x, y, z, r, col, life = .3) { const q = next(); q.x = x; q.y = y; q.z = z; q.u = q.v = q.w = 0; q.t = 0; q.l = life; q.ring = r; q.c = col; },
+      step(dt) { for (const q of p) if (q.t < q.l) { q.t += dt; if (!q.ring) { q.w -= this.grav * dt; q.x += q.u * dt; q.y += q.v * dt; q.z = Math.max(0, q.z + q.w * dt); } } },
+      live() { for (const q of p) if (q.t < q.l) return true; return false; },
+      clear() { for (const q of p) q.t = q.l = 1; },
+      draw(g, pt, flat = .4) { for (const q of p) if (q.t < q.l) { const k = q.t / q.l; pt(q.x, q.y, q.z, O); g.globalAlpha = 1 - k; if (q.ring) { const r = O[3] * q.ring * (.25 + k * .75); g.strokeStyle = q.c; g.lineWidth = 1 + 3 * (1 - k); g.beginPath(); g.ellipse(O[0], O[1], r, r * flat, 0, 0, T); g.stroke(); } else { g.fillStyle = q.c; g.beginPath(); g.arc(O[0], O[1], q.r, 0, T); g.fill(); } } g.globalAlpha = 1; },
+    };
+  }
+  // ---------- broadcast graphics
+  function txt(g, s, x, y, size, col, al = 'left', it = true, w = 800) { g.font = `${it ? 'italic ' : ''}${w} ${size}px ${FONT}`; g.textAlign = al; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * .16; g.strokeStyle = 'rgba(12,6,28,.85)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); }
+  // a dark plate with a soft drop shadow, a lit top edge and an optional colour chip on the left
+  function plate(g, x, y, w, h, chip, r = 8, col = '#16183a') {
+    g.fillStyle = 'rgba(10,6,30,.32)'; rr(g, x - 1, y + 3, w + 2, h, r); g.fill(); g.fillStyle = col; rr(g, x, y, w, h, r); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + r, y, w - r * 2, 1.5); if (chip) { g.fillStyle = chip; rr(g, x, y, Math.max(4, h * .13), h, Math.min(r, 3)); g.fill(); }
+  }
+  function banner(g, W, H, text, sub, age, col = '#ffd23f', alpha = 1, at = .32, max = 92) {
+    const sc = 1 + Math.max(0, .2 - age) * 1.8, a = cl(age * 7, 0, 1) * alpha; let fs = Math.min(max, H * .16); g.save(); g.font = `italic 900 100px ${FONT}`; fs = Math.min(fs, W * .84 / (g.measureText(text).width / 100 || 1));
+    g.globalAlpha = a; g.translate(W / 2, H * at); g.scale(sc, sc); g.rotate(-.035); g.font = `italic 900 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.fillStyle = 'rgba(20,10,40,.5)'; g.fillText(text, fs * .07, fs * .1); g.lineWidth = fs * .16; g.strokeStyle = '#1a0e24'; g.strokeText(text, 0, 0); g.fillStyle = shade(col, .55); g.fillText(text, 0, -fs * .025); g.fillStyle = col; g.fillText(text, 0, fs * .012);
+    if (sub) { let s = Math.max(14, fs * .29); g.font = `700 ${s}px ${FONT}`; const w = g.measureText(sub).width; if (w > W * .86) s *= W * .86 / w; txt(g, sub, 0, fs * .74, s, '#fff', 'center', false, 700); }
+    g.restore();
+  }
+  function prompt(g, W, text, y, size) {
+    let fs = size || (W < 600 ? 13 : 15); g.font = `700 ${fs}px ${FONT}`; const m = g.measureText(text).width; if (m > W - 52) { fs = Math.max(9, fs * (W - 52) / m); g.font = `700 ${fs}px ${FONT}`; }
+    const w = g.measureText(text).width + fs * 2.2, h = fs * 2.2; g.fillStyle = 'rgba(16,10,34,.84)'; rr(g, W / 2 - w / 2, y - h / 2, w, h, h / 2); g.fill(); g.fillStyle = '#f4f1ff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, y + 1);
+  }
+  return { OUT, FONT, SKIN, HAIR, SHIRT, rng, noise, shade, mix, rgb, rr, grad, glow, grain, vignette, clouds, ridge, tree, treeTop, fan, leaf, fronds, ball, puffs, txt, plate, banner, prompt };
+})();
+
+// shared/figure.js: people, drawn by Art (load shared/art.js first). A jointed figure in 3D, so one rig works from any camera.
+// pt(x, y, z, o) is the game's camera: it writes screen x, screen y, depth (bigger is further) and pixels per metre into o.
+// A pose is 20 numbers. Angles are radians from straight down, pitch towards the front, splay away from the body:
+// 0 lean, 1 side lean, 2 twist of the shoulders, left thigh pitch, splay, shin pitch, 6 the same for the right leg,
+// 9 left upper arm pitch, splay, forearm pitch, splay, 13 the same for the right arm, 17 what the right hand holds: pitch, splay, 19 hop (m)
+Object.assign(Art, (() => {
+  const T = Math.PI * 2, { OUT, FONT, shade } = Art, mixN = (a, b, t) => a + (b - a) * t, cl = (v, a, b) => v < a ? a : v > b ? b : v;
+  const POSE = {
+    stand: [.04, 0, 0, .06, .1, -.04, -.02, .1, -.08, .12, .16, .4, .1, .1, .16, .4, .1, 1.2, 0, 0],
+    ready: [.42, 0, 0, .75, .3, -.35, .6, .3, -.5, .75, .3, 1.5, -.2, .75, .3, 1.5, -.2, 2, .1, 0],
+    cheer: [-.08, 0, 0, .15, .16, -.05, 0, .16, -.1, 2.75, .35, 2.95, .1, 2.75, .35, 2.95, .1, 3, 0, .16],
+    sad: [.5, 0, 0, .25, .1, -.12, .1, .1, -.2, .35, .08, .2, .02, .35, .08, .2, .02, .4, 0, 0],
+  };
+  const B = { th: .45, sh: .46, ua: .3, fa: .29, to: .54, hip: .11, sw: .19 }, N = 18;
+  // f: {x, y, z, h (heading: the front is (cos h, sin h), y up the screen), s (size), look, kit, pose, run 0..1, phase}
+  // kit: {shirt, shorts, sock, shoe, trim, num, numCol, pat (stripes, hoops, halves, sash) with second, arm (sleeve colour), glove, long, sleeve, cap}
+  function person(look, kit, s = 1) { return { x: 0, y: 0, z: 0, h: 0, s, look, kit, pose: POSE.stand, q: Float32Array.from(POSE.stand), run: 0, phase: 0, J: new Float32Array(N * 3), P: new Float32Array(N * 4), tool: null, tilt: 0, roll: 0, t: 0, dx: 0, dy: 0, dz: 0 }; }
+  const cur = new Float32Array(20);
+  // ease towards f.pose and work out the joints. rate: how fast poses change (per second)
+  function solve(f, dt, rate = 14) {
+    const q = f.q, e = 1 - Math.exp(-dt * rate); for (let i = 0; i < 20; i++) q[i] += (f.pose[i] - q[i]) * e; f.t += dt;
+    cur.set(q); const k = f.run;
+    if (k > .02) {
+      const c = Math.sin(f.phase), l = .4 + c * .85, r = .4 - c * .85, w = (i, v) => { cur[i] += (v - cur[i]) * k; };
+      w(3, l); w(5, l - .4 - Math.max(0, -c) * 1.2 - .1); w(6, r); w(8, r - .4 - Math.max(0, c) * 1.2 - .1); w(4, .04); w(7, .04); cur[0] += .22 * k;
+      if (!f.hold) { w(9, .15 - c * .9); w(11, 1.35 - c * .7); w(13, .15 + c * .9); w(15, 1.35 + c * .7); w(10, .2); w(14, .2); }
+    }
+    const J = f.J, s = f.s, ch = Math.cos(f.h), sh = Math.sin(f.h), a = cur;
+    const leg = (p, b) => Math.cos(p) * B.th + Math.cos(b) * B.sh, hop = a[19] ? Math.abs(Math.sin(f.t * 8 + f.phase)) * a[19] : 0, hz = Math.max(leg(a[3], a[5]), leg(a[6], a[8])) + .06 + hop;
+    // tilt: the whole body pitched about the feet (negative falls backwards), roll: over to the figure's right. For slides, dives and falls
+    const tc = Math.cos(f.tilt), tn = Math.sin(f.tilt), rc = Math.cos(f.roll), rn = Math.sin(f.roll);
+    const put = (i, r, fw, z) => { if (tn) { const t = fw * tc + z * tn; z = z * tc - fw * tn; fw = t; } if (rn) { const t = r * rc + z * rn; z = z * rc - r * rn; r = t; } J[i * 3] = f.x + (r * sh + fw * ch) * s; J[i * 3 + 1] = f.y + (-r * ch + fw * sh) * s; J[i * 3 + 2] = f.z + z * s; };
+    const go = (i, r, fw, z, sd, p, sp, l, tw) => { let dr = sd * Math.sin(sp), df = Math.sin(p) * Math.cos(sp); if (tw) { const c = Math.cos(tw), n = Math.sin(tw), t = dr * c - df * n; df = dr * n + df * c; dr = t; } G[0] = r + dr * l; G[1] = fw + df * l; G[2] = z - Math.cos(p) * Math.cos(sp) * l; put(i, G[0], G[1], G[2]); };
+    for (const sd of [-1, 1]) {
+      const o = sd < 0 ? 0 : 3, p = sd < 0 ? 3 : 6; put(o, sd * B.hip, 0, hz); go(o + 1, sd * B.hip, 0, hz, sd, a[p], a[p + 1], B.th); go(o + 2, G[0], G[1], G[2], sd, a[p + 2], a[p + 1] * .4, B.sh);
+      put(14 + o / 3, G[0] + sd * .02, G[1] + .17, G[2] - .03);
+    }
+    const nf = Math.sin(a[0]) * B.to, nr = Math.sin(a[1]) * B.to, nz = hz + Math.cos(a[0]) * Math.cos(a[1]) * B.to, tw = a[2], ct = Math.cos(tw), st = Math.sin(tw);
+    put(12, nr, nf, nz); put(13, nr * 1.3, nf * 1.28 + .03, nz + .2); put(16, 0, 0, hz);
+    for (const sd of [-1, 1]) {
+      const o = sd < 0 ? 6 : 9, p = sd < 0 ? 9 : 13, r = nr + sd * B.sw * ct, fw = nf + sd * B.sw * st, z = nz - .05; put(o, r, fw, z);
+      go(o + 1, r, fw, z, sd, a[p], a[p + 1], B.ua, tw); go(o + 2, G[0], G[1], G[2], sd, a[p + 2], a[p + 3], B.fa, tw);
+      if (sd > 0) { const x = G[0], y = G[1], w = G[2]; go(17, x, y, w, 1, a[17], a[18], 1, tw); f.dx = (J[51] - J[33]) / s; f.dy = (J[52] - J[34]) / s; f.dz = (J[53] - J[35]) / s; }
+    }
+  }
+  const G = [0, 0, 0], O = [0, 0, 0, 1], SEG = [0, 1, 1, 2, 3, 4, 4, 5, 6, 7, 7, 8, 9, 10, 10, 11, 6, 9, 6, 0, 9, 3, 12, 16, 12, 13];
+  // the figure's own shadow on the ground at height f.z0 (or 0): light from the right (lx) and a little behind (ly), per metre of height
+  function shadow(g, f, pt, lx = .55, ly = .25, col = 'rgba(38,14,60,.32)') {
+    const J = f.J, z0 = f.z0 || 0; g.beginPath();
+    for (let i = 0; i < SEG.length; i++) { const j = SEG[i] * 3, h = J[j + 2] - z0; pt(J[j] - h * lx, J[j + 1] - h * ly, z0, O); if (i % 2) g.lineTo(O[0], O[1]); else g.moveTo(O[0], O[1]); }
+    pt(f.x, f.y, z0, O); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = col; g.lineWidth = Math.max(1.5, O[3] * f.s * .13); g.stroke();
+  }
+  const ORD = [0, 1, 2, 3, 4, 5], DEP = [0, 0, 0, 0, 0, 0]; let lo = false;   // lo: a small figure, drawn with fewer strokes
+  function limb(g, P, a, b, c, w, ol, col, hi, cloth, part, tip) {
+    a *= 4; b *= 4; c *= 4; g.lineCap = g.lineJoin = 'round'; const X = P[a], Y = P[a + 1], KX = P[b], KY = P[b + 1], EX = P[c], EY = P[c + 1];
+    g.beginPath(); g.moveTo(X, Y); g.lineTo(KX, KY); g.lineTo(EX, EY); g.strokeStyle = OUT; g.lineWidth = w + ol * 2; g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke();
+    if (tip) { g.beginPath(); g.moveTo(mixN(KX, EX, .45), mixN(KY, EY, .45)); g.lineTo(EX, EY); g.strokeStyle = tip; g.stroke(); }
+    if (cloth) { g.beginPath(); g.moveTo(X, Y); g.lineTo(mixN(X, KX, part), mixN(Y, KY, part)); if (!lo) { g.strokeStyle = OUT; g.lineWidth = w * 1.3 + ol * 2; g.stroke(); } g.strokeStyle = cloth; g.lineWidth = w * 1.3; g.stroke(); }
+    if (hi && !lo) { const o = w * .22; g.beginPath(); g.moveTo(X + o, Y - o * .4); g.lineTo(KX + o, KY - o * .4); g.lineTo(EX + o, EY - o * .4); g.strokeStyle = hi; g.lineWidth = w * .26; g.stroke(); }
+  }
+  function fig(g, f, pt) {
+    const J = f.J, P = f.P, L = f.look, K = f.kit; let i, j;
+    for (i = 0; i < N; i++) { pt(J[i * 3], J[i * 3 + 1], J[i * 3 + 2], O); P[i * 4] = O[0]; P[i * 4 + 1] = O[1]; P[i * 4 + 2] = O[2]; P[i * 4 + 3] = O[3]; }
+    const k = P[51] * f.s, w = Math.max(2, k * .125), ol = Math.max(.8, Math.min(2.4, k * .03)), D = n => P[n * 4 + 2], dark = shade(L.skin, -.2), hi = shade(L.skin, .35);
+    lo = k < (f.lo || 52); DEP[0] = (D(1) + D(2)) / 2; DEP[1] = (D(4) + D(5)) / 2; DEP[2] = D(16) * .4 + D(12) * .6; DEP[3] = D(13) - .02; DEP[4] = (D(7) + D(8)) / 2; DEP[5] = (D(10) + D(11)) / 2;
+    if (DEP[3] > DEP[2]) DEP[3] = DEP[2] - .001;
+    for (i = 1; i < 6; i++) { const v = ORD[i]; for (j = i - 1; j >= 0 && DEP[ORD[j]] < DEP[v]; j--) ORD[j + 1] = ORD[j]; ORD[j + 1] = v; }
+    let behind = true;
+    for (i = 0; i < 6; i++) {
+      const n = ORD[i];
+      if (n < 2) {
+        const o = n * 3; limb(g, P, o, o + 1, o + 2, w * 1.08, ol, behind ? dark : L.skin, behind ? null : hi, behind ? shade(K.shorts, -.25) : K.shorts, K.long ? .98 : .55, K.sock);
+        const x = P[(o + 2) * 4], y = P[(o + 2) * 4 + 1], t = (14 + n) * 4; g.beginPath(); g.moveTo(x, y); g.lineTo(P[t], P[t + 1]); if (!lo) { g.strokeStyle = OUT; g.lineWidth = w * .95 + ol * 2; g.stroke(); } g.strokeStyle = K.shoe || '#f4efe6'; g.lineWidth = w * .95; g.stroke();
+      } else if (n === 2) { torso(g, P, k, ol, K); behind = false; }
+      else if (n === 3) head(g, f, P, k, ol, pt);
+      else { const o = n === 4 ? 6 : 9; if (n === 5 && f.tool && behind) f.tool(g, f, pt); limb(g, P, o, o + 1, o + 2, w * .82, ol, behind ? dark : L.skin, behind ? null : hi, behind ? shade(K.arm || K.shirt, -.25) : K.arm || K.shirt, K.sleeve || .55, K.glove); if (n === 5 && f.tool && !behind) f.tool(g, f, pt); }
+    }
+  }
+  function torso(g, P, k, ol, K) {
+    const x = i => P[i * 4], y = i => P[i * 4 + 1], th = k * .17; let a = 6, b = 9, c = 0, d = 3; if (x(6) > x(9)) { a = 9; b = 6; c = 3; d = 0; }   // a, c: the screen's left side
+    g.lineJoin = 'round'; g.beginPath(); g.moveTo(x(a), y(a) + k * .03); g.lineTo(x(b), y(b) + k * .03); g.lineTo(x(d), y(d)); g.lineTo(x(c), y(c)); g.closePath();
+    g.strokeStyle = OUT; g.lineWidth = th + ol * 2; g.stroke(); g.strokeStyle = g.fillStyle = K.shirt; g.lineWidth = th; g.stroke(); g.fill();
+    if (K.pat) {
+      const L = (p, q, u, v, w) => { g.beginPath(); g.moveTo(mixN(x(p), x(q), u), mixN(y(p), y(q), u)); g.lineTo(mixN(x(c), x(d), v), mixN(y(c), y(d), v)); g.lineWidth = w; g.stroke(); }, wx = Math.abs(x(b) - x(a)) + th;
+      g.strokeStyle = g.fillStyle = K.second; g.lineCap = 'butt';
+      if (K.pat === 'stripes') for (const u of [0, .5, 1]) L(a, b, u, u, wx * .15);
+      else if (K.pat === 'sash') { g.beginPath(); g.moveTo(x(a), y(a)); g.lineTo(x(d), y(d) - k * .1); g.lineWidth = k * .12; g.stroke(); }
+      else if (K.pat === 'halves') { const e = th * .5; g.beginPath(); g.moveTo((x(a) + x(b)) / 2, (y(a) + y(b)) / 2 - e * .6); g.lineTo(x(b) + e, y(b)); g.lineTo(x(d) + e, y(d)); g.lineTo((x(c) + x(d)) / 2, (y(c) + y(d)) / 2); g.fill(); }
+      else if (K.pat === 'hoops') for (const u of [.12, .42, .72]) { const e = th * .45, l = mixN(x(a), x(c), u), m = mixN(x(b), x(d), u); g.beginPath(); g.moveTo(l - e, mixN(y(a), y(c), u)); g.lineTo(m + e, mixN(y(b), y(d), u)); g.lineWidth = k * .075; g.stroke(); }
+      g.lineCap = 'round';
+    }
+    // the shorts' waist, the shaded side, and the sunlit edge
+    g.beginPath(); g.moveTo(x(c), y(c) + k * .02); g.lineTo(x(d), y(d) + k * .02); g.strokeStyle = K.shorts; g.lineWidth = th * .95; g.stroke();
+    g.beginPath(); g.moveTo(x(a) - th * .22, y(a) + k * .03); g.lineTo(x(c) - th * .22, y(c)); g.strokeStyle = 'rgba(40,14,70,.26)'; g.lineWidth = th * .55; g.stroke();
+    g.beginPath(); g.moveTo(x(b) + th * .28, y(b)); g.lineTo(x(d) + th * .28, y(d) - k * .1); g.strokeStyle = 'rgba(255,244,214,.42)'; g.lineWidth = Math.max(1, th * .22); g.stroke();
+    const wd = Math.abs(x(b) - x(a)), cx = (x(a) + x(b) + x(c) + x(d)) / 4, cy = (y(a) + y(b)) * .29 + (y(c) + y(d)) * .21;
+    if (K.trim && !lo) { g.beginPath(); g.moveTo(x(a), y(a) + k * .06); g.lineTo(x(12), y(12) + k * .09); g.lineTo(x(b), y(b) + k * .06); g.strokeStyle = K.trim; g.lineWidth = Math.max(1, k * .035); g.stroke(); }
+    if (K.num && k > 26 && wd > k * .2) { g.font = `900 ${k * .25 | 0}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = K.numCol || '#fff'; g.fillText(K.num, cx, cy + k * .03); }
+  }
+  function head(g, f, P, k, ol, pt) {
+    const x = P[52], y = P[53], r = k * .155, L = f.look, K = f.kit;
+    // which way the face points on screen: sideways (sx, in radii) and towards the camera (to)
+    const px = P[52], pz = P[54]; pt3(f, P, pt); const sx = FC[0], to = FC[1], back = to < -.25, side = Math.abs(sx) > .5;
+    g.lineWidth = ol; g.strokeStyle = OUT; g.fillStyle = L.hair;
+    if (L.style === 'pony') { g.beginPath(); g.ellipse(x - sx * r * 1.1, y + r * (back ? .5 : .15), r * .42, r * .75, sx * .5, 0, T); if (!back) { g.fill(); g.stroke(); } }
+    if (L.style === 'bun') { g.beginPath(); g.arc(x - sx * r * .6, y - r * .95, r * .45, 0, T); g.fill(); g.stroke(); }
+    if (L.style === 'long') { g.beginPath(); g.ellipse(x - sx * r * .35, y + r * .35, r * 1.05, r * 1.15, 0, 0, T); g.fill(); g.stroke(); }
+    g.beginPath(); g.arc(x, y, r, 0, T); g.fillStyle = L.skin; g.fill(); g.stroke();
+    g.fillStyle = 'rgba(60,20,70,.2)'; g.beginPath(); g.arc(x, y, r, Math.PI * .5, Math.PI * 1.45); g.fill();
+    g.fillStyle = L.hair;
+    if (L.style !== 'bald') {
+      if (back) { g.beginPath(); g.arc(x, y - r * .08, r * 1.02, Math.PI * .88, Math.PI * 2.12); g.fill(); }
+      else { g.beginPath(); g.arc(x - sx * r * .12, y - r * .12, r * 1.03, Math.PI * (sx > .3 ? .86 : 1.04), Math.PI * (sx < -.3 ? 2.14 : 1.96)); g.quadraticCurveTo(x + sx * r * .3, y - r * .55, x - sx * r * .12 + Math.cos(Math.PI * (sx > .3 ? .86 : 1.04)) * r, y - r * .12 + Math.sin(Math.PI * (sx > .3 ? .86 : 1.04)) * r); g.fill(); }
+      if (L.style === 'curls') for (let i = 0; i < 7; i++) { const a = Math.PI * (1 + i / 6); g.beginPath(); g.arc(x + Math.cos(a) * r * .85, y + Math.sin(a) * r * .8, r * .42, 0, T); g.fill(); }
+      if (L.style === 'pony' && back) { g.beginPath(); g.ellipse(x, y + r * .55, r * .36, r * .75, 0, 0, T); g.fill(); g.stroke(); }
+    }
+    if (L.band) { g.strokeStyle = L.band === 1 ? K.shirt : L.band; g.lineWidth = r * .32; g.beginPath(); g.moveTo(x - r * .98, y - r * .3); g.quadraticCurveTo(x, y - r * (back ? .3 : .42), x + r * .98, y - r * .3); g.stroke(); }
+    if (L.style === 'cap') { g.fillStyle = K.cap || K.shirt; g.strokeStyle = OUT; g.lineWidth = ol; g.beginPath(); g.arc(x, y - r * .16, r * 1.06, Math.PI, T); g.closePath(); g.fill(); g.stroke(); if (!back) { g.beginPath(); g.ellipse(x + sx * r * .9, y - r * .22, r * (side ? .62 : .8), r * .17, 0, 0, T); g.fill(); g.stroke(); } }
+    if (!back && r > 3.5) {
+      g.fillStyle = '#1b1414'; const e = Math.max(1, r * .12);
+      if (L.glasses) { g.beginPath(); g.ellipse(x + sx * r * .45, y - r * .02, r * (side ? .4 : .62), r * .17, 0, 0, T); g.fill(); }
+      else for (const s of [-1, 1]) { const ex = sx * .75 + s * .34 * Math.max(0, to); if (Math.abs(ex) < .85 && (s * sx <= .2 || to > .45 || s < 0 === sx < 0)) { g.beginPath(); g.arc(x + ex * r, y - r * .02, e, 0, T); g.fill(); } }
+      if (r > 8) { g.strokeStyle = 'rgba(90,30,30,.7)'; g.lineWidth = Math.max(1, r * .09); g.beginPath(); g.arc(x + sx * r * .55, y + r * .28, r * .24, .3, 2.6); g.stroke(); }
+    }
+  }
+  // the facing direction from the shoulders: across the screen (FC[0]) and towards the camera (FC[1])
+  const FC = [0, 0];
+  // The chest's front is a quarter turn from the line between the shoulders; projecting it works for any camera, whichever way its y runs
+  function pt3(f, P, pt) { const J = f.J, a = J[19] - J[28], b = J[27] - J[18], n = Math.hypot(a, b) || 1; pt(J[39] + a / n * .2, J[40] + b / n * .2, J[41], O); const x = (O[0] - P[52]) / (.2 * P[55]), z = (O[2] - P[54]) / .2, m = Math.hypot(x, z) || 1; FC[0] = cl(x / m, -1, 1); FC[1] = cl(-z / m, -1, 1); }
+  // a stick from the hand along the held direction: racket, club, bat. a, b: metres from the hand. The caller strokes with it
+  function stick(g, f, pt, a, b) { const J = f.J; pt(J[33] + f.dx * a, J[34] + f.dy * a, J[35] + f.dz * a, O); g.beginPath(); g.moveTo(O[0], O[1]); pt(J[33] + f.dx * b, J[34] + f.dy * b, J[35] + f.dz * b, O); g.lineTo(O[0], O[1]); return O; }
+  // a hoop at the end of the stick (a racket head), foreshortened: c metres from the hand, radii a along and b across
+  function hoop(g, f, pt, c, a, b) {
+    const J = f.J; let ux = -f.dy, uy = f.dx; const n = Math.hypot(ux, uy); if (n < .2) { ux = Math.sin(f.h); uy = -Math.cos(f.h); } else { ux /= n; uy /= n; }
+    g.beginPath(); for (let i = 0; i < 16; i++) { const t = i * T / 16, p = c + Math.cos(t) * a, q = Math.sin(t) * b; pt(J[33] + f.dx * p + ux * q, J[34] + f.dy * p + uy * q, J[35] + f.dz * p, O); if (i) g.lineTo(O[0], O[1]); else g.moveTo(O[0], O[1]); } g.closePath();
+  }
+  return { POSE, person, solve, shadow, fig, stick, hoop };
+})());
+
+// base.js: Bowling on top of shared/core.js: storage, settings, key map, input and the game's sounds
+
+const ST = store('starlight.');
+const { load, save } = ST;
+
+const SETTINGS = ST.settings({ sound: 1, guide: 1 });
+const saveSettings = () => save('settings', SETTINGS);
+
+// Bowling is turn based, so every device drives the same set of actions
+// keys follow the resort's control standard (CONTROLS.md, KEYSET in shared/core.js)
+const KEYS = stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', back: 'b' });
+const Input = createInput(KEYS, ST);
+
+const Sfx = (() => {
+  const syn = createSynth(() => SETTINGS.sound), { live, now, noise, tone } = syn;
+  let roll = null, lastPin = 0;
+  return {
+    unlock: syn.unlock, setOn: syn.setOn, hold: syn.hold,
+    blip(h = 1) { if (!live()) return; tone(now(), 520 * h, 0.07, 0.08, 'triangle'); },
+    // the rolling rumble follows the ball's speed. level 0 stops it
+    roll(level, gutter) {
+      if (!live()) { if (roll) { roll.g.gain.value = 0; } return; }
+      if (!roll) roll = syn.loopNoise(160);
+      const t = now();
+      roll.g.gain.setTargetAtTime(level * 0.55, t, 0.05);
+      roll.f.frequency.setTargetAtTime(gutter ? 420 : 110 + level * 90, t, 0.05);
+    },
+    release() { if (!live()) return; noise(now(), 0.12, 180, 0.8, 0.35, 'lowpass'); },
+    pin(v) {
+      if (!live()) return; const t = now(); if (t - lastPin < 0.012) return; lastPin = t;
+      const k = clamp(v / 4, 0.1, 1);
+      noise(t, 0.05 + k * 0.08, 2200 + Math.random() * 1600, 1.6, 0.25 * k);
+      tone(t, 900 + Math.random() * 500, 0.05, 0.05 * k, 'square', 0.6);
+    },
+    thud() { if (!live()) return; noise(now(), 0.18, 120, 1, 0.3, 'lowpass'); },
+    strike() { if (!live()) return; const t = now(); [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.09, f, 0.22, 0.12, 'triangle')); noise(t + 0.1, 1.1, 1400, 0.4, 0.12); },
+    spare() { if (!live()) return; const t = now(); [587, 880].forEach((f, i) => tone(t + i * 0.1, f, 0.2, 0.1, 'triangle')); },
+    gutter() { if (!live()) return; tone(now(), 220, 0.35, 0.09, 'sawtooth', 0.5); },
+    reset() { if (!live()) return; noise(now(), 0.25, 700, 0.7, 0.08); },
+    silence() { if (roll) roll.g.gain.value = 0; },
+  };
+})();
+
+// sim.js: lane geometry, ball and pin physics, scoring and the CPU bowler
+// Units are metres and seconds. x runs from the foul line (0) toward the pins, y across the lane (+ is right), z is up
+
+const L = {
+  len: 18.29,    // foul line to the head pin
+  hw: 0.527,     // half the lane width
+  gut: 0.235,    // gutter width
+  oil: 11.5,     // end of the oil pattern: the ball skids before this and hooks after
+  deck: 17.75,   // start of the pin deck
+  pit: 19.45,    // pins and balls past this drop into the pit
+  back: 20.3,    // back wall
+  ballR: 0.108, ballM: 6.5,
+  pinR: 0.06, pinH: 0.381, pinM: 1.55,
+  startX: -0.35, // where the ball is released
+};
+const STEP = 1 / 240;
+const HOOK = 1.05;      // lateral acceleration per unit of spin on the dry back end
+const SPEED = [5.6, 3.6]; // release speed = SPEED[0] + power * SPEED[1]
+
+// pin spots, numbered 1 to 10 as usual: 1 at the front, 7 back left, 10 back right
+const SPOTS = [];
+for (let r = 0; r < 4; r++) for (let k = 0; k <= r; k++) SPOTS.push([L.len + r * 0.2639, (k * 2 - r) * 0.1524]);
+// spots closer than 0.32 m are neighbours (used to call splits)
+const NEAR = SPOTS.map((a, i) => SPOTS.map((b, j) => i !== j && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.32));
+
+function speedFor(power) { return SPEED[0] + clamp(power, 0, 1) * SPEED[1]; }
+function oilF(x) { return x < L.oil - 1 ? 0.12 : x > L.oil + 1 ? 1 : lerp(0.12, 1, (x - L.oil + 1) / 2); }
+
+// ---------- one throw: the ball and the rack
+class Lane {
+  constructor() { this.pins = SPOTS.map((s, i) => ({ i, x: s[0], y: s[1], state: 'up', vx: 0, vy: 0, dx: 1, dy: 0, tilt: 0, tv: 0, om: 0, wob: 0, wobT: 0, fallP: 0, z: 0 })); this.ball = null; this.t = 0; this.events = []; }
+  // standing: array of 10 booleans. Fallen pins are swept away
+  rack(standing) {
+    for (const p of this.pins) {
+      const s = SPOTS[p.i];
+      Object.assign(p, { x: s[0], y: s[1], vx: 0, vy: 0, tilt: 0, tv: 0, om: 0, wob: 0, wobT: 0, fallP: 0, z: 0, state: standing[p.i] ? 'up' : 'gone' });
+    }
+    this.ball = null; this.t = 0; this.settleT = 0;
+  }
+  standing() { return this.pins.map(p => p.state === 'up' || p.state === 'wobble'); }
+  throwBall(y0, ang, spin, power) {
+    const v = speedFor(power);
+    this.ball = { x: L.startX, y: y0, z: L.ballR, vx: v * Math.cos(ang), vy: v * Math.sin(ang), spin, rot: 0, gutter: 0, hit: false, done: false, pz: 0, maxX: L.startX };
+    this.t = 0; this.settleT = 0; this.firstHit = null;
+  }
+  // advance by one STEP. Returns true while anything is still moving
+  step() {
+    const dt = STEP, b = this.ball; this.t += dt;
+    let moving = false;
+    if (b && !b.done) { moving = true; this.ballStep(b, dt); }
+    for (const p of this.pins) if (p.state !== 'up' && p.state !== 'gone') { this.pinStep(p, dt); moving = true; }
+    if (b && !b.done && !b.gutter) for (const p of this.pins) if (p.state !== 'gone') this.ballPin(b, p);
+    for (const a of this.pins) {
+      if (a.state !== 'fall' && a.state !== 'down') continue;
+      if (Math.abs(a.vx) + Math.abs(a.vy) + Math.abs(a.tv) < 0.02) continue;
+      for (const c of this.pins) if (c !== a && c.state !== 'gone') this.pinPin(a, c);
+    }
+    return moving;
+  }
+  ballStep(b, dt) {
+    const sp = Math.hypot(b.vx, b.vy);
+    if (b.gutter) {
+      // in the gutter: roll down the channel, no more pins
+      const gy = b.gutter * (L.hw + L.gut * 0.5);
+      b.y = lerp(b.y, gy, 1 - Math.exp(-dt * 18)); b.vy = 0; b.z = lerp(b.z, L.ballR - 0.07, 1 - Math.exp(-dt * 14));
+      b.vx = Math.max(0, b.vx - 0.2 * dt);
+    } else {
+      const f = oilF(b.x);
+      // the hook: sideways pull from the spin, strongest on the dry back end. Spin wears off after the first pin
+      if (b.x < L.pit) b.vy += HOOK * b.spin * f * dt;
+      const dec = (0.1 + 0.25 * f) * dt;
+      if (sp > dec) { b.vx -= b.vx / sp * dec; b.vy -= b.vy / sp * dec; }
+      if (Math.abs(b.y) > L.hw && b.x < L.pit) { b.gutter = Math.sign(b.y); if (!b.hit) this.events.push({ k: 'gutter' }); }
+    }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.rot += Math.hypot(b.vx, b.vy) * dt / L.ballR;
+    b.maxX = Math.max(b.maxX, b.x);
+    // past the deck the ball drops into the pit
+    if (b.x > L.pit) b.z = Math.max(-0.3, b.z - b.vx * dt * 0.9);
+    if (b.x > L.pit + 0.25 || b.vx < 0.05) { b.done = true; this.events.push({ k: 'pit' }); }
+  }
+  // a toppling pin is a rod pivoting on its base. Lying pins slide, spin and bounce off the kickbacks
+  pinStep(p, dt) {
+    if (p.state === 'wobble') {
+      p.wobT -= dt; p.wob = Math.sin(p.wobT * 26) * 0.09 * Math.min(1, p.wobT * 2.5);
+      if (p.wobT <= 0) { p.wob = 0; if (p.fallP) this.fall(p, p.dx * 0.3, p.dy * 0.3); else p.state = 'up'; }
+      return;
+    }
+    if (p.state === 'fall') {
+      p.tv += 38 * Math.sin(Math.max(p.tilt, 0.05)) * dt; p.tilt += p.tv * dt;
+      if (p.tilt >= Math.PI / 2) { p.tilt = Math.PI / 2; p.state = 'down'; p.tv = 0; this.events.push({ k: 'clack', v: 1 }); }
+    }
+    const sp = Math.hypot(p.vx, p.vy), fr = (p.state === 'down' ? 2.2 : 1.2) * dt;
+    if (sp > fr) { p.vx -= p.vx / sp * fr; p.vy -= p.vy / sp * fr; } else { p.vx = p.vy = 0; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.om) { const a = p.om * dt, c = Math.cos(a), s = Math.sin(a), dx = p.dx * c - p.dy * s; p.dy = p.dx * s + p.dy * c; p.dx = dx; p.om *= 1 - 1.5 * dt; }
+    // kickbacks: the side walls of the pin deck
+    const wall = L.hw + L.gut - 0.02;
+    if (p.x > L.deck - 0.5 && Math.abs(p.y) > wall) { p.y = Math.sign(p.y) * wall; if (p.vy * p.y > 0) { p.vy *= -0.55; this.events.push({ k: 'clack', v: Math.abs(p.vy) }); } }
+    if (p.x > L.pit) { p.state = 'gone'; }
+  }
+  fall(p, vx, vy) {
+    const sp = Math.hypot(vx, vy);
+    p.state = 'fall'; p.vx = vx * 0.9; p.vy = vy * 0.9;
+    if (sp > 0.01) { p.dx = vx / sp; p.dy = vy / sp; } else { const a = rnd(0, TAU); p.dx = Math.cos(a); p.dy = Math.sin(a); }
+    p.tilt = Math.max(p.tilt, 0.08); p.tv = 1.5 + sp * 2.2; p.om = rnd(-4, 4) * Math.min(1, sp);
+  }
+  // a standing pin takes a knock of speed dv: hard knocks topple it, soft ones make it wobble and maybe fall
+  knock(p, dvx, dvy) {
+    const dv = Math.hypot(dvx, dvy);
+    if (p.state === 'wobble') { if (dv > 0.12) { p.fallP = 1; p.dx = dvx / dv; p.dy = dvy / dv; p.wobT = Math.min(p.wobT, 0.12); } return; }
+    if (dv > 0.5) { this.fall(p, dvx, dvy); this.events.push({ k: 'pin', v: dv }); }
+    else if (dv > 0.1) { p.state = 'wobble'; p.wobT = rnd(0.5, 0.95); p.fallP = Math.random() < (dv - 0.1) / 0.4 ? 1 : 0; p.dx = dvx / dv; p.dy = dvy / dv; this.events.push({ k: 'pin', v: dv * 0.5 }); }
+  }
+  // nearest point of a pin's body to (x, y): a circle when standing, a segment once it tips
+  pinPoint(p, x, y) {
+    if (p.state === 'up' || p.state === 'wobble') return [p.x, p.y, 0];
+    const len = L.pinH * Math.sin(p.tilt) * 0.92, ex = p.dx * len, ey = p.dy * len;
+    const t = clamp(((x - p.x) * ex + (y - p.y) * ey) / (len * len || 1), 0, 1);
+    return [p.x + ex * t, p.y + ey * t, t];
+  }
+  ballPin(b, p) {
+    const [cx, cy, t] = this.pinPoint(p, b.x, b.y);
+    const dx = cx - b.x, dy = cy - b.y, d = Math.hypot(dx, dy), R = L.ballR + (p.state === 'up' || p.state === 'wobble' ? L.pinR : 0.045);
+    if (d >= R || d < 1e-6) return;
+    const nx = dx / d, ny = dy / d;
+    const pvx = p.state === 'up' || p.state === 'wobble' ? 0 : p.vx, pvy = p.state === 'up' || p.state === 'wobble' ? 0 : p.vy;
+    const vrel = (pvx - b.vx) * nx + (pvy - b.vy) * ny;
+    if (vrel >= 0) return;
+    const J = -(1 + 0.55) * vrel / (1 / L.ballM + 1 / L.pinM);
+    b.vx -= J / L.ballM * nx; b.vy -= J / L.ballM * ny;
+    if (!b.hit) { b.hit = true; this.firstHit = p.i; b.spin *= 0.5; }
+    // pins fly off a little to the side of the line of centres, which spreads the action
+    const side = (Math.random() - 0.5) * 0.25, kx = nx - ny * side, ky = ny + nx * side;
+    const dvx = J / L.pinM * kx, dvy = J / L.pinM * ky;
+    if (p.state === 'up' || p.state === 'wobble') this.knock(p, dvx, dvy);
+    else { p.vx += dvx * 0.8; p.vy += dvy * 0.8; p.om += (Math.random() - 0.5) * 6; }
+    // separate
+    const push = R - d; b.x -= nx * push * 0.3; b.y -= ny * push * 0.3;
+    if (p.state !== 'up' && p.state !== 'wobble') { p.x += nx * push * 0.7; p.y += ny * push * 0.7; }
+  }
+  // a moving (falling or lying) pin a meets pin c
+  pinPin(a, c) {
+    const cUp = c.state === 'up' || c.state === 'wobble';
+    const [ax, ay, t] = this.pinPoint(a, c.x, c.y);
+    let cx = c.x, cy = c.y;
+    if (!cUp) { const q = this.pinPoint(c, ax, ay); cx = q[0]; cy = q[1]; }
+    const dx = cx - ax, dy = cy - ay, d = Math.hypot(dx, dy), R = cUp ? 0.045 + L.pinR : 0.09;
+    if (d >= R || d < 1e-6) return;
+    const nx = dx / d, ny = dy / d;
+    // speed of the contact point: the base slides and the body sweeps as it topples
+    const sw = a.state === 'fall' ? t * L.pinH * Math.cos(a.tilt) * a.tv : 0;
+    const avx = a.vx + a.dx * sw, avy = a.vy + a.dy * sw;
+    const cvx = cUp ? 0 : c.vx, cvy = cUp ? 0 : c.vy;
+    const vrel = (cvx - avx) * nx + (cvy - avy) * ny;
+    if (vrel >= 0) return;
+    const J = -(1 + 0.5) * vrel / 2;
+    if (cUp) this.knock(c, J * nx * 1.1, J * ny * 1.1);
+    else { c.vx += J * nx; c.vy += J * ny; this.events.push({ k: 'clack', v: J }); }
+    a.vx -= J * nx * 0.7; a.vy -= J * ny * 0.7; if (a.state === 'fall') a.tv *= 0.85;
+    if (!cUp) { const push = (R - d) * 0.5; c.x += nx * push; c.y += ny * push; a.x -= nx * push; a.y -= ny * push; }
+  }
+  // the throw is over when the ball has gone and every pin has stopped
+  settled() {
+    const b = this.ball; if (!b || !b.done) return false;
+    for (const p of this.pins) {
+      if (p.state === 'wobble' || p.state === 'fall') return false;
+      if (p.state === 'down' && Math.hypot(p.vx, p.vy) > 0.03) return false;
+    }
+    return true;
+  }
+  // ball-only flight, for the CPU's aim and the aiming guide. Returns the path as [x, y] pairs
+  static path(y0, ang, spin, power, toX = L.len, every = 24) {
+    const v = speedFor(power); let x = L.startX, y = y0, vx = v * Math.cos(ang), vy = v * Math.sin(ang);
+    const out = [[x, y]]; let i = 0, gut = false;
+    while (x < toX && i < 240 * 8) {
+      const f = oilF(x); vy += HOOK * spin * f * STEP;
+      const sp = Math.hypot(vx, vy), dec = (0.1 + 0.25 * f) * STEP; vx -= vx / sp * dec; vy -= vy / sp * dec;
+      x += vx * STEP; y += vy * STEP; i++;
+      if (Math.abs(y) > L.hw) { gut = true; break; }
+      if (i % every === 0) out.push([x, y]);
+    }
+    out.push([x, y]); out.gutter = gut; out.y = y;
+    return out;
+  }
+}
+
+// ---------- scoring
+// rolls: pins knocked by each ball, in order. Returns per-frame marks and running totals (null until known)
+function scoreCard(rolls) {
+  const frames = []; let i = 0, total = 0;
+  for (let f = 0; f < 10; f++) {
+    const fr = { marks: [], total: null };
+    if (i >= rolls.length) { frames.push(fr); continue; }
+    if (f < 9) {
+      if (rolls[i] === 10) {
+        fr.marks = ['', 'X'];
+        if (rolls.length > i + 2) { total += 10 + rolls[i + 1] + rolls[i + 2]; fr.total = total; }
+        i += 1;
+      } else {
+        const a = rolls[i], b = rolls[i + 1];
+        fr.marks = [a ? String(a) : '-'];
+        if (b != null) {
+          fr.marks.push(a + b === 10 ? '/' : b ? String(b) : '-');
+          if (a + b === 10) { if (rolls.length > i + 2) { total += 10 + rolls[i + 2]; fr.total = total; } }
+          else { total += a + b; fr.total = total; }
+        }
+        i += 2;
+      }
+    } else {
+      const r = rolls.slice(i, i + 3);
+      let prev = null, fresh = true;
+      for (let k = 0; k < r.length; k++) {
+        const v = r[k];
+        if (fresh && v === 10) { fr.marks.push('X'); prev = null; fresh = true; }
+        else if (!fresh && prev + v === 10) { fr.marks.push('/'); prev = null; fresh = true; }
+        else { fr.marks.push(v ? String(v) : '-'); if (fresh) { prev = v; fresh = false; } else { prev = null; fresh = true; } }
+      }
+      const st = frameState(rolls);
+      if (st.done) { total += r.reduce((s, v) => s + v, 0); fr.total = total; }
+      i += r.length;
+    }
+    frames.push(fr);
+  }
+  return { frames, total };
+}
+// where a player is: frame 0-9, ball within the frame, whether the next ball gets a full rack, and done
+function frameState(rolls) {
+  let i = 0;
+  for (let f = 0; f < 9; f++) {
+    if (i >= rolls.length) return { frame: f, ball: 0, fresh: true, done: false };
+    if (rolls[i] === 10) { i += 1; continue; }
+    if (i + 1 >= rolls.length) return { frame: f, ball: 1, fresh: false, done: false };
+    i += 2;
+  }
+  const r = rolls.slice(i);
+  if (r.length === 0) return { frame: 9, ball: 0, fresh: true, done: false };
+  if (r.length === 1) return { frame: 9, ball: 1, fresh: r[0] === 10, done: false };
+  if (r.length === 2) {
+    const bonus = r[0] === 10 || r[0] + r[1] === 10;
+    if (!bonus) return { frame: 9, ball: 2, fresh: false, done: true };
+    const fresh = (r[0] === 10 && r[1] === 10) || (r[0] !== 10 && r[0] + r[1] === 10);
+    return { frame: 9, ball: 2, fresh, done: false };
+  }
+  return { frame: 9, ball: 3, fresh: false, done: true };
+}
+// split: the head pin is down and the standing pins fall into separate groups
+function isSplit(standing) {
+  if (standing[0]) return false;
+  const up = standing.map((s, i) => s ? i : -1).filter(i => i >= 0);
+  if (up.length < 2) return false;
+  const seen = new Set([up[0]]), st = [up[0]];
+  while (st.length) { const a = st.pop(); for (const b of up) if (!seen.has(b) && NEAR[a][b]) { seen.add(b); st.push(b); } }
+  return seen.size < up.length;
+}
+
+// ---------- CPU bowler
+const CPU_LEVELS = [
+  { name: 'Rookie', aim: 0.011, pow: 0.16, spin: 0.25, hook: 0.25 },
+  { name: 'League', aim: 0.0055, pow: 0.09, spin: 0.14, hook: 0.55 },
+  { name: 'Pro', aim: 0.0009, pow: 0.018, spin: 0.025, hook: 0.8 },
+];
+// pick a line for the standing pins. Returns {y0, ang, spin, power} before the human-like error is added
+function cpuPlan(standing, level, hand) {
+  const lv = CPU_LEVELS[level], full = standing.every(Boolean);
+  const spin = full ? lv.hook * hand : lv.hook * hand * 0.4;
+  let ty;
+  if (full) ty = -Math.sign(spin || hand) * 0.065; // the pocket: just off the head pin, on the side the ball curves in from
+  else {
+    // spares: aim through the front-most standing pins, weighted toward the middle of the group
+    let sx = 0, sy = 0, n = 0, front = 99;
+    for (let i = 0; i < 10; i++) if (standing[i]) front = Math.min(front, SPOTS[i][0]);
+    for (let i = 0; i < 10; i++) if (standing[i]) { const w = SPOTS[i][0] - front < 0.3 ? 2 : 1; sy += SPOTS[i][1] * w; n += w; }
+    ty = n ? sy / n : 0;
+  }
+  const power = 0.72;
+  // start across the lane from the target (cross-lane spares), and on the outside of the curve
+  const y0 = clamp(-ty * 0.5 - spin * 0.35, -0.4, 0.4);
+  // solve the angle so the ball arrives at ty: where it ends up (or gutters) grows with the angle, so bisect
+  let lo = -0.09, hi = 0.09;
+  for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2, p = Lane.path(y0, m, spin, power, L.len, 9999); if (p.y > ty) hi = m; else lo = m; }
+  return { y0, ang: (lo + hi) / 2, spin, power };
+}
+function cpuThrow(standing, level, hand) {
+  const lv = CPU_LEVELS[level], pl = cpuPlan(standing, level, hand);
+  return { y0: pl.y0, ang: pl.ang + gauss() * lv.aim, spin: clamp(pl.spin + gauss() * lv.spin * 0.5, -1, 1), power: clamp(pl.power + gauss() * lv.pow, 0.2, 1) };
+}
+
+// render.js: perspective camera, the alley, pins, ball, bowler and HUD. Everything is drawn in code
+
+let cv, ctx, W = 0, H = 0, DPR = 1;
+let PX = 0, PY = 0, PK = 0; // last projection: screen x, y and pixels per metre
+const CAM_Z = 2.3; // camera height while aiming: high enough to see the pins over the bowler's head
+// still: the scene key of the picture drawn behind a menu, null when none is drawn (frame in ui.js)
+const Cam = { x: -5.4, y: 0, z: CAM_Z, pitch: 0.15, F: 1000, cp: 1, sp: 0, still: null };
+const LANE_GAP = 1.72; // centre-to-centre distance of neighbouring lanes
+const NEON = ['#ff4fd8', '#46e6ff', '#ffd23f', '#7dff7a', '#ff8a3d'];
+
+// alpha false: every frame repaints the whole canvas, so the browser can skip blending it with the page
+function initView(c) { cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize); }
+function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = null; }
+
+// ---------- cached art (kit: shared/art.js). Every texture is baked once, the first time it is needed
+const sprites = {};
+function sprite(key, w, h, paint) {
+  let c = sprites[key];
+  if (!c) { c = sprites[key] = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); }
+  return c;
+}
+// a lit ball with a marbled swirl
+function ballSprite(col) {
+  return sprites['ball' + col] || (sprites['ball' + col] = Art.ball(90, 1, col, (g, R) => {
+    g.lineCap = 'round'; const r = Art.rng(5);
+    for (let i = 0; i < 16; i++) { g.strokeStyle = Art.shade(col, i % 2 ? 0.45 : -0.4); g.globalAlpha = 0.4; g.lineWidth = R * (0.05 + r() * 0.13); const y = (r() * 2.2 - 1.1) * R; g.beginPath(); g.moveTo(-R, y); g.bezierCurveTo(-R * 0.3, y - R * r(), R * 0.3, y + R * r(), R, y + R * (r() - 0.5)); g.stroke(); }
+    g.globalAlpha = 1;
+  }, 3));
+}
+// a soft round light
+const glowSprite = col => sprite('glow' + col, 96, 96, g => Art.glow(g, 48, 48, 48, col, 0.9));
+// one lane seen from above: maple boards of slightly different tones, 26.3 m long. u runs across, v from the approach to the pit
+const T_X0 = -6, T_X1 = 19.45;
+function laneTex() {
+  return sprite('lane', 240, 1024, (g, w, h) => {
+    const r = Art.rng(3), n = Art.noise(6), n2 = Art.noise(8), X = x => h - (x - T_X0) / (T_X1 - T_X0) * h, bw = w / 39;
+    for (let i = 0; i < 39; i++) for (let y = -r() * 160; y < h;) { const l = 90 + r() * 150; g.fillStyle = Art.shade('#dfa765', (r() - 0.45) * 0.34); g.fillRect(i * bw, y, bw + 0.5, l); g.fillStyle = 'rgba(90,40,30,.35)'; g.fillRect(i * bw, y, bw, 1); y += l; }
+    // the approach is darker, the pin deck pale
+    g.fillStyle = 'rgba(120,50,50,.26)'; g.fillRect(0, X(0), w, h); g.fillStyle = 'rgba(255,238,200,.34)'; g.fillRect(0, 0, w, X(L.deck));
+    Art.grain(g, 0, 0, w, h, 1, (x, y) => (n(x / 3, y / 40) - 0.5) * 0.7 + (n2(x / 40, y / 90) - 0.5) * 0.5, '#fff0cd', '#4a1c3a', 0.3);
+  });
+}
+// the wall over the pins: a sunset over the bay painted across all the lanes, with a lit sign for each lane and a row of bulbs
+const WY = 6.05, WZ0 = 0.6, WZ1 = 3.5, WS = 140;
+function wallTex() {
+  return sprite('wall', Math.round(WY * 2 * WS), Math.round((WZ1 - WZ0) * WS), (g, w, h) => {
+    const Z = z => (WZ1 - z) * WS, top = Z(1.62), bot = h, r = Art.rng(11), mh = bot - top;
+    g.fillStyle = Art.grad(g, 0, 0, 0, top, '#140a2c', '#2a1450', '#4a2068'); g.fillRect(0, 0, w, top);
+    for (let x = 0; x < w; x += WS * 0.43) { g.fillStyle = 'rgba(255,200,240,.05)'; g.fillRect(x, 0, 3, top); g.fillStyle = 'rgba(10,2,30,.35)'; g.fillRect(x + 3, 0, 5, top); }
+    for (let k = -3; k <= 3; k++) Art.glow(g, w / 2 + k * LANE_GAP * WS, top, WS * 1.05, k % 2 ? '#ff7ac8' : '#ffb45c', 0.5);
+    g.fillStyle = Art.grad(g, 0, top, 0, bot, '#5a2a9a', '#d4488f', '#ff8f5c', '#ffd98a'); g.fillRect(0, top, w, mh);
+    // the sun behind the middle lane, clouds, far islands, water, palms in front
+    const sx = w / 2, sy = top + mh * 0.62; Art.glow(g, sx, sy, mh * 2.6, '#fff0b0', 0.75); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(sx, sy, mh * 0.36, 0, TAU); g.fill();
+    for (let i = 0; i < 46; i++) { const x = r() * w, y = top + r() * mh * 0.45, l = 30 + r() * 110; g.fillStyle = i % 2 ? 'rgba(255,190,170,.4)' : 'rgba(120,50,150,.32)'; g.beginPath(); g.ellipse(x, y, l, 3 + r() * 5, 0, 0, TAU); g.fill(); }
+    for (const [m, a, c, q] of [[0.36, 0.5, '#a04a94', 90], [0.24, 0.34, '#6c3384', 50]]) for (const d of [0, 1]) { const n = Art.noise(3 + d + q); g.fillStyle = c; g.beginPath(); g.moveTo(d * w, top + mh * 0.7); for (let i = 0; i <= 60; i++) { const f = i / 60, x = (d ? 1 - f * m : f * m) * w; g.lineTo(x, top + mh * (0.7 - a * (0.3 + 0.7 * n(f * m * w / q, 3)) * Math.sqrt(1 - f))); } g.lineTo((d ? 1 - m : m) * w, top + mh * 0.7); g.fill(); }
+    g.fillStyle = Art.grad(g, 0, top + mh * 0.67, 0, bot, '#ff9d74', '#7d3a94', '#3a1a62'); g.fillRect(0, top + mh * 0.67, w, mh * 0.4);
+    for (let i = 0; i < 150; i++) { const y = top + mh * (0.69 + r() * 0.3), d = Math.abs(r() + r() - 1), x = sx + (r() < 0.5 ? -1 : 1) * d * w * 0.5; g.fillStyle = `rgba(255,236,180,${0.65 - d * 0.5})`; g.fillRect(x, y, 10 + r() * 40, 1.6); }
+    for (let k = -3; k < 3; k++) { const x = w / 2 + (k + 0.5) * LANE_GAP * WS; g.strokeStyle = '#2a1040'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, bot); g.quadraticCurveTo(x + 8, top + mh * 0.6, x + (k % 2 ? 16 : -12), top + mh * 0.28); g.stroke(); const px = x + (k % 2 ? 16 : -12), py = top + mh * 0.28; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.02 + i * 0.16); g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + Math.cos(a) * 26, py + Math.sin(a) * 26 - 8, px + Math.cos(a) * 46, py + Math.sin(a) * 26 + 16); g.stroke(); } }
+    // lane signs: a dark plate with a neon number
+    for (let k = -3; k <= 3; k++) {
+      const x = w / 2 + k * LANE_GAP * WS, y = top + mh * 0.42, c = NEON[(k + 10) % NEON.length], t = k ? 'LANE ' + (k + 4) : 'BOWLING', pw = k ? 104 : 168;
+      Art.glow(g, x, y, pw * 0.95, c, 0.5); g.fillStyle = 'rgba(20,6,40,.9)'; Art.rr(g, x - pw / 2, y - 24, pw, 48, 24); g.fill(); g.strokeStyle = c; g.lineWidth = 3; Art.rr(g, x - pw / 2 + 5, y - 19, pw - 10, 38, 19); g.stroke();
+      g.font = `900 ${k ? 23 : 29}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.globalAlpha = 0.3; g.strokeText(t, x, y + 2); g.globalAlpha = 1; g.fillStyle = Art.shade(c, 0.6); g.fillText(t, x, y + 2);
+    }
+    // brass rails and bulbs
+    for (const y of [top, bot - 9]) { g.fillStyle = '#3a1838'; g.fillRect(0, y - 8, w, 17); g.fillStyle = Art.grad(g, 0, y - 7, 0, y + 7, '#ffe3a0', '#c98a3c', '#7a4326'); g.fillRect(0, y - 6, w, 12); }
+    for (let x = 14; x < w; x += 28) { Art.glow(g, x, top, 15, '#ffe9a8', 0.8); g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(x, top, 4, 0, TAU); g.fill(); }
+  });
+}
+// the painting as the polished boards show it: smeared, and fading towards the bowler and the side walls
+const reflTex = () => sprite('refl', 120, 24, (g, w, h) => {
+  const t = wallTex(), y = (WZ1 - 1.62) * WS; g.drawImage(t, 0, y, t.width, t.height - y, 0, 0, w, 5); const c = document.createElement('canvas'); c.width = 24; c.height = 1; c.getContext('2d').drawImage(g.canvas, 0, 0, w, 5, 0, 0, 24, 1); g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, w, h); g.drawImage(c, 0, 0, w, h);
+  g.globalCompositeOperation = 'destination-in'; g.fillStyle = Art.grad(g, 0, 0, 0, h, 'rgba(0,0,0,.1)', '#000', 'rgba(0,0,0,.45)', 'rgba(0,0,0,0)'); g.fillRect(0, 0, w, h); g.fillStyle = Art.grad(g, 0, 0, w, 0, 'rgba(0,0,0,0)', '#000', '#000', '#000', 'rgba(0,0,0,0)'); g.fillRect(0, 0, w, h);
+});
+// the dark curtain behind the pins, lit from above
+const pitTex = () => sprite('pit', 200, 90, (g, w, h) => { g.fillStyle = Art.grad(g, 0, 0, 0, h, '#6a3a78', '#3a1c50', '#150a24'); g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 14) { g.fillStyle = 'rgba(10,2,24,.5)'; g.fillRect(x, 0, 5, h); g.fillStyle = 'rgba(255,190,230,.12)'; g.fillRect(x + 8, 0, 3, h); } });
+// a pin, 260 px tall, lit from the right
+const PIN_H = 260;
+const pinSprite = () => sprite('pin', 100, PIN_H + 8, (g, w) => {
+  const S = PIN_H / L.pinH, path = () => { g.beginPath(); const P = PIN_PROF, X = i => P[i][1] * S * 1, Y = i => 4 + PIN_H * (1 - P[i][0]); g.moveTo(w / 2 + X(0), Y(0)); for (let i = 1; i < P.length; i++) { const m = i < P.length - 1 ? i : i; g.quadraticCurveTo(w / 2 + X(i - 1) + (X(i) - X(i - 1)) * 0.25, (Y(i - 1) + Y(i)) / 2, w / 2 + X(m), Y(m)); } for (let i = P.length - 1; i > 0; i--) g.quadraticCurveTo(w / 2 - X(i - 1) - (X(i) - X(i - 1)) * 0.25, (Y(i - 1) + Y(i)) / 2, w / 2 - X(i - 1), Y(i - 1)); g.closePath(); };
+  path(); g.lineJoin = 'round'; g.strokeStyle = Art.OUT; g.lineWidth = 6; g.stroke(); g.fillStyle = Art.grad(g, w / 2 - 41, 0, w / 2 + 41, 0, '#9b86b8', '#d9cfe2', '#fffdf6', '#ffffff', '#f1dcc4'); g.fill();
+  g.save(); path(); g.clip(); g.fillStyle = Art.grad(g, 0, 0, w, 0, '#a81d3c', '#ee3d4c', '#ff7a6a'); for (const f of [0.635, 0.69]) g.fillRect(0, 4 + PIN_H * (1 - f) - 6, w, 9);
+  g.fillStyle = Art.grad(g, 0, PIN_H * 0.6, 0, PIN_H, 'rgba(120,60,120,0)', 'rgba(110,50,110,.42)'); g.fillRect(0, 0, w, PIN_H + 8); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(w / 2 + 15, PIN_H * 0.62, 5, 26, 0.08, 0, TAU); g.ellipse(w / 2 + 8, PIN_H * 0.11, 4, 9, 0.2, 0, TAU); g.fill(); g.restore();
+});
+const pinSmall = () => sprite('pin2', 25, (PIN_H + 8) / 4, (g, w, h) => { g.imageSmoothingQuality = 'high'; g.drawImage(pinSprite(), 0, 0, w, h); });
+const vignette = () => sprite('vig', 160, 90, (g, w, h) => Art.vignette(g, w, h, 0.62, 0.5));
+// a one-pixel-wide gradient, stretched over the floor
+const sheen = () => sprite('sheen', 1, 128, g => { g.fillStyle = Art.grad(g, 0, 0, 0, 128, 'rgba(255,170,130,.34)', 'rgba(255,120,170,.1)', 'rgba(40,10,70,.12)', 'rgba(30,8,60,.42)'); g.fillRect(0, 0, 1, 128); });
+// camera looks along +x, tilted down by pitch. Returns depth (<= 0 means behind the camera)
+function proj(x, y, z) {
+  const rx = x - Cam.x, ry = y - Cam.y, rz = z - Cam.z;
+  const d = rx * Cam.cp - rz * Cam.sp, up = rx * Cam.sp + rz * Cam.cp;
+  const k = Cam.F / Math.max(d, 0.05);
+  PX = W / 2 + ry * k; PY = H / 2 - up * k; PK = k;
+  return d;
+}
+// frame the lane: on wide screens the height limits the zoom, on tall phones the width does
+function setCam(x, z, lookX) {
+  Cam.F = Math.min(H * 2.35, W * 2.6);
+  Cam.x = x; Cam.z = z;
+  const off = Math.atan(0.2 * H / Cam.F); // the look point sits 20% of the screen above centre
+  Cam.pitch = Math.atan2(z - 0.12, lookX - x) + off;
+  Cam.cp = Math.cos(Cam.pitch); Cam.sp = Math.sin(Cam.pitch);
+}
+function nearX() { return Cam.x + 0.35; }
+// a flat rectangle on the floor (or at height z), clipped at the near plane
+function quad(x0, x1, y0, y1, z, fill) {
+  x0 = Math.max(x0, nearX()); if (x1 <= x0) return;
+  ctx.beginPath();
+  proj(x0, y0, z); ctx.moveTo(PX, PY); proj(x1, y0, z); ctx.lineTo(PX, PY);
+  proj(x1, y1, z); ctx.lineTo(PX, PY); proj(x0, y1, z); ctx.lineTo(PX, PY);
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+// an upright wall across the lane at x, or along it at y
+function wallX(x, y0, y1, z0, z1, fill) {
+  if (x < nearX()) return;
+  ctx.beginPath();
+  proj(x, y0, z0); ctx.moveTo(PX, PY); proj(x, y1, z0); ctx.lineTo(PX, PY);
+  proj(x, y1, z1); ctx.lineTo(PX, PY); proj(x, y0, z1); ctx.lineTo(PX, PY);
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+function wallY(y, x0, x1, z0, z1, fill) {
+  x0 = Math.max(x0, nearX()); if (x1 <= x0) return;
+  ctx.beginPath();
+  proj(x0, y, z0); ctx.moveTo(PX, PY); proj(x1, y, z0); ctx.lineTo(PX, PY);
+  proj(x1, y, z1); ctx.lineTo(PX, PY); proj(x0, y, z1); ctx.lineTo(PX, PY);
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+function line3(x0, y0, x1, y1, z) {
+  x0 = Math.max(x0, nearX()); if (x1 <= x0) return;
+  proj(x0, y0, z); ctx.moveTo(PX, PY); proj(x1, y1, z); ctx.lineTo(PX, PY);
+}
+
+// ---------- the alley
+// While the camera stands still the alley is copied from a cached picture. While it moves it is painted afresh from the same
+// textures at a lower resolution (MOVE_RES of a CSS pixel), with the ball and pins drawn over it at full sharpness
+const Still = { c: null, m: null, key: '', n: 0 }, MOVE_RES = 0.85;
+const FULL = Array(10).fill(true);
+function drawAlley(t, lane, party) {
+  const key = W + '|' + H + '|' + DPR + '|' + Cam.x + '|' + Cam.z, main = ctx, d = DPR, moving = key !== Still.key; let c;
+  if (moving) { Still.key = key; Still.n = 0; }
+  if (moving || !Still.n) {
+    c = moving ? Still.m || (Still.m = document.createElement('canvas')) : Still.c || (Still.c = document.createElement('canvas')); if (!moving) Still.n = 1;
+    const k = moving ? MOVE_RES : d, w = Math.round(W * k), h = Math.round(H * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    ctx = c.getContext('2d', { alpha: false }); DPR = k; ctx.setTransform(k, 0, 0, k, 0, 0); paintAlley(); ctx = main; DPR = d;
+  } else c = Still.c;
+  ctx.drawImage(c, 0, 0, W, H);
+  // a strike sets the lights over the lanes running
+  if (party) for (let i = 0; i < 28; i++) { const on = (i + (t * 9 | 0)) % 3; if (on) continue; proj(L.back - 0.75, (i - 13.5) * 0.43, 1.62); const r = PK * 0.3; ctx.drawImage(glowSprite(NEON[i % 5]), PX - r, PY - r, r * 2, r * 2); }
+}
+function paintAlley() {
+  ctx.fillStyle = '#140a2c'; ctx.fillRect(0, 0, W, H);
+  proj(L.pit, 0, 0); const top = PY, tex = laneTex(), th = tex.height;
+  // the floor: every screen row lies at one depth, so the boards are copied in bands, sheared to follow the perspective
+  const row = y => { const q = (H / 2 - y) / Cam.F; return -Cam.z * (Cam.cp + q * Cam.sp) / (q * Cam.cp - Cam.sp); };   // metres ahead of the camera
+  const v = x => (1 - (x - T_X0) / (T_X1 - T_X0)) * th;
+  ctx.fillStyle = '#1b1030'; ctx.fillRect(0, top, W, H - top);
+  for (let y = top; y < H;) {
+    const st = y - top < 60 ? 2 : 6, x1 = Cam.x + row(y), x0 = Cam.x + row(y + st), v0 = clamp(v(x1), 0, th - 1), v1 = clamp(v(x0), v0 + 0.5, th);
+    proj(x1, 0, 0); const ka = PK; proj(x0, 0, 0); const kb = PK, km = (ka + kb) / 2;
+    for (let k = -3; k <= 3; k++) {
+      const oy = k * LANE_GAP, cx = W / 2 + (oy - Cam.y) * km, hw = (L.hw + 0.03) * km; if (cx + hw < 0 || cx - hw > W) continue;
+      const sh = (oy - Cam.y) * (kb - ka) / st;   // sideways drift per pixel down
+      ctx.setTransform(DPR, 0, sh * DPR, DPR, (cx - sh * (y + st / 2)) * DPR, 0); ctx.drawImage(tex, 0, v0, tex.width, v1 - v0, -hw, y, hw * 2, st + 0.7);
+    }
+    y += st;
+  }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // the polish: the wall and the pins mirrored in the boards, then light falling off towards the bowler
+  const wall = wallTex(), wx = L.back - 0.75; proj(wx, -WY, 0); ctx.globalAlpha = 0.42; ctx.drawImage(reflTex(), PX - WY * 0.3 * PK, top, WY * 2.6 * PK, 2.6 * PK); ctx.globalAlpha = 1;
+  ctx.drawImage(sheen(), 0, top, W, H - top);
+  for (let k = -3; k <= 3; k++) drawLane(k * LANE_GAP, k);
+  // side walls with a strip of neon
+  for (const s of [-1, 1]) {
+    const y = s * WY, lit = s < 0; wallY(y, -6, L.back, 0, 3.5, lit ? '#371a58' : '#241040'); wallY(y, -6, L.back, 0, 0.75, lit ? '#5a2a52' : '#3a1a40'); wallY(y, -6, L.back, 0.72, 0.8, '#d9994a');
+    for (let x = -4; x < L.back; x += 3.2) { wallY(y, x, x + 0.12, 0.8, 3.5, 'rgba(255,190,240,.08)'); wallY(y, x + 1.2, x + 2.1, 0.8, 2.3, 'rgba(255,140,200,.1)'); wallY(y, x + 1.45, x + 1.85, 0.8, 1.7, 'rgba(255,190,140,.16)'); }
+    wallY(y, -6, L.back, 1.72, 2.02, 'rgba(70,230,255,.13)'); wallY(y, -6, L.back, 1.84, 1.9, '#8df2ff');
+  }
+  // the lane signs hang in front of the pits, with light pouring down from behind them
+  proj(wx, -WY, WZ1); ctx.drawImage(wall, PX, PY, WY * 2 * PK, (WZ1 - WZ0) * PK);
+  for (let k = -3; k <= 3; k++) if (k) for (let i = 9; i >= 0; i--) { const s = SPOTS[i]; REST.x = s[0]; REST.y = k * LANE_GAP + s[1]; drawPin(REST); }
+  for (let k = -3; k <= 3; k++) { proj(18.7, k * LANE_GAP, 0.42); const r = PK * 1.05; ctx.globalAlpha = 0.34; ctx.drawImage(glowSprite('#ffe2b0'), PX - r, PY - r * 0.75, r * 2, r * 1.5); ctx.globalAlpha = 1; }
+  ctx.drawImage(vignette(), 0, 0, W, H);
+}
+const REST = { x: 0, y: 0, state: 'up', tilt: 0, dx: 1, dy: 0, wob: 0, z: 0 };
+function drawLane(oy, k) {
+  const hw = L.hw, gw = L.gut, main = k === 0;
+  // gutters: a dark channel with a lit far side. Then the walnut capping between the lanes
+  for (const s of [-1, 1]) {
+    const e = oy + s * hw, f = oy + s * (hw + gw), m = q => e + (f - e) * q;
+    quad(0, L.back, e, f, 0.001, '#2a1c3c'); quad(0, L.back, m(0.12), m(0.6), 0.0015, s > 0 ? '#170d26' : '#3d2a52'); quad(0, L.back, m(0.6), m(0.9), 0.0015, s > 0 ? '#4d3866' : '#1d1130'); quad(0, L.back, e - s * 0.012, e + s * 0.012, 0.002, 'rgba(255,226,170,.55)');
+    quad(-6, 0, e - s * 0.01, oy + s * (LANE_GAP / 2), 0.001, '#a8683c'); quad(-6, 0, e, e + s * 0.02, 0.0015, 'rgba(70,24,40,.5)');
+  }
+  const c = oy + hw + gw, d = oy + LANE_GAP - hw - gw; if (k < 3) { quad(0, L.back, c, d, 0.03, '#6b3a34'); quad(0, L.back, c + (d - c) * 0.5, d, 0.03, '#8c5140'); quad(0, L.back, d - 0.02, d, 0.031, 'rgba(255,214,160,.6)'); }
+  // board joints, only where they can be seen
+  if (Math.abs(k) < 2) {
+    ctx.strokeStyle = 'rgba(96,40,34,.2)'; ctx.lineWidth = 1; ctx.beginPath(); for (let b = 2; b < 39; b += main ? 2 : 4) { const y = oy - hw + b * (2 * hw / 39); line3(-6, y, L.pit, y, 0.005); } ctx.stroke();
+  }
+  // foul line, arrows and dots
+  quad(-0.03, 0.03, oy - hw, oy + hw, 0.006, '#3a1030'); quad(-0.012, 0.012, oy - hw, oy + hw, 0.007, '#ff5a72');
+  for (let a = 1; a <= 7; a++) {
+    const b = a * 5, y = oy - hw + (b - 0.5) * (2 * hw / 39), x = 4.42 + (4 - Math.abs(a - 4)) * 0.155; if (x < nearX()) continue;
+    for (const [q, o] of [['rgba(255,236,190,.5)', 0.008], [a === 4 ? '#c22a4a' : '#5c1f3c', 0]]) { ctx.fillStyle = q; ctx.beginPath(); proj(x + 0.2, y + o, 0.006); ctx.moveTo(PX, PY); proj(x - 0.06, y - 0.019 + o, 0.006); ctx.lineTo(PX, PY); proj(x, y + o, 0.006); ctx.lineTo(PX, PY); proj(x - 0.06, y + 0.019 + o, 0.006); ctx.lineTo(PX, PY); ctx.fill(); }
+  }
+  ctx.fillStyle = '#5c1f3c'; for (const b of [3, 5, 8, 11, 14, 25, 28, 31, 34, 36]) { const y = oy - hw + (b - 0.5) * (2 * hw / 39); dot(2.13, y, 0.012); dot(-4.0, y, 0.016); }
+  ctx.fillStyle = 'rgba(90,40,40,0.3)'; for (const s of SPOTS) dot(s[0], oy + s[1], 0.03);
+  // the pit, its curtain, and the walls either side of the pins: the one on the left catches the light
+  quad(L.pit, L.back, oy - hw - gw, oy + hw + gw, 0.002, '#0d0618');
+  proj(L.back, oy - hw - gw, 0.75); ctx.drawImage(pitTex(), PX, PY, (hw + gw) * 2 * PK, 0.75 * PK);
+  for (const s of [-1, 1]) { const y = oy + s * (hw + gw), lit = s < 0; if (s * (oy - Cam.y) > 0.4) continue; wallY(y, L.deck - 0.6, L.back, 0, 0.62, lit ? '#8a4c78' : '#43225c'); wallY(y, L.deck - 0.6, L.back, 0, 0.12, 'rgba(20,6,40,.45)'); wallY(y, L.deck - 0.6, L.back, 0.5, 0.54, lit ? '#ffc27a' : '#a05a6a'); }
+  wallX(L.deck - 0.6, oy + hw + gw, oy + LANE_GAP - hw - gw, 0, 0.62, k < 3 ? '#7c4450' : 'rgba(0,0,0,0)');
+}
+function dot(x, y, r) { if (x < nearX()) return; proj(x, y, 0.006); ctx.beginPath(); ctx.ellipse(PX, PY, r * PK, r * PK * 0.35, 0, 0, TAU); ctx.fill(); }
+function star(x, y, r1, r2, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? r2 : r1; i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  ctx.closePath();
+}
+
+// ---------- pins
+// profile: [height fraction, radius in metres]
+const PIN_PROF = [[0, 0.026], [0.06, 0.042], [0.16, 0.056], [0.3, 0.0605], [0.42, 0.055], [0.55, 0.038], [0.64, 0.025], [0.72, 0.023], [0.8, 0.027], [0.88, 0.031], [0.95, 0.026], [1, 0.006]];
+function drawPin(p) {
+  if (p.state === 'gone') return;
+  let tilt = p.tilt, dx = p.dx, dy = p.dy;
+  if (p.state === 'wobble') { tilt = Math.abs(p.wob); if (p.wob < 0) { dx = -dx; dy = -dy; } }
+  const z0 = p.z || 0;
+  if (p.x < nearX() + 0.2) return;
+  const sT = Math.sin(tilt), cT = Math.cos(tilt), Hh = L.pinH, lift = 0.055 * sT;   // a lying pin rests on its belly
+  proj(p.x, p.y, z0 + lift); const bx = PX, by = PY, bk = PK;
+  proj(p.x + dx * Hh * sT, p.y + dy * Hh * sT, z0 + lift + Hh * cT); const ax = PX - bx, ay = PY - by, spr = bk * DPR < 240 ? pinSmall() : pinSprite(), sw = 100 / PIN_H * Hh * bk, len = Math.hypot(ax, ay), ln = Math.max(len, bk * 0.115), sh = ln * (PIN_H + 8) / PIN_H;
+  if (!z0) {
+    // cast shadow to the left, contact shadow, and a faint mirror image in the polish
+    ctx.fillStyle = 'rgba(40,12,50,.34)'; ctx.beginPath(); ctx.ellipse(bx + ax * 0.45 * sT - bk * 0.06, by + ay * 0.45 * sT + bk * 0.004, bk * (0.1 + 0.1 * sT), bk * 0.026, 0, 0, TAU); ctx.fill();
+    if (tilt < 0.2) { ctx.save(); ctx.globalAlpha = 0.2; ctx.translate(bx, by); ctx.scale(1, -0.8); ctx.drawImage(spr, -sw / 2, -sh, sw, sh); ctx.restore(); }
+  }
+  ctx.save(); ctx.translate(bx, by); ctx.rotate(Math.atan2(ax, -ay)); ctx.drawImage(spr, -sw / 2, -(ln + sh) / 2, sw, sh); ctx.restore();
+}
+
+// ---------- ball
+function drawBall(b, col) {
+  if (b.x < nearX() + 0.15) return;
+  const R = L.ballR; proj(b.x, b.y, b.z - R + 0.002); const sx = PX, sy = PY, sk = PK * R;
+  proj(b.x, b.y, b.z); const cx = PX, cy = PY, r = R * PK, s = r * 92 / 90, spr = ballSprite(col);
+  if (!b.gutter) { ctx.save(); ctx.globalAlpha = 0.22; ctx.translate(sx, sy + r * 0.82); ctx.scale(1, -0.8); ctx.drawImage(spr, -s, -s, s * 2, s * 2); ctx.restore(); }
+  ctx.fillStyle = 'rgba(40,12,50,.42)'; ctx.beginPath(); ctx.ellipse(sx - sk * 0.45, sy, sk * 1.25, sk * 0.34, 0, 0, TAU); ctx.fill();
+  ctx.drawImage(spr, cx - s, cy - s, s * 2, s * 2);
+  // finger holes and a swirl turn with the roll
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip();
+  const ph = b.rot; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = r * 0.13; ctx.beginPath(); ctx.ellipse(cx, cy + Math.sin(ph) * r * 0.5, r * 0.95, r * 0.25, 0.3, 0, TAU); ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const ang = ph + (i === 1 ? 0.25 : i === 2 ? -0.6 : 0), o = i === 0 ? -0.22 : i === 1 ? 0.22 : 0, vis = Math.cos(ang); if (vis < 0.1) continue;
+    const hy = cy - Math.sin(ang) * r * 0.75, hr = r * 0.1; ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(cx + o * r - r * 0.015, hy + r * 0.025, hr, hr * vis, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#160a1e'; ctx.beginPath(); ctx.ellipse(cx + o * r, hy, hr, hr * vis, 0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------- the bowler: a jointed figure (shared/figure.js) seen from behind, a little smaller than life so the lane stays in view
+const LOOKS = [
+  { skin: '#e9b48a', hair: '#4a2818', style: 'short' }, { skin: '#a8673f', hair: '#1c1210', style: 'bun' }, { skin: '#f0c9a0', hair: '#c9853a', style: 'pony' }, { skin: '#7a4a2c', hair: '#141010', style: 'curls' },
+];
+const BOWL = { hold: [.2, 0, 0, .3, .1, -.2, .12, .1, -.2, .3, .02, 1.85, -.35, .3, .05, 1.75, -.3, 1, 0, 0], back: [.85, .05, .25, 1.0, .1, -.35, -.25, .06, -.7, .2, 1.0, .5, .9, -1.55, .1, -1.6, .05, 1, 0, 0], go: [.8, .1, -.2, 1.15, .05, -.35, -.75, -.3, -1.35, -.3, 1.0, -.2, .8, 2.3, -.05, 2.5, -.1, 1, 0, 0] };
+const pt = (x, y, z, o) => { o[2] = proj(x, -y, z); o[0] = PX; o[1] = PY; o[3] = PK; };   // figures use y up the screen's left, the lane uses y to the right
+const Fig = { f: null, col: '', pose: new Float32Array(20), t: 0, ball: false };
+function holdBall(g, f, pt) { if (!Fig.ball) return; const J = f.J, i = 33; proj(J[i] + 0.03, -J[i + 1], J[i + 2] - 0.02); const s = PK * 0.085; g.drawImage(ballSprite(Fig.col), PX - s, PY - s, s * 2, s * 2); }
+// swing 0..1 draws the arm back, below 0 is the release. ball: still in the hand
+function drawBowler(x, y, col, who, swing, dt, ball) {
+  if (x < nearX() + 0.1) return;
+  if (!Fig.f || Fig.col !== col) { Fig.col = col; Fig.f = Art.person(LOOKS[who % 4], { shirt: col, arm: '#fff4e0', shorts: '#2b2f55', long: true, sock: '#2b2f55', shoe: '#fff6e6', trim: '#fff4e0', pat: 'hoops', second: '#fff4e0' }, 0.62); Fig.f.kit.pat = null; Fig.f.tool = holdBall; }
+  const f = Fig.f, a = BOWL.hold, b = swing < 0 ? BOWL.go : BOWL.back, k = swing < 0 ? 1 : swing; for (let i = 0; i < 20; i++) Fig.pose[i] = lerp(a[i], b[i], k);
+  f.pose = Fig.pose; f.x = x; f.y = -y; f.h = 0; Fig.ball = ball; Art.solve(f, Math.min(dt, 0.1), swing < 0 ? 22 : 12);
+  Art.shadow(ctx, f, pt, -0.2, 0.5); Art.fig(ctx, f, pt);
+}
+// dust and sparks where the ball meets the pins
+const Puffs = Art.puffs(40), PTL = (x, y, z, o) => { o[2] = proj(x, y, z); o[0] = PX; o[1] = PY; o[3] = PK; };
+function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+
+// ---------- aiming guide: dots along the planned line (where the ball goes, before the hook)
+function drawGuide(path, col, upto) {
+  ctx.fillStyle = col;
+  for (let i = 1; i < path.length; i++) {
+    const [x, y] = path[i]; if (x > upto) break; if (x < nearX() + 0.3) continue;
+    proj(x, y, 0.01); const r = Math.max(1.5, PK * 0.018);
+    ctx.globalAlpha = 1 - (x / upto) * 0.45; ctx.fillStyle = '#2b1a3a'; ctx.beginPath(); ctx.ellipse(PX, PY + 1, r * 1.5, r * 0.75, 0, 0, TAU); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(PX, PY, r * 1.1, r * 0.5, 0, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- HUD
+function drawScoreboard(G) {
+  const ps = G.players, n = ps.length, small = W < 720;
+  const rowH = small ? 26 : 30, top = 10, nameW = small ? 64 : 110, totW = small ? 40 : 56;
+  // keep clear of the pause button (top right, 44 px plus margins) when the screen is narrow
+  const room = W - 20 - (W < 900 ? 60 : 0);
+  const fw = Math.max(20, Math.min(46, (Math.min(room, 760) - nameW - totW) / 10));
+  const w = nameW + fw * 10 + totW, x0 = W < 900 ? 10 + Math.max(0, (room - w) / 2) : (W - w) / 2;
+  ctx.font = `700 ${small ? 11 : 13}px Rubik, system-ui, sans-serif`; ctx.textBaseline = 'middle';
+  for (let r = 0; r < n; r++) {
+    const p = ps[r], y = top + r * (rowH + 4), cur = r === G.cur && G.phase !== 'over';
+    Art.plate(ctx, x0 - 2, y - 2, w + 4, rowH + 4, p.color, 6, cur ? '#ffd23f' : '#16183a'); ctx.textAlign = 'left';
+    ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff';
+    ctx.fillText(fit(p.name, nameW - 16), x0 + 9, y + rowH / 2);
+    cardOf(p); const card = p.card, st = p.st;
+    for (let f = 0; f < 10; f++) {
+      const fx = x0 + nameW + f * fw, fr = card.frames[f], live = cur && !st.done && st.frame === f;
+      ctx.fillStyle = live ? 'rgba(255,255,255,0.95)' : cur ? 'rgba(255,255,255,0.5)' : '#22265a';
+      ctx.fillRect(fx + 1, y + 1, fw - 2, rowH - 2);
+      ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff'; ctx.textAlign = 'center';
+      ctx.font = `700 ${small ? 9 : 11}px Rubik, system-ui, sans-serif`;
+      const slots = f === 9 ? 3 : 2;
+      for (let s = 0; s < slots; s++) { const m = fr.marks[s]; if (m) { ctx.fillStyle = m === 'X' || m === '/' ? (cur ? '#b0122a' : '#ffd23f') : (cur ? '#1a1030' : '#f4f1ff'); ctx.fillText(m, fx + fw * (s + 0.5) / slots, y + rowH * 0.3); } }
+      ctx.font = `800 ${small ? 10 : 12}px Rubik, system-ui, sans-serif`; ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff';
+      if (fr.total != null) ctx.fillText(String(fr.total), fx + fw / 2, y + rowH * 0.74);
+    }
+    ctx.font = `900 ${small ? 13 : 16}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(p.tot, x0 + nameW + fw * 10 + totW / 2, y + rowH / 2);
+  }
+  return top + n * (rowH + 4);
+}
+// the score so far, counting bonuses only once they are known (what a scoreboard shows)
+// the scoreboard reads p.card, p.st and p.tot, rebuilt only when the bowler's rolls change (a guest gets a new array with each update)
+function cardOf(p) {
+  const r = p.rolls;
+  if (p.cardOf === r && p.cardN === r.length) return;
+  p.cardOf = r; p.cardN = r.length; p.card = scoreCard(r); p.st = frameState(r); p.tot = String(liveTotal(r));
+}
+function liveTotal(rolls) { const c = scoreCard(rolls); let t = 0; for (const f of c.frames) if (f.total != null) t = f.total; return t; }
+function fit(s, w) { if (ctx.measureText(s).width <= w) return s; while (s.length > 1 && ctx.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+
+// pin diagram: which pins are standing
+function drawRackIcon(x, y, s, standing) {
+  Art.plate(ctx, x - s * 2.6, y - s * 2.2, s * 5.2, s * 4.2, null, 6);
+  for (let i = 0; i < 10; i++) {
+    const [px, py] = SPOTS[i], cx = x + py / 0.1524 * s * 0.55, cy = y + s * 1.3 - (px - L.len) / 0.2639 * s * 0.9;
+    ctx.beginPath(); ctx.arc(cx, cy, s * 0.36, 0, TAU);
+    ctx.fillStyle = standing[i] ? '#ffffff' : 'rgba(255,255,255,0.14)'; ctx.fill();
+    if (standing[i]) { ctx.fillStyle = '#d8283b'; ctx.fillRect(cx - s * 0.2, cy - s * 0.05, s * 0.4, s * 0.1); }
+  }
+}
+function meter(x, y, w, h, v, label, col, mid) {
+  ctx.fillStyle = 'rgba(22,24,58,.92)'; rr(x - 6, y - 22, w + 12, h + 30, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; rr(x, y, w, h, h / 2); ctx.fill();
+  ctx.fillStyle = col;
+  if (mid) { const c = x + w / 2, e = x + w / 2 + v * w / 2; rr(Math.min(c, e), y, Math.abs(e - c) + 0.01, h, h / 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(c - 1, y - 3, 2, h + 6); }
+  else { rr(x, y, Math.max(h, w * v), h, h / 2); ctx.fill(); }
+  ctx.fillStyle = '#f4f1ff'; ctx.font = '700 12px Rubik, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y - 11);
+}
+function banner(text, sub, t, col) { Art.banner(ctx, W, H, text, sub, t, col, 1, 0.42); }
+function prompt(text) { Art.prompt(ctx, W, text, H - (isTouch ? 132 : 34)); }
+// a short notice in the middle of the screen (online: someone joined, left or paused)
+function notice(text) {
+  ctx.font = `700 ${W < 600 ? 13 : 15}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 28, y = H * 0.3;
+  ctx.fillStyle = 'rgba(255,210,63,0.95)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill();
+  ctx.fillStyle = '#1a1030'; ctx.fillText(text, W / 2, y);
+}
+// confetti for strikes and spares
+const Confetti = {
+  list: [],
+  burst(n, cols) { if (this.list.length > 300) return; for (let i = 0; i < n; i++) this.list.push({ x: W / 2 + rnd(-60, 60), y: H * 0.42, vx: rnd(-420, 420), vy: rnd(-520, -120), r: rnd(3, 7), a: rnd(0, TAU), va: rnd(-8, 8), c: cols[i % cols.length], life: rnd(1.2, 2) }); },
+  draw(dt) {
+    for (const p of this.list) {
+      p.vy += 700 * dt; p.vx *= 1 - 0.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; p.life -= dt;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.globalAlpha = clamp(p.life, 0, 1);
+      star(0, 0, p.r, p.r * 0.45, 0); ctx.fill(); ctx.restore();
+    }
+    this.list = this.list.filter(p => p.life > 0 && p.y < H + 20);
+  },
+};
+
+// net.js: device-to-device play over WebRTC for the resort games
+// One player's device is the host and runs the game. Up to 3 guests connect straight to it (a star)
+// Each link has two data channels: 'r' is reliable and ordered (events, lobby, results), 'u' is unreliable and unordered (inputs, snapshots)
+// Joining takes one 6-digit room code. Public WebTorrent trackers carry the handshake: the host waits in the room the code names,
+// a guest announces a WebRTC offer there, the tracker passes it to the host, and the host's answer comes back the same way
+// After that the devices talk directly. A guest closes its tracker links once connected. The host keeps them open so more guests can join
+// Defines one global, Net. Messages are plain objects with a type field t. Types starting with _ are internal
+const Net = (() => {
+  const cfg = {
+    // STUN finds each device's public address. Tests set ice to [] so nothing leaves the machine
+    ice: [{ urls: 'stun:stun.l.google.com:19302' }],
+    // all three relayed an offer and an answer when checked in December 2026. None promises uptime, so all are used at once
+    trackers: ['wss://tracker.openwebtorrent.com', 'wss://tracker.webtorrent.dev', 'wss://tracker.novage.com.ua'],
+    app: 'resort',    // each game sets its own name, so a code only finds a host of the same game
+    gatherMs: 4000,   // longest wait for address gathering before an offer or answer is sent anyway
+    reachMs: 8000,    // longest wait for the first tracker reply
+    joinMs: 20000,    // longest wait for a guest to find the host and connect
+    retryMs: 3000,    // a guest repeats its offer this often until the host answers
+    timeoutMs: 8000,  // a link with no message for this long is dropped
+    pingMs: 1000,
+    maxGuests: 3,
+  };
+  const peers = new Map(); // id -> {id, pc, r, u, open, last, rtt, name}
+  const pending = new Map(); // host side: links still opening
+  const answered = new Set(); // host side: offer ids already answered. Each offer arrives once per tracker
+  const handlers = {};
+  let role = null, myId = '', hostPeer = null, pingTimer = 0, nextId = 1, joining = null, myName = '';
+  // tracker state: open sockets, this device's tracker id, the room and its code, a session number that stale callbacks check
+  let socks = [], selfId = '', room = '', code = '', sess = 0, annTimer = 0, onReach = null, wait = null;
+
+  const emit = (ev, ...a) => { for (const f of handlers[ev] || []) { try { f(...a); } catch (e) { console.error(e); } } };
+  const supported = () => typeof RTCPeerConnection === 'function' && typeof WebSocket === 'function';
+  const AL = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => AL[b % AL.length]).join('');
+  // the only use of Math.random here, so a test can choose the code
+  const newCode = () => String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
+  // the tracker room for a code: 20 hex characters from FNV-1a, salted with the game name
+  function roomOf(c) {
+    const s = cfg.app + ':' + c; let o = '';
+    for (let k = 0; o.length < 20; k++) { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); o += (h >>> 0).toString(16).padStart(8, '0'); }
+    return o.slice(0, 20);
+  }
+  // wait until the browser has found its addresses (no trickle: the offer or answer must hold everything)
+  function gathered(pc) {
+    return new Promise(res => {
+      if (pc.iceGatheringState === 'complete') return res();
+      const t = setTimeout(res, cfg.gatherMs);
+      pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+    });
+  }
+
+  // ---------- trackers
+  function tsend(sk, m) { if (sk.ws.readyState === 1) sk.ws.send(JSON.stringify(Object.assign({ action: 'announce', info_hash: room, peer_id: selfId }, m))); }
+  // open every tracker. hello(sk) runs when one opens, onMsg(sk, m) for each reply about the current room
+  function track(hello, onMsg) {
+    const s = sess;
+    const dial = url => {
+      if (s !== sess) return;
+      let ws; try { ws = new WebSocket(url); } catch (e) { return; }
+      const sk = { ws }; socks.push(sk);
+      ws.onopen = () => { if (s === sess) hello(sk); };
+      ws.onmessage = e => { if (s !== sess) return; let m; try { m = JSON.parse(e.data); } catch (er) { return; } if (m && m.info_hash === room) onMsg(sk, m); };
+      // a host keeps its room open: try a lost tracker again later
+      ws.onclose = () => { socks = socks.filter(x => x !== sk); if (s === sess && role === 'host') setTimeout(() => dial(url), 15000); };
+    };
+    cfg.trackers.forEach(dial);
+  }
+  function untrack() {
+    sess++; onReach = null;
+    if (annTimer) { clearInterval(annTimer); annTimer = 0; }
+    for (const sk of socks) { try { sk.ws.close(); } catch (e) { } }
+    socks = [];
+  }
+  // host: a reply from a tracker. The first one per room says how many devices are in it. Offers are guests asking to join
+  async function hostMsg(sk, m) {
+    if (!sk.seen && m.interval) { sk.seen = true; if (onReach) onReach((m.complete | 0) + (m.incomplete | 0)); }
+    const o = m.offer;
+    if (!o || o.type !== 'offer' || typeof o.sdp !== 'string' || typeof m.offer_id !== 'string' || typeof m.peer_id !== 'string' || answered.has(m.offer_id)) return;
+    answered.add(m.offer_id);
+    // a full room stays silent: the guest's join times out with a message that covers it
+    if (peers.size + pending.size >= cfg.maxGuests) return;
+    const id = 'g' + (nextId++) + rid(4), p = makePeer(id);
+    pending.set(id, p);
+    p.pc.addEventListener('datachannel', e => wire(p, e.channel));
+    setTimeout(() => { if (!p.open) drop(p, 'timeout'); }, cfg.joinMs);
+    try {
+      await p.pc.setRemoteDescription({ type: 'offer', sdp: o.sdp });
+      await p.pc.setLocalDescription(await p.pc.createAnswer());
+      await gathered(p.pc);
+    } catch (e) { drop(p, 'bad'); return; }
+    if (!p.dead) tsend(sk, { to_peer_id: m.peer_id, offer_id: m.offer_id, answer: { type: 'answer', sdp: p.pc.localDescription.sdp } });
+  }
+
+  // ---------- one link
+  function makePeer(id) {
+    const pc = new RTCPeerConnection({ iceServers: cfg.ice });
+    const p = { id, pc, r: null, u: null, open: false, last: performance.now(), rtt: 0, name: '' };
+    pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') drop(p, 'lost'); });
+    return p;
+  }
+  function wire(p, ch) {
+    ch.binaryType = 'arraybuffer';
+    if (ch.label === 'r') p.r = ch; else p.u = ch;
+    ch.onmessage = e => recv(p, e.data);
+    ch.onopen = () => checkOpen(p);
+    ch.onclose = () => drop(p, 'closed');
+    if (ch.readyState === 'open') checkOpen(p);
+  }
+  function checkOpen(p) {
+    if (p.open || !p.r || !p.u || p.r.readyState !== 'open' || p.u.readyState !== 'open') return;
+    p.open = true; p.last = performance.now();
+    if (role === 'host') { pending.delete(p.id); peers.set(p.id, p); raw(p, { t: '_hi', id: p.id }); }
+    else { hostPeer = p; raw(p, { t: '_name', name: myName }); }
+    startPing();
+    if (p.q) { const q = p.q; p.q = null; q.forEach(d => recv(p, d)); }
+  }
+  function recv(p, data) {
+    // the other side can open both channels and send before this side has seen its second channel open: hold those messages
+    if (!p.open) { (p.q || (p.q = [])).push(data); return; }
+    let m; try { m = JSON.parse(data); } catch (e) { return; }
+    p.last = performance.now();
+    switch (m.t) {
+      case '_ping': raw(p, { t: '_pong', s: m.s }); return;
+      case '_pong': p.rtt = performance.now() - m.s; return;
+      case '_hi': myId = m.id; emit('open', m.id); if (wait) wait.ok(); return;
+      case '_name': p.name = String(m.name || '').slice(0, 16); emit('peer', p.id, p.name); return;
+      case '_bye': drop(p, 'left'); return;
+    }
+    emit('msg', m, p.id);
+  }
+  function raw(p, m, fast) {
+    const ch = fast ? p.u : p.r;
+    if (!ch || ch.readyState !== 'open') return false;
+    // a congested unreliable channel would only delay newer snapshots: skip instead
+    if (fast && ch.bufferedAmount > 64 * 1024) return false;
+    try { ch.send(JSON.stringify(m)); return true; } catch (e) { return false; }
+  }
+  function drop(p, why) {
+    if (p.dead) return; p.dead = true;
+    try { p.pc.close(); } catch (e) { }
+    pending.delete(p.id);
+    const was = peers.delete(p.id) || p === hostPeer;
+    if (p === hostPeer) hostPeer = null;
+    if (was && p.open) emit('leave', p.id, why);
+    else if (p === joining && wait) wait.no('Could not connect to the host. Some networks block direct links between devices');
+  }
+  function startPing() {
+    if (pingTimer) return;
+    pingTimer = setInterval(() => {
+      const now = performance.now();
+      for (const p of all()) { if (now - p.last > cfg.timeoutMs) { drop(p, 'timeout'); continue; } raw(p, { t: '_ping', s: now }); }
+    }, cfg.pingMs);
+  }
+  const all = () => role === 'host' ? [...peers.values()] : hostPeer ? [hostPeer] : [];
+  const NO_REACH = 'Could not reach the game servers. Check the internet connection and try again';
+
+  return {
+    cfg, supported,
+    get role() { return role; },
+    get id() { return myId; },
+    get code() { return code; },
+    get count() { return peers.size; },
+    peers: () => [...peers.values()].map(p => ({ id: p.id, name: p.name, rtt: Math.round(p.rtt) })),
+    rtt(id) { const p = role === 'host' ? peers.get(id) : hostPeer; return p ? p.rtt : 0; },
+    on(ev, f) { (handlers[ev] = handlers[ev] || []).push(f); return () => this.off(ev, f); },
+    off(ev, f) { handlers[ev] = (handlers[ev] || []).filter(g => g !== f); },
+    // ---------- host
+    // open a room. Resolves with its 6-digit code once a tracker has it. A code already in use is swapped for another
+    async host() {
+      this.close(); role = 'host'; myId = 'h'; selfId = rid(20);
+      const s = sess, hello = sk => tsend(sk, { numwant: 1, offers: [] });
+      for (let tries = 0; tries < 4; tries++) {
+        code = newCode(); room = roomOf(code);
+        const n = await new Promise(res => {
+          const t = setTimeout(() => res(-1), cfg.reachMs);
+          onReach = k => { clearTimeout(t); onReach = null; res(k); };
+          if (!socks.length) track(hello, hostMsg);
+          else for (const sk of socks) { sk.seen = false; hello(sk); }
+        });
+        if (s !== sess) throw new Error('Stopped hosting');
+        if (n < 0) { this.close(); throw new Error(NO_REACH); }
+        if (n <= 1) break; // only this device is in the room
+      }
+      // trackers forget a device that stays quiet for a few minutes
+      annTimer = setInterval(() => { for (const sk of socks) hello(sk); }, 60000);
+      return code;
+    },
+    kick(id) { const p = peers.get(id); if (p) { raw(p, { t: '_bye' }); setTimeout(() => drop(p, 'kicked'), 100); } },
+    // ---------- guest
+    // find the host with this code and connect. Resolves once the link is open
+    async join(c, name) {
+      c = String(c || '').replace(/\D/g, '');
+      if (c.length !== 6) throw new Error('Enter the 6-digit code from the host');
+      this.close(); role = 'guest'; myName = name || ''; selfId = rid(20); code = c; room = roomOf(c);
+      const s = sess, p = makePeer('h'); joining = p;
+      wire(p, p.pc.createDataChannel('r', { ordered: true }));
+      wire(p, p.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 }));
+      await p.pc.setLocalDescription(await p.pc.createOffer());
+      await gathered(p.pc);
+      if (s !== sess) throw new Error('Stopped joining');
+      const oid = rid(20), offer = { type: 'offer', sdp: p.pc.localDescription.sdp };
+      const hello = sk => tsend(sk, { numwant: 1, offers: [{ offer_id: oid, offer }] });
+      return new Promise((ok, no) => {
+        let reached = false, got = false;
+        const timers = [
+          // the tracker passes each offer to one random device in the room, which may be another guest still joining: so repeat it
+          setInterval(() => { if (!got) for (const sk of socks) hello(sk); }, cfg.retryMs),
+          setTimeout(() => { if (!reached) wait.no(NO_REACH); }, cfg.reachMs),
+          setTimeout(() => wait.no(got ? 'Could not connect to the host. Some networks block direct links between devices' : 'No open game with that code. Check the code with the host. The game may also be full'), cfg.joinMs),
+        ];
+        const end = () => { timers.forEach(clearTimeout); timers.forEach(clearInterval); wait = null; sess++; for (const sk of socks) { try { sk.ws.close(); } catch (e) { } } socks = []; };
+        wait = {
+          ok: () => { end(); ok(); },
+          no: msg => { end(); this.close(); no(new Error(msg)); },
+          stop: end,
+        };
+        track(hello, (sk, m) => {
+          reached = true;
+          const a = m.answer;
+          if (got || !a || m.offer_id !== oid || a.type !== 'answer' || typeof a.sdp !== 'string') return;
+          got = true;
+          p.pc.setRemoteDescription({ type: 'answer', sdp: a.sdp }).catch(() => { if (wait) wait.no('Could not connect to the host. Try again'); });
+        });
+      });
+    },
+    // ---------- both
+    // guests always send to the host. The host sends to one guest (to) or all of them
+    send(m, opts) {
+      const fast = opts && opts.fast, to = opts && opts.to;
+      if (role === 'guest') return hostPeer ? raw(hostPeer, m, fast) : false;
+      if (role !== 'host') return false;
+      if (to) { const p = peers.get(to); return p ? raw(p, m, fast) : false; }
+      for (const p of peers.values()) raw(p, m, fast);
+      return true;
+    },
+    // leave or stop hosting. A join still in progress never settles
+    close() {
+      for (const p of all()) { raw(p, { t: '_bye' }); }
+      const list = [...all(), ...pending.values()]; if (joining) list.push(joining);
+      if (wait) { wait.stop(); wait = null; }
+      untrack();
+      setTimeout(() => { for (const p of list) drop(p, 'closed'); }, 50);
+      peers.clear(); pending.clear(); answered.clear(); hostPeer = null; joining = null; role = null; myId = ''; code = ''; room = '';
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = 0; }
+    },
+  };
+})();
+
+// ui.js: the game flow (turns, frames, messages), menus, touch controls, main loop and boot
+
+const COLORS = ['#ff4f8b', '#3fb6ff', '#ffd23f', '#6ee37a'];
+const CPU_NAMES = ['Nova', 'Juniper', 'Orbit', 'Maple'];
+const SLOT_KINDS = ['Human', 'CPU · Rookie', 'CPU · League', 'CPU · Pro', 'Off'];
+const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
+const GUIDES = ['Off', 'Near', 'Full'];
+
+const AIMING = new Set(['pos', 'aim', 'spin', 'power']);
+// is this bowler controlled on this device? (online, the others are CPU or another device)
+const mine = P => !!P && P.cpu < 0 && (P.rid || '') === (Net.role === 'guest' ? Net.id : '');
+
+// ---------- one game of ten frames for 1 to 4 bowlers
+const Game = {
+  players: [], cur: 0, lane: new Lane(), phase: 'idle', pt: 0, t: 0, st: new Stepper(STEP, 16), camMoving: false, ents: [], gd: { y0: NaN, ang: 0, spin: 0, path: null }, msg: null, fast: false, meterT: 0, power: 0, before: null, frameBefore: 0,
+  cpuShot: null, drop: 0, camX: -5.4, camZ: 2.3, gid: 0, sent: false, notice: null,
+  // slots: [{k: 0 human, 1-3 CPU level + 1, i: setup slot (fixes the colour and CPU name), rid: online guest id, name}]
+  start(slots) {
+    const humans = slots.filter(s => s.k === 0).length;
+    this.players = slots.map(({ k, i, rid, name }) => ({ name: name || (k === 0 ? (humans > 1 ? 'Player ' + (i + 1) : 'You') : CPU_NAMES[i]), cpu: k === 0 ? -1 : k - 1, rid: rid || '', color: COLORS[i], rolls: [], y0: 0.14, ang: -0.012, spin: -0.45, streak: 0 }));
+    this.cur = 0; this.lane.rack(FULL); this.msg = null; this.camX = -5.4; this.camZ = CAM_Z; this.gid = (this.gid + 1) % 1e6;
+    this.go('intro');
+  },
+  go(ph) { this.phase = ph; this.pt = 0; this.sent = false; if (Net.role === 'host') Online.pushState(); },
+  get P() { return this.players[this.cur]; },
+  beginTurn() {
+    const P = this.P;
+    this.frameBefore = frameState(P.rolls).frame;
+    if (P.cpu >= 0) { this.cpuShot = cpuThrow(this.lane.standing(), P.cpu, -1); this.cpuFrom = { y0: P.y0, ang: P.ang, spin: P.spin }; }
+    this.go(P.cpu >= 0 ? 'cpu' : 'pos');
+  },
+  // the four aiming steps, driven by this device's input
+  aimInput(P, dt) {
+    const ph = this.phase, v = (Input.s.right ? 1 : 0) - (Input.s.left ? 1 : 0), go = p => { if (Net.role === 'guest') { this.phase = p; this.pt = 0; } else this.go(p); };
+    if (this.sent) return;
+    if (ph === 'pos') {
+      P.y0 = clamp(P.y0 + v * dt * (0.35 + Math.min(Input.held.left + Input.held.right, 1) * 0.35), -0.42, 0.42);
+      if (Input.pr('act')) { Sfx.blip(); go('aim'); }
+    } else if (ph === 'aim') {
+      P.ang = clamp(P.ang + v * dt * (0.018 + Math.min(Input.held.left + Input.held.right, 1.2) * 0.03), -0.075, 0.075);
+      if (Input.pr('act')) { Sfx.blip(1.2); go('spin'); }
+      else if (Input.pr('back')) go('pos');
+    } else if (ph === 'spin') {
+      P.spin = clamp(P.spin + v * dt * 1.1, -1, 1);
+      if (Math.abs(P.spin) < 0.04 && !v) P.spin = 0;
+      if (Input.pr('act')) { Sfx.blip(1.4); go('power'); this.meterT = -1; }
+      else if (Input.pr('back')) go('aim');
+    } else if (ph === 'power') {
+      // hold to swing: the meter rises to full and falls back. Let go to bowl
+      if (this.meterT < 0) { if (Input.pr('act')) this.meterT = 0; else if (Input.pr('back')) go('spin'); }
+      else {
+        this.meterT += dt; this.power = (1 - Math.cos(this.meterT * Math.PI / 0.85)) / 2;
+        if (!Input.s.act) {
+          const pw = Math.max(0.05, this.power);
+          if (Net.role === 'guest') { this.sent = true; Online.sendThrow(P, pw); } else this.release(P.y0, P.ang, P.spin, pw);
+        }
+      }
+    }
+  },
+  update(dt) {
+    if (Net.role === 'guest') return Online.guestUpdate(dt);
+    this.t += dt; this.pt += dt;
+    const P = this.P, ph = this.phase;
+    if (ph === 'intro') { if (this.pt > 0.8) this.beginTurn(); }
+    else if (AIMING.has(ph)) { if (mine(P)) this.aimInput(P, dt); }
+    else if (ph === 'cpu') {
+      // the CPU walks to its spot, lines up and swings, so a human can follow what it does
+      const s = this.cpuShot, f = this.cpuFrom, k = clamp(this.pt / 0.9, 0, 1), e = k * k * (3 - 2 * k);
+      P.y0 = lerp(f.y0, s.y0, e); P.ang = lerp(f.ang, s.ang, e); P.spin = lerp(f.spin, s.spin, e);
+      this.power = clamp((this.pt - 1.0) / 0.5, 0, 1) * s.power;
+      if (this.pt > 1.5 || this.fast) { P.y0 = s.y0; P.ang = s.ang; P.spin = s.spin; this.release(s.y0, s.ang, s.spin, s.power); }
+    } else if (ph === 'roll') {
+      // fast (tests) plays up to 4000 steps in one call
+      this.st.run(this.fast ? 4000 * STEP : dt, () => { this.lane.step(); return this.lane.settled() || this.lane.t > 10; }, this.fast ? 4000 : undefined);
+      this.sounds();
+      const b = this.lane.ball;
+      Sfx.roll(b && !b.done ? clamp(Math.hypot(b.vx, b.vy) / 9, 0, 1) : 0, b && b.gutter);
+      if (this.lane.settled() || this.lane.t > 10) { Sfx.roll(0); this.go('settle'); }
+    } else if (ph === 'settle') { if (this.pt > 0.45 || this.fast) this.score(); }
+    else if (ph === 'result') { if (this.pt > (this.msg && this.msg.big ? 2.0 : 1.3) || this.fast) this.next(); }
+    else if (ph === 'sweep') {
+      this.sweep();
+      if (this.pt > 0.55 || this.fast) { for (const p of this.lane.pins) p.z = 0; this.beginTurn(); }
+    }
+    this.camera(dt);
+    if (Net.role === 'host') Online.hostTick(dt);
+  },
+  // the pinsetter lowers a fresh rack
+  sweep() { this.drop = clamp(1 - this.pt / 0.45, 0, 1); for (const p of this.lane.pins) p.z = this.drop * 0.7; },
+  release(y0, ang, spin, power) {
+    this.before = this.lane.standing(); this.power = power;
+    this.lane.throwBall(y0, ang, spin, power); Sfx.release(); this.st.acc = 0;
+    this.go('roll');
+  },
+  sounds() {
+    for (const e of this.lane.events) { this.sound(e); if (Net.role === 'host') Online.ev.push(e.k === 'gutter' ? ['g', 0] : [e.k === 'pin' ? 'p' : 'c', Math.round(e.v * 100) / 100]); }
+    this.lane.events.length = 0;
+  },
+  sound(e) { if (e.k === 'pin') Sfx.pin(e.v * 3); else if (e.k === 'clack') Sfx.pin(Math.min(2, e.v)); else if (e.k === 'gutter') Sfx.thud(); },
+  // sounds and confetti for a result banner (guests replay these from the host's message)
+  effects(msg) {
+    if (!msg) return;
+    if (msg.fx === 'strike') { Sfx.strike(); if (!this.fast) Confetti.burst(70, ['#ffd23f', '#ff4fd8', '#46e6ff', '#ffffff']); }
+    else if (msg.fx === 'spare') { Sfx.spare(); if (!this.fast) Confetti.burst(36, ['#46e6ff', '#ffffff']); }
+    else if (msg.fx === 'gutter') Sfx.gutter();
+  },
+  score() {
+    const P = this.P, after = this.lane.standing(), before = this.before;
+    // a pin that wobbled and stayed up is still standing: settle() waited for it
+    let knocked = 0; for (let i = 0; i < 10; i++) if (before[i] && !after[i]) knocked++;
+    const fresh = before.every(Boolean), left = after.filter(Boolean).length, b = this.lane.ball;
+    P.rolls.push(knocked);
+    let msg;
+    if (fresh && knocked === 10) {
+      P.streak++;
+      const words = ['STRIKE!', 'DOUBLE!', 'TURKEY!'];
+      msg = { text: words[P.streak - 1] || P.streak + ' IN A ROW!', sub: P.name, col: '#ffd23f', big: true, fx: 'strike' };
+    } else if (!fresh && left === 0 && knocked > 0) {
+      msg = { text: 'SPARE!', sub: P.name, col: '#46e6ff', big: true, fx: 'spare' };
+    } else {
+      if (fresh) P.streak = 0;
+      if (knocked === 0) msg = { text: b && b.gutter ? 'Gutter ball' : 'Missed', sub: '', col: '#ff8a8a', fx: b && b.gutter ? 'gutter' : '' };
+      else if (fresh && isSplit(after)) msg = { text: 'Split!', sub: knocked + ' down', col: '#ff8a3d' };
+      else msg = { text: String(knocked), sub: knocked === 1 ? 'pin' : 'pins', col: '#ffffff' };
+    }
+    if (!fresh && left > 0) P.streak = 0;
+    this.msg = msg; this.effects(msg); this.go('result');
+  },
+  next() {
+    const P = this.P, st = frameState(P.rolls);
+    this.msg = null;
+    if (!st.done && st.frame === this.frameBefore) {
+      // same frame, same bowler: a fresh rack in the tenth after a strike or spare, else the leftovers
+      this.lane.rack(st.fresh ? FULL : this.lane.standing());
+      if (st.fresh) { Sfx.reset(); this.go('sweep'); } else this.beginTurn();
+      return;
+    }
+    // next bowler who still has frames to play
+    const n = this.players.length;
+    for (let k = 1; k <= n; k++) {
+      const j = (this.cur + k) % n;
+      if (!frameState(this.players[j].rolls).done) { this.cur = j; this.lane.rack(FULL); Sfx.reset(); this.go('sweep'); return; }
+    }
+    this.go('over'); UI.gameOver();
+  },
+  camera(dt) {
+    const b = this.lane.ball, ph = this.phase;
+    let tx = -5.4, tz = CAM_Z;
+    if (ph === 'roll' && b) { tx = clamp(b.x - 5.2, -5.4, 11.6); tz = lerp(CAM_Z, 1.3, clamp(b.x / 14, 0, 1)); }
+    else if (ph === 'settle' || ph === 'result') { tx = 11.6; tz = 1.3; }
+    const k = this.fast ? 1 : 1 - Math.exp(-dt * (ph === 'roll' ? 6 : 3));
+    this.camX += (tx - this.camX) * k; this.camZ += (tz - this.camZ) * k;
+    this.camMoving = Math.abs(tx - this.camX) + Math.abs(tz - this.camZ) > 0.01;
+    if (!this.camMoving) { this.camX = tx; this.camZ = tz; }   // settled: the alley can come from its cached picture
+  },
+  draw(dt) {
+    setCam(this.camX, this.camZ, 18.6);
+    const lane = this.lane, P = this.P, ph = this.phase;
+    drawAlley(this.t, lane, ph === 'result' && this.msg && this.msg.fx === 'strike');
+    if (lane.ball && ph === 'roll') { if (lane.ball.x < 17.9) this.met = false; else if (!this.met && !lane.ball.gutter) { this.met = true; Puffs.ring(18, lane.ball.y, 0.12, 0.8, '#fff3c4', 0.35); Puffs.burst(18.1, lane.ball.y, 0.15, 16, 2.6, ['#fff3c4', '#ffd23f', '#ffffff'], 3, 0.6); } }
+    // pins and ball, far to near
+    const ents = this.ents, b = lane.ball;
+    ents.length = 0; for (const p of lane.pins) if (p.state !== 'gone') ents.push(p);
+    // a ball in the pit is out of sight
+    if (b && b.x < L.pit + 0.2) ents.push({ ball: b, x: b.x });
+    ents.sort((a, c) => c.x - a.x);
+    for (const e of ents) e.ball ? drawBall(e.ball, P ? P.color : '#3fb6ff') : drawPin(e);
+    if (Puffs.live()) { Puffs.step(dt); Puffs.draw(ctx, PTL); }
+    if (!P) return;
+    const aiming = ph === 'pos' || ph === 'aim' || ph === 'spin' || ph === 'power' || ph === 'cpu' || ph === 'intro' || ph === 'sweep';
+    // the bowler: holding the ball until the release, then following through
+    const swing = ph === 'power' || ph === 'cpu' ? this.power : ph === 'roll' ? -0.35 : 0;
+    const bx = ph === 'roll' || ph === 'settle' || ph === 'result' ? -0.75 : -1.0 + (ph === 'power' && this.meterT > 0 ? Math.min(0.25, this.meterT * 0.3) : 0);
+    if (Cam.x < -2) {
+      drawBowler(bx, P.y0 - 0.17, P.color, this.cur, swing, dt, aiming);
+    }
+    // the guide goes on top: it marks the floor in front of the bowler
+    if (aiming && SETTINGS.guide && ph !== 'intro' && ph !== 'sweep' && (P.cpu < 0 || this.pt > 0.3)) {
+      // the path is recomputed only when the aim changes
+      const g = this.gd;
+      if (g.y0 !== P.y0 || g.ang !== P.ang || g.spin !== P.spin) { g.y0 = P.y0; g.ang = P.ang; g.spin = P.spin; g.path = Lane.path(P.y0, P.ang, P.spin, 0.75, L.len, 12); }
+      drawGuide(g.path, P.color, SETTINGS.guide === 2 ? L.len : 6.2);
+    }
+  },
+};
+
+// ---------- menus
+const UI = {
+  screen: 'title', paused: false, el: null, sel: 0,
+  slots: load('setup', [0, 2, 4, 4]),
+  init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },
+  show(name) {
+    this.screen = name; this.sel = 0;
+    if (!name) { this.el.hidden = true; this.el.innerHTML = ''; Touch.show(!!Game.players.length && !this.paused); return; }
+    this.el.hidden = false; this.el.className = 'menu ' + name; this.el.innerHTML = this['render_' + name]();
+    Touch.show(false); this.focus();
+  },
+  items() { return [...this.el.querySelectorAll('[data-i]')]; },
+  focus() { const it = this.items(); it.forEach((e, i) => e.classList.toggle('on', i === this.sel)); },
+  click(e) {
+    Sfx.unlock();
+    const lr = e.target.closest('[data-lr]'), row = e.target.closest('[data-k]'), b = e.target.closest('[data-act]');
+    if (lr && row) { this.ch(row.dataset.k, +lr.dataset.lr); return; }
+    if (row) { this.ch(row.dataset.k, 1); return; }
+    if (b) this['act_' + b.dataset.act](b);
+  },
+  ch(k, d) {
+    Sfx.blip(0.9);
+    if (k.startsWith('slot')) {
+      const i = +k.slice(4), n = SLOT_KINDS.length;
+      let v = (this.slots[i] + d + n) % n; if (i === 0 && v === 4) v = (v + d + n) % n;
+      this.slots[i] = v; save('setup', this.slots);
+    } else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); saveSettings(); }
+    else if (k === 'guide') { SETTINGS.guide = (SETTINGS.guide + d + 3) % 3; saveSettings(); }
+    else if (k.startsWith('cpu')) Online.chCpu(+k.slice(3), d);
+    const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = sel; this.focus();
+  },
+  // menu navigation by keyboard and gamepad (one poll per frame, done in frame())
+  nav() {
+    const it = this.items(); if (!it.length) return;
+    if (Input.rep('down')) { this.sel = (this.sel + 1) % it.length; this.focus(); Sfx.blip(0.8); }
+    if (Input.rep('up')) { this.sel = (this.sel - 1 + it.length) % it.length; this.focus(); Sfx.blip(0.8); }
+    const cur = it[this.sel];
+    if (cur && cur.dataset.k && (Input.pr('left') || Input.pr('right'))) this.ch(cur.dataset.k, Input.pr('left') ? -1 : 1);
+    if (Input.pr('act') && cur) { Sfx.unlock(); if (cur.dataset.k) this.ch(cur.dataset.k, 1); else if (cur.dataset.act) this['act_' + cur.dataset.act](cur); }
+    if ((Input.pr('back') || Input.pr('pause')) && this['back_' + this.screen]) this['back_' + this.screen]();
+  },
+  render_title() {
+    return `<div class="title-wrap"><h1 class="logo"><span>Bowling</span></h1>
+      <p class="tag">Ten-pin bowling under the neon. One to four bowlers, any mix of friends and CPU.</p>
+      <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
+      <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
+  },
+  act_play() { Sfx.unlock(); this.show('main'); },
+  render_main() {
+    const it = [['setup', 'New game', 'Up to four bowlers, one lane'], ['online', 'Online', 'Bowl with friends on their own devices'], ['help', 'How to bowl', 'Controls, spin and scoring'], ['settings', 'Settings', 'Sound and aiming guide']];
+    if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
+    const best = load('best', 0);
+    return `<div class="side"><h1 class="logo small"><span>Bowling</span></h1>
+      <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
+      <p class="foot">${best ? 'Best game on this device: ' + best : 'No games bowled yet on this device'}</p></div>`;
+  },
+  back_main() { this.show('title'); },
+  // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
+  act_resort() { Sfx.silence(); location.href = window.RESORT; },
+  act_setup() { this.show('setup'); },
+  act_help() { this.show('help'); },
+  act_settings() { this.show('settings'); },
+  render_setup() {
+    const rows = this.slots.map((v, i) => `<div class="srow" data-i data-k="slot${i}"><span><i class="dot" style="background:${COLORS[i]}"></i>Bowler ${i + 1}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${SLOT_KINDS[v]}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`).join('');
+    return `<div class="side wide"><h2 class="hd">Bowlers</h2><div class="list set">${rows}
+      <button data-i data-act="go" class="go">Start game</button></div>
+      <p class="foot">Bowlers take turns on one lane, a frame each. Humans share the keyboard, gamepads or the screen.</p></div>`;
+  },
+  back_setup() { this.show('main'); },
+  act_go() {
+    const s = this.slots.map((k, i) => ({ k, i })).filter(o => o.k !== 4);
+    Game.fast = false; Game.start(s); this.paused = false; this.show(null);
+  },
+  render_help() {
+    const k = isTouch ? { lr: '◀ ▶', ok: 'Roll', back: '↺' } : { lr: Input.label('left') + ' ' + Input.label('right'), ok: Input.label('act'), back: Input.label('back') };
+    return `<div class="side wide"><h2 class="hd">How to bowl</h2><div class="help">
+      <p><b>1. Stand.</b> ${k.lr} moves you across the approach. ${k.ok} to set.</p>
+      <p><b>2. Aim.</b> ${k.lr} turns your line. The dots show where the ball starts out. ${k.ok} to set.</p>
+      <p><b>3. Curve.</b> ${k.lr} sets the spin. The ball skids on the oily first part of the lane, then hooks on the dry end. ${k.ok} to set.</p>
+      <p><b>4. Swing.</b> Hold ${k.ok}: the power meter rises and falls. Let go to bowl. Slower balls curve more.</p>
+      <p>${k.back} steps back. ${isTouch ? 'The pause button' : Input.label('pause')} pauses. A gamepad works too: stick or D-pad, A, B and Start.</p>
+      <p><b>Scoring.</b> Ten frames, two balls each. A strike (all ten with the first ball) scores 10 plus your next two balls. A spare (all ten with two) scores 10 plus your next ball. Strike or spare in the tenth frame and you get bonus balls. A perfect game is 300.</p>
+      <p><b>Tip.</b> Aim for the pocket, just beside the head pin on the side your ball curves in from.</p></div>
+      <button data-i data-act="back" class="go">Got it</button></div>`;
+  },
+  act_back() { this.show(this.paused ? 'pause' : 'main'); },
+  back_help() { this.act_back(); },
+  render_settings() {
+    const rows = [['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'], ['guide', 'Aiming guide', GUIDES[SETTINGS.guide]]];
+    return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Decrease">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Increase">›</button></span></div>`).join('')}
+      <button data-i data-act="back" class="go">Done</button></div><p class="foot">The aiming guide shows the start of your line (Near) or its whole path to the pins (Full).</p></div>`;
+  },
+  back_settings() { this.act_back(); },
+  // a guest's menu does not stop the game: the host keeps it running for everyone
+  pause() {
+    if (this.screen || !Game.players.length || Game.phase === 'over') return;
+    this.paused = Net.role !== 'guest'; Sfx.roll(0); this.show('pause');
+    if (Net.role === 'host') Online.pushState();
+  },
+  render_pause() {
+    const it = Net.role === 'guest' ? [['resume', 'Back to the game'], ['help', 'How to bowl'], ['settings', 'Settings'], ['quit', 'Leave the game']]
+      : [['resume', 'Resume'], ['help', 'How to bowl'], ['settings', 'Settings'], ['restart', 'Restart game'], ['quit', Net.role === 'host' ? 'End the online game' : 'Quit to menu'], ...(FROM_RESORT && !Net.role ? [['resort', 'Back to the resort']] : [])];
+    return `<div class="side"><h2 class="hd">${Net.role === 'guest' ? 'Menu' : 'Paused'}</h2><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav>
+      ${Net.role === 'host' ? '<p class="foot">Everyone else is paused too.</p>' : ''}</div>`;
+  },
+  back_pause() { this.act_resume(); },
+  act_resume() { this.paused = false; Input.clear(); this.show(null); if (Net.role === 'host') Online.pushState(); },
+  act_restart() { if (Net.role === 'host') Online.restart(); else this.act_go(); },
+  act_quit() { if (Net.role) Online.leave(); this.paused = false; Game.players = []; Game.phase = 'idle'; Game.lane.rack(FULL); Sfx.roll(0); this.show('main'); },
+  gameOver() {
+    const best = load('best', 0), me = Game.players.filter(mine);
+    this.newBest = me.some(p => liveTotal(p.rolls) > best);
+    if (this.newBest) save('best', Math.max(...me.map(p => liveTotal(p.rolls))));
+    setTimeout(() => { if (Game.phase === 'over') this.show('result'); }, Game.fast ? 0 : 900);
+  },
+  render_result() {
+    const ps = Game.players.map(p => ({ p, s: liveTotal(p.rolls) })).sort((a, c) => c.s - a.s);
+    const solo = ps.length === 1, w = ps[0];
+    const head = solo ? `${w.s} points` : (ps[1] && ps[1].s === w.s ? 'A tie!' : w.p.name === 'You' ? 'You win!' : `${w.p.name} wins!`);
+    return `<div class="center"><h2 class="hd">${head}</h2>
+      ${this.newBest ? '<p class="best">New best on this device!</p>' : ''}
+      <div class="table">${ps.map(({ p, s }, i) => `<div class="trow"><span class="rk">${i + 1}</span><i class="dot" style="background:${p.color}"></i><span class="nm">${p.name}</span><b>${s}</b></div>`).join('')}</div>
+      ${Net.role === 'guest' ? `<p class="foot">Waiting for ${Online.hostName()} to start another game</p><nav class="list row"><button data-i data-act="quit"><b>Leave</b></button></nav>`
+      : Net.role === 'host' ? '<nav class="list row"><button data-i data-act="again"><b>Play again</b></button><button data-i data-act="lobby"><b>Change bowlers</b></button><button data-i data-act="quit"><b>End online game</b></button></nav>'
+      : `<nav class="list row"><button data-i data-act="again"><b>Play again</b></button><button data-i data-act="setup"><b>Change bowlers</b></button>${FROM_RESORT ? '<button data-i data-act="resort"><b>Resort</b></button>' : '<button data-i data-act="quit"><b>Menu</b></button>'}</nav>`}</div>`;
+  },
+  act_again() { if (Net.role === 'host') Online.restart(); else this.act_go(); },
+  back_result() { this.act_quit(); },
+};
+
+// ---------- touch controls
+const Touch = {
+  el: null,
+  init() {
+    this.el = document.getElementById('touch');
+    for (const b of this.el.querySelectorAll('[data-a]')) {
+      const a = b.dataset.a;
+      const on = e => { e.preventDefault(); Sfx.unlock(); Input.touch[a] = true; Input.tap[a] = true; Input.last = 'touch'; b.classList.add('down'); try { b.setPointerCapture(e.pointerId); } catch (x) { } };
+      const off = e => { e.preventDefault(); Input.touch[a] = false; b.classList.remove('down'); };
+      b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+    }
+    document.getElementById('pause').addEventListener('click', () => UI.pause());
+  },
+  show(v) { this.el.hidden = !(v && isTouch); document.getElementById('pause').hidden = !v; },
+};
+
+// ---------- main loop
+// frames run at the idle rate (see Loop in shared/core.js) when nothing on screen moves
+const STILL = new Set(['pos', 'aim', 'spin']);
+function busy() {
+  if (Confetti.list.length) return true;
+  if (UI.paused || !Game.players.length || Game.phase === 'over') return false;
+  if (Net.role || Game.camMoving || Input.active) return true;
+  return !STILL.has(Game.phase) && !(Game.phase === 'power' && Game.meterT < 0);
+}
+function frame(dt) {
+  Input.poll(dt);
+  if (UI.screen) UI.nav();
+  else {
+    if (Input.pr('pause')) UI.pause();
+    else if (Game.players.length && !UI.paused) Game.update(dt);
+  }
+  // behind a menu the alley is a still picture with a light blur. Online games keep drawing, because the host's game runs on
+  // it is drawn once, then again after a resize, a change of players or phase (a quit, a new game) or while confetti falls
+  const still = !!UI.screen && !Net.role, sk = Game.players.length + Game.phase;
+  if (still && Cam.still === sk && !Confetti.list.length) return;
+  Cam.still = still ? sk : null;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (Game.players.length) Game.draw(dt);
+  else {
+    Game.t += dt; setCam(-5.4 + Math.sin(Game.t * 0.15) * 0.6, CAM_Z, 18.6); drawAlley(Game.t, Game.lane);
+    const pins = Game.lane.pins; for (let i = pins.length - 1; i >= 0; i--) drawPin(pins[i]);
+  }
+  // browsers without a canvas filter skip the blur and keep the sharp picture
+  if (still) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+  else if (Game.players.length && !UI.screen) hud(dt);
+  Confetti.draw(dt);
+}
+function hud(dt) {
+  const G = Game, P = G.P, ph = G.phase;
+  const bottom = drawScoreboard(G);
+  const s = Math.max(9, Math.min(14, W / 70));
+  drawRackIcon(W - s * 3.4, bottom + s * 3, s, G.lane.standing());
+  if (G.msg && (ph === 'result')) banner(G.msg.text, G.msg.sub, G.pt, G.msg.col);
+  if (G.notice && (G.notice.t -= dt) > 0) notice(G.notice.text);
+  if (!P) return;
+  const dev = Input.last, ok = dev === 'touch' ? 'Roll' : dev === 'pad' ? 'A' : Input.label('act'), lr = dev === 'touch' ? '◀ ▶' : dev === 'pad' ? 'D-pad' : Input.label('left') + ' ' + Input.label('right');
+  const mw = Math.min(260, W * 0.5), mx = 18, my = H - (isTouch ? 190 : 92);
+  if (Online.hostPaused) prompt(`${Online.hostName()} paused the game`);
+  else if (P.cpu >= 0 && (ph === 'cpu')) prompt(`${P.name} (CPU ${CPU_LEVELS[P.cpu].name}) is bowling`);
+  else if (AIMING.has(ph) && !mine(P)) prompt(`${P.name} is lining up`);
+  else if (G.sent) prompt('Bowling…');
+  else if (ph === 'pos') prompt(`${P.name}: ${lr} to move · ${ok} to set`);
+  else if (ph === 'aim') prompt(`Aim ${lr} · ${ok} to set`);
+  else if (ph === 'spin') { prompt(`Curve ${lr} · ${ok} to set`); meter(mx, my, mw, 12, P.spin, 'Curve  ◀ left · right ▶', P.color, true); }
+  else if (ph === 'power') { prompt(G.meterT < 0 ? `Hold ${ok} to swing, let go to bowl` : 'Let go to bowl!'); meter(mx, my, mw, 12, G.meterT < 0 ? 0 : G.power, 'Power', P.color, false); }
+  if (AIMING.has(ph) && ph !== 'spin') meter(mx, my - 54, mw, 8, P.spin, 'Curve', 'rgba(255,255,255,0.6)', true);
+}
+
+// boot() runs at the end of online.js, the last script
+function boot() {
+  initView(document.getElementById('game'));
+  Input.init(); Touch.init(); UI.init(); Online.init();
+  Game.lane.rack(FULL);
+  window.__bowl = { Game, UI, Online, Net, Lane, L, scoreCard, frameState, isSplit, cpuThrow, cpuPlan, SETTINGS, Input, SPOTS, mine, Loop };
+  // a hidden page pauses a running game and its audio and runs nothing else
+  Loop.start({ frame, busy, hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
+}
+
+// online.js: Bowling between devices. One device hosts and runs the game (physics, scoring, CPU bowlers)
+// Guests mirror it from the host's messages, and aim and bowl their own turns. Transport: Net, from shared/net.js
+// Host to guests: st (state, reliable, on every phase change), aim (the bowler's line, fast, 30 a second), ln (ball and pins, fast, 30 a second while they move), hello, lobby
+// Guests to host: aim (their own line while it is their turn, fast) and throw (reliable)
+
+const ST_CODE = { up: 0, wobble: 1, fall: 2, down: 3, gone: 4 }, ST_NAME = ['up', 'wobble', 'fall', 'down', 'gone'];
+const r3 = v => Math.round(v * 1000) / 1000;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const Online = {
+  ev: [], snaps: [], rt: 0, sendT: 0, aimT: 0, hostPaused: false, lastGid: -1, hostNm: 'Host', flash: '',
+  guests: [],        // host: [{id, name}] in the order they joined
+  cpu: [4, 4, 4],    // host: extra CPU bowlers (SLOT_KINDS index, 4 is off)
+  inv: null,         // host: the room {code}, or {busy} while it opens, or {err}
+  jn: { code: '', err: '', busy: false, open: false }, // guest: the join form
+  name: load('name', ''),
+
+  init() {
+    Net.cfg.app = 'bowling';
+    Net.on('peer', (id, name) => {
+      if (Net.role !== 'host') return;
+      const nm = (name || 'Guest').trim() || 'Guest';
+      this.guests.push({ id, name: nm });
+      Net.send({ t: 'hello', name: this.myName() }, { to: id });
+      if (Game.players.length) { Game.notice = { text: nm + ' is watching', t: 3 }; this.pushState(); }
+      this.refresh('lobby');
+    });
+    Net.on('open', () => { this.jn.open = true; this.refresh('joinscr'); });
+    Net.on('leave', id => Net.role === 'guest' || id === 'h' ? this.hostGone() : this.guestGone(id));
+    Net.on('msg', (m, from) => Net.role === 'host' ? this.hostRecv(m, from) : this.guestRecv(m));
+    // keep typed text when a menu redraws
+    UI.el.addEventListener('input', e => {
+      const f = e.target.dataset && e.target.dataset.f; if (!f) return;
+      if (f === 'name') { this.name = e.target.value.slice(0, 16); save('name', this.name); }
+      else if (f === 'jcode') this.jn.code = e.target.value;
+    });
+    Object.assign(UI, this.screens);
+  },
+  myName() { return (this.name || '').trim() || (Net.role === 'guest' ? 'Guest' : 'Host'); },
+  hostName() { return Net.role === 'host' ? this.myName() : this.hostNm; },
+  refresh(screen) { if (UI.screen === screen) { const sel = UI.sel; UI.el.innerHTML = UI['render_' + screen](); UI.sel = Math.min(sel, UI.items().length - 1); UI.focus(); } },
+  chCpu(j, d) { const n = SLOT_KINDS.length; let v = this.cpu[j]; do { v = (v + d + n) % n; } while (v === 0); this.cpu[j] = v; },
+
+  // ---------- host
+  pushState() {
+    if (Net.role !== 'host') return;
+    const G = Game;
+    Net.send({
+      t: 'st', gid: G.gid, ph: G.phase, cur: G.cur, ps: UI.paused ? 1 : 0, msg: G.msg,
+      pl: G.players.map(p => ({ n: p.name, c: p.color, cpu: p.cpu, rid: p.rid, r: p.rolls, sk: p.streak })),
+      rk: G.lane.standing().map(s => s ? 1 : 0).join(''),
+    });
+  },
+  hostTick(dt) {
+    const G = Game, ph = G.phase, P = G.P;
+    if ((this.sendT += dt) < 1 / 30 || !Net.count) return;
+    this.sendT = 0;
+    if (P && (AIMING.has(ph) || ph === 'cpu')) Net.send({ t: 'aim', ph, y0: r3(P.y0), ang: r3(P.ang * 100) / 100, spin: r3(P.spin), pw: r3(G.power), mt: r3(G.meterT) }, { fast: true });
+    else if (ph === 'roll' || ph === 'settle' || ph === 'result') Net.send(this.snap(), { fast: true });
+  },
+  snap() {
+    const L_ = Game.lane, b = L_.ball, ev = this.ev; this.ev = [];
+    return {
+      t: 'ln', lt: Math.round(L_.t * 1e4) / 1e4, ev,
+      b: b ? [r3(b.x), r3(b.y), r3(b.z), Math.round(b.rot * 100) / 100, b.gutter, b.done ? 1 : 0, Math.round(Math.hypot(b.vx, b.vy) * 100) / 100] : 0,
+      p: L_.pins.map(p => [ST_CODE[p.state], r3(p.x), r3(p.y), r3(p.tilt), r3(p.dx), r3(p.dy), r3(p.wob), r3(p.z)]),
+    };
+  },
+  hostRecv(m, from) {
+    const G = Game, P = G.P;
+    if (!P || P.rid !== from || !AIMING.has(G.phase) || UI.paused) return;
+    const num = (v, a, b) => clamp(+v || 0, a, b);
+    if (m.t === 'aim') {
+      P.y0 = num(m.y0, -0.42, 0.42); P.ang = num(m.ang, -0.075, 0.075); P.spin = num(m.spin, -1, 1);
+      G.power = num(m.pw, 0, 1); G.meterT = num(m.mt, -1, 99);
+      if (AIMING.has(m.ph) && m.ph !== G.phase) { G.go(m.ph); G.meterT = num(m.mt, -1, 99); }
+    } else if (m.t === 'throw') {
+      P.y0 = num(m.y0, -0.42, 0.42); P.ang = num(m.ang, -0.075, 0.075); P.spin = num(m.spin, -1, 1);
+      G.release(P.y0, P.ang, P.spin, num(m.pw, 0.05, 1));
+    }
+  },
+  guestGone(id) {
+    const g = this.guests.find(q => q.id === id);
+    this.guests = this.guests.filter(q => q.id !== id);
+    const G = Game, p = G.players.find(q => q.rid === id);
+    if (p) {
+      p.rid = ''; p.cpu = 1; p.name += ' (CPU)';
+      G.notice = { text: `${g ? g.name : 'A player'} left. The CPU bowls for them`, t: 4 };
+      if (G.P === p && AIMING.has(G.phase)) G.beginTurn(); else this.pushState();
+    } else if (g && G.players.length) G.notice = { text: g.name + ' left', t: 3 };
+    this.refresh('lobby');
+  },
+  start() {
+    const slots = [{ k: 0, i: 0, name: this.myName() }];
+    this.guests.slice(0, 3).forEach((g, j) => slots.push({ k: 0, i: j + 1, rid: g.id, name: g.name }));
+    this.cpu.forEach((k, j) => { if (k !== 4 && slots.length < 4) slots.push({ k, i: slots.length }); });
+    Game.fast = false; Game.start(slots); UI.paused = false; UI.show(null);
+  },
+  restart() {
+    const slots = Game.players.map(p => ({ k: p.cpu < 0 ? 0 : p.cpu + 1, i: COLORS.indexOf(p.color), rid: p.rid, name: p.name }));
+    Game.fast = false; Game.start(slots); UI.paused = false; UI.show(null);
+  },
+  leave() { Net.close(); this.guests = []; this.inv = null; this.jn = { code: '', err: '', busy: false, open: false }; this.hostPaused = false; this.snaps = []; this.lastGid = -1; },
+
+  // ---------- guest
+  sendThrow(P, pw) { Net.send({ t: 'throw', y0: P.y0, ang: P.ang, spin: P.spin, pw }); },
+  guestRecv(m) {
+    const G = Game;
+    if (m.t === 'hello') { this.hostNm = String(m.name || 'Host').slice(0, 16); this.refresh('joinscr'); }
+    else if (m.t === 'st') this.applyState(m);
+    else if (m.t === 'aim') {
+      const P = G.P; if (!P || mine(P)) return;
+      P.y0 = +m.y0 || 0; P.ang = +m.ang || 0; P.spin = +m.spin || 0; G.power = +m.pw || 0; G.meterT = +m.mt || 0;
+    } else if (m.t === 'ln') {
+      const s = this.snaps;
+      if (s.length && m.lt < s[s.length - 1].lt - 1e-6) { if (m.lt < s[s.length - 1].lt - 0.5) this.snaps = []; else return; }
+      this.snaps.push(m); if (s.length > 90) s.splice(0, s.length - 60);
+      if (!UI.paused) for (const [k, v] of m.ev || []) G.sound({ k: k === 'p' ? 'pin' : k === 'c' ? 'clack' : 'gutter', v });
+    } else if (m.t === 'lobby') {
+      G.players = []; G.phase = 'idle'; G.lane.rack(FULL); Sfx.roll(0); UI.paused = false; this.lastGid = -1; UI.show('joinscr');
+    }
+  },
+  applyState(m) {
+    const G = Game;
+    const fresh = m.gid !== this.lastGid;
+    if (fresh) { this.lastGid = m.gid; G.players = []; this.snaps = []; G.camX = -5.4; G.camZ = CAM_Z; G.msg = null; G.phase = ''; }
+    G.players = m.pl.map((q, i) => Object.assign(G.players[i] || { y0: 0.14, ang: -0.012, spin: -0.45 }, { name: q.n, color: q.c, cpu: q.cpu, rid: q.rid || '', rolls: q.r, streak: q.sk }));
+    // hide the menus once the players exist, so the touch buttons and pause button come up
+    if (fresh && UI.screen) { UI.paused = false; UI.show(null); }
+    const turn = G.cur !== m.cur; G.cur = m.cur;
+    this.hostPaused = !!m.ps;
+    const P = G.P;
+    // while it is this device's turn, its own aiming steps lead: the host's echo of them arrives late
+    const local = !turn && mine(P) && AIMING.has(G.phase) && AIMING.has(m.ph);
+    if (!local && (turn || G.phase !== m.ph)) {
+      const prev = G.phase;
+      G.phase = m.ph; G.pt = 0; G.sent = false;
+      if (m.ph === 'intro' || m.ph === 'sweep' || m.ph === 'pos' || m.ph === 'cpu') { G.lane.rack([...m.rk].map(c => c === '1')); this.snaps = []; if (m.ph === 'sweep') G.sweep(); }
+      if (m.ph === 'pos' && mine(P)) { G.meterT = -1; G.power = 0; }
+      if (m.ph === 'roll' && prev !== 'roll') Sfx.release();
+      if (m.ph === 'result') { G.msg = m.msg; G.effects(m.msg); }
+      if (m.ph === 'over') { Sfx.roll(0); UI.gameOver(); }
+    }
+    G.msg = m.msg;
+  },
+  guestUpdate(dt) {
+    const G = Game, P = G.P;
+    G.t += dt; G.pt += dt;
+    if (!P) return;
+    if (AIMING.has(G.phase) && mine(P)) {
+      if (!this.hostPaused) G.aimInput(P, dt);
+      if ((this.aimT += dt) >= 1 / 30 && !G.sent) { this.aimT = 0; Net.send({ t: 'aim', ph: G.phase, y0: P.y0, ang: P.ang, spin: P.spin, pw: G.power, mt: G.meterT }, { fast: true }); }
+    }
+    if (G.phase === 'sweep') G.sweep();
+    if (G.phase === 'roll' || G.phase === 'settle' || G.phase === 'result') this.interp(dt);
+    else Sfx.roll(0);
+    G.camera(dt);
+  },
+  // draw the lane about 80 ms behind the newest snapshot, blending the two either side
+  interp(dt) {
+    const s = this.snaps; if (!s.length) return;
+    const last = s[s.length - 1], target = last.lt - 0.08;
+    this.rt = Math.abs(this.rt + dt - target) > 0.3 ? target : this.rt + dt + (target - this.rt - dt) * 0.1;
+    let i = 0; while (i < s.length - 2 && s[i + 1].lt <= this.rt) i++;
+    const a = s[i], b = s[Math.min(i + 1, s.length - 1)], k = b.lt > a.lt ? clamp((this.rt - a.lt) / (b.lt - a.lt), 0, 1) : 1;
+    if (i > 2) s.splice(0, i - 2);
+    const lane = Game.lane;
+    if (b.b) {
+      const A = a.b || b.b, B = b.b, ball = lane.ball || (lane.ball = {});
+      Object.assign(ball, { x: lerp(A[0], B[0], k), y: lerp(A[1], B[1], k), z: lerp(A[2], B[2], k), rot: lerp(A[3], B[3], k), gutter: B[4], done: !!B[5], vx: B[6], vy: 0 });
+      Sfx.roll(B[5] || UI.paused ? 0 : clamp(B[6] / 9, 0, 1), B[4]);
+    } else lane.ball = null;
+    lane.pins.forEach((p, j) => {
+      const A = a.p[j], B = b.p[j];
+      p.state = ST_NAME[B[0]]; p.x = lerp(A[1], B[1], k); p.y = lerp(A[2], B[2], k); p.tilt = lerp(A[3], B[3], k);
+      p.dx = B[4]; p.dy = B[5]; p.wob = lerp(A[6], B[6], k); p.z = lerp(A[7], B[7], k);
+    });
+  },
+  hostGone() {
+    if (Net.role !== 'guest' && Net.role !== null) return;
+    const was = Game.players.length || this.jn.open;
+    this.leave();
+    Game.players = []; Game.phase = 'idle'; Game.lane.rack(FULL); Sfx.roll(0); UI.paused = false;
+    if (was) { this.flash = 'The host left the game'; UI.show('online'); }
+  },
+
+  // ---------- menus (merged into UI)
+  screens: {
+    act_online() { Online.flash = ''; this.show('online'); },
+    render_online() {
+      const f = Online.flash; Online.flash = '';
+      if (!Net.supported()) return `<div class="side wide"><h2 class="hd">Online</h2><p class="foot">This browser cannot connect to other devices.</p><button data-i data-act="omain" class="go">Back</button></div>`;
+      return `<div class="side wide"><h2 class="hd">Online</h2>
+        ${f ? `<p class="flash">${esc(f)}</p>` : ''}
+        <label class="fld"><span>Your name</span><input data-f="name" maxlength="16" autocomplete="off" placeholder="Bowler" value="${esc(Online.name)}"></label>
+        <nav class="list"><button data-i data-act="host"><b>Host a game</b><small>Your device runs the game. Invite up to three friends</small></button>
+        <button data-i data-act="join"><b>Join a game</b><small>Enter the 6-digit code from the host</small></button>
+        <button data-i data-act="omain"><b>Back</b></button></nav>
+        <p class="foot">Friends join with a 6-digit code from the host. Devices on the same Wi-Fi connect most easily. Some mobile and office networks block direct links.</p></div>`;
+    },
+    back_online() { this.act_omain(); },
+    act_omain() { if (Net.role) Online.leave(); this.show('main'); },
+    // open a room on the trackers. Friends join with its code until the host closes the lobby
+    async act_host() {
+      Online.guests = []; Online.inv = { busy: true }; this.show('lobby');
+      try { const code = await Net.host(); if (Net.role === 'host') Online.inv = { code }; }
+      catch (e) { if (Online.inv) Online.inv = { err: e.message }; }
+      Online.refresh('lobby');
+    },
+    render_lobby() {
+      const O = Online, rows = [`<div class="srow"><span><i class="dot" style="background:${COLORS[0]}"></i>${esc(O.myName())}</span><span class="val"><b>Host</b></span></div>`];
+      O.guests.slice(0, 3).forEach((g, j) => rows.push(`<div class="srow"><span><i class="dot" style="background:${COLORS[j + 1]}"></i>${esc(g.name)}</span><span class="val"><small class="ping">${Math.round(Net.rtt(g.id))} ms</small><button class="arr" data-i data-act="kick" data-id="${g.id}" aria-label="Remove ${esc(g.name)}">×</button></span></div>`));
+      const free = 4 - rows.length;
+      O.cpu.slice(0, free).forEach((v, j) => rows.push(`<div class="srow" data-i data-k="cpu${j}"><span><i class="dot" style="background:${COLORS[rows.length]}"></i>Extra bowler</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${SLOT_KINDS[v]}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`));
+      const I = O.inv || {};
+      const inv = I.code ? `<div class="code"><p>Friends choose Online, then Join a game, and enter this code${O.guests.length >= 3 ? '. The game is full' : ''}</p><p class="room">${esc(I.code.slice(0, 3) + ' ' + I.code.slice(3))}</p></div>`
+        : I.busy ? '<p class="wait">Opening a room…</p>' : I.err ? `<p class="err">${esc(I.err)}</p>` : '';
+      return `<div class="side wide"><h2 class="hd">Host a game</h2>${inv}<div class="list set">${rows.join('')}</div>
+        <nav class="list">${I.err ? '<button data-i data-act="host"><b>Try again</b></button>' : ''}
+        <button data-i data-act="ostart" class="go"><b>Start game</b></button>
+        <button data-i data-act="omain"><b>Close</b></button></nav></div>`;
+    },
+    back_lobby() { this.act_omain(); },
+    act_kick(btn) { Net.kick(btn.dataset.id); },
+    act_ostart() { Online.start(); },
+    // back to the lobby from the result screen: guests wait there too
+    act_lobby() { Net.send({ t: 'lobby' }); Game.players = []; Game.phase = 'idle'; Game.lane.rack(FULL); this.paused = false; this.show('lobby'); },
+    act_join() { Online.jn = { code: '', err: '', busy: false, open: false }; this.show('joinscr'); },
+    render_joinscr() {
+      const J = Online.jn;
+      const body = J.open ? `<p class="ok">Connected to ${esc(Online.hostNm)}. Waiting for them to start the game.</p>`
+        : `<div class="code"><p>The host's 6-digit code</p><input data-f="jcode" class="room" inputmode="numeric" maxlength="7" placeholder="000 000" autocomplete="off" spellcheck="false" value="${esc(J.code)}">
+          <button data-i data-act="jgo" class="small"><b>${J.busy ? 'Joining…' : 'Join'}</b></button></div>`;
+      return `<div class="side wide"><h2 class="hd">Join a game</h2>${body}${J.err ? `<p class="err">${esc(J.err)}</p>` : ''}
+        <nav class="list"><button data-i data-act="omain"><b>Leave</b></button></nav></div>`;
+    },
+    back_joinscr() { this.act_omain(); },
+    // resolves once linked. The 'open' event has already switched the screen to "Connected"
+    async act_jgo() {
+      const J = Online.jn; if (J.busy) return;
+      J.busy = true; J.err = ''; Online.refresh('joinscr');
+      try { await Net.join(J.code, Online.myName()); } catch (e) { J.err = e.message; }
+      J.busy = false; Online.refresh('joinscr');
+    },
+  },
+};
+
+boot();
+
+</script>
+</body>
+</html>
