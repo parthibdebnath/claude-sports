@@ -151,11 +151,13 @@ const Game = {
     const k = this.fast ? 1 : 1 - Math.exp(-dt * (ph === 'roll' ? 6 : 3));
     this.camX += (tx - this.camX) * k; this.camZ += (tz - this.camZ) * k;
     this.camMoving = Math.abs(tx - this.camX) + Math.abs(tz - this.camZ) > 0.01;
+    if (!this.camMoving) { this.camX = tx; this.camZ = tz; }   // settled: the alley can come from its cached picture
   },
   draw(dt) {
     setCam(this.camX, this.camZ, 18.6);
     const lane = this.lane, P = this.P, ph = this.phase;
-    drawAlley(this.t, lane);
+    drawAlley(this.t, lane, ph === 'result' && this.msg && this.msg.fx === 'strike');
+    if (lane.ball && ph === 'roll') { if (lane.ball.x < 17.9) this.met = false; else if (!this.met && !lane.ball.gutter) { this.met = true; Puffs.ring(18, lane.ball.y, 0.12, 0.8, '#fff3c4', 0.35); Puffs.burst(18.1, lane.ball.y, 0.15, 16, 2.6, ['#fff3c4', '#ffd23f', '#ffffff'], 3, 0.6); } }
     // pins and ball, far to near
     const ents = this.ents, b = lane.ball;
     ents.length = 0; for (const p of lane.pins) if (p.state !== 'gone') ents.push(p);
@@ -163,14 +165,14 @@ const Game = {
     if (b && b.x < L.pit + 0.2) ents.push({ ball: b, x: b.x });
     ents.sort((a, c) => c.x - a.x);
     for (const e of ents) e.ball ? drawBall(e.ball, P ? P.color : '#3fb6ff') : drawPin(e);
+    if (Puffs.live()) { Puffs.step(dt); Puffs.draw(ctx, PTL); }
     if (!P) return;
     const aiming = ph === 'pos' || ph === 'aim' || ph === 'spin' || ph === 'power' || ph === 'cpu' || ph === 'intro' || ph === 'sweep';
     // the bowler: holding the ball until the release, then following through
     const swing = ph === 'power' || ph === 'cpu' ? this.power : ph === 'roll' ? -0.35 : 0;
     const bx = ph === 'roll' || ph === 'settle' || ph === 'result' ? -0.75 : -1.0 + (ph === 'power' && this.meterT > 0 ? Math.min(0.25, this.meterT * 0.3) : 0);
     if (Cam.x < -2) {
-      const hand = drawBowler(bx, P.y0 - 0.17, P.color, swing, ph === 'roll' ? 1 : 0);
-      if (aiming && hand) { const [hx, hy, u] = hand; drawHeldBall(hx, hy + 4 * u, 10.8 * u, P.color); }
+      drawBowler(bx, P.y0 - 0.17, P.color, this.cur, swing, dt, aiming);
     }
     // the guide goes on top: it marks the floor in front of the bowler
     if (aiming && SETTINGS.guide && ph !== 'intro' && ph !== 'sweep' && (P.cpu < 0 || this.pt > 0.3)) {

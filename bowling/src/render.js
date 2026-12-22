@@ -12,31 +12,80 @@ const NEON = ['#ff4fd8', '#46e6ff', '#ffd23f', '#7dff7a', '#ff8a3d'];
 function initView(c) { cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize); }
 function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = null; }
 
-// ---------- cached art: these were rebuilt every frame
+// ---------- cached art (kit: shared/art.js). Every texture is baked once, the first time it is needed
 const sprites = {};
-function sprite(key, size, paint) {
+function sprite(key, w, h, paint) {
   let c = sprites[key];
-  if (!c) { c = sprites[key] = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d'), size / 2); }
+  if (!c) { c = sprites[key] = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); }
   return c;
 }
-// a lit ball: highlight, body colour, shaded rim
+// a lit ball with a marbled swirl
 function ballSprite(col) {
-  return sprite('ball' + col, 128, (g, r) => {
-    const gr = g.createRadialGradient(r - r * 0.35, r - r * 0.4, r * 0.1, r, r, r);
-    gr.addColorStop(0, shade(col, 0.55)); gr.addColorStop(0.55, col); gr.addColorStop(1, shade(col, -0.55));
-    g.fillStyle = gr; g.beginPath(); g.arc(r, r, r, 0, TAU); g.fill();
+  return sprites['ball' + col] || (sprites['ball' + col] = Art.ball(90, 1, col, (g, R) => {
+    g.lineCap = 'round'; const r = Art.rng(5);
+    for (let i = 0; i < 16; i++) { g.strokeStyle = Art.shade(col, i % 2 ? 0.45 : -0.4); g.globalAlpha = 0.4; g.lineWidth = R * (0.05 + r() * 0.13); const y = (r() * 2.2 - 1.1) * R; g.beginPath(); g.moveTo(-R, y); g.bezierCurveTo(-R * 0.3, y - R * r(), R * 0.3, y + R * r(), R, y + R * (r() - 0.5)); g.stroke(); }
+    g.globalAlpha = 1;
+  }, 3));
+}
+// a soft round light
+const glowSprite = col => sprite('glow' + col, 96, 96, g => Art.glow(g, 48, 48, 48, col, 0.9));
+// one lane seen from above: maple boards of slightly different tones, 26.3 m long. u runs across, v from the approach to the pit
+const T_X0 = -6, T_X1 = 19.45;
+function laneTex() {
+  return sprite('lane', 240, 1024, (g, w, h) => {
+    const r = Art.rng(3), n = Art.noise(6), n2 = Art.noise(8), X = x => h - (x - T_X0) / (T_X1 - T_X0) * h, bw = w / 39;
+    for (let i = 0; i < 39; i++) for (let y = -r() * 160; y < h;) { const l = 90 + r() * 150; g.fillStyle = Art.shade('#dfa765', (r() - 0.45) * 0.34); g.fillRect(i * bw, y, bw + 0.5, l); g.fillStyle = 'rgba(90,40,30,.35)'; g.fillRect(i * bw, y, bw, 1); y += l; }
+    // the approach is darker, the pin deck pale
+    g.fillStyle = 'rgba(120,50,50,.26)'; g.fillRect(0, X(0), w, h); g.fillStyle = 'rgba(255,238,200,.34)'; g.fillRect(0, 0, w, X(L.deck));
+    Art.grain(g, 0, 0, w, h, 1, (x, y) => (n(x / 3, y / 40) - 0.5) * 0.7 + (n2(x / 40, y / 90) - 0.5) * 0.5, '#fff0cd', '#4a1c3a', 0.3);
   });
 }
-// the soft spot of a ceiling light
-function glowSprite() {
-  return sprite('glow', 64, (g, r) => {
-    const gr = g.createRadialGradient(r, r, 0, r, r, r);
-    gr.addColorStop(0, 'rgba(255,240,210,0.22)'); gr.addColorStop(1, 'rgba(255,240,210,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2);
+// the wall over the pins: a sunset over the bay painted across all the lanes, with a lit sign for each lane and a row of bulbs
+const WY = 6.05, WZ0 = 0.6, WZ1 = 3.5, WS = 140;
+function wallTex() {
+  return sprite('wall', Math.round(WY * 2 * WS), Math.round((WZ1 - WZ0) * WS), (g, w, h) => {
+    const Z = z => (WZ1 - z) * WS, top = Z(1.62), bot = h, r = Art.rng(11), mh = bot - top;
+    g.fillStyle = Art.grad(g, 0, 0, 0, top, '#140a2c', '#2a1450', '#4a2068'); g.fillRect(0, 0, w, top);
+    for (let x = 0; x < w; x += WS * 0.43) { g.fillStyle = 'rgba(255,200,240,.05)'; g.fillRect(x, 0, 3, top); g.fillStyle = 'rgba(10,2,30,.35)'; g.fillRect(x + 3, 0, 5, top); }
+    for (let k = -3; k <= 3; k++) Art.glow(g, w / 2 + k * LANE_GAP * WS, top, WS * 1.05, k % 2 ? '#ff7ac8' : '#ffb45c', 0.5);
+    g.fillStyle = Art.grad(g, 0, top, 0, bot, '#5a2a9a', '#d4488f', '#ff8f5c', '#ffd98a'); g.fillRect(0, top, w, mh);
+    // the sun behind the middle lane, clouds, far islands, water, palms in front
+    const sx = w / 2, sy = top + mh * 0.62; Art.glow(g, sx, sy, mh * 2.6, '#fff0b0', 0.75); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(sx, sy, mh * 0.36, 0, TAU); g.fill();
+    for (let i = 0; i < 46; i++) { const x = r() * w, y = top + r() * mh * 0.45, l = 30 + r() * 110; g.fillStyle = i % 2 ? 'rgba(255,190,170,.4)' : 'rgba(120,50,150,.32)'; g.beginPath(); g.ellipse(x, y, l, 3 + r() * 5, 0, 0, TAU); g.fill(); }
+    for (const [m, a, c, q] of [[0.36, 0.5, '#a04a94', 90], [0.24, 0.34, '#6c3384', 50]]) for (const d of [0, 1]) { const n = Art.noise(3 + d + q); g.fillStyle = c; g.beginPath(); g.moveTo(d * w, top + mh * 0.7); for (let i = 0; i <= 60; i++) { const f = i / 60, x = (d ? 1 - f * m : f * m) * w; g.lineTo(x, top + mh * (0.7 - a * (0.3 + 0.7 * n(f * m * w / q, 3)) * Math.sqrt(1 - f))); } g.lineTo((d ? 1 - m : m) * w, top + mh * 0.7); g.fill(); }
+    g.fillStyle = Art.grad(g, 0, top + mh * 0.67, 0, bot, '#ff9d74', '#7d3a94', '#3a1a62'); g.fillRect(0, top + mh * 0.67, w, mh * 0.4);
+    for (let i = 0; i < 150; i++) { const y = top + mh * (0.69 + r() * 0.3), d = Math.abs(r() + r() - 1), x = sx + (r() < 0.5 ? -1 : 1) * d * w * 0.5; g.fillStyle = `rgba(255,236,180,${0.65 - d * 0.5})`; g.fillRect(x, y, 10 + r() * 40, 1.6); }
+    for (let k = -3; k < 3; k++) { const x = w / 2 + (k + 0.5) * LANE_GAP * WS; g.strokeStyle = '#2a1040'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, bot); g.quadraticCurveTo(x + 8, top + mh * 0.6, x + (k % 2 ? 16 : -12), top + mh * 0.28); g.stroke(); const px = x + (k % 2 ? 16 : -12), py = top + mh * 0.28; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.02 + i * 0.16); g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + Math.cos(a) * 26, py + Math.sin(a) * 26 - 8, px + Math.cos(a) * 46, py + Math.sin(a) * 26 + 16); g.stroke(); } }
+    // lane signs: a dark plate with a neon number
+    for (let k = -3; k <= 3; k++) {
+      const x = w / 2 + k * LANE_GAP * WS, y = top + mh * 0.42, c = NEON[(k + 10) % NEON.length], t = k ? 'LANE ' + (k + 4) : 'BOWLING', pw = k ? 104 : 168;
+      Art.glow(g, x, y, pw * 0.95, c, 0.5); g.fillStyle = 'rgba(20,6,40,.9)'; Art.rr(g, x - pw / 2, y - 24, pw, 48, 24); g.fill(); g.strokeStyle = c; g.lineWidth = 3; Art.rr(g, x - pw / 2 + 5, y - 19, pw - 10, 38, 19); g.stroke();
+      g.font = `900 ${k ? 23 : 29}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.globalAlpha = 0.3; g.strokeText(t, x, y + 2); g.globalAlpha = 1; g.fillStyle = Art.shade(c, 0.6); g.fillText(t, x, y + 2);
+    }
+    // brass rails and bulbs
+    for (const y of [top, bot - 9]) { g.fillStyle = '#3a1838'; g.fillRect(0, y - 8, w, 17); g.fillStyle = Art.grad(g, 0, y - 7, 0, y + 7, '#ffe3a0', '#c98a3c', '#7a4326'); g.fillRect(0, y - 6, w, 12); }
+    for (let x = 14; x < w; x += 28) { Art.glow(g, x, top, 15, '#ffe9a8', 0.8); g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(x, top, 4, 0, TAU); g.fill(); }
   });
 }
-let roomG = null, roomH = 0;
-const wood = [];
+// the painting as the polished boards show it: smeared, and fading towards the bowler and the side walls
+const reflTex = () => sprite('refl', 120, 24, (g, w, h) => {
+  const t = wallTex(), y = (WZ1 - 1.62) * WS; g.drawImage(t, 0, y, t.width, t.height - y, 0, 0, w, 5); const c = document.createElement('canvas'); c.width = 24; c.height = 1; c.getContext('2d').drawImage(g.canvas, 0, 0, w, 5, 0, 0, 24, 1); g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, w, h); g.drawImage(c, 0, 0, w, h);
+  g.globalCompositeOperation = 'destination-in'; g.fillStyle = Art.grad(g, 0, 0, 0, h, 'rgba(0,0,0,.1)', '#000', 'rgba(0,0,0,.45)', 'rgba(0,0,0,0)'); g.fillRect(0, 0, w, h); g.fillStyle = Art.grad(g, 0, 0, w, 0, 'rgba(0,0,0,0)', '#000', '#000', '#000', 'rgba(0,0,0,0)'); g.fillRect(0, 0, w, h);
+});
+// the dark curtain behind the pins, lit from above
+const pitTex = () => sprite('pit', 200, 90, (g, w, h) => { g.fillStyle = Art.grad(g, 0, 0, 0, h, '#6a3a78', '#3a1c50', '#150a24'); g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 14) { g.fillStyle = 'rgba(10,2,24,.5)'; g.fillRect(x, 0, 5, h); g.fillStyle = 'rgba(255,190,230,.12)'; g.fillRect(x + 8, 0, 3, h); } });
+// a pin, 260 px tall, lit from the right
+const PIN_H = 260;
+const pinSprite = () => sprite('pin', 100, PIN_H + 8, (g, w) => {
+  const S = PIN_H / L.pinH, path = () => { g.beginPath(); const P = PIN_PROF, X = i => P[i][1] * S * 1, Y = i => 4 + PIN_H * (1 - P[i][0]); g.moveTo(w / 2 + X(0), Y(0)); for (let i = 1; i < P.length; i++) { const m = i < P.length - 1 ? i : i; g.quadraticCurveTo(w / 2 + X(i - 1) + (X(i) - X(i - 1)) * 0.25, (Y(i - 1) + Y(i)) / 2, w / 2 + X(m), Y(m)); } for (let i = P.length - 1; i > 0; i--) g.quadraticCurveTo(w / 2 - X(i - 1) - (X(i) - X(i - 1)) * 0.25, (Y(i - 1) + Y(i)) / 2, w / 2 - X(i - 1), Y(i - 1)); g.closePath(); };
+  path(); g.lineJoin = 'round'; g.strokeStyle = Art.OUT; g.lineWidth = 6; g.stroke(); g.fillStyle = Art.grad(g, w / 2 - 41, 0, w / 2 + 41, 0, '#9b86b8', '#d9cfe2', '#fffdf6', '#ffffff', '#f1dcc4'); g.fill();
+  g.save(); path(); g.clip(); g.fillStyle = Art.grad(g, 0, 0, w, 0, '#a81d3c', '#ee3d4c', '#ff7a6a'); for (const f of [0.635, 0.69]) g.fillRect(0, 4 + PIN_H * (1 - f) - 6, w, 9);
+  g.fillStyle = Art.grad(g, 0, PIN_H * 0.6, 0, PIN_H, 'rgba(120,60,120,0)', 'rgba(110,50,110,.42)'); g.fillRect(0, 0, w, PIN_H + 8); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(w / 2 + 15, PIN_H * 0.62, 5, 26, 0.08, 0, TAU); g.ellipse(w / 2 + 8, PIN_H * 0.11, 4, 9, 0.2, 0, TAU); g.fill(); g.restore();
+});
+const pinSmall = () => sprite('pin2', 25, (PIN_H + 8) / 4, (g, w, h) => { g.imageSmoothingQuality = 'high'; g.drawImage(pinSprite(), 0, 0, w, h); });
+const vignette = () => sprite('vig', 160, 90, (g, w, h) => Art.vignette(g, w, h, 0.62, 0.5));
+// a one-pixel-wide gradient, stretched over the floor
+const sheen = () => sprite('sheen', 1, 128, g => { g.fillStyle = Art.grad(g, 0, 0, 0, 128, 'rgba(255,170,130,.34)', 'rgba(255,120,170,.1)', 'rgba(40,10,70,.12)', 'rgba(30,8,60,.42)'); g.fillRect(0, 0, 1, 128); });
 // camera looks along +x, tilted down by pitch. Returns depth (<= 0 means behind the camera)
 function proj(x, y, z) {
   const rx = x - Cam.x, ry = y - Cam.y, rz = z - Cam.z;
@@ -83,103 +132,89 @@ function line3(x0, y0, x1, y1, z) {
 }
 
 // ---------- the alley
-function drawAlley(t, lane, standing) {
-  // room
-  if (roomH !== H) {
-    roomG = ctx.createLinearGradient(0, 0, 0, H); roomH = H;
-    roomG.addColorStop(0, '#120b26'); roomG.addColorStop(0.45, '#1d1240'); roomG.addColorStop(1, '#0c0a18');
-  }
-  ctx.fillStyle = roomG; ctx.fillRect(0, 0, W, H);
-  // back wall and ceiling glow
-  wallX(L.back + 0.4, -12, 12, 0, 3.2, '#160f2e');
-  quad(-6, L.back + 0.4, -12, 12, 0, '#1a1233');
-  for (let k = -3; k <= 3; k++) drawLane(k * LANE_GAP, k === 0, t, k, k === 0 ? null : FULL);
-  // ceiling lights: soft spots above the pin decks
-  const glow = glowSprite();
-  for (let k = -3; k <= 3; k++) {
-    proj(L.len + 0.5, k * LANE_GAP, 2.3); if (PK <= 0) continue;
-    const r = PK * 1.4;
-    ctx.drawImage(glow, PX - r, PY - r, r * 2, r * 2);
-  }
-}
+// While the camera stands still the alley is copied from a cached picture. While it moves it is painted afresh from the same
+// textures at a lower resolution (MOVE_RES of a CSS pixel), with the ball and pins drawn over it at full sharpness
+const Still = { c: null, m: null, key: '', n: 0 }, MOVE_RES = 0.85;
 const FULL = Array(10).fill(true);
-function drawLane(oy, main, t, k, rack) {
-  const hw = L.hw, gw = L.gut;
-  // capping between lanes and the approach
-  quad(-6, L.back, oy + hw + gw, oy + LANE_GAP - hw - gw, 0.004, '#2c2147');
-  quad(-6, 0, oy - hw - gw, oy + hw + gw, 0.002, '#c9965a');
-  // gutters
-  for (const s of [-1, 1]) {
-    quad(-0.05, L.back, oy + s * hw, oy + s * (hw + gw), 0.001, '#23232e');
-    quad(-0.05, L.back, oy + s * (hw + gw * 0.42), oy + s * (hw + gw * 0.58), 0.0015, '#30303d');
-  }
-  // lane surface: a warm wood gradient
-  {
-    const x0 = Math.max(0, nearX());
-    proj(x0, oy, 0); const ya = PY; proj(L.pit, oy, 0); const yb = PY;
-    // rebuilt only when the camera moves the lane on screen
-    let w = wood[k + 3];
-    if (!w || w.ya !== ya || w.yb !== yb) {
-      const g = ctx.createLinearGradient(0, ya, 0, yb);
-      g.addColorStop(0, main ? '#e2b176' : '#c99a63'); g.addColorStop(1, main ? '#f0cf9c' : '#d6b081');
-      w = wood[k + 3] = { ya, yb, g };
+function drawAlley(t, lane, party) {
+  const key = W + '|' + H + '|' + DPR + '|' + Cam.x + '|' + Cam.z, main = ctx, d = DPR, moving = key !== Still.key; let c;
+  if (moving) { Still.key = key; Still.n = 0; }
+  if (moving || !Still.n) {
+    c = moving ? Still.m || (Still.m = document.createElement('canvas')) : Still.c || (Still.c = document.createElement('canvas')); if (!moving) Still.n = 1;
+    const k = moving ? MOVE_RES : d, w = Math.round(W * k), h = Math.round(H * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    ctx = c.getContext('2d', { alpha: false }); DPR = k; ctx.setTransform(k, 0, 0, k, 0, 0); paintAlley(); ctx = main; DPR = d;
+  } else c = Still.c;
+  ctx.drawImage(c, 0, 0, W, H);
+  // a strike sets the lights over the lanes running
+  if (party) for (let i = 0; i < 28; i++) { const on = (i + (t * 9 | 0)) % 3; if (on) continue; proj(L.back - 0.75, (i - 13.5) * 0.43, 1.62); const r = PK * 0.3; ctx.drawImage(glowSprite(NEON[i % 5]), PX - r, PY - r, r * 2, r * 2); }
+}
+function paintAlley() {
+  ctx.fillStyle = '#140a2c'; ctx.fillRect(0, 0, W, H);
+  proj(L.pit, 0, 0); const top = PY, tex = laneTex(), th = tex.height;
+  // the floor: every screen row lies at one depth, so the boards are copied in bands, sheared to follow the perspective
+  const row = y => { const q = (H / 2 - y) / Cam.F; return -Cam.z * (Cam.cp + q * Cam.sp) / (q * Cam.cp - Cam.sp); };   // metres ahead of the camera
+  const v = x => (1 - (x - T_X0) / (T_X1 - T_X0)) * th;
+  ctx.fillStyle = '#1b1030'; ctx.fillRect(0, top, W, H - top);
+  for (let y = top; y < H;) {
+    const st = y - top < 60 ? 2 : 6, x1 = Cam.x + row(y), x0 = Cam.x + row(y + st), v0 = clamp(v(x1), 0, th - 1), v1 = clamp(v(x0), v0 + 0.5, th);
+    proj(x1, 0, 0); const ka = PK; proj(x0, 0, 0); const kb = PK, km = (ka + kb) / 2;
+    for (let k = -3; k <= 3; k++) {
+      const oy = k * LANE_GAP, cx = W / 2 + (oy - Cam.y) * km, hw = (L.hw + 0.03) * km; if (cx + hw < 0 || cx - hw > W) continue;
+      const sh = (oy - Cam.y) * (kb - ka) / st;   // sideways drift per pixel down
+      ctx.setTransform(DPR, 0, sh * DPR, DPR, (cx - sh * (y + st / 2)) * DPR, 0); ctx.drawImage(tex, 0, v0, tex.width, v1 - v0, -hw, y, hw * 2, st + 0.7);
     }
-    quad(0, L.pit, oy - hw, oy + hw, 0.003, w.g);
+    y += st;
   }
-  quad(L.deck, L.pit, oy - hw, oy + hw, 0.004, main ? 'rgba(255,248,230,0.35)' : 'rgba(255,248,230,0.2)');
-  // boards
-  if (main) {
-    ctx.strokeStyle = 'rgba(120,70,30,0.22)'; ctx.lineWidth = 1; ctx.beginPath();
-    for (let b = 1; b < 39; b++) { if (b % 2) continue; const y = oy - hw + b * (2 * hw / 39); line3(-0.02, y, L.pit, y, 0.005); }
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(120,70,30,0.35)'; ctx.beginPath();
-    for (let b = 5; b < 39; b += 5) { const y = oy - hw + b * (2 * hw / 39); line3(-4.5, y, 0, y, 0.004); }
-    ctx.stroke();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // the polish: the wall and the pins mirrored in the boards, then light falling off towards the bowler
+  const wall = wallTex(), wx = L.back - 0.75; proj(wx, -WY, 0); ctx.globalAlpha = 0.42; ctx.drawImage(reflTex(), PX - WY * 0.3 * PK, top, WY * 2.6 * PK, 2.6 * PK); ctx.globalAlpha = 1;
+  ctx.drawImage(sheen(), 0, top, W, H - top);
+  for (let k = -3; k <= 3; k++) drawLane(k * LANE_GAP, k);
+  // side walls with a strip of neon
+  for (const s of [-1, 1]) {
+    const y = s * WY, lit = s < 0; wallY(y, -6, L.back, 0, 3.5, lit ? '#371a58' : '#241040'); wallY(y, -6, L.back, 0, 0.75, lit ? '#5a2a52' : '#3a1a40'); wallY(y, -6, L.back, 0.72, 0.8, '#d9994a');
+    for (let x = -4; x < L.back; x += 3.2) { wallY(y, x, x + 0.12, 0.8, 3.5, 'rgba(255,190,240,.08)'); wallY(y, x + 1.2, x + 2.1, 0.8, 2.3, 'rgba(255,140,200,.1)'); wallY(y, x + 1.45, x + 1.85, 0.8, 1.7, 'rgba(255,190,140,.16)'); }
+    wallY(y, -6, L.back, 1.72, 2.02, 'rgba(70,230,255,.13)'); wallY(y, -6, L.back, 1.84, 1.9, '#8df2ff');
   }
-  // foul line
-  quad(0, 0.025, oy - hw - gw, oy + hw + gw, 0.006, '#7a1e2b');
-  // target arrows (a chevron) and dots
-  ctx.fillStyle = main ? '#8a2a2a' : 'rgba(138,42,42,0.6)';
+  // the lane signs hang in front of the pits, with light pouring down from behind them
+  proj(wx, -WY, WZ1); ctx.drawImage(wall, PX, PY, WY * 2 * PK, (WZ1 - WZ0) * PK);
+  for (let k = -3; k <= 3; k++) if (k) for (let i = 9; i >= 0; i--) { const s = SPOTS[i]; REST.x = s[0]; REST.y = k * LANE_GAP + s[1]; drawPin(REST); }
+  for (let k = -3; k <= 3; k++) { proj(18.7, k * LANE_GAP, 0.42); const r = PK * 1.05; ctx.globalAlpha = 0.34; ctx.drawImage(glowSprite('#ffe2b0'), PX - r, PY - r * 0.75, r * 2, r * 1.5); ctx.globalAlpha = 1; }
+  ctx.drawImage(vignette(), 0, 0, W, H);
+}
+const REST = { x: 0, y: 0, state: 'up', tilt: 0, dx: 1, dy: 0, wob: 0, z: 0 };
+function drawLane(oy, k) {
+  const hw = L.hw, gw = L.gut, main = k === 0;
+  // gutters: a dark channel with a lit far side. Then the walnut capping between the lanes
+  for (const s of [-1, 1]) {
+    const e = oy + s * hw, f = oy + s * (hw + gw), m = q => e + (f - e) * q;
+    quad(0, L.back, e, f, 0.001, '#2a1c3c'); quad(0, L.back, m(0.12), m(0.6), 0.0015, s > 0 ? '#170d26' : '#3d2a52'); quad(0, L.back, m(0.6), m(0.9), 0.0015, s > 0 ? '#4d3866' : '#1d1130'); quad(0, L.back, e - s * 0.012, e + s * 0.012, 0.002, 'rgba(255,226,170,.55)');
+    quad(-6, 0, e - s * 0.01, oy + s * (LANE_GAP / 2), 0.001, '#a8683c'); quad(-6, 0, e, e + s * 0.02, 0.0015, 'rgba(70,24,40,.5)');
+  }
+  const c = oy + hw + gw, d = oy + LANE_GAP - hw - gw; if (k < 3) { quad(0, L.back, c, d, 0.03, '#6b3a34'); quad(0, L.back, c + (d - c) * 0.5, d, 0.03, '#8c5140'); quad(0, L.back, d - 0.02, d, 0.031, 'rgba(255,214,160,.6)'); }
+  // board joints, only where they can be seen
+  if (Math.abs(k) < 2) {
+    ctx.strokeStyle = 'rgba(96,40,34,.2)'; ctx.lineWidth = 1; ctx.beginPath(); for (let b = 2; b < 39; b += main ? 2 : 4) { const y = oy - hw + b * (2 * hw / 39); line3(-6, y, L.pit, y, 0.005); } ctx.stroke();
+  }
+  // foul line, arrows and dots
+  quad(-0.03, 0.03, oy - hw, oy + hw, 0.006, '#3a1030'); quad(-0.012, 0.012, oy - hw, oy + hw, 0.007, '#ff5a72');
   for (let a = 1; a <= 7; a++) {
-    const b = a * 5, y = oy - hw + (b - 0.5) * (2 * hw / 39), x = 4.42 + (4 - Math.abs(a - 4)) * 0.155;
-    if (x < nearX()) continue;
-    ctx.beginPath(); proj(x + 0.16, y, 0.006); ctx.moveTo(PX, PY); proj(x - 0.05, y - 0.016, 0.006); ctx.lineTo(PX, PY); proj(x - 0.05, y + 0.016, 0.006); ctx.lineTo(PX, PY); ctx.fill();
+    const b = a * 5, y = oy - hw + (b - 0.5) * (2 * hw / 39), x = 4.42 + (4 - Math.abs(a - 4)) * 0.155; if (x < nearX()) continue;
+    for (const [q, o] of [['rgba(255,236,190,.5)', 0.008], [a === 4 ? '#c22a4a' : '#5c1f3c', 0]]) { ctx.fillStyle = q; ctx.beginPath(); proj(x + 0.2, y + o, 0.006); ctx.moveTo(PX, PY); proj(x - 0.06, y - 0.019 + o, 0.006); ctx.lineTo(PX, PY); proj(x, y + o, 0.006); ctx.lineTo(PX, PY); proj(x - 0.06, y + 0.019 + o, 0.006); ctx.lineTo(PX, PY); ctx.fill(); }
   }
-  for (const b of [3, 5, 8, 11, 14, 25, 28, 31, 34, 36]) { const y = oy - hw + (b - 0.5) * (2 * hw / 39); dot(2.13, y, 0.012); dot(-4.0, y, 0.016); }
-  // pin spots
-  ctx.fillStyle = 'rgba(90,50,20,0.35)';
-  for (const s of SPOTS) dot(s[0], oy + s[1], 0.03);
-  // pit and curtain
-  quad(L.pit, L.back, oy - hw - gw, oy + hw + gw, 0.002, '#07060c');
-  wallX(L.back, oy - hw - gw, oy + hw + gw, 0, 0.62, '#0a0812');
-  // kickbacks (the deck's side walls)
-  for (const s of [-1, 1]) wallY(oy + s * (hw + gw), L.deck - 0.6, L.back, 0, 0.55, s * oy > 0 || (oy === 0 && s > 0) ? '#241a3a' : '#2e2249');
-  // masking unit above the pins, with the resort's neon
-  drawMask(oy, t, k);
-  if (rack) drawStaticRack(oy, rack);
+  ctx.fillStyle = '#5c1f3c'; for (const b of [3, 5, 8, 11, 14, 25, 28, 31, 34, 36]) { const y = oy - hw + (b - 0.5) * (2 * hw / 39); dot(2.13, y, 0.012); dot(-4.0, y, 0.016); }
+  ctx.fillStyle = 'rgba(90,40,40,0.3)'; for (const s of SPOTS) dot(s[0], oy + s[1], 0.03);
+  // the pit, its curtain, and the walls either side of the pins: the one on the left catches the light
+  quad(L.pit, L.back, oy - hw - gw, oy + hw + gw, 0.002, '#0d0618');
+  proj(L.back, oy - hw - gw, 0.75); ctx.drawImage(pitTex(), PX, PY, (hw + gw) * 2 * PK, 0.75 * PK);
+  for (const s of [-1, 1]) { const y = oy + s * (hw + gw), lit = s < 0; if (s * (oy - Cam.y) > 0.4) continue; wallY(y, L.deck - 0.6, L.back, 0, 0.62, lit ? '#8a4c78' : '#43225c'); wallY(y, L.deck - 0.6, L.back, 0, 0.12, 'rgba(20,6,40,.45)'); wallY(y, L.deck - 0.6, L.back, 0.5, 0.54, lit ? '#ffc27a' : '#a05a6a'); }
+  wallX(L.deck - 0.6, oy + hw + gw, oy + LANE_GAP - hw - gw, 0, 0.62, k < 3 ? '#7c4450' : 'rgba(0,0,0,0)');
 }
 function dot(x, y, r) { if (x < nearX()) return; proj(x, y, 0.006); ctx.beginPath(); ctx.ellipse(PX, PY, r * PK, r * PK * 0.35, 0, 0, TAU); ctx.fill(); }
-function drawMask(oy, t, k) {
-  const y0 = oy - L.hw - L.gut - 0.04, y1 = oy + L.hw + L.gut + 0.04, x = L.back - 0.75;
-  wallX(x, y0, y1, 0.62, 1.55, '#140d29');
-  proj(x, oy, 1.085); const cx = PX, cy = PY, s = PK;
-  const col = NEON[(k + 10) % NEON.length], flick = 0.85 + 0.15 * Math.sin(t * 3 + k * 1.7);
-  ctx.save(); ctx.strokeStyle = col;
-  // a star, the resort mark, with a wide faint stroke as its glow (shadowBlur costs far more)
-  star(cx - s * 0.52, cy, s * 0.13, s * 0.055, t * 0.6 + k);
-  ctx.globalAlpha = flick * 0.25; ctx.lineWidth = Math.max(3, s * 0.09); ctx.stroke();
-  ctx.globalAlpha = flick; ctx.lineWidth = Math.max(1, s * 0.022); ctx.stroke();
-  ctx.font = `800 ${Math.max(6, s * 0.17)}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = col; ctx.fillText(k === 0 ? 'BOWLING' : 'LANE ' + (k + 4), cx + s * 0.12, cy);
-  ctx.restore();
-}
 function star(x, y, r1, r2, rot) {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? r2 : r1; i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
   ctx.closePath();
-}
-function drawStaticRack(oy, rack) {
-  for (let i = 9; i >= 0; i--) if (rack[i]) { const s = SPOTS[i]; drawPin({ x: s[0], y: oy + s[1], state: 'up', tilt: 0, dx: 1, dy: 0, wob: 0, z: 0 }); }
 }
 
 // ---------- pins
@@ -191,88 +226,53 @@ function drawPin(p) {
   if (p.state === 'wobble') { tilt = Math.abs(p.wob); if (p.wob < 0) { dx = -dx; dy = -dy; } }
   const z0 = p.z || 0;
   if (p.x < nearX() + 0.2) return;
-  const sT = Math.sin(tilt), cT = Math.cos(tilt), Hh = L.pinH;
-  // base lifts as a lying pin rests on its belly
-  const lift = 0.055 * sT;
+  const sT = Math.sin(tilt), cT = Math.cos(tilt), Hh = L.pinH, lift = 0.055 * sT;   // a lying pin rests on its belly
   proj(p.x, p.y, z0 + lift); const bx = PX, by = PY, bk = PK;
-  proj(p.x + dx * Hh * sT, p.y + dy * Hh * sT, z0 + lift + Hh * cT); const tx = PX, ty = PY, tk = PK;
-  // shadow
-  if (!z0) { proj(p.x + dx * Hh * sT * 0.45, p.y + dy * Hh * sT * 0.45, 0); ctx.fillStyle = 'rgba(40,20,10,0.28)'; ctx.beginPath(); ctx.ellipse(PX + bk * 0.02, PY, bk * (0.07 + 0.12 * sT), bk * 0.03, 0, 0, TAU); ctx.fill(); }
-  let ax = tx - bx, ay = ty - by; const al = Math.hypot(ax, ay) || 1;
-  const nx = -ay / al, ny = ax / al;
-  const pts = [];
-  for (const [f, r] of PIN_PROF) { const k = lerp(bk, tk, f); pts.push([bx + ax * f, by + ay * f, r * k]); }
-  ctx.beginPath();
-  for (let i = 0; i < pts.length; i++) { const q = pts[i]; i ? ctx.lineTo(q[0] + nx * q[2], q[1] + ny * q[2]) : ctx.moveTo(q[0] + nx * q[2], q[1] + ny * q[2]); }
-  for (let i = pts.length - 1; i >= 0; i--) { const q = pts[i]; ctx.lineTo(q[0] - nx * q[2], q[1] - ny * q[2]); }
-  ctx.closePath();
-  const sh = ctx.createLinearGradient(bx + nx * bk * 0.06, by + ny * bk * 0.06, bx - nx * bk * 0.06, by - ny * bk * 0.06);
-  sh.addColorStop(0, '#c9c4cf'); sh.addColorStop(0.45, '#ffffff'); sh.addColorStop(1, '#e9e6ee');
-  ctx.fillStyle = sh; ctx.fill();
-  // neck stripes
-  ctx.strokeStyle = '#d8283b'; ctx.lineWidth = Math.max(1, tk * 0.011);
-  for (const f of [0.645, 0.69]) {
-    const k = lerp(bk, tk, f), r = 0.024 * k, cx = bx + ax * f, cy = by + ay * f;
-    ctx.beginPath(); ctx.moveTo(cx + nx * r, cy + ny * r); ctx.lineTo(cx - nx * r, cy - ny * r); ctx.stroke();
+  proj(p.x + dx * Hh * sT, p.y + dy * Hh * sT, z0 + lift + Hh * cT); const ax = PX - bx, ay = PY - by, spr = bk * DPR < 240 ? pinSmall() : pinSprite(), sw = 100 / PIN_H * Hh * bk, len = Math.hypot(ax, ay), ln = Math.max(len, bk * 0.115), sh = ln * (PIN_H + 8) / PIN_H;
+  if (!z0) {
+    // cast shadow to the left, contact shadow, and a faint mirror image in the polish
+    ctx.fillStyle = 'rgba(40,12,50,.34)'; ctx.beginPath(); ctx.ellipse(bx + ax * 0.45 * sT - bk * 0.06, by + ay * 0.45 * sT + bk * 0.004, bk * (0.1 + 0.1 * sT), bk * 0.026, 0, 0, TAU); ctx.fill();
+    if (tilt < 0.2) { ctx.save(); ctx.globalAlpha = 0.2; ctx.translate(bx, by); ctx.scale(1, -0.8); ctx.drawImage(spr, -sw / 2, -sh, sw, sh); ctx.restore(); }
   }
+  ctx.save(); ctx.translate(bx, by); ctx.rotate(Math.atan2(ax, -ay)); ctx.drawImage(spr, -sw / 2, -(ln + sh) / 2, sw, sh); ctx.restore();
 }
 
 // ---------- ball
 function drawBall(b, col) {
   if (b.x < nearX() + 0.15) return;
-  const R = L.ballR;
-  proj(b.x, b.y, 0.002); const sx = PX, sy = PY, sk = PK;
-  ctx.fillStyle = 'rgba(30,15,5,0.35)'; ctx.beginPath(); ctx.ellipse(sx, sy, sk * R * 1.05, sk * R * 0.35, 0, 0, TAU); ctx.fill();
-  proj(b.x, b.y, b.z); const cx = PX, cy = PY, r = R * PK;
-  ctx.drawImage(ballSprite(col), cx - r, cy - r, r * 2, r * 2);
-  // swirl and finger holes turn with the roll
+  const R = L.ballR; proj(b.x, b.y, b.z - R + 0.002); const sx = PX, sy = PY, sk = PK * R;
+  proj(b.x, b.y, b.z); const cx = PX, cy = PY, r = R * PK, s = r * 92 / 90, spr = ballSprite(col);
+  if (!b.gutter) { ctx.save(); ctx.globalAlpha = 0.22; ctx.translate(sx, sy + r * 0.82); ctx.scale(1, -0.8); ctx.drawImage(spr, -s, -s, s * 2, s * 2); ctx.restore(); }
+  ctx.fillStyle = 'rgba(40,12,50,.42)'; ctx.beginPath(); ctx.ellipse(sx - sk * 0.45, sy, sk * 1.25, sk * 0.34, 0, 0, TAU); ctx.fill();
+  ctx.drawImage(spr, cx - s, cy - s, s * 2, s * 2);
+  // finger holes and a swirl turn with the roll
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip();
-  ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = r * 0.12;
-  const ph = b.rot;
-  ctx.beginPath(); ctx.ellipse(cx, cy + Math.sin(ph) * r * 0.5, r * 0.95, r * 0.25, 0.3, 0, TAU); ctx.stroke();
-  ctx.fillStyle = 'rgba(10,8,20,0.85)';
-  for (const [a, o] of [[0, -0.22], [0.25, 0.22], [-0.6, 0]]) {
-    const ang = ph + a, vis = Math.cos(ang);
-    if (vis < 0.1) continue;
-    ctx.beginPath(); ctx.ellipse(cx + o * r, cy - Math.sin(ang) * r * 0.75, r * 0.1, r * 0.1 * vis, 0, 0, TAU); ctx.fill();
+  const ph = b.rot; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = r * 0.13; ctx.beginPath(); ctx.ellipse(cx, cy + Math.sin(ph) * r * 0.5, r * 0.95, r * 0.25, 0.3, 0, TAU); ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const ang = ph + (i === 1 ? 0.25 : i === 2 ? -0.6 : 0), o = i === 0 ? -0.22 : i === 1 ? 0.22 : 0, vis = Math.cos(ang); if (vis < 0.1) continue;
+    const hy = cy - Math.sin(ang) * r * 0.75, hr = r * 0.1; ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(cx + o * r - r * 0.015, hy + r * 0.025, hr, hr * vis, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#160a1e'; ctx.beginPath(); ctx.ellipse(cx + o * r, hy, hr, hr * vis, 0, 0, TAU); ctx.fill();
   }
   ctx.restore();
 }
-// the ball in the bowler's hand, in screen space
-function drawHeldBall(sx, sy, sr, col) { ctx.drawImage(ballSprite(col), sx - sr, sy - sr, sr * 2, sr * 2); }
-function shade(hex, k) {
-  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-  if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; }
-  return `rgb(${r | 0},${g | 0},${b | 0})`;
-}
 
-// ---------- bowler: a cartoon seen from behind, in the player's colour
-function drawBowler(x, y, col, swing, step) {
+// ---------- the bowler: a jointed figure (shared/figure.js) seen from behind, a little smaller than life so the lane stays in view
+const LOOKS = [
+  { skin: '#e9b48a', hair: '#4a2818', style: 'short' }, { skin: '#a8673f', hair: '#1c1210', style: 'bun' }, { skin: '#f0c9a0', hair: '#c9853a', style: 'pony' }, { skin: '#7a4a2c', hair: '#141010', style: 'curls' },
+];
+const BOWL = { hold: [.2, 0, 0, .3, .1, -.2, .12, .1, -.2, .3, .02, 1.85, -.35, .3, .05, 1.75, -.3, 1, 0, 0], back: [.85, .05, .25, 1.0, .1, -.35, -.25, .06, -.7, .2, 1.0, .5, .9, -1.55, .1, -1.6, .05, 1, 0, 0], go: [.8, .1, -.2, 1.15, .05, -.35, -.75, -.3, -1.35, -.3, 1.0, -.2, .8, 2.3, -.05, 2.5, -.1, 1, 0, 0] };
+const pt = (x, y, z, o) => { o[2] = proj(x, -y, z); o[0] = PX; o[1] = PY; o[3] = PK; };   // figures use y up the screen's left, the lane uses y to the right
+const Fig = { f: null, col: '', pose: new Float32Array(20), t: 0, ball: false };
+function holdBall(g, f, pt) { if (!Fig.ball) return; const J = f.J, i = 33; proj(J[i] + 0.03, -J[i + 1], J[i + 2] - 0.02); const s = PK * 0.085; g.drawImage(ballSprite(Fig.col), PX - s, PY - s, s * 2, s * 2); }
+// swing 0..1 draws the arm back, below 0 is the release. ball: still in the hand
+function drawBowler(x, y, col, who, swing, dt, ball) {
   if (x < nearX() + 0.1) return;
-  proj(x, y, 0); const fx = PX, fy = PY, k = PK;
-  const u = k * 0.0058; // one cartoon centimetre: the bowler is drawn small so the lane stays in view
-  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(fx, fy, 26 * u, 8 * u, 0, 0, TAU); ctx.fill();
-  // legs
-  ctx.strokeStyle = '#2a2d45'; ctx.lineCap = 'round'; ctx.lineWidth = 11 * u;
-  ctx.beginPath(); ctx.moveTo(fx - 9 * u, fy - 85 * u); ctx.lineTo(fx - 11 * u - step * 6 * u, fy - 4 * u); ctx.moveTo(fx + 9 * u, fy - 85 * u); ctx.lineTo(fx + 11 * u + step * 6 * u, fy - 4 * u - step * 10 * u); ctx.stroke();
-  // shoes
-  ctx.fillStyle = '#f3f0e8'; ctx.beginPath(); ctx.ellipse(fx - 12 * u, fy - 2 * u, 9 * u, 5 * u, 0, 0, TAU); ctx.ellipse(fx + 12 * u, fy - 2 * u - step * 10 * u, 9 * u, 5 * u, 0, 0, TAU); ctx.fill();
-  // body: a bowling shirt with a stripe
-  ctx.fillStyle = col; rr(fx - 22 * u, fy - 150 * u, 44 * u, 70 * u, 14 * u); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(fx - 22 * u, fy - 128 * u, 44 * u, 6 * u);
-  // left arm hangs, right arm carries the ball and swings
-  ctx.strokeStyle = col; ctx.lineWidth = 10 * u;
-  ctx.beginPath(); ctx.moveTo(fx - 20 * u, fy - 142 * u); ctx.lineTo(fx - 34 * u, fy - 98 * u); ctx.stroke();
-  const ang = 0.15 + swing * 2.4, hx = fx + 22 * u + Math.sin(ang) * 6 * u, hy = fy - 142 * u + Math.cos(ang) * 58 * u;
-  ctx.beginPath(); ctx.moveTo(fx + 20 * u, fy - 142 * u); ctx.lineTo(hx, hy); ctx.stroke();
-  // head from behind: ears, neck and a mop of hair
-  ctx.fillStyle = '#c98d63';
-  ctx.fillRect(fx - 6 * u, fy - 156 * u, 12 * u, 8 * u);
-  ctx.beginPath(); ctx.arc(fx - 15 * u, fy - 165 * u, 4 * u, 0, TAU); ctx.arc(fx + 15 * u, fy - 165 * u, 4 * u, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#3a2418'; ctx.beginPath(); ctx.arc(fx, fy - 167 * u, 15.5 * u, 0, TAU); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(fx - 5 * u, fy - 174 * u, 6 * u, 0, TAU); ctx.fill();
-  return [hx, hy, u];
+  if (!Fig.f || Fig.col !== col) { Fig.col = col; Fig.f = Art.person(LOOKS[who % 4], { shirt: col, arm: '#fff4e0', shorts: '#2b2f55', long: true, sock: '#2b2f55', shoe: '#fff6e6', trim: '#fff4e0', pat: 'hoops', second: '#fff4e0' }, 0.62); Fig.f.kit.pat = null; Fig.f.tool = holdBall; }
+  const f = Fig.f, a = BOWL.hold, b = swing < 0 ? BOWL.go : BOWL.back, k = swing < 0 ? 1 : swing; for (let i = 0; i < 20; i++) Fig.pose[i] = lerp(a[i], b[i], k);
+  f.pose = Fig.pose; f.x = x; f.y = -y; f.h = 0; Fig.ball = ball; Art.solve(f, Math.min(dt, 0.1), swing < 0 ? 22 : 12);
+  Art.shadow(ctx, f, pt, -0.2, 0.5); Art.fig(ctx, f, pt);
 }
+// dust and sparks where the ball meets the pins
+const Puffs = Art.puffs(40), PTL = (x, y, z, o) => { o[2] = proj(x, y, z); o[0] = PX; o[1] = PY; o[3] = PK; };
 function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
 
 // ---------- aiming guide: dots along the planned line (where the ball goes, before the hook)
@@ -281,7 +281,7 @@ function drawGuide(path, col, upto) {
   for (let i = 1; i < path.length; i++) {
     const [x, y] = path[i]; if (x > upto) break; if (x < nearX() + 0.3) continue;
     proj(x, y, 0.01); const r = Math.max(1.5, PK * 0.018);
-    ctx.globalAlpha = 0.85 - (x / upto) * 0.5; ctx.beginPath(); ctx.ellipse(PX, PY, r, r * 0.45, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1 - (x / upto) * 0.45; ctx.fillStyle = '#2b1a3a'; ctx.beginPath(); ctx.ellipse(PX, PY + 1, r * 1.5, r * 0.75, 0, 0, TAU); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(PX, PY, r * 1.1, r * 0.5, 0, 0, TAU); ctx.fill();
   }
   ctx.globalAlpha = 1;
 }
@@ -297,15 +297,13 @@ function drawScoreboard(G) {
   ctx.font = `700 ${small ? 11 : 13}px Rubik, system-ui, sans-serif`; ctx.textBaseline = 'middle';
   for (let r = 0; r < n; r++) {
     const p = ps[r], y = top + r * (rowH + 4), cur = r === G.cur && G.phase !== 'over';
-    ctx.fillStyle = cur ? 'rgba(255,210,63,0.95)' : 'rgba(14,10,30,0.82)'; rr(x0 - 2, y - 2, w + 4, rowH + 4, 8); ctx.fill();
-    ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff'; ctx.textAlign = 'left';
-    ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x0 + 10, y + rowH / 2, 5, 0, TAU); ctx.fill();
+    Art.plate(ctx, x0 - 2, y - 2, w + 4, rowH + 4, p.color, 6, cur ? '#ffd23f' : '#16183a'); ctx.textAlign = 'left';
     ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff';
-    ctx.fillText(fit(p.name, nameW - 22), x0 + 19, y + rowH / 2);
+    ctx.fillText(fit(p.name, nameW - 16), x0 + 9, y + rowH / 2);
     cardOf(p); const card = p.card, st = p.st;
     for (let f = 0; f < 10; f++) {
       const fx = x0 + nameW + f * fw, fr = card.frames[f], live = cur && !st.done && st.frame === f;
-      ctx.fillStyle = live ? 'rgba(255,255,255,0.95)' : cur ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.08)';
+      ctx.fillStyle = live ? 'rgba(255,255,255,0.95)' : cur ? 'rgba(255,255,255,0.5)' : '#22265a';
       ctx.fillRect(fx + 1, y + 1, fw - 2, rowH - 2);
       ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff'; ctx.textAlign = 'center';
       ctx.font = `700 ${small ? 9 : 11}px Rubik, system-ui, sans-serif`;
@@ -331,7 +329,7 @@ function fit(s, w) { if (ctx.measureText(s).width <= w) return s; while (s.lengt
 
 // pin diagram: which pins are standing
 function drawRackIcon(x, y, s, standing) {
-  ctx.fillStyle = 'rgba(14,10,30,0.8)'; rr(x - s * 2.6, y - s * 2.2, s * 5.2, s * 4.2, s * 0.6); ctx.fill();
+  Art.plate(ctx, x - s * 2.6, y - s * 2.2, s * 5.2, s * 4.2, null, 6);
   for (let i = 0; i < 10; i++) {
     const [px, py] = SPOTS[i], cx = x + py / 0.1524 * s * 0.55, cy = y + s * 1.3 - (px - L.len) / 0.2639 * s * 0.9;
     ctx.beginPath(); ctx.arc(cx, cy, s * 0.36, 0, TAU);
@@ -340,7 +338,7 @@ function drawRackIcon(x, y, s, standing) {
   }
 }
 function meter(x, y, w, h, v, label, col, mid) {
-  ctx.fillStyle = 'rgba(14,10,30,0.82)'; rr(x - 6, y - 22, w + 12, h + 30, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(22,24,58,.92)'; rr(x - 6, y - 22, w + 12, h + 30, 10); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.12)'; rr(x, y, w, h, h / 2); ctx.fill();
   ctx.fillStyle = col;
   if (mid) { const c = x + w / 2, e = x + w / 2 + v * w / 2; rr(Math.min(c, e), y, Math.abs(e - c) + 0.01, h, h / 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(c - 1, y - 3, 2, h + 6); }
@@ -348,25 +346,8 @@ function meter(x, y, w, h, v, label, col, mid) {
   ctx.fillStyle = '#f4f1ff'; ctx.font = '700 12px Rubik, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(label, x, y - 11);
 }
-function banner(text, sub, t, col) {
-  const a = clamp(t * 4, 0, 1), sc = 1 + Math.max(0, 0.25 - t) * 1.6;
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, H * 0.42); ctx.scale(sc, sc);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const fs = Math.min(96, W / Math.max(6, text.length) * 1.5);
-  ctx.font = `italic 900 ${fs}px Rubik, system-ui, sans-serif`;
-  // a wide faint stroke in the text colour is the glow (shadowBlur costs far more)
-  ctx.lineJoin = 'round'; ctx.globalAlpha = a * 0.3; ctx.lineWidth = fs * 0.3; ctx.strokeStyle = col; ctx.strokeText(text, 0, 0);
-  ctx.globalAlpha = a; ctx.lineWidth = fs * 0.12; ctx.strokeStyle = '#1a0f33'; ctx.strokeText(text, 0, 0);
-  ctx.fillStyle = col; ctx.fillText(text, 0, 0);
-  if (sub) { ctx.font = `700 ${Math.max(14, fs * 0.28)}px Rubik, system-ui, sans-serif`; ctx.lineWidth = 5; ctx.strokeText(sub, 0, fs * 0.72); ctx.fillStyle = '#fff'; ctx.fillText(sub, 0, fs * 0.72); }
-  ctx.restore();
-}
-function prompt(text) {
-  ctx.font = `700 ${W < 600 ? 13 : 15}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const w = ctx.measureText(text).width + 28, y = H - (isTouch ? 132 : 34);
-  ctx.fillStyle = 'rgba(14,10,30,0.85)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill();
-  ctx.fillStyle = '#f4f1ff'; ctx.fillText(text, W / 2, y);
-}
+function banner(text, sub, t, col) { Art.banner(ctx, W, H, text, sub, t, col, 1, 0.42); }
+function prompt(text) { Art.prompt(ctx, W, text, H - (isTouch ? 132 : 34)); }
 // a short notice in the middle of the screen (online: someone joined, left or paused)
 function notice(text) {
   ctx.font = `700 ${W < 600 ? 13 : 15}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
