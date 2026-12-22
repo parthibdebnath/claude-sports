@@ -38,6 +38,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | Ice Hockey | pass, switch skater without the puck, face-off | hold and let go to shoot, check without the puck | | | | | |
 | American Football | choose a play, snap, throw (hold for a lob), burst, switch player, kick | next receiver, sidestep, dive, jump for the ball | | | | | left and right move along the play cards |
 | Ultimate Frisbee | throw (hold to float), dive for a catch, switch player | bend a throw, dive | | | | | the stick points at a team-mate while you hold the disc |
+| Basketball | hold and let go to shoot, dunk on the run, jump, switch player | pass, steal | | | | | the stick points at the team-mate a pass goes to |
 | Chess | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)
