@@ -5,7 +5,7 @@ A sports resort of small browser games. Each game is plain JavaScript on a canva
 - **[Soccer](sevens-rush/)**: seven-a-side arcade football with local and online multiplayer. Play: https://sevens-rush.vercel.app
 - **[Bowling](bowling/)**: ten-pin bowling for 1 to 4 players, with CPU bowlers and online play. Open `bowling/index.html`.
 - **[Tennis and Badminton](courts/)**: one game, two racket sports, against the CPU or a friend.
-- **[Mini Golf](golf/)**, **[Racing](racing/)**, **[Air Hockey](airhockey/)**, **[Disc Golf](discgolf/)**, **[Bumper Cars](bumper/)**, **[Chess](chess/)**, **[Volleyball](volleyball/)**, **[Ice Hockey](icehockey/)**, **[American Football](football/)**, **[Ultimate Frisbee](frisbee/)**, **[Basketball](basketball/)**, **[Pool](pool/)**, **[Table Tennis](tabletennis/)**, **[Curling](curling/)**, **[Sumo](sumo/)** and **[Dodgeball](dodgeball/)**: each one file, `<folder>/index.html`.
+- **[Mini Golf](golf/)**, **[Racing](racing/)**, **[Air Hockey](airhockey/)**, **[Disc Golf](discgolf/)**, **[Bumper Cars](bumper/)**, **[Chess](chess/)**, **[Volleyball](volleyball/)**, **[Ice Hockey](icehockey/)**, **[American Football](football/)**, **[Ultimate Frisbee](frisbee/)**, **[Basketball](basketball/)**, **[Pool](pool/)**, **[Table Tennis](tabletennis/)**, **[Curling](curling/)**, **[Sumo](sumo/)**, **[Dodgeball](dodgeball/)** and **[Skiing](skiing/)**: each one file, `<folder>/index.html`.
 - **[The resort hub](resort/)**: the menu that links the games. `node resort/build.js` assembles everything into `site/`, and `node shared/tests/serve.js site` serves it locally.
 
 Online play is device to device (WebRTC). One player hosts and friends join by swapping a code each way.

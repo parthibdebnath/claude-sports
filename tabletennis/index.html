@@ -743,8 +743,13 @@ const mod = (a, n) => ((a % n) + n) % n;
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 // ---------- canvas
 let cv, ctx, W = 0, H = 0, DPR = 1;
-const View = { still: false, onResize: null };
-function resize() { const r = fitCanvas(cv); W = r.w; H = r.h; DPR = r.dpr; View.still = false; if (View.onResize) View.onResize(); }
+// a game whose camera never rests (GAME.light) must repaint everything, every frame. If the device cannot keep up (under about 36 frames a
+// second for a second), the picture drops once from 1.5 to 1 pixel per CSS pixel. pace() is told of each frame of play
+const View = {
+  still: false, onResize: null, cap: DPR_CAP, avg: 16, last: 0,
+  pace() { const t = performance.now(), d = t - this.last; this.last = t; if (d > 200 || this.cap <= 1 || DPR <= 1) return; this.avg += (d - this.avg) * 0.05; if (this.avg > 27.5) { this.cap = 1; resize(); } },
+};
+function resize() { const r = fitCanvas(cv, View.cap); W = r.w; H = r.h; DPR = r.dpr; View.still = false; if (View.onResize) View.onResize(); }
 
 // ---------- input: actions up, down, left, right, act, alt, back, pause, and the same with a 2 for the second person
 const Input = createInput(GAME.keys);
@@ -883,7 +888,7 @@ function frame(dt) {
     T.tact = T.talt = false; if (View.still) return; View.still = true; Game.draw(0);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return;
   }
-  Game.update(dt); T.tact = T.talt = false; Game.draw(dt); Touch.draw();
+  if (GAME.light) View.pace(); Game.update(dt); T.tact = T.talt = false; Game.draw(dt); Touch.draw();
   if (Game.m && Game.m.phase === 'over') UI.finish();
 }
 // gives people's input to the match's controllers and runs its fixed steps. ctl: [{n, in}]

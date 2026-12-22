@@ -44,6 +44,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | Curling | hold for weight and let go to throw, hold to sweep, hold to hurry the CPU's stone | flip the curl, call a throw off | | | | | up and down move the broom. A mouse points and its button throws and sweeps |
 | Sumo | tap to shove, hold and let go to charge | sidestep, or throw a rival who is close and out of balance | | | | | move, and lean on the rival |
 | Dodgeball | with a ball: hold to wind up, let go to throw. Without: catch | dive under a ball, call a throw off | | | | | run. While winding up, point at a rival |
+| Skiing | tuck. Right on GO: push off | hard edge: turns more, scrubs speed | | | | | left and right steer, down brakes |
 | Chess | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)
