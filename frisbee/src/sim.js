@@ -51,7 +51,7 @@ class Match {
   control(c) {
     const P = c.cur, I = c.in, D = this.disc, A = D.air; P.in.x = I.x; P.in.y = I.y; if (c.stale) { if (Math.hypot(I.x - c.hx, I.y - c.hy) > 0.35) c.stale = false; else P.in.x = P.in.y = 0; }
     if (c.wait) { if (!I.a && !I.b) c.wait = false; I.ar = false; I.br = false; }
-    if (D.own === P) { P.in.x = P.in.y = 0; if (P.wait > 0) return; if (c.held <= 0 || Math.hypot(I.x, I.y) > 0.25) c.tgt = this.aim(P, I.x, I.y, c.tgt); if (c.wait) return; if (I.a) c.held += STEP; c.kind = c.held > HOLD ? 1 : 0; if (c.tgt && (I.br || I.bp && !I.b)) { this.throwTo(P, c.tgt, 2); c.held = 0; } else if (c.tgt && I.ar && c.held > 0) { this.throwTo(P, c.tgt, c.kind); c.held = 0; } return; }
+    if (D.own === P) { P.in.x = P.in.y = 0; if (P.wait > 0) return; if (Math.hypot(I.x, I.y) > 0.25) c.keep = 0.2; else c.keep = Math.max(0, (c.keep || 0) - STEP); if (!c.tgt || c.keep === 0.2 || c.held <= 0 && !c.keep) c.tgt = this.aim(P, I.x, I.y, c.tgt); if (c.wait) return; if (I.a) c.held += STEP; c.kind = c.held > HOLD ? 1 : 0; if (c.tgt && (I.br || I.bp && !I.b)) { this.throwTo(P, c.tgt, 2); c.held = 0; } else if (c.tgt && I.ar && c.held > 0) { this.throwTo(P, c.tgt, c.kind); c.held = 0; } return; }
     // with the stick at rest they play on by themselves: guard their mark, cut, run to the disc. Only a person makes them dive
     if (Math.hypot(P.in.x, P.in.y) < 0.2 && P.down <= 0 && P.dive <= 0) this.brain(P, true);
     if (A) { if ((I.bp || I.ap && P === A.to) && P.dcd <= 0 && !this.pulling) return this.lay(P, I.x, I.y); }

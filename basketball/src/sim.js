@@ -72,7 +72,9 @@ class Match {
   pass(P, Q) { const B = this.ball, v = 13; let T = far(P, Q) / v, x = Q.x, y = Q.y; for (let i = 0; i < 2; i++) { x = clamp(Q.x + Q.vx * T * 0.8, -LX + 0.4, LX - 0.4); y = clamp(Q.y + Q.vy * T * 0.8, -LY + 0.4, LY - 0.4); T = Math.max(0.12, Math.hypot(x - P.x, y - P.y) / v); } B.own = null; B.fly = { kind: 'pass', t: 0, T, x0: B.x, y0: B.y, x, y, to: Q, by: P, team: P.team, tried: 0 }; P.passT = 0.25; P.h = Math.atan2(y - P.y, x - P.x); this.passer = P; this.emit('pass', { p: P }); }
   // ---------- people
   control(c) {
-    const P = c.cur, I = c.in, B = this.ball; P.in.x = I.x; P.in.y = I.y; if (B.own === P) { c.tgt = this.aim(P, I.x, I.y); if (P.dunk) return; if (P.up >= 0) { if (!I.a) this.release(P); return; } if (I.ap && P.wait <= 0) return this.startShot(P); if (I.bp && P.wait <= 0 && c.tgt) this.pass(P, c.tgt); return; }
+    const P = c.cur, I = c.in, B = this.ball; P.in.x = I.x; P.in.y = I.y; if (B.own === P) {
+      // the aim stays for a moment after the stick is let go, so letting go and pressing together still passes where it pointed
+      if (Math.hypot(I.x, I.y) > 0.25) c.keep = 0.2; else c.keep = Math.max(0, (c.keep || 0) - STEP); if (!c.tgt || c.keep === 0.2 || !c.keep) c.tgt = this.aim(P, I.x, I.y); if (P.dunk) return; if (P.up >= 0) { if (!I.a) this.release(P); return; } if (I.ap && P.wait <= 0) return this.startShot(P); if (I.bp && P.wait <= 0 && c.tgt) this.pass(P, c.tgt); return; }
     if (B.fly && B.fly.kind === 'pass' && B.fly.to === P && Math.hypot(I.x, I.y) < 0.2) this.run(P, B.fly.x, B.fly.y);
     if (B.own && B.own.team === c.team) { if (I.ap || I.bp) { const O = B.own; if (!O.human && O.up < 0 && !O.dunk) this.pass(O, P); } return; }   // call for it
     const O = B.own; if (I.ap) { if (O && far(P, O) > 3.2) this.take(c, this.near(c.team, O.x, O.y)); else if (!O && Math.hypot(P.x - B.x, P.y - B.y) > 5) this.take(c, this.near(c.team, B.x, B.y)); else this.leap(P); } if (I.bp) this.steal(P);
