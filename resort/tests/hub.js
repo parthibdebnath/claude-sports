@@ -16,16 +16,16 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.goto(url); await pg.waitForFunction(() => window.__resort);
   await wait(300); await pg.screenshot({ path: `${out}/hub_01_desktop.png`, fullPage: true });
   const info = await pg.evaluate(() => ({ open: document.querySelectorAll('#open .card').length, soon: document.querySelectorAll('#soon .card').length, nOpen: window.__resort.GAMES.length, nSoon: window.__resort.SOON.length, blank: [...document.querySelectorAll('.card canvas')].filter(c => !c.width).length }));
-  // nine cards: seven games, with Tennis and Badminton on two cards (tennis and badminton)
-  ok(info.open === info.nOpen && info.open >= 10 && info.soon === info.nSoon, `a card for every open game and every coming-soon one: ${info.open} + ${info.soon}`);
+  // Tennis and Badminton are one game on two cards
+  ok(info.open === info.nOpen && info.open >= 11 && info.soon === info.nSoon, `a card for every open game and every coming-soon one: ${info.open} + ${info.soon}`);
   ok(info.blank === 0, 'every card has its art drawn');
   // the night sky sits behind the page, so nothing in front of it may paint a background
   ok(await pg.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgba(0, 0, 0, 0)' && document.getElementById('sky').width > 0), 'the sky canvas is drawn and not covered');
-  ok(!reqs.some(u => /sevens-rush|bowling|courts|golf|racing|airhockey|discgolf|bumper|chess/.test(u)), 'the hub loads no game files');
+  ok(!reqs.some(u => /sevens-rush|bowling|courts|golf|racing|airhockey|discgolf|bumper|chess|volleyball/.test(u)), 'the hub loads no game files');
 
   // coming soon: a note, no navigation
-  await pg.click('[data-soon=Volleyball]'); await wait(250);
-  ok(await pg.evaluate(() => document.getElementById('toast').classList.contains('on') && /Volleyball/.test(document.getElementById('toast').textContent)), 'a coming-soon card says so');
+  await pg.click('[data-soon="Ice Hockey"]'); await wait(250);
+  ok(await pg.evaluate(() => document.getElementById('toast').classList.contains('on') && /Ice Hockey/.test(document.getElementById('toast').textContent)), 'a coming-soon card says so');
   ok(pg.url() === url, 'a coming-soon card does not navigate');
 
   // keyboard from a fresh load: the first press picks the first game, then arrows move by position
@@ -89,7 +89,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   const fp = await br.newPage({ viewport: { width: 1280, height: 800 } });
   fp.on('pageerror', e => errs.push('file: ' + e.message));
   await fp.goto('file:///' + path.resolve(__dirname, '../../site/index.html').replace(/\\/g, '/')); await fp.waitForFunction(() => window.__resort);
-  for (const [id, hook] of [['sevens-rush', '__game'], ['bowling', '__bowl'], ['tennis', '__courts'], ['golf', '__golf'], ['racing', '__race'], ['airhockey', '__puck'], ['discgolf', '__disc'], ['bumper', '__bump'], ['chess', '__chess']]) {
+  for (const [id, hook] of [['sevens-rush', '__game'], ['bowling', '__bowl'], ['tennis', '__courts'], ['golf', '__golf'], ['racing', '__race'], ['airhockey', '__puck'], ['discgolf', '__disc'], ['bumper', '__bump'], ['chess', '__chess'], ['volleyball', '__volley']]) {
     await fp.click(`[data-id=${id}]`);
     const loaded = await fp.waitForFunction(h => !!window[h], hook, { timeout: 8000 }).then(() => true, () => false);
     ok(loaded, `from disk, the ${id} card opens the game`);

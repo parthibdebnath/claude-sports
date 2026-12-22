@@ -17,11 +17,12 @@ const SERVE_X = 8.9;
 const POINT_T = 1.5, SET_T = 2.6;
 const side = t => t ? 1 : -1;
 // CPU levels. react: seconds between new reads of the ball. err: scale of touch errors. dig: share of hard hits it reaches in time.
-// block: chance it jumps to block a spike it sees coming. smart: how well it picks spike spots and serve power. assist: unused by the CPU
+// block: chance it jumps to block a spike it sees coming. smart: how well it picks spike spots and serve power. pace: how hard it spikes (m/s):
+// at 15 a ball lands 0.35 s after the hit, faster than a person can react and run, so pace is what makes a level fair to defend
 const LEVELS = [
-  { name: 'Rookie', react: 0.32, err: 1.5, dig: 0.35, block: 0.25, smart: 0.2, speed: 0.86 },
-  { name: 'League', react: 0.22, err: 1.05, dig: 0.52, block: 0.5, smart: 0.55, speed: 0.93 },
-  { name: 'Pro', react: 0.14, err: 0.8, dig: 0.68, block: 0.65, smart: 0.85, speed: 0.98 },
+  { name: 'Rookie', react: 0.32, err: 2.2, dig: 0.2, block: 0.25, smart: 0.2, speed: 0.75, pace: 8 },
+  { name: 'League', react: 0.22, err: 1.7, dig: 0.3, block: 0.4, smart: 0.4, speed: 0.84, pace: 9.5 },
+  { name: 'Pro', react: 0.14, err: 1.45, dig: 0.37, block: 0.5, smart: 0.7, speed: 0.9, pace: 11 },
 ];
 const LENGTHS = [{ name: 'One set to 11', pts: 11, sets: 1 }, { name: 'One set to 15', pts: 15, sets: 1 }, { name: 'One set to 21', pts: 21, sets: 1 }, { name: 'Best of 3 sets', pts: 15, sets: 2 }];
 
@@ -88,7 +89,8 @@ class Match {
   constructor(o) {
     this.level = o.level == null ? 1 : o.level; this.L = LEVELS[this.level]; this.len = LENGTHS[o.len == null ? 1 : o.len];
     this.rnd = rng(o.seed || 1); this.sfx = !!o.sfx; this.ev = [];
-    this.levels = o.levels || [this.level, this.level];   // per team, for tests (human-like bots)
+    this.levels = o.levels ? o.levels.slice() : [this.level, this.level];   // per team
+    if (!o.levels) for (const [t] of o.humans || []) this.levels[t] = Math.max(1, this.level);   // a person's partner is never a Rookie
     this.p = [new Player(0, 0, 0), new Player(0, 1, 0), new Player(1, 0, 0), new Player(1, 1, 0)];
     this.ctl = [];   // per person: {team, fixed (a player) or null for auto}
     for (const [k, h] of (o.humans || []).entries()) {
@@ -133,7 +135,8 @@ class Match {
     const a = this.p[c.team * 2], b = this.p[c.team * 2 + 1], pl = this.plan[c.team];
     let want = c.cur;
     if (this.phase === 'serve' && this.serveTeam === c.team) want = this.sv;
-    else if (pl && pl.p.team === c.team) want = pl.p;
+    // a hard ball gives no time to get used to another player, so control stays put and the partner digs what is nearer to them
+    else if (pl && !(this.ball.hard && pl.n === 1)) want = pl.p;
     else if (this.phase === 'serve') want = Math.abs(a.x) > Math.abs(b.x) ? a : b;
     if (want !== c.cur) { if (c.cur) c.cur.human = 0; c.cur = want; }
     c.cur.human = c.n; c.cur.in = c.in;
@@ -254,7 +257,7 @@ class Match {
     else { b.vx = -s * (2.5 + Math.abs(b.vx) * 0.25); b.vy = -Math.abs(b.vy) * 0.3 - 1; }
     b.hard = false; this.lastTeam = P.team; this.lastP = P; this.touches = 1; this.lastKind = 'block';
     this.stats.blocks++; this.emit({ k: 'block', p: P });
-    // after a block the blockers may touch three more times, and the blocker too
+    // the block counts as the first touch, as on the beach, and the blocker may play the next one too
     this.lastP = null;
   }
   // the ball reached the sand: in on a side wins it for the other team, out counts against whoever touched it last
@@ -268,7 +271,7 @@ class Match {
     this.point(win, why);
   }
   point(win, why) {
-    const s = this.stats; s.rallies++;
+    const s = this.stats; s.rallies++; this.ball.live = false;   // a fault ends the rally with the ball still in the air: it must not score again when it lands
     if (why === 'ace') s.aces++; else if (why === 'kill') s.kills++; else if (why === 'out') { s.out++; s.errors++; if (this.lastKind === 'serve') s.serveErr++; } else if (why === 'net' || why === 'four') s.errors++;
     this.score[win]++; this.lastWin = win; this.lastWhy = why;
     // side-out: the team that wins the rally serves, and a team takes turns between its two servers
@@ -333,7 +336,7 @@ class Match {
       depth = clamp(depth + g() * 0.6 * err, 0.8, 9.2);
       const miss = r() < 0.07 * err ? (r() < 0.55 ? 'long' : 'net') : '';
       if (miss === 'long') depth = 8.3 + r() * 1.5;
-      const speed = 15 + (P.human ? 3 : L.smart * 3) + r() * 2;
+      const speed = (P.human ? 16 : L.pace) + r() * 2;
       drive(b.x, b.y, -s * depth, BALL_R, speed, b);
       // a spike from too low or too far must loop to clear the net
       const hn = heightAtNet(b.x, b.y, b.vx, b.vy);
@@ -345,12 +348,13 @@ class Match {
       kind = 'free';
       const depth = clamp(5 + g() * 1.5 * err, 1, 9.5);
       lob(b.x, b.y, -s * depth, BALL_R, 5 + r(), b); b.hard = false; b.spin = 4;
-      const hn = heightAtNet(b.x, b.y, b.vx, b.vy); if (hn < NET_H + 0.3) lob(b.x, b.y, -s * depth, BALL_R, Math.max(5, NET_H + 2.5), b);
+      // from right under the tape only a steep ball clears it: higher and shorter until it does
+      const nx = b.x - s * BALL_R; for (let k = 1; k < 12 && heightAtNet(nx, b.y, b.vx, b.vy) < NET_H + 0.3; k++) lob(b.x, b.y, -s * Math.max(0.5, depth * (1 - k * 0.08)), BALL_R, 5 + k * 0.2, b);
     } else if (this.touches === 1) {
       // the pass: up to the setting spot near the net
       kind = 'pass';
-      // a shank: a hard ball off the arms flies anywhere, and usually loses the point
-      if (r() < (hard ? 0.13 : 0.03) * err) {
+      // a shank: a hard ball off the arms flies anywhere, and usually loses the point. Likelier as a rally drags on
+      if (r() < (hard ? 0.13 : 0.03) * err + Math.max(0, this.rallyTouches - 14) * 0.008) {
         const tx = r() < 0.6 ? s * (8.5 + r() * 3) : -s * (1 + r() * 9);
         lob(b.x, b.y, tx, BALL_R, 2.6 + r() * 2.5, b); kind = 'shank';
       } else lob(b.x, b.y, s * clamp(1.4 + g() * 0.9 * err, 0.4, 6), 2.2, 4.6 + g() * 0.5 * err, b);
@@ -395,15 +399,15 @@ class Match {
         // a ball that never comes down to touch height (it is already below it): play it where it is
         if (!(tt < Infinity)) { tt = 0; x = b.x; }
         P.x = x; P.t = tt; P.n = nextN; P.spike = spike && tDown(b, 3.0) < Infinity;
-        // a hard hit: the defenders may simply not get there in time
         // a hard hit: the defenders may simply not get there in time. Decided once per ball, so a fresh read cannot fix it
         if (b.hard && nextN === 1) {
           const D = this.dig[t];
-          if (D.id !== this.rallyTouches) { D.id = this.rallyTouches; D.miss = this.rnd() > (this.lastKind === 'serve' ? 1 - (1 - L.dig) * 0.45 : L.dig); D.off = (this.rnd() < 0.5 ? -1 : 1) * (1.6 + this.rnd()); }
-          if (D.miss) P.x += D.off;
+          // long rallies wear the defence down, so they end (tired)
+          if (D.id !== this.rallyTouches) { D.id = this.rallyTouches; const tired = clamp(1 - (this.rallyTouches - 12) * 0.02, 0.4, 1); D.miss = this.rnd() > tired * (this.lastKind === 'serve' ? 1 - (1 - L.dig) * 0.45 : L.dig); D.off = (this.rnd() < 0.5 ? -1 : 1) * (1.6 + this.rnd()); }
         }
         const pl = this.plan[t];
-        if (!pl || pl.n !== nextN || Math.abs(pl.x - P.x) > 0.6) {
+        // a CPU defender's read of a hard ball stands: a second look would correct a misread
+        if (pl && b.hard && nextN === 1 && !pl.p.human) { pl.t = P.t; } else if (!pl || pl.n !== nextN || Math.abs(pl.x - P.x) > 0.6) {
           // whoever gets there first, never the player who touched last
           let best = null, bt = Infinity;
           for (const q of me) {
@@ -411,6 +415,8 @@ class Match {
             const tr = Math.abs(q.x - P.x) / SPEED + (q.human ? -0.05 : 0);
             if (tr < bt) { bt = tr; best = q; }
           }
+          // the misread moves only a CPU defender: a person makes their own mistakes
+          if (best && !best.human && b.hard && nextN === 1 && this.dig[t].miss) P.x += this.dig[t].off;
           this.plan[t] = best ? { p: best, x: P.x, t: P.t, n: nextN, spike: P.spike } : null;
           for (const c of this.ctl) if (c.team === t) this.pickCtl(c);
         } else { pl.x = P.x; pl.t = P.t; pl.spike = P.spike; }

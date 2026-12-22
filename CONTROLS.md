@@ -34,6 +34,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | Racing | (menus) | (menus) | | reset the car (R is a named extra for player 1) | | | driving: ↑ or W throttle, ↓ or S brake. Gamepad RT or A throttle, LT or B brake |
 | Air Hockey | dash | | | | | | each finger drives the mallet of its half |
 | Bumper Cars | boost | | | | | | gamepad boost also on RB and RT |
+| Volleyball | hit (hold and let go to serve) | jump (block or spike) | | | | | up also jumps |
 | Chess | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)

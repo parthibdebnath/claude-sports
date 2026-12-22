@@ -55,7 +55,8 @@ function playerInput(n, solo, out) {
   }
   const pads = solo ? [P[0], P[1]] : [P[i]];
   for (const p of pads) { if (p.x) x = p.x; a = a || p.a; if (p.j && !p.pj) jp = true; }
-  out.mx = x; out.ap = a && !held[i]; out.ar = !a && held[i]; out.a = a; out.b = jp;
+  // presses and releases stay set until a step has seen them (Game.update clears them): on a fast screen some frames run no step
+  out.mx = x; out.a = a; if (a && !held[i]) out.ap = true; if (!a && held[i]) out.ar = true; if (jp) out.b = true;
   held[i] = a;
   return out;
 }

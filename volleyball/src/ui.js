@@ -16,7 +16,7 @@ function helpText(two) {
   const I = Input;
   if (I.last === 'touch') return 'Drag on the left to run · Hit as the ball arrives, hold it to serve · Jump to block';
   if (I.last === 'pad') return 'Stick to run · A to hit (hold to serve) · B to jump and block';
-  if (two) return `P1: ${I.label('left')} ${I.label('right')} run, ${I.label('act')} hit, ${I.label('jump')} jump · P2: ${I.label('left2')} ${I.label('right2')}, ${I.label('act2')}, ${I.label('jump2')}`;
+  if (two) return `P1: ${I.label('left')} ${I.label('right')} run, ${I.label('act')} hit, ${I.label('jump')} jump · P2: ${I.label('left2')} ${I.label('right2')} run, ${I.label('act2')} hit, ${I.label('jump2')} jump`;
   return `${I.label('left2')} ${I.label('right2')} to run · ${I.label('act')} to hit as the ball arrives (hold to serve) · ${soloLab('jump', 'KeyK')} or ${I.label('up2')} to jump and block`;
 }
 
@@ -171,7 +171,7 @@ const UI = {
       <p><b>Hit.</b> Press ${I.label('act')} as the ball arrives. You pass with the first touch, set with the second, and on the third you send it over. Get under a high ball near the net and press Hit, and your player jumps to spike it at the top of the jump. Push towards the net while spiking to hit deep, away from it to hit short.</p>
       <p><b>Jump.</b> ${I.label('jump')} (or ${I.label('up')}) jumps. At the net it is a block: time it as their hitter swings.</p>
       <p><b>Serve.</b> Hold ${I.label('act')} to build power and let go. Low power floats high and safe, full power flies flat and hard but can go long or into the net. Push towards the net for a deep serve.</p>
-      <p><b>Your player.</b> With a CPU partner you control whichever of you plays the ball next, marked by the arrow. In a two-player team each of you keeps your own player.</p>
+      <p><b>Your player.</b> With a CPU partner you control whichever of you plays the ball next, marked by the arrow. When a spike comes at you, you keep the player you have, and your partner digs what lands nearer to them. In a two-player team each of you keeps your own player.</p>
       <p><b>Assist</b> (Settings) plays a low ball you did not press for, a little less cleanly. The ring on the sand shows where the ball comes down.</p>
       <p><b>Scoring.</b> Every rally scores a point. A set ends at the target with a two-point lead. The team that wins a rally serves, and partners take turns to serve.</p>
       <p><b>Keys.</b> One player: arrows or A D run, Space or J hits, K or ↑ jumps. Two players: P1 ${I.label('left')} ${I.label('right')}, ${I.label('act')}, ${I.label('jump')} · P2 ${I.label('left2')} ${I.label('right2')}, ${I.label('act2')}, ${I.label('jump2')}. ${I.label('pause')} pauses. <b>Gamepad:</b> stick, A hits, B jumps, Start pauses. <b>Touch:</b> drag on the left to run, Hit and Jump on the right.</p></div>
@@ -211,7 +211,7 @@ const UI = {
     return `<div class="center"><h2 class="hd">${head}</h2>
       <div class="table"><div class="trow"><i class="dot" style="background:${TEAM_COL[0][0]}"></i><span class="nm">${Game.names[0]}</span><b>${M.len.sets > 1 ? M.sets[0] : M.lastSet[0]}</b></div>
       <div class="trow"><i class="dot" style="background:${TEAM_COL[1][0]}"></i><span class="nm">${Game.names[1]}</span><b>${M.len.sets > 1 ? M.sets[1] : M.lastSet[1]}</b></div></div>
-      <p class="foot">${sets}. ${S.rallies} rallies, ${S.kills} kills, ${S.aces} aces, ${S.blocks} blocks. CPU: ${LEVELS[M.level].name}.</p>
+      <p class="foot">${sets}. ${[['rallies', 'rally'], ['kills', 'kill'], ['aces', 'ace'], ['blocks', 'block']].map(([k, one]) => S[k] + ' ' + (S[k] === 1 ? one : k)).join(', ')}. CPU: ${LEVELS[M.level].name}.</p>
       <nav class="list row"><button data-i data-act="${this.watching ? 'watch' : 'go'}"><b>${this.watching ? 'Watch again' : 'Play again'}</b></button><button data-i data-act="setup"><b>Change match</b></button>${FROM_RESORT ? '<button data-i data-act="resort"><b>Resort</b></button>' : '<button data-i data-act="quit"><b>Menu</b></button>'}</nav></div>`;
   },
   back_result() { this.act_quit(); },
