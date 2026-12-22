@@ -167,7 +167,7 @@ const UI = {
   row(k, name, val) { return `<div class="srow" data-i data-k="${k}"><span>${name}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${val}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`; },
   render_title() {
     return `<div class="title-wrap"><h1 class="logo"><span>Air</span><span>Hockey</span></h1>
-      <p class="tag">Neon air hockey. Play the CPU or a friend on the same screen, first to ${GOAL_OPTS[SETTINGS.goals]} wins.</p>
+      <p class="tag">Air hockey in the arcade. Play the CPU or a friend on the same screen, first to ${GOAL_OPTS[SETTINGS.goals]} wins.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Drag your mallet with a finger' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
   },
@@ -257,10 +257,11 @@ function frame(dt) {
 }
 function hud() {
   const G = Game, M = G.M;
+  scoreboard(G);
   if (M.phase === 'count') {
     const n = Math.ceil(COUNT_T - M.pt);
     if (n > 0) banner(NUM[n], '', M.pt - (COUNT_T - n), '#ffffff');
-    pill(G.hint, W / 2, H - 34, 'rgba(6,8,28,0.86)', '#e8f6ff');
+    pill(G.hint, W / 2, H - 34, 'rgba(16,10,34,.88)', '#f4f1ff');
   }
   if (G.msg) banner(G.msg.text, G.msg.sub, G.msg.t, G.msg.col);
   if (M.phase === 'play' && M.stuck > STUCK_T - 3) {
