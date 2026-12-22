@@ -253,7 +253,6 @@ The project is not linked to the repo, so a push does not deploy by itself. The 
 - Ideas not done: a league mode, a team editor, commentary text and a vertical camera orientation. Portrait phones get a rotate prompt, not a layout (see "Touch controls and low power"). The league, team editor and commentary are left out on purpose to keep the game simple, as are substitutions, extra time and linesmen.
 - Not measured on real devices: the touch changes and the low-power values below were set by reading code and by emulation, not by timing on a phone.
 - Not started: a Wikipedia race game (start article, target article, click links only). Planned as an M-sized idea in `notes.md` §3, with the API and attribution notes there.
-- Not started: Word bomb (a letter pair on a fuse, type a word containing it before the fuse burns out). Planned as an S–M idea in `notes.md` §3, with the word-list notes there.
 - Keep the work original (see "What it is"): new names, art and identity.
 
 ## Bowling (bowling)
@@ -808,6 +807,20 @@ Two tables, Lagoon and Night Flight. Built in December 2026. `node tests/logic.j
 - **Balance.** House scores beaten by person-like bots (30), Rookie, League, Pro: newcomer 73, 22, 3%, regular 83, 60, 32%, expert 93, 77, 63%.
 - Debug hook `window.__pinball`. localStorage keys start with `pinball.`.
 
+## Word Bomb (wordbomb)
+
+From the backlog entry on the branch `claude/nifty-ramanujan-m99o90`. Built in December 2026. `node tests/logic.js [N] [rules|people]` and `node tests/flows.js OUTDIR`.
+
+- **Word list.** `src/words.js` is made by `tools/words.js` from SCOWL sizes 10 to 60 (npm `wordlist-english`, only needed to remake it): 78,982 words of 3 to 15 letters, front-coded, deflated and in base64, 151 KB of the 280 KB page. That is why this game has a 320 KB budget instead of 150. `inflate()` in sim.js unpacks it in about 25 ms into one long string. The notice in words.js and `WORDS-LICENSE.txt` must stay: the licence asks for it.
+- **Letters.** `GRADES` holds the letter groups in three grades by how many words have them. Harder grades come sooner at higher levels. A group is never one that few common words fit.
+- **CPU.** It knows a share of the 11,000 common words (`know`), takes longer when few fit, and types letter by letter. `SKIP` in the tool keeps crude and grim words out of what the CPU and the hints say. People may type them.
+- **Rules.** Each word shortens the next fuse. A word of 8 letters or more (`LONG`) makes the next one a fifth shorter. One person's match ends when they are out.
+- **Typing.** `Typing` in ui.js listens before shared/core.js, but only while a match is on the screen, so P and Backspace type there and work the menus elsewhere. The keyboard on the screen shows for touch and gamepads. The scene is laid out again in the space above it (`Typing.h`).
+- **View.** One baked picture for the hut. Each player is baked once per mood (`MOOD`, `face()`), then only moved and squashed. The tiles are painted when the word changes.
+- **Balance.** Four-player games won by person-like bots: newcomer 47% against Rookie, regular 57% in the League, expert 52% against Pro. A game takes about four minutes.
+- **Not built.** Online play from the backlog entry.
+- Debug hook `window.__bomb`. localStorage keys start with `wordbomb.`.
+
 ## Volleyball (volleyball)
 
 Beach volleyball, two against two, seen from the side. Built and tested in December 2026, and the pilot for the art direction. `node tests/logic.js [N] [rules|cpu|people]` (plain Node, the three parts can run side by side) and `node tests/flows.js OUTDIR` from `volleyball/`.
@@ -904,6 +917,7 @@ Each budget is the first measured run rounded up, with the measurement in bracke
 | Ice Hockey | 16.7 / 33.4 ms | 2.9 ms | 22.4 ms | 131 KB |
 | American Football | 33.3 / 33.4 ms | 4.2 ms | 27.7 ms | 141 KB |
 | Ultimate Frisbee | 16.7 / 33.4 ms | 3.1 ms | 21.0 ms | 120 KB |
+| Word Bomb | 33.3 / 49.9 ms | 2.9 ms | 29 ms | 281 KB |
 | Pinball | 16.7 / 33.4 ms | 2.4 ms | 20 ms | 137 KB |
 | Car Football | 33.3 / 50 ms | 5 ms | 34 ms | 133 KB |
 | Water Slides | 33.3 / 50 ms | 5.3 ms | 32 ms | 133 KB |
@@ -942,6 +956,7 @@ Commands:
 - Water Slides: `node shared/tests/perf.js waterslides --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Car Football: `node shared/tests/perf.js carfootball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Pinball: `node shared/tests/perf.js pinball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
+- Word Bomb: `node shared/tests/perf.js wordbomb --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 320`
 - Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 110` (p95 is the shrinking phase, when the ground is drawn in full each frame)
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
@@ -952,7 +967,7 @@ Rules for every game: cap the canvas ratio with `fitCanvas`, run frames at the i
 
 The card pictures and the dusk sky are in `resort/src/art.js`, one function per game as `art(g, w, h)`. `resort/build.js` puts `shared/art.js`, `shared/figure.js` and that file into the page at `/*__ART__*/`, so open `site/index.html`, not `resort/src/index.html`. All of it is painted once per resize (about 350 ms on the 4x slowed phone profile), then the page idles.
 
-`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee, Basketball, Pool, Table Tennis, Curling, Sumo, Dodgeball, Skiing, Athletics, Water Slides, Car Football, Pinball). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
+`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee, Basketball, Pool, Table Tennis, Curling, Sumo, Dodgeball, Skiing, Athletics, Water Slides, Car Football, Pinball, Word Bomb). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
 
 **Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` (`copyGame`) adds `<script>window.RESORT = 1</script>` after `<head>` in each game page it copies into `site/`. With that flag (`FROM_RESORT` in each game's `ui.js`) the game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu, both going to `../index.html`. The flag survives a reload and works from disk. The standalone builds (`sevens-rush.vercel.app`, each game's own `index.html`) have no flag and show no resort link. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
 

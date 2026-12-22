@@ -12,7 +12,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const root = path.resolve(__dirname, '..'), site = path.join(root, 'site');
 const games = !process.argv.includes('--no-games');
 // games that their own build.js turns into one index.html
-const ONE_FILE = ['bowling', 'courts', 'golf', 'racing', 'airhockey', 'discgolf', 'bumper', 'chess', 'volleyball', 'icehockey', 'football', 'frisbee', 'basketball', 'pool', 'tabletennis', 'curling', 'sumo', 'dodgeball', 'skiing', 'athletics', 'waterslides', 'carfootball', 'pinball'];
+const ONE_FILE = ['bowling', 'courts', 'golf', 'racing', 'airhockey', 'discgolf', 'bumper', 'chess', 'volleyball', 'icehockey', 'football', 'frisbee', 'basketball', 'pool', 'tabletennis', 'curling', 'sumo', 'dodgeball', 'skiing', 'athletics', 'waterslides', 'carfootball', 'pinball', 'wordbomb'];
 
 if (games) {
   // sevens-rush/web needs terser and clean-css from sevens-rush/node_modules (npm install there)
