@@ -75,10 +75,10 @@ const GAMES = [
   { id: 'bumper', name: 'Bumper Cars', sub: 'Knock rivals off the arena', tags: ['1–2 players', 'CPU drivers'], bg: '#3a1d4a', art: bumper },
   { id: 'chess', name: 'Chess', sub: 'A quiet game in the lounge', tags: ['1–2 players', 'CPU rivals'], bg: '#6b4a2f', art: chess },
   { id: 'volleyball', name: 'Volleyball', sub: 'Beach two against two', tags: ['1–2 players', 'CPU rivals'], bg: '#d39a4a', art: volleyball },
+  { id: 'icehockey', name: 'Ice Hockey', sub: 'Sticks, skates and pucks', tags: ['1–2 players', 'CPU rivals'], bg: '#5d88b8', art: hockey },
 ];
 const SOON = [
   ['American Football', 'Plays from the line', '#4b6b2c', gridiron], ['Ultimate Frisbee', 'End-zone runs', '#2d7f8a', frisbee],
-  ['Ice Hockey', 'Sticks, skates and pucks', '#5d88b8', hockey],
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 const last = store.get('resort.last');

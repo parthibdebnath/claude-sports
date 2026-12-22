@@ -35,6 +35,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | Air Hockey | dash | | | | | | each finger drives the mallet of its half |
 | Bumper Cars | boost | | | | | | gamepad boost also on RB and RT |
 | Volleyball | hit (hold and let go to serve) | jump (block or spike) | | | | | up also jumps |
+| Ice Hockey | pass, switch skater without the puck, face-off | hold and let go to shoot, check without the puck | | | | | |
 | Chess | pick up, put down | let go of the piece | take back | hint | | | the arrows move a square cursor; one key set for both players |
 
 ## Rules for a new game (or a new action)

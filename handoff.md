@@ -613,6 +613,31 @@ Built and tested (December 2026). `node tests/logic.js` (plain Node) and `node t
 - Debug hook `window.__chess` (`Game`, `UI`, `Eng`, `Brain`, `LEVELS`, `L`, `sqXY`, `sqAt`, and `SX`/`SY` getters). localStorage keys start with `chess.` (settings, setup, game, stats).
 - Tests: `logic.js` (plain Node) checks perft on six standard positions (start to depth 5, 4,865,609), make/unmake over 60 random games (position, keys and kings), FEN, notation (disambiguation, castling, promotion, en passant, mate), castling rules, en passant rules including the pinned case, the four promotions, every way a game ends, mates in one and two, taking a hanging queen, a timed search stopping in time, and the levels against each other. `flows.js` covers menus and settings, clicks, a drag, the keyboard cursor, the CPU answering from its worker, take-back by key and button, a hint, pause and a hidden page, the saved game after a reload, resigning and the record, a two-player fool's mate with the board turning, promotion to a knight with the keyboard, key mashing, a phone (taps as Black, landscape) and the resort link.
 
+## The team-game kit (shared/sport.js)
+
+Everything around a two-button team game that is not the game itself, so each new sport is only its rules, art and feel. Ice Hockey was the first to use it.
+
+- `shared/sport.html` is the page shell, `shared/sport-build.js` the build (`build(dir, name, desc)`), `shared/sport.js` the code. Load order: core, art, figure, base, sim, sport, render, ui.
+- base.js declares `GAME` (name, tag, debug hook, button names, `modes` with the team of each person, setup `rows`, setting `toggles`, `keys`, help `tips()`), `ST`, `SETTINGS` and `Sfx`. render.js declares `Fx` and sets `View.onResize`. ui.js declares `Game` (`start`, `startDemo`, `update`, `draw`, `result`) and calls `boot()`.
+- A match needs `ctl: [{n, team, cur, in}]`, `tick()` and a `phase` that ends at `'over'`. `runMatch` feeds input and runs the steps. Presses stay set until a step has seen them, because a 240 Hz screen draws frames that run no step.
+- `Touch.name(a, b)` renames the two buttons for the moment. `scoreboard`, `marker`, `helmet` and `baked` are shared drawing.
+- `shared/tests/sport.js` holds the browser checks every kit game shares.
+
+## Ice Hockey (icehockey)
+
+Three skaters and a CPU keeper a side. Built in December 2026. `node tests/logic.js [N] [rules|cpu|people]` (plain Node, the parts can run side by side) and `node tests/flows.js OUTDIR`.
+
+- **Rink.** 46 × 22 m with rounded corners (`boards()` gives the distance and normal). Goal lines at ±19 with play behind the nets. No offside, icing or penalties. Three periods (1, 2 or 3 minutes), then sudden death. A shot already on its way at the horn counts.
+- **Phases.** `face` (the puck drops after a random wait, the first press after it wins, an early press costs 0.75 s) → `play` → `goal` or `horn` → `over`.
+- **Skating.** Thrust 15 m/s², top speed 7.8 m/s, slow glide. The carrier and a winding-up shooter are slower.
+- **Buttons.** `a` passes to the mate pointed at (`target`, led in `send`) or switches skater. `b` held winds up a shot (`shoot`, 17 to 28 m/s) and released near the arrival of a pass is a one-timer (`hot`, 0.35 s). Without the puck `b` lunges: a hit puts the other one down for 0.95 s, a miss costs 0.75 s.
+- **Keeper.** Sees the puck late (`gr`), slides at `gk` m/s, stops what reaches its body and sometimes more (`glove`). It covers slow pucks, then passes out or clears.
+- **CPU.** One hunts the puck, one marks, one minds the slot (`rank`). With the puck: one runs ahead across the ice, one trails.
+- **Balance.** Wins of human-like bots against Rookie, League, Pro (14 matches each, so rough): newcomer 93, 7, 7%, regular 100, 71, 29%, expert 100, 86, 71%. A person's own team-mates and keeper are always League.
+- **Drawing.** The ice, far boards and crowd are one baked picture that `layer()` copies pixel for pixel. A scaled copy doubled the frame time. Skate marks are cut into that picture. Skaters are drawn 1.42 times life size so that they read on a phone.
+- **Traps.** `render.js` loads after `shared/sport.js` because it sets `View.onResize`. Clear every skater's `human` at a face-off before handing them out, or a person can end up with nobody.
+- Debug hook `window.__ice`. localStorage keys start with `icehockey.`.
+
 ## Volleyball (volleyball)
 
 Beach volleyball, two against two, seen from the side. Built and tested in December 2026, and the pilot for the art direction. `node tests/logic.js [N] [rules|cpu|people]` (plain Node, the three parts can run side by side) and `node tests/flows.js OUTDIR` from `volleyball/`.
@@ -666,7 +691,7 @@ Every game and the hub follow one art direction (`notes.md` §7): a warm key lig
 
 - `shared/art.js` declares one global, `Art`: `noise`, `shade` (lighter warm, darker violet, takes only `#rgb` or `#rrggbb`), `grain`, `grad`, `glow`, `vignette`, trees, crowds, lit balls (`ball`), pooled effects (`puffs`), and the HUD parts `plate`, `txt`, `banner` and `prompt`. Functions marked "bake" allocate, so call them only while building a cached layer. A game must not declare its own `Art` (Bumper Cars calls its cache `Pic`).
 - `shared/figure.js` adds jointed people to `Art`: `person`, `solve`, `fig`, `shadow`, `stick`, `hoop`. The world is x right, y up the screen, so a game with y down the page negates y and the heading. Below 52 px per metre a figure is drawn with fewer strokes. Load it after `art.js`.
-- Users: Soccer, Tennis and Badminton, Bowling, Disc Golf and the hub load both files. Mini Golf, Air Hockey, Bumper Cars, Racing and Chess load `art.js` only. Volleyball has its own earlier copy.
+- Users: Soccer, Tennis and Badminton, Bowling, Disc Golf, Ice Hockey and the hub load both files. Mini Golf, Air Hockey, Bumper Cars, Racing and Chess load `art.js` only. Volleyball has its own earlier copy.
 
 How each game keeps the richer scenes cheap:
 
@@ -706,6 +731,7 @@ Each budget is the first measured run rounded up, with the measurement in bracke
 | Disc Golf | 16.7 / 50 ms (old 16.7 / 33.4) | 7.3 ms (old 5.5) | 24 ms (old 24) | 147 KB |
 | Chess | 16.7 / 16.7 ms | 1.3 ms | 13.9 ms (old 11.7) | 122 KB |
 | Volleyball | 16.7 / 33.3 ms | 2.5 ms | 17.9 ms | 119 KB |
+| Ice Hockey | 16.7 / 33.4 ms | 2.9 ms | 22.4 ms | 131 KB |
 
 Bowling's idle CPU rose to as much as 9.6%, over its 5% limit. The build limits below were raised to fit the kit. The time limits were left alone, so Bowling, Racing and Disc Golf can fail them in the container.
 
@@ -719,6 +745,7 @@ Commands:
 
 - Chess: `node shared/tests/perf.js chess --p50-ms 17 --p95-ms 20 --js-ms 3 --idle-cpu 2 --heap-mb 16 --max-kb 130` (the gameplay window drags a piece round while Pro thinks in its worker)
 - Volleyball: `node shared/tests/perf.js volleyball --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 130`
+- Ice Hockey: `node shared/tests/perf.js icehockey --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 145`
 - Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 110` (p95 is the shrinking phase, when the ground is drawn in full each frame)
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
@@ -729,11 +756,11 @@ Rules for every game: cap the canvas ratio with `fitCanvas`, run frames at the i
 
 The card pictures and the dusk sky are in `resort/src/art.js`, one function per game as `art(g, w, h)`. `resort/build.js` puts `shared/art.js`, `shared/figure.js` and that file into the page at `/*__ART__*/`, so open `site/index.html`, not `resort/src/index.html`. All of it is painted once per resize (about 350 ms on the 4x slowed phone profile), then the page idles.
 
-`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball) and smaller "coming soon" cards (American Football, Ultimate Frisbee, Ice Hockey). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
+`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey) and smaller "coming soon" cards (American Football, Ultimate Frisbee). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
 
 **Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` (`copyGame`) adds `<script>window.RESORT = 1</script>` after `<head>` in each game page it copies into `site/`. With that flag (`FROM_RESORT` in each game's `ui.js`) the game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu, both going to `../index.html`. The flag survives a reload and works from disk. The standalone builds (`sevens-rush.vercel.app`, each game's own `index.html`) have no flag and show no resort link. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
 
-**Build.** `node resort/build.js` rebuilds Soccer's `web/`, and the `index.html` of every game listed in `ONE_FILE` (bowling, courts, golf, racing, airhockey, discgolf, bumper, chess, volleyball). Skip that with `--no-games`. It then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`, without its dotfiles) and `<game>/index.html` for each `ONE_FILE` game. About 1.4 MB in total. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
+**Build.** `node resort/build.js` rebuilds Soccer's `web/`, and the `index.html` of every game listed in `ONE_FILE` (bowling, courts, golf, racing, airhockey, discgolf, bumper, chess, volleyball, icehockey). Skip that with `--no-games`. It then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`, without its dotfiles) and `<game>/index.html` for each `ONE_FILE` game. About 1.4 MB in total. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
 
 **Deploy.** The resort has no deploy target yet. A natural choice is a new Vercel project serving `site/`. That is the owner's decision, and `sevens-rush.vercel.app` stays as it is.
 

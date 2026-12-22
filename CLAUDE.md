@@ -14,6 +14,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `bumper/`: "Bumper Cars", a bumper car arena where the last car on the platform wins the round, 1 or 2 people plus CPU drivers. One build output, `bumper/index.html`. No online play.
 - `chess/`: "Chess", chess against a CPU player at three levels or two people on one device, with take-backs, hints and a saved game. One build output, `chess/index.html`. No online play.
 - `volleyball/`: "Volleyball", beach volleyball two against two, 1 or 2 people plus CPU players. One build output, `volleyball/index.html`. No online play.
+- `icehockey/`: "Ice Hockey", three skaters and a keeper a side, 1 or 2 people plus CPU players. One build output, `icehockey/index.html`. No online play.
+- `shared/sport.js`, `shared/sport.html`, `shared/sport-build.js`: the menus, two-button input, touch stick, scoreboard and loop for team games (Ice Hockey so far). See "The team-game kit" below.
 - `shared/net.js`: online play between devices (WebRTC, one device hosts). Soccer, bowling and racing concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`), a static server (`serve.js`) that the other tests reuse and the performance test (`perf.js`).
 - `shared/core.js`: what canvas games have in common (input, audio synth, storage, loop, canvas sizing). Every game except Soccer and the courts game (tennis and badminton) concatenates it first. See "Shared core" below.
 - `shared/art.js` and `shared/figure.js`: the drawing kit (one global, `Art`) behind the look every game shares: light from the upper right, violet shadows, outlined jointed people, textured surfaces and HUD plates. Use it for all new art. See `handoff.md` → "The drawing kit and the art direction".
@@ -26,7 +28,7 @@ Each game is named for its sport, plainly (Soccer, Bowling, Chess), at the owner
 
 ## Guidelines for every session
 
-Read these before changing anything. They keep eleven games built by different sessions feeling like one resort.
+Read these before changing anything. They keep twelve games built by different sessions feeling like one resort.
 
 1. **Orient first.** Read this file, `prompt.md` (the owner's roadmap), `notes.md` (options already given) and the `handoff.md` section of the game you are touching. Run `git log --oneline -10`: other sessions and the owner commit here too, sometimes as patches.
 2. **Controls follow `CONTROLS.md`.** Every action gets a role (a main, b second or back, x and y extras, hold, l / r pair). Build key maps with `stdKeys()`, so Space and J are always the main action, K always the second, Shift only ever sprint-style holding, Esc/P/Start pause, and two people on one keyboard split into W A S D + Space/F/G and arrows + . / Enter. Hints read the real binding, never a hard-coded key name. Add every new game to `shared/tests/controls.js`.
@@ -88,6 +90,7 @@ node discgolf/build.js                   # discgolf/src -> discgolf/index.html
 node bumper/build.js                     # bumper/src -> bumper/index.html
 node chess/build.js                      # chess/src -> chess/index.html
 node volleyball/build.js                 # volleyball/src -> volleyball/index.html
+node icehockey/build.js                  # shared/sport.js + icehockey/src -> icehockey/index.html
 node resort/build.js [--no-games]        # rebuilds every game (unless --no-games), then assembles site/
 node shared/tests/serve.js site 8080     # try the whole resort at http://127.0.0.1:8080/
 
@@ -109,6 +112,8 @@ node tests/logic.js [N]                  # chess/: perft, make/unmake, notation,
 node tests/flows.js OUTDIR               # chess/: menus, clicks, drag, keyboard cursor, CPU worker, undo, hint, saved game, promotion, mate, two players, phone; expect "flows ok"
 node tests/logic.js [N] [part]           # volleyball/: flight, net, touches, serves, scoring, CPU levels and human-like bots (plain Node; parts rules, cpu, people can run side by side); expect "logic ok"
 node tests/flows.js OUTDIR               # volleyball/: menus, serve, run, jump, pass, pause, result, two players in both modes, phone, resort link; expect "flows ok"
+node tests/logic.js [N] [part]           # icehockey/: rink, puck, goals, passes, shots, checks, face-offs, periods, CPU levels and human-like bots (plain Node; parts rules, cpu, people can run side by side); expect "logic ok"
+node tests/flows.js OUTDIR               # icehockey/: shared/tests/sport.js plus a face-off, pass, shot and check by keyboard; expect "flows ok"
 # racing's tests do not cover two players or online play
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
 node shared/tests/controls.js            # repo root, after the builds: every game's key map follows CONTROLS.md; expect "controls ok"
@@ -182,6 +187,14 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - `sim.js` has no DOM: step `1/120` s, `x` along the court with the net at 0, `y` up. The ball has no drag, so `tDown`, `lob` and `drive` are exact. Keep it that way, because the CPU, the auto-jump and the landing ring all rely on it.
 - CPU spike speed (`pace` in `LEVELS`) decides whether a person can defend. Rerun the `people` part of `tests/logic.js` after touching levels.
 - Debug hook `window.__volley`, storage prefix `volleyball.`. Details are in `handoff.md`.
+
+### The team-game kit (`shared/sport.js`) and Ice Hockey (icehockey)
+
+- Build order (`shared/sport-build.js`): core → art → figure → the game's base → sim → `shared/sport.js` → render → ui, inside `shared/sport.html`. `ui.js` calls `boot({...})` last.
+- The kit owns the menus, `playerInput` (`{x, y, a, ap, ar, b, bp, br}`, y down the screen, presses held until a step sees them), the touch stick and buttons, `runMatch`, `scoreboard`, `marker`, `helmet` and `baked`. The game gives `GAME` (base.js), `Fx` (render.js) and `Game` (ui.js). The contract is at the top of `shared/sport.js`.
+- Shared browser checks are in `shared/tests/sport.js`. Each game's `tests/flows.js` calls it with its own extra checks.
+- Ice Hockey: `sim.js` has no DOM, step `1/120` s, metres, `y` down the screen. A match's rules, CPU and keeper are all in `Match`. A person's team-mates and keeper always play at League level. Rerun the `people` part of `tests/logic.js` after touching `LEVELS` or shooting.
+- Debug hook `window.__ice`, storage prefix `icehockey.`. Details are in `handoff.md`.
 
 ### Bowling (bowling)
 
