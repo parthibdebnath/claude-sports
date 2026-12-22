@@ -1,5 +1,8 @@
 // render.js: the course (drawn once into an offscreen layer), moving parts, balls, aim guide and HUD. Everything is drawn in code
-// The view is a flat top-down map. View holds a 2x3 matrix from metres to screen pixels, turned a quarter turn on tall screens
+// The ground is a flat top-down map (View holds a 2x3 matrix from metres to screen pixels, turned a quarter turn on tall screens), so
+// aiming stays exact. Anything with height is drawn shifted up the page by LIFT per metre, which reads as a three-quarter view.
+// Light comes from the upper right, as in every game of the resort (shared/art.js)
+const LIFT = 0.55, WALL = 0.42, SLAB = 0.75;   // wall height above the turf and how far the course stands above the garden, metres
 
 let cv, ctx, W = 0, H = 0, DPR = 1, layer = null, lctx = null;
 let PX = 0, PY = 0, WX = 0, WY = 0; // last results of proj() and unproj() / dirToWorld()
@@ -25,6 +28,10 @@ function dirToWorld(dx, dy) {
   WX = (View.d * dx - View.c * dy) / det; WY = (-View.b * dx + View.a * dy) / det;
 }
 const setWorld = g => g.setTransform(DPR * View.a, DPR * View.b, DPR * View.c, DPR * View.d, DPR * View.e, DPR * View.f);
+// the same map for things at height z
+const setAt = (g, z) => g.setTransform(DPR * View.a, DPR * View.b, DPR * View.c, DPR * View.d, DPR * View.e, DPR * (View.f - z * LIFT * View.s));
+// the ground offset of a shadow cast by something z metres tall (down the page and left), written to SX, SY in world units
+let SX = 0, SY = 0; function cast(z) { dirToWorld(-z * 0.55 * View.s, z * 0.4 * View.s); SX = WX; SY = WY; }
 const setScreen = g => g.setTransform(DPR, 0, 0, DPR, 0, 0);
 
 // fit the hole between the HUD above and the prompt below, turning it when that makes it bigger
@@ -43,87 +50,92 @@ function layout(h) {
 // ---------- the static layer: backdrop, fairway, walls, hazards, tee, cup and flag
 function polyPath(g, P) { g.beginPath(); addPoly(g, P); }
 function addPoly(g, P) { P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
+// a solid shape: its sides from height z0 to z1, then its top. path(g) traces it on the ground
+function solid(g, path, z0, z1, side, top, lw) {
+  const n = Math.max(1, Math.ceil((z1 - z0) * LIFT * View.s * DPR)); g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = side; if (lw) g.lineWidth = lw;
+  for (let i = 0; i < n; i++) { setAt(g, z0 + (z1 - z0) * i / n); path(g); if (lw) g.stroke(); else g.fill(); }
+  setAt(g, z1); path(g); g.fillStyle = g.strokeStyle = top; if (lw) g.stroke(); else g.fill(); setWorld(g);
+}
+const THEMES = [   // lawn, two trees, flowers: the garden changes from hole to hole
+  { lawn: '#5f9a4a', t: ['#4f9a48', '#6fae4a'], f: ['#ff8fb1', '#ffd23f', '#fffaf0'] },
+  { lawn: '#6a9a48', t: ['#e88aa8', '#5aa050'], f: ['#ffd9e6', '#ff6a8a', '#ffffff'] },
+  { lawn: '#7f9a45', t: ['#e0803a', '#c9a13a'], f: ['#ff6a3d', '#ffd23f', '#fff1d6'] },
+];
+function garden(g, h, r) {
+  const T = THEMES[h.id % 3], s = clamp(Math.min(W, H) / 9, 44, 96), n1 = Art.noise(4 + h.id), n2 = Art.noise(9), [x0, y0, x1, y1] = h.bounds;
+  setScreen(g); g.fillStyle = Art.grad(g, 0, H, W, 0, Art.shade(T.lawn, -0.42), Art.shade(T.lawn, -0.08), Art.shade(T.lawn, 0.14)); g.fillRect(0, 0, W, H);
+  Art.grain(g, 0, 0, W, H, 2.5, (x, y) => (n1(x / 90, y / 70) - 0.5) * 0.8 + (n2(x / 5, y / 9) - 0.5) * 0.6, '#f5ee9c', '#143048', 0.3);
+  // the footprint of the course on the screen, so nothing grows through it
+  let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { proj(x, y); ax = Math.min(ax, PX); ay = Math.min(ay, PY); bx = Math.max(bx, PX); by = Math.max(by, PY); }
+  // a stepping-stone path wandering past the course
+  const py = by + s * 0.85 < H - 6 ? by + s * 0.85 : ay - s * 0.75, sand = q => { g.strokeStyle = q ? '#d8bd8a' : 'rgba(50,24,60,.25)'; g.lineWidth = s * (q ? 0.42 : 0.5); g.lineCap = 'round'; g.beginPath(); for (let x = -20; x <= W + 20; x += 20) g.lineTo(x, py + Math.sin(x / 130 + h.id) * s * 0.14 + (q ? 0 : 2)); g.stroke(); }; sand(0); sand(1);
+  for (let x = r() * 20; x < W; x += s * 0.42) { const y = py + Math.sin(x / 130 + h.id) * s * 0.14, w = s * (0.13 + r() * 0.03); g.fillStyle = 'rgba(60,30,60,.35)'; g.beginPath(); g.ellipse(x - 1.5, y + 2, w, w * 0.62, 0, 0, TAU); g.fill(); g.fillStyle = Art.shade('#b9ab9c', (r() - 0.4) * 0.3); g.beginPath(); g.ellipse(x, y, w, w * 0.62, 0, 0, TAU); g.fill(); }
+  // tufts and flowers, then bushes, trees and lanterns from the back of the garden to the front
+  const free = (x, y, m) => (x < ax - m || x > bx + m || y < ay - m * 0.7 || y > by + m * 0.9);
+  for (let i = 0; i < W * H / 2600; i++) { const x = r() * W, y = r() * H; if (!free(x, y, 26) || Math.abs(y - py) < s * 0.35) continue; if (r() < 0.6) { g.strokeStyle = Art.shade(T.lawn, r() < 0.5 ? 0.3 : -0.3); g.lineWidth = 1.2; g.beginPath(); for (const d of [-3, 0, 3]) { g.moveTo(x, y); g.lineTo(x + d, y - 5 - r() * 3); } g.stroke(); } else { const c = T.f[r() * 3 | 0]; for (let k = 0; k < 4; k++) { const fx = x + (r() - 0.5) * 18, fy = y + (r() - 0.5) * 12; g.fillStyle = 'rgba(40,20,60,.3)'; g.fillRect(fx - 2, fy + 1, 3, 2); g.fillStyle = c; g.beginPath(); g.arc(fx, fy, 2, 0, TAU); g.fill(); } } }
+  const it = []; for (let i = 0; i < 420 && it.length < 60; i++) { const x = r() * W, y = r() * (H + s * 0.6), k = r(), m = k < 0.5 ? s * 0.65 : s * 0.4, tall = k < 0.5 ? s * (1 + r() * 0.5) : s * 0.4; if (!free(x, y, m) || (y > by && y - tall * 0.95 < by + 14 && x > ax - m && x < bx + m) || Math.abs(y - py) < s * 0.3 || it.some(q => Math.hypot(q[0] - x, (q[1] - y) * 1.5) < m * 0.95)) continue; it.push([x, y, k, tall]); }
+  it.sort((p, q) => p[1] - q[1]);
+  for (const [x, y, k, t] of it) {
+    g.fillStyle = 'rgba(30,12,56,.34)'; g.beginPath(); g.ellipse(x - t * 0.22, y + t * 0.05, t * 0.42, t * 0.14, -0.15, 0, TAU); g.fill();
+    if (k < 0.5) Art.tree(g, x, y, t, T.t[k < 0.25 ? 0 : 1], r);
+    else if (k < 0.9) { const c = k < 0.7 ? '#4b8c46' : '#5f9e4e'; for (const [o, l, q] of [[0, -0.4, 1], [0.12, 0, 0.85], [0.3, 0.28, 0.5]]) for (const d of [-0.32, 0, 0.32]) { g.fillStyle = Art.shade(c, l); g.beginPath(); g.arc(x + (d + o * 0.4) * t, y - t * (0.28 + (d ? 0 : 0.14) + o * 0.4), t * 0.3 * q, 0, TAU); g.fill(); } if (k > 0.75) for (let i = 0; i < 6; i++) { g.fillStyle = T.f[i % 3]; g.beginPath(); g.arc(x + (r() - 0.5) * t * 0.9, y - t * (0.15 + r() * 0.5), 2.4, 0, TAU); g.fill(); } }
+    else { g.fillStyle = '#8d8798'; g.fillRect(x - t * 0.1, y - t * 0.7, t * 0.2, t * 0.7); g.fillStyle = '#c9c2cf'; g.fillRect(x + t * 0.01, y - t * 0.7, t * 0.09, t * 0.7); Art.glow(g, x, y - t * 0.92, t * 1.3, '#ffd98a', 0.4); g.fillStyle = '#ffe9a8'; g.fillRect(x - t * 0.17, y - t * 1.06, t * 0.34, t * 0.34); g.fillStyle = '#6f687d'; g.beginPath(); g.moveTo(x - t * 0.36, y - t * 1.04); g.lineTo(x, y - t * 1.38); g.lineTo(x + t * 0.36, y - t * 1.04); g.fill(); g.fillRect(x - t * 0.24, y - t * 0.74, t * 0.48, t * 0.08); }
+  }
+}
 function buildLayer(h) {
-  const g = lctx, def = h.def, [x0, y0, x1, y1] = h.bounds;
-  let seed = h.id * 7919 + 13; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  setScreen(g);
-  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0e2d33'); bg.addColorStop(1, '#07161a');
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#d6fff0';
-  for (let i = 0; i < 90; i++) { g.globalAlpha = 0.06 + rnd() * 0.22; g.beginPath(); g.arc(rnd() * W, rnd() * H, 0.6 + rnd() * 1.5, 0, TAU); g.fill(); }
-  g.globalAlpha = 1;
-  setWorld(g); g.lineJoin = 'round';
-  // the rough around the course
-  polyPath(g, def.poly); g.strokeStyle = 'rgba(20,84,46,0.5)'; g.lineWidth = 2.4; g.stroke();
-  // fairway with mowing stripes and a shade along the walls
-  polyPath(g, def.poly); g.fillStyle = '#2f9a57'; g.fill();
-  g.save(); polyPath(g, def.poly); g.clip();
-  g.fillStyle = 'rgba(255,255,255,0.055)'; for (let x = Math.floor(x0); x < x1; x += 2) g.fillRect(x, y0, 1, y1 - y0);
-  polyPath(g, def.poly); g.strokeStyle = 'rgba(0,40,20,0.35)'; g.lineWidth = 0.9; g.stroke();
-  // slopes: chevrons point the way the ball is pushed
-  def.slopes && h.terrain.filter(z => z.kind === 3).forEach((z, k) => {
-    polyPath(g, def.slopes[k].p); g.fillStyle = 'rgba(10,70,40,0.22)'; g.fill();
-    const ang = Math.atan2(z.ay, z.ax); g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 0.07;
-    for (let gx = z.minx + 0.6; gx < z.maxx; gx += 1.2) for (let gy = z.miny + 0.6; gy < z.maxy; gy += 1.2) {
-      if (!inZone(z, gx, gy)) continue;
-      g.save(); g.translate(gx, gy); g.rotate(ang); g.beginPath(); g.moveTo(-0.22, -0.2); g.lineTo(0.12, 0); g.lineTo(-0.22, 0.2); g.stroke(); g.restore();
-    }
+  const g = lctx, def = h.def, [x0, y0, x1, y1] = h.bounds, r = Art.rng(h.id * 31 + 13), n1 = Art.noise(5), n2 = Art.noise(12), out = q => polyPath(q, def.poly), S = Art.shade;
+  garden(g, h, r); setWorld(g); g.lineJoin = 'round';
+  // the course stands on a plinth: its long shadow, stone sides, then the timber wall. Only the part outside the outline shows
+  cast(SLAB + WALL); g.save(); g.translate(SX, SY); out(g); g.fillStyle = g.strokeStyle = 'rgba(30,12,56,.42)'; g.lineWidth = 0.9; g.stroke(); g.fill(); g.restore();
+  // everything in the plinth is lower than the turf, so heights run from -SLAB
+  solid(g, out, -SLAB, 0.02, '#7d6f86', '#a79bab', 0.98); g.save(); setAt(g, -SLAB * 0.5); out(g); g.strokeStyle = 'rgba(40,18,60,.0)'; g.restore(); solid(g, out, -0.1, WALL, '#7a4a30', '#b97e4c', 0.86); setAt(g, WALL); out(g); g.strokeStyle = '#dca86c'; g.lineWidth = 0.7; g.stroke();
+  // wood grain and pegs along the cap, and a sunlit edge
+  out(g); g.setLineDash([0.05, 0.42]); g.strokeStyle = 'rgba(94,48,30,.55)'; g.lineWidth = 0.68; g.stroke(); g.setLineDash([]); out(g); g.strokeStyle = 'rgba(255,236,196,.55)'; g.lineWidth = 0.42; g.stroke(); out(g); g.strokeStyle = '#d39c61'; g.lineWidth = 0.34; g.stroke(); setWorld(g);
+  // the turf, seen inside the outline: mown stripes, nap, a cool edge under the wall and the wall's cast shadow
+  g.save(); out(g); g.clip(); g.fillStyle = '#3f9f55'; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.fillStyle = 'rgba(255,250,170,.13)'; for (let x = Math.floor(x0); x < x1; x += 2) g.fillRect(x, y0, 1, y1 - y0);
+  setScreen(g); let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (const [x, y] of [[x0, y0], [x1, y1]]) { proj(x, y); ax = Math.min(ax, PX); ay = Math.min(ay, PY); bx = Math.max(bx, PX); by = Math.max(by, PY); }
+  const k = View.s; Art.grain(g, ax, ay, bx - ax, by - ay, 2, (x, y) => (n1(x / k * 0.6, y / k * 0.6) - 0.5) * 0.6 + (n2(x / k * 9, y / k * 12) - 0.5) * 0.6, '#f0f5a0', '#08304a', 0.3);
+  g.fillStyle = Art.grad(g, ax, by, bx, ay, 'rgba(30,14,80,.24)', 'rgba(0,0,0,0)', 'rgba(255,236,160,.22)'); g.fillRect(ax, ay, bx - ax, by - ay); setWorld(g);
+  // slopes: a lit and a shaded side, chevrons pointing the way the ball is pushed
+  def.slopes && h.terrain.filter(z => z.kind === 3).forEach((z, q) => {
+    const ang = Math.atan2(z.ay, z.ax), cx = (z.minx + z.maxx) / 2, cy = (z.miny + z.maxy) / 2, l = Math.abs(Math.cos(ang)) * (z.maxx - z.minx) / 2 + Math.abs(Math.sin(ang)) * (z.maxy - z.miny) / 2, dx = Math.cos(ang) * l, dy = Math.sin(ang) * l;
+    polyPath(g, def.slopes[q].p); g.fillStyle = Art.grad(g, cx - dx, cy - dy, cx + dx, cy + dy, 'rgba(255,248,170,.42)', 'rgba(120,160,80,.05)', 'rgba(16,20,80,.42)'); g.fill();
+    g.lineCap = 'round'; for (let gx = z.minx + 0.6; gx < z.maxx; gx += 1.2) for (let gy = z.miny + 0.6; gy < z.maxy; gy += 1.2) { if (!inZone(z, gx, gy)) continue; g.save(); g.translate(gx, gy); g.rotate(ang); for (const [c, o] of [['rgba(20,30,60,.35)', 0.04], ['rgba(255,255,240,.62)', 0]]) { g.strokeStyle = c; g.lineWidth = 0.08; g.beginPath(); g.moveTo(-0.2 + o, -0.2 + o); g.lineTo(0.1 + o, o); g.lineTo(-0.2 + o, 0.2 + o); g.stroke(); } g.restore(); }
   });
+  // sunk hazards: the far lip throws a shadow in, the near lip catches the sun
+  const pit = (P, w) => { g.save(); polyPath(g, P); g.clip(); cast(0.28); g.beginPath(); g.rect(x0 - 9, y0 - 9, x1 - x0 + 18, y1 - y0 + 18); const o = P.map(p => [p[0] + SX, p[1] + SY]); addPoly(g, o); g.fillStyle = 'rgba(40,14,60,.34)'; g.fill('evenodd'); g.restore(); polyPath(g, P); g.strokeStyle = w; g.lineWidth = 0.09; g.stroke(); };
   for (const P of def.sand || []) {
-    polyPath(g, P); g.fillStyle = '#e3c47c'; g.fill();
-    const z = mkZone(1, P);
-    for (let i = 0; i < 70; i++) {
-      const x = z.minx + rnd() * (z.maxx - z.minx), y = z.miny + rnd() * (z.maxy - z.miny); if (!inZone(z, x, y)) continue;
-      g.fillStyle = rnd() < 0.5 ? '#c9a55c' : '#f4deaa'; g.beginPath(); g.arc(x, y, 0.025 + rnd() * 0.03, 0, TAU); g.fill();
-    }
-    polyPath(g, P); g.strokeStyle = 'rgba(120,80,20,0.55)'; g.lineWidth = 0.06; g.stroke();
+    const z = mkZone(1, P); polyPath(g, P); g.fillStyle = Art.grad(g, z.minx, z.maxy, z.maxx, z.miny, '#c99a5e', '#efd193', '#fbe6b4'); g.fill();
+    g.save(); polyPath(g, P); g.clip(); g.lineWidth = 0.04; for (let y = z.miny - 0.5; y < z.maxy + 0.5; y += 0.24) for (const [c, o] of [['rgba(150,96,50,.4)', 0], ['rgba(255,250,225,.6)', 0.06]]) { g.strokeStyle = c; g.beginPath(); for (let x = z.minx; x <= z.maxx + 0.2; x += 0.2) g.lineTo(x, y + o + Math.sin(x * 1.7 + y * 0.6) * 0.12); g.stroke(); } g.restore(); pit(P, '#8cc060');
   }
   for (const P of def.water || []) {
-    const z = mkZone(2, P), wg = g.createLinearGradient(0, z.miny, 0, z.maxy); wg.addColorStop(0, '#3593e6'); wg.addColorStop(1, '#1b5aa8');
-    polyPath(g, P); g.fillStyle = wg; g.fill();
-    g.save(); polyPath(g, P); g.clip(); g.strokeStyle = 'rgba(180,225,255,0.4)'; g.lineWidth = 0.05;
-    for (let y = z.miny + 0.4; y < z.maxy; y += 0.55) for (let x = z.minx + 0.3 + (Math.round(y * 2) % 2) * 0.5; x < z.maxx; x += 1.0) { g.beginPath(); g.arc(x, y, 0.22, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
-    g.restore();
-    polyPath(g, P); g.strokeStyle = '#a5d8ff'; g.lineWidth = 0.07; g.stroke();
+    const z = mkZone(2, P); polyPath(g, P); g.fillStyle = Art.grad(g, z.minx, z.maxy, z.maxx, z.miny, '#1c5fa6', '#2f98c9', '#7fdcdf'); g.fill();
+    g.save(); polyPath(g, P); g.clip(); for (let i = 0; i < 46; i++) { const x = lerp(z.minx, z.maxx, r()), y = lerp(z.miny, z.maxy, r()), w = 0.1 + r() * 0.3; g.strokeStyle = r() < 0.5 ? 'rgba(255,255,245,.6)' : 'rgba(20,50,130,.3)'; g.lineWidth = 0.035; g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y - 0.07, x + w, y); g.stroke(); }
+    // lily pads
+    for (let i = 0; i < 4; i++) { const x = lerp(z.minx + 0.3, z.maxx - 0.3, r()), y = lerp(z.miny + 0.3, z.maxy - 0.3, r()), q = 0.15 + r() * 0.1, a = r() * TAU; g.fillStyle = 'rgba(12,30,80,.4)'; g.beginPath(); g.arc(x - 0.05, y + 0.06, q, 0, TAU); g.fill(); g.fillStyle = i % 2 ? '#5fb85a' : '#7ccb62'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, q, a, a + 5.6); g.fill(); if (i === 1) { g.fillStyle = '#ffb3cf'; g.beginPath(); g.arc(x, y, 0.08, 0, TAU); g.fill(); g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(x, y, 0.035, 0, TAU); g.fill(); } } g.restore(); pit(P, '#cfc3b4');
   }
-  g.restore();
+  // the wall's own shadow on the turf, from the edges that stand between it and the sun
+  cast(WALL); g.beginPath(); g.rect(x0 - 9, y0 - 9, x1 - x0 + 18, y1 - y0 + 18); addPoly(g, def.poly.map(p => [p[0] + SX, p[1] + SY])); g.fillStyle = 'rgba(26,12,70,.34)'; g.fill('evenodd');
+  out(g); g.strokeStyle = 'rgba(16,20,60,.3)'; g.lineWidth = 0.24; g.stroke(); g.restore();
   if (def.bridge) {
-    const [bx0, by0, bx1, by1] = def.bridge;
-    g.fillStyle = '#a8763f'; g.fillRect(bx0 - 0.1, by0, bx1 - bx0 + 0.2, by1 - by0);
-    g.strokeStyle = 'rgba(60,35,15,0.55)'; g.lineWidth = 0.04; g.beginPath();
-    for (let x = bx0 + 0.3; x < bx1; x += 0.35) { g.moveTo(x, by0); g.lineTo(x, by1); }
-    g.stroke(); g.strokeStyle = '#6b4a35'; g.lineWidth = 0.1; g.strokeRect(bx0 - 0.1, by0, bx1 - bx0 + 0.2, by1 - by0);
+    const [a, b, c, d] = def.bridge; g.fillStyle = 'rgba(26,12,70,.4)'; cast(0.25); g.fillRect(a + SX, b + SY, c - a, d - b);
+    g.fillStyle = '#b98350'; g.fillRect(a - 0.1, b, c - a + 0.2, d - b); for (let x = a - 0.1; x < c + 0.05; x += 0.35) { g.fillStyle = S('#c08a55', (r() - 0.5) * 0.35); g.fillRect(x, b, 0.33, d - b); g.fillStyle = 'rgba(60,28,40,.55)'; g.fillRect(x + 0.32, b, 0.03, d - b); g.fillStyle = 'rgba(255,240,205,.4)'; g.fillRect(x + 0.27, b, 0.04, d - b); for (const y of [b + 0.12, d - 0.12]) { g.fillStyle = '#5b3424'; g.beginPath(); g.arc(x + 0.16, y, 0.03, 0, TAU); g.fill(); } }
+    for (const y of [b, d]) solid(g, q => { q.beginPath(); q.moveTo(a - 0.1, y); q.lineTo(c + 0.1, y); }, 0, 0.16, '#6b3f2a', '#e0ac70', 0.1);
   }
-  // solid islands and bumper posts, with a drop shadow
-  for (const P of def.blocks || []) {
-    g.save(); g.translate(0.12, 0.18); polyPath(g, P); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fill(); g.restore();
-    polyPath(g, P); g.fillStyle = '#9b7a5e'; g.fill(); g.strokeStyle = '#c9a57f'; g.lineWidth = 0.12; g.stroke();
-  }
-  for (const [x, y, r] of def.posts || []) {
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 0.1, y + 0.15, r, 0, TAU); g.fill();
-    const pg = g.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r); pg.addColorStop(0, '#f6ead0'); pg.addColorStop(1, '#a58c62');
-    g.fillStyle = pg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-  }
-  // the outer wall: only the half outside the outline shows, so the ball touches its inner face
-  g.save(); g.beginPath(); g.rect(x0 - 3, y0 - 3, x1 - x0 + 6, y1 - y0 + 6); addPoly(g, def.poly); g.clip('evenodd');
-  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 14; g.shadowOffsetY = 4;
-  polyPath(g, def.poly); g.strokeStyle = '#6b4a35'; g.lineWidth = 0.8; g.stroke();
-  g.shadowColor = 'transparent';
-  polyPath(g, def.poly); g.strokeStyle = '#c28f5c'; g.lineWidth = 0.45; g.stroke();
-  polyPath(g, def.poly); g.strokeStyle = '#e8bd8a'; g.lineWidth = 0.12; g.stroke();
-  g.restore();
-  // tee and cup
-  g.fillStyle = 'rgba(255,255,255,0.16)'; g.beginPath(); g.arc(h.tee[0], h.tee[1], 0.5, 0, TAU); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 0.04; g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.1)'; g.beginPath(); g.arc(h.cx, h.cy, 0.9, 0, TAU); g.fill();
-  g.fillStyle = '#05100a'; g.beginPath(); g.arc(h.cx, h.cy, CUP, 0, TAU); g.fill();
-  g.strokeStyle = '#dfeadb'; g.lineWidth = 0.05; g.stroke();
-  // the flag stands up the page whatever the view's turn
-  setScreen(g); proj(h.cx, h.cy);
-  const fl = Math.max(20, Math.min(70, View.s * 1.5));
-  g.strokeStyle = '#f4f4f4'; g.lineWidth = 2; g.beginPath(); g.moveTo(PX, PY); g.lineTo(PX, PY - fl); g.stroke();
-  g.fillStyle = '#ff4f6a'; g.beginPath(); g.moveTo(PX, PY - fl); g.lineTo(PX + fl * 0.5, PY - fl * 0.82); g.lineTo(PX, PY - fl * 0.64); g.closePath(); g.fill();
+  // hedges in timber boxes, and bumper posts, back ones first
+  const rot = View.b !== 0, far = p => rot ? p[0] : p[1];
+  for (const P of def.blocks || []) { cast(0.45); g.save(); g.translate(SX, SY); polyPath(g, P); g.fillStyle = 'rgba(26,12,70,.4)'; g.fill(); g.restore(); const pa = q => polyPath(q, P); solid(g, pa, 0, 0.3, '#7a4a30', '#a86f44'); setAt(g, 0.3); pa(g); g.strokeStyle = '#e0ac70'; g.lineWidth = 0.1; g.stroke(); g.save(); pa(g); g.clip(); const z = mkZone(1, P); for (const [l, o, q] of [[-0.35, 0, 1], [0, 0.05, 0.8], [0.3, 0.11, 0.42]]) { const rr2 = Art.rng(7); g.fillStyle = S('#4f9a48', l); for (let x = z.minx; x < z.maxx + 0.2; x += 0.24) for (let y = z.miny; y < z.maxy + 0.2; y += 0.24) { dirToWorld(o * View.s, -o * View.s); g.beginPath(); g.arc(x + (rr2() - 0.5) * 0.12 + WX, y + (rr2() - 0.5) * 0.12 + WY, 0.19 * q, 0, TAU); g.fill(); } } g.restore(); setWorld(g); }
+  for (const [x, y, q] of (def.posts || []).slice().sort((p, o) => far(p) - far(o))) { const c = z => o => { o.beginPath(); o.arc(x, y, z, 0, TAU); }; cast(0.5); g.fillStyle = 'rgba(26,12,70,.4)'; g.beginPath(); g.arc(x + SX * 0.6, y + SY * 0.6, q, 0, TAU); g.fill(); solid(g, c(q), 0, 0.34, '#c23a4c', '#ff6a6a'); solid(g, c(q), 0.34, 0.48, '#c9bccb', '#fffaf0'); setAt(g, 0.48); c(q * 0.5)(g); g.fillStyle = '#ff6a6a'; g.fill(); setWorld(g); }
+  // tee mat and cup
+  cast(0.06); g.save(); g.translate(h.tee[0], h.tee[1]); if (rot) g.rotate(-Math.PI / 2); g.fillStyle = 'rgba(26,12,70,.35)'; g.fillRect(-0.56, -0.44, 1.05, 1.02); g.fillStyle = '#2b6f8a'; g.fillRect(-0.5, -0.5, 1, 1); g.strokeStyle = 'rgba(255,252,235,.85)'; g.lineWidth = 0.05; g.strokeRect(-0.42, -0.42, 0.84, 0.84); g.restore();
+  g.fillStyle = 'rgba(255,252,200,.18)'; g.beginPath(); g.arc(h.cx, h.cy, 0.95, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,255,240,.4)'; g.lineWidth = 0.04; g.setLineDash([0.16, 0.12]); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#140a1c'; g.beginPath(); g.arc(h.cx, h.cy, CUP, 0, TAU); g.fill(); setScreen(g); proj(h.cx, h.cy); const cr = CUP * View.s, fx = PX, fy = PY; g.save(); g.beginPath(); g.arc(fx, fy, cr, 0, TAU); g.clip(); g.fillStyle = '#5b4a3e'; g.fillRect(fx - cr, fy - cr, cr * 2, cr * 2); g.fillStyle = '#140a1c'; g.beginPath(); g.arc(fx, fy + cr * 0.4, cr, 0, TAU); g.fill(); g.restore(); g.strokeStyle = '#fffdf2'; g.lineWidth = Math.max(1.5, View.s * 0.05); g.beginPath(); g.arc(fx, fy, cr, 0, TAU); g.stroke();
+  // the flag stands up the page whatever the view's turn, with its shadow on the turf
+  const fl = Math.max(26, Math.min(84, View.s * 1.7)), pole = (dx, dy, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + dx, fy + dy); g.stroke(); }; g.lineCap = 'round'; pole(-fl * 0.6, fl * 0.42, 'rgba(26,12,70,.35)', 3); g.fillStyle = 'rgba(26,12,70,.35)'; g.beginPath(); g.moveTo(fx - fl * 0.6, fy + fl * 0.42); g.lineTo(fx - fl * 0.2, fy + fl * 0.5); g.lineTo(fx - fl * 0.42, fy + fl * 0.29); g.fill();
+  pole(0, -fl, Art.OUT, 4.5); pole(0, -fl, '#fffaf0', 2.2); g.beginPath(); g.moveTo(fx + 1, fy - fl); g.quadraticCurveTo(fx + fl * 0.3, fy - fl * 1.04, fx + fl * 0.56, fy - fl * 0.86); g.quadraticCurveTo(fx + fl * 0.3, fy - fl * 0.78, fx + 1, fy - fl * 0.6); g.closePath(); g.strokeStyle = Art.OUT; g.lineWidth = 2.6; g.stroke(); g.fillStyle = Art.grad(g, fx, 0, fx + fl * 0.56, 0, '#d92f55', '#ff5a72', '#ff9a8a'); g.fill(); if (fl > 34) { g.fillStyle = '#fff'; g.font = `900 ${fl * 0.24}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(G_HOLE(h)), fx + fl * 0.19, fy - fl * 0.8); }
+  Art.vignette(g, W, H, 0.4);
 }
+const G_HOLE = h => HOLES.indexOf(h.def) + 1;
 
 // ---------- the live scene: the cached layer, then everything that moves
 function drawScene(G) {
@@ -134,16 +146,15 @@ function drawScene(G) {
   if (h.nr) {
     pose(h, G.ball.tick, View.mv); const m = View.mv;
     for (let r = 0; r < h.nr; r++) {
-      const o = r * 13, slide = h.rects[r].slide;
-      for (let pass = 0; pass < 2; pass++) {
-        ctx.beginPath();
-        for (let i = 0; i < 4; i++) { const x = m[o + 2 * i] + (pass ? 0 : 0.07), y = m[o + 2 * i + 1] + (pass ? 0 : 0.11); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-        ctx.closePath();
-        if (!pass) { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill(); }
-        else { ctx.fillStyle = slide ? '#ffb637' : '#ff5d73'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 0.04; ctx.stroke(); }
-      }
-      if (!slide) { ctx.fillStyle = '#3a1020'; ctx.beginPath(); ctx.arc(m[o + 11], m[o + 12], 0.17, 0, TAU); ctx.fill(); }
+      const o = r * 13, slide = h.rects[r].slide, arm = () => { ctx.beginPath(); for (let i = 0; i < 4; i++) { const x = m[o + 2 * i], y = m[o + 2 * i + 1]; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); };
+      // its shadow on the turf, sides, top, then a lit edge. Blades are painted boards, sliders are striped gates
+      cast(0.5); ctx.save(); ctx.translate(SX * 0.7, SY * 0.7); arm(); ctx.fillStyle = 'rgba(26,12,70,.38)'; ctx.fill(); ctx.restore();
+      solid(ctx, arm, 0, 0.38, slide ? '#a8561f' : '#9c2a48', slide ? '#ffb637' : '#ff6276'); setAt(ctx, 0.38); arm(); ctx.save(); ctx.clip();
+      const ux = m[o + 2] - m[o], uy = m[o + 3] - m[o + 1], vx = m[o + 6] - m[o], vy = m[o + 7] - m[o + 1], long = Math.hypot(ux, uy) > Math.hypot(vx, vy), lx = long ? ux : vx, ly = long ? uy : vy, qx = long ? vx : ux, qy = long ? vy : uy;
+      ctx.strokeStyle = '#fff6e2'; ctx.lineWidth = 0.17; ctx.beginPath(); for (let i = 0.5; i < 9; i++) { const t = i / 9, d = 0.07; ctx.moveTo(m[o] + lx * (t - d) - qx * 0.1, m[o + 1] + ly * (t - d) - qy * 0.1); ctx.lineTo(m[o] + lx * (t + d) + qx * 1.1, m[o + 1] + ly * (t + d) + qy * 1.1); } ctx.stroke(); ctx.restore();
+      arm(); ctx.strokeStyle = 'rgba(255,244,214,.8)'; ctx.lineWidth = 0.04; ctx.stroke(); setWorld(ctx);
     }
+    for (let r = 0; r < h.nr; r++) if (!h.rects[r].slide) { const o = r * 13, hub = q => g => { g.beginPath(); g.arc(m[o + 11], m[o + 12], q, 0, TAU); }; solid(ctx, hub(0.27), 0.38, 0.62, '#6b3f2a', '#ffd23f'); setAt(ctx, 0.62); hub(0.12)(ctx); ctx.fillStyle = '#fff6d0'; ctx.fill(); setWorld(ctx); }
   }
   if (G.players.length) {
     G.players.forEach((p, i) => { if (i !== G.cur && !p.done && p.str > 0) drawBall(p.x, p.y, p.color, 0.5); });
@@ -153,23 +164,21 @@ function drawScene(G) {
   }
   setScreen(ctx);
 }
+// a lit ball, baked per colour and size, standing on its shadow
+const Balls = {};
 function drawBall(x, y, col, a) {
-  ctx.globalAlpha = a;
-  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.arc(x + 0.05, y + 0.08, R, 0, TAU); ctx.fill();
-  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.035; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(x - 0.05, y - 0.06, R * 0.28, 0, TAU); ctx.fill();
-  ctx.globalAlpha = 1;
+  const r = R * View.s, key = col + '|' + Math.round(r * 4), c = Balls[key] || (Balls[key] = Art.ball(r, DPR, col, null, 1.2)), d = r * 2 + 4;
+  setScreen(ctx); proj(x, y); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(26,12,70,.42)'; ctx.beginPath(); ctx.ellipse(PX - r * 0.55, PY + r * 0.42, r * 1.15, r * 0.72, -0.5, 0, TAU); ctx.fill();
+  ctx.drawImage(c, PX - d / 2, PY - d / 2 - r * 0.25, d, d); ctx.globalAlpha = 1; setWorld(ctx);
 }
 // dots along the preview path: the first leg bright, the bounce dimmer
 function drawGuide(pv, n, short) {
   let left = short ? 3 : 1e9;
-  ctx.fillStyle = '#fffbe0';
   for (let s = 0; s < n - 1; s++) {
     const ax = pv[2 * s], ay = pv[2 * s + 1], bx = pv[2 * s + 2], by = pv[2 * s + 3], len = Math.hypot(bx - ax, by - ay);
     if (len < 1e-6) continue;
     for (let t = 0.35; t < len && left > 0; t += 0.42, left -= 0.42) {
-      ctx.globalAlpha = s ? 0.4 : 0.9; ctx.beginPath(); ctx.arc(ax + (bx - ax) * t / len, ay + (by - ay) * t / len, 0.055, 0, TAU); ctx.fill();
+      const x = ax + (bx - ax) * t / len, y = ay + (by - ay) * t / len; ctx.globalAlpha = s ? 0.5 : 1; ctx.fillStyle = 'rgba(30,14,60,.5)'; ctx.beginPath(); ctx.arc(x - 0.02, y + 0.03, 0.08, 0, TAU); ctx.fill(); ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(x, y, 0.062, 0, TAU); ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
@@ -187,50 +196,33 @@ function drawChips(G) {
   ctx.textBaseline = 'middle';
   for (let i = 0; i < n; i++) {
     const p = ps[i], x = sx + i * (cw + gap), cur = i === G.cur && G.phase !== 'over', ink = cur ? '#1a1030' : '#f1f7f2';
-    ctx.fillStyle = cur ? 'rgba(255,210,63,0.96)' : 'rgba(8,24,22,0.84)'; rr(x, y, cw, ch, 10); ctx.fill();
-    ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x + 12, y + 14, 5, 0, TAU); ctx.fill();
-    ctx.textAlign = 'left'; ctx.font = `700 12px ${FONT}`; ctx.fillStyle = ink; ctx.fillText(fitText(p.name, cw - 66), x + 22, y + 14);
+    Art.plate(ctx, x, y, cw, ch, p.color, 6, cur ? '#ffd23f' : '#16183a'); if (cur) { ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x + 6, y, cw - 8, ch * 0.46); }
+    ctx.textAlign = 'left'; ctx.font = `700 12px ${FONT}`; ctx.fillStyle = ink; ctx.fillText(fitText(p.name, cw - 56), x + 13, y + 14);
     const t = cardTotal(p.card), played = p.card.some(v => v != null);
-    ctx.font = `600 11px ${FONT}`; ctx.fillStyle = cur ? '#3a3050' : '#9db8a8';
-    ctx.fillText(played ? `Total ${t} (${relText(t - cardPar(p.card))})` : 'Total -', x + 10, y + 29);
+    ctx.font = `600 11px ${FONT}`; ctx.fillStyle = cur ? '#3a3050' : '#aeb2e6';
+    ctx.fillText(played ? `Total ${t} (${relText(t - cardPar(p.card))})` : 'Total -', x + 13, y + 29);
     ctx.textAlign = 'right'; ctx.font = `900 20px ${FONT}`; ctx.fillStyle = ink; ctx.fillText(p.str ? String(p.str) : '·', x + cw - 10, y + 20);
   }
 }
 function drawHoleInfo(G) {
   const h = G.h, compact = W < 700;
-  ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#e6f5ec';
+  Art.plate(ctx, compact ? 4 : 6, compact ? 3 : 6, compact ? W - 62 : 122, compact ? 23 : 50, null, 6); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#f4f1ff';
   if (compact) { ctx.font = `700 12px ${FONT}`; ctx.fillText(fitText(`Hole ${G.hole + 1}/${HOLE_COUNT} · ${h.name} · Par ${h.par} · Limit ${strokeLimit(h.par)}`, W - 70), 10, 14); }
   else {
     ctx.font = `800 13px ${FONT}`; ctx.fillText(`HOLE ${G.hole + 1} / ${HOLE_COUNT}`, 12, 16);
-    ctx.font = `600 11px ${FONT}`; ctx.fillStyle = '#9db8a8'; ctx.fillText(fitText(`Par ${h.par} · Limit ${strokeLimit(h.par)}`, 112), 12, 32);
+    ctx.font = `600 11px ${FONT}`; ctx.fillStyle = '#aeb2e6'; ctx.fillText(fitText(`Par ${h.par} · Limit ${strokeLimit(h.par)}`, 112), 12, 32);
     ctx.fillText(fitText(h.name, 112), 12, 46);
   }
 }
 function meter(x, y, w, hgt, v, label, col) {
-  ctx.fillStyle = 'rgba(8,24,22,0.84)'; rr(x - 6, y - 22, w + 12, hgt + 30, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(22,24,58,.92)'; rr(x - 6, y - 22, w + 12, hgt + 30, 10); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.14)'; rr(x, y, w, hgt, hgt / 2); ctx.fill();
   ctx.fillStyle = col; rr(x, y, Math.max(hgt, w * v), hgt, hgt / 2); ctx.fill();
   ctx.fillStyle = '#f1f7f2'; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(label, x, y - 11);
 }
-function banner(text, sub, t, col) {
-  const a = clamp(t * 4, 0, 1), sc = 1 + Math.max(0, 0.25 - t) * 1.6;
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, H * 0.42); ctx.scale(sc, sc);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const fs = Math.min(92, W / Math.max(6, text.length) * 1.5);
-  ctx.font = `italic 900 ${fs}px ${FONT}`;
-  ctx.lineWidth = fs * 0.12; ctx.strokeStyle = '#0a2018'; ctx.strokeText(text, 0, 0);
-  ctx.shadowColor = col; ctx.shadowBlur = 24; ctx.fillStyle = col; ctx.fillText(text, 0, 0);
-  ctx.shadowBlur = 0;
-  if (sub) { ctx.font = `700 ${Math.max(14, fs * 0.28)}px ${FONT}`; ctx.lineWidth = 5; ctx.strokeText(sub, 0, fs * 0.72); ctx.fillStyle = '#fff'; ctx.fillText(sub, 0, fs * 0.72); }
-  ctx.restore();
-}
-function prompt(text) {
-  ctx.font = `700 ${W < 600 ? 13 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const w = ctx.measureText(text).width + 28, y = H - 30;
-  ctx.fillStyle = 'rgba(8,24,22,0.85)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill();
-  ctx.fillStyle = '#f1f7f2'; ctx.fillText(text, W / 2, y);
-}
+function banner(text, sub, t, col) { Art.banner(ctx, W, H, text, sub, t, col, 1, 0.42); }
+function prompt(text) { Art.prompt(ctx, W, text, H - 30); }
 function notice(text) {
   ctx.font = `700 ${W < 600 ? 13 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = ctx.measureText(text).width + 28, y = H * 0.3;
