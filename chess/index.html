@@ -1554,7 +1554,7 @@ const UI = {
   back_main() { this.show('title'); },
   act_continue() { const g = this.saved(); if (!g) return; this.paused = false; Game.start({ mode: g.mode | 0, level: clamp(g.level | 0, 0, 2), human: g.human ? 1 : 0 }, g.uci); Input.clear(); this.show(null); },
   // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
-  act_resort() { location.href = '../index.html'; },
+  act_resort() { location.href = window.RESORT; },
   act_setup() { this.show('setup'); },
   act_help() { this.show('help'); },
   act_settings() { this.show('settings'); },
@@ -1598,7 +1598,7 @@ const UI = {
   render_pause() {
     const it = [['resume', 'Resume']];
     if (Game.canUndo()) it.push(['undo', 'Take back a move']);
-    it.push(['resign', Game.mode === 0 ? 'Resign' : `Resign for ${Game.pos.side ? 'Black' : 'White'}`], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'New game, same setup'], ['quit', 'Save and quit to menu']);
+    it.push(['resign', Game.mode === 0 ? 'Resign' : `Resign for ${Game.pos.side ? 'Black' : 'White'}`], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'New game, same setup'], ['quit', 'Save and quit to menu']); if (FROM_RESORT) it.push(['resort', 'Back to the resort']);
     return `<div class="side"><h2 class="hd">Paused</h2><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav></div>`;
   },
   back_pause() { this.act_resume(); },

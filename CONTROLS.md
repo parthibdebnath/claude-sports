@@ -26,6 +26,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 
 | Game | a | b | x | y | hold | l / r | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| The island (`world/`) | go in, talk, pat the dog | hop | the map (or M) | | run | | W A S D or arrows walk. A click or a tap walks to that place. Pushing the touch stick past its ring runs |
 | Soccer | pass | shoot | lob | through ball | sprint | switch player (Q or E) | own engine (`sevens-rush/src/engine.js`, `KEYMAPS`), keys can be rebound |
 | Tennis and Badminton | hit (smash when high) | lob (drop shot when pulling back) | | | | | own engine (`courts/src/core.js`, `KEYMAPS`) |
 | Bowling | set, then hold and let go to bowl | step back | | | | | |

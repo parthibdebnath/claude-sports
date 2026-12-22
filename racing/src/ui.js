@@ -147,7 +147,7 @@ const UI = {
   },
   back_main() { this.show('title'); },
   // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
-  act_resort() { Sfx.silence(); location.href = '../index.html'; },
+  act_resort() { Sfx.silence(); location.href = window.RESORT; },
   act_setup() { this.show('setup'); },
   act_menu() { this.show('main'); },
   act_help() { this.show('help'); },
@@ -195,7 +195,7 @@ const UI = {
   },
   render_pause() {
     const g = Net.role === 'guest', it = g ? [['resume', 'Back to the race'], ['help', 'How to drive'], ['settings', 'Settings'], ['quit', 'Leave the race']]
-      : [['resume', 'Resume'], ['restart', 'Restart race'], ['help', 'How to drive'], ['settings', 'Settings'], ['quit', Net.role === 'host' ? 'End the online race' : 'Quit to menu']];
+      : [['resume', 'Resume'], ['restart', 'Restart race'], ['help', 'How to drive'], ['settings', 'Settings'], ['quit', Net.role === 'host' ? 'End the online race' : 'Quit to menu'], ...(FROM_RESORT && !Net.role ? [['resort', 'Back to the resort']] : [])];
     const foot = g ? 'The race goes on while this menu is open.' : Net.role === 'host' ? 'Everyone else is paused too.' : '';
     return `<div class="side"><h2 class="hd">${g ? 'Menu' : 'Paused'}</h2><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav>${foot ? `<p class="foot">${foot}</p>` : ''}</div>`;
   },

@@ -811,7 +811,7 @@ const UI = {
     return `<div class="side"><h1 class="logo small"><span>${GAME.name}</span></h1>${this.list(it)}<p class="foot">${GAME.best ? GAME.best() : st.played ? `Won against the CPU on this device: ${st.won} of ${st.played}` : 'No games against the CPU yet on this device'}</p></div>`;
   },
   back_main() { this.show('title'); },
-  act_resort() { location.href = '../index.html'; },   // spelled out so that it also works from disk
+  act_resort() { location.href = window.RESORT; },   // spelled out so that it also works from disk
   act_setup() { this.show('setup'); }, act_menu() { this.show('main'); }, act_help() { this.show('help'); }, act_settings() { this.show('settings'); },
   begin(watch) { this.paused = false; this.watching = watch; Fx.clear(); Input.clear(); clearHeld(); Game.start(this.setup, watch); this.show(null); },
   act_go() { this.begin(false); }, act_watch() { this.begin(true); }, act_restart() { this.begin(this.watching); },
@@ -824,7 +824,7 @@ const UI = {
   act_back() { this.show(this.paused ? 'pause' : 'main'); }, back_help() { this.act_back(); }, back_settings() { this.act_back(); },
   render_settings() { return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${GAME.toggles.map(t => this.row(t.k, t.name, SETTINGS[t.k] ? 'On' : 'Off')).join('')}<button data-i data-act="back" class="go">Done</button></div></div>`; },
   pause() { if (this.screen || !Game.m) return; this.paused = true; clearHeld(); this.show('pause'); },
-  render_pause() { return `<div class="side"><h2 class="hd">Paused</h2>${this.list([['resume', 'Resume'], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'Restart'], ['quit', 'Quit to menu']])}</div>`; },
+  render_pause() { return `<div class="side"><h2 class="hd">Paused</h2>${this.list([['resume', 'Resume'], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'Restart'], ['quit', 'Quit to menu'], ...(FROM_RESORT ? [['resort', 'Back to the resort']] : [])])}</div>`; },
   back_pause() { this.act_resume(); },
   act_resume() { this.paused = false; Input.clear(); clearHeld(); this.show(null); },
   act_quit() { this.paused = this.watching = false; Fx.clear(); Game.startDemo(); this.show('main'); },

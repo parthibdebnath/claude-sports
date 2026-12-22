@@ -602,7 +602,7 @@ Object.assign(Art, (() => {
     const J = f.J, P = f.P, L = f.look, K = f.kit; let i, j;
     for (i = 0; i < N; i++) { pt(J[i * 3], J[i * 3 + 1], J[i * 3 + 2], O); P[i * 4] = O[0]; P[i * 4 + 1] = O[1]; P[i * 4 + 2] = O[2]; P[i * 4 + 3] = O[3]; }
     const k = P[51] * f.s, w = Math.max(2, k * .125), ol = Math.max(.8, Math.min(2.4, k * .03)), D = n => P[n * 4 + 2], dark = shade(L.skin, -.2), hi = shade(L.skin, .35);
-    lo = k < 52; DEP[0] = (D(1) + D(2)) / 2; DEP[1] = (D(4) + D(5)) / 2; DEP[2] = D(16) * .4 + D(12) * .6; DEP[3] = D(13) - .02; DEP[4] = (D(7) + D(8)) / 2; DEP[5] = (D(10) + D(11)) / 2;
+    lo = k < (f.lo || 52); DEP[0] = (D(1) + D(2)) / 2; DEP[1] = (D(4) + D(5)) / 2; DEP[2] = D(16) * .4 + D(12) * .6; DEP[3] = D(13) - .02; DEP[4] = (D(7) + D(8)) / 2; DEP[5] = (D(10) + D(11)) / 2;
     if (DEP[3] > DEP[2]) DEP[3] = DEP[2] - .001;
     for (i = 1; i < 6; i++) { const v = ORD[i]; for (j = i - 1; j >= 0 && DEP[ORD[j]] < DEP[v]; j--) ORD[j + 1] = ORD[j]; ORD[j + 1] = v; }
     let behind = true;
@@ -612,7 +612,7 @@ Object.assign(Art, (() => {
         const o = n * 3; limb(g, P, o, o + 1, o + 2, w * 1.08, ol, behind ? dark : L.skin, behind ? null : hi, behind ? shade(K.shorts, -.25) : K.shorts, K.long ? .98 : .55, K.sock);
         const x = P[(o + 2) * 4], y = P[(o + 2) * 4 + 1], t = (14 + n) * 4; g.beginPath(); g.moveTo(x, y); g.lineTo(P[t], P[t + 1]); if (!lo) { g.strokeStyle = OUT; g.lineWidth = w * .95 + ol * 2; g.stroke(); } g.strokeStyle = K.shoe || '#f4efe6'; g.lineWidth = w * .95; g.stroke();
       } else if (n === 2) { torso(g, P, k, ol, K); behind = false; }
-      else if (n === 3) head(g, f, P, k, ol);
+      else if (n === 3) head(g, f, P, k, ol, pt);
       else { const o = n === 4 ? 6 : 9; if (n === 5 && f.tool && behind) f.tool(g, f, pt); limb(g, P, o, o + 1, o + 2, w * .82, ol, behind ? dark : L.skin, behind ? null : hi, behind ? shade(K.arm || K.shirt, -.25) : K.arm || K.shirt, K.sleeve || .55, K.glove); if (n === 5 && f.tool && !behind) f.tool(g, f, pt); }
     }
   }
@@ -637,10 +637,10 @@ Object.assign(Art, (() => {
     if (K.trim && !lo) { g.beginPath(); g.moveTo(x(a), y(a) + k * .06); g.lineTo(x(12), y(12) + k * .09); g.lineTo(x(b), y(b) + k * .06); g.strokeStyle = K.trim; g.lineWidth = Math.max(1, k * .035); g.stroke(); }
     if (K.num && k > 26 && wd > k * .2) { g.font = `900 ${k * .25 | 0}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = K.numCol || '#fff'; g.fillText(K.num, cx, cy + k * .03); }
   }
-  function head(g, f, P, k, ol) {
+  function head(g, f, P, k, ol, pt) {
     const x = P[52], y = P[53], r = k * .155, L = f.look, K = f.kit;
     // which way the face points on screen: sideways (sx, in radii) and towards the camera (to)
-    const px = P[52], pz = P[54]; pt3(f, P); const sx = FC[0], to = FC[1], back = to < -.25, side = Math.abs(sx) > .5;
+    const px = P[52], pz = P[54]; pt3(f, P, pt); const sx = FC[0], to = FC[1], back = to < -.25, side = Math.abs(sx) > .5;
     g.lineWidth = ol; g.strokeStyle = OUT; g.fillStyle = L.hair;
     if (L.style === 'pony') { g.beginPath(); g.ellipse(x - sx * r * 1.1, y + r * (back ? .5 : .15), r * .42, r * .75, sx * .5, 0, T); if (!back) { g.fill(); g.stroke(); } }
     if (L.style === 'bun') { g.beginPath(); g.arc(x - sx * r * .6, y - r * .95, r * .45, 0, T); g.fill(); g.stroke(); }
@@ -665,7 +665,8 @@ Object.assign(Art, (() => {
   }
   // the facing direction from the shoulders: across the screen (FC[0]) and towards the camera (FC[1])
   const FC = [0, 0];
-  function pt3(f, P) { const w = f.s * B.sw * 2 * P[51], rx = (P[36] - P[24]) / w, rz = (P[38] - P[26]) / (f.s * B.sw * 2), n = Math.hypot(rx, rz) || 1; FC[0] = cl(rz / n, -1, 1); FC[1] = cl(-rx / n, -1, 1); }
+  // The chest's front is a quarter turn from the line between the shoulders; projecting it works for any camera, whichever way its y runs
+  function pt3(f, P, pt) { const J = f.J, a = J[19] - J[28], b = J[27] - J[18], n = Math.hypot(a, b) || 1; pt(J[39] + a / n * .2, J[40] + b / n * .2, J[41], O); const x = (O[0] - P[52]) / (.2 * P[55]), z = (O[2] - P[54]) / .2, m = Math.hypot(x, z) || 1; FC[0] = cl(x / m, -1, 1); FC[1] = cl(-z / m, -1, 1); }
   // a stick from the hand along the held direction: racket, club, bat. a, b: metres from the hand. The caller strokes with it
   function stick(g, f, pt, a, b) { const J = f.J; pt(J[33] + f.dx * a, J[34] + f.dy * a, J[35] + f.dz * a, O); g.beginPath(); g.moveTo(O[0], O[1]); pt(J[33] + f.dx * b, J[34] + f.dy * b, J[35] + f.dz * b, O); g.lineTo(O[0], O[1]); return O; }
   // a hoop at the end of the stick (a racket head), foreshortened: c metres from the hand, radii a along and b across
@@ -4171,7 +4172,7 @@ const UI = {
   act_train() { this.sel.mode = 'training'; this.show('cupteam'); },
   act_help() { this.show('help'); },
   // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
-  act_resort() { Sfx.silence(); location.href = '../index.html'; },
+  act_resort() { Sfx.silence(); location.href = window.RESORT; },
   act_full() {
     const d = document, el = d.documentElement;
     try {
@@ -4349,7 +4350,8 @@ const UI = {
       <button data-i data-act="phelp"><b>Controls</b></button>
       <button data-i data-act="psettings"><b>Settings</b></button>
       ${CAN_FULL ? '<button data-i data-act="full"><b>Full screen</b></button>' : ''}
-      <button data-i data-act="quit"><b>${M && M.online ? 'End match' : 'Quit to menu'}</b>${M && M.online ? '<small>Everyone goes back to the lobby</small>' : ''}</button></nav></div>`;
+      <button data-i data-act="quit"><b>${M && M.online ? 'End match' : 'Quit to menu'}</b>${M && M.online ? '<small>Everyone goes back to the lobby</small>' : ''}</button>
+      ${FROM_RESORT && !(M && M.online) ? '<button data-i data-act="resort"><b>Back to the resort</b></button>' : ''}</nav></div>`;
   },
   pause() { if (!M || this.screen) return; this.paused = true; Sfx.silence(); this.show('pause'); },
   act_resume() { this.paused = false; this.fromPause = false; this.hide(); for (const d of Devices) { d.poll(PADS, 0); d.poll(PADS, 0); } },

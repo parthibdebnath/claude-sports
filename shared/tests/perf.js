@@ -1,6 +1,6 @@
 // shared/tests/perf.js: a game's cost on a slow phone, against its budget (handoff.md, "Performance budget")
 // Run from the repo root: node shared/tests/perf.js GAME [--p95-ms N] [--p50-ms N] [--js-ms N] [--max-steps N] [--idle-cpu N] [--heap-mb N] [--max-kb N]
-// GAME is a preset (bowling, sevens, golf, racing, airhockey, discgolf, bumper, chess, volleyball, wikirace, wordbomb, pinball, carfootball, waterslides, athletics, skiing, dodgeball, sumo, curling, tabletennis, pool, basketball, frisbee, football, icehockey) or a built page, a path or an http URL. A budget flag that is left out is not checked
+// GAME is a preset (bowling, sevens, golf, racing, airhockey, discgolf, bumper, chess, volleyball, wikirace, wordbomb, pinball, carfootball, waterslides, athletics, skiing, dodgeball, sumo, curling, tabletennis, pool, basketball, frisbee, football, icehockey, world) or a built page, a path or an http URL. A budget flag that is left out is not checked
 // The page is a phone in landscape (844x390 at 3x) with the CPU slowed 4x through Chrome DevTools Protocol
 // Windows: each idle expression (menus, a bowler lining up) is measured for CPU share, then gameplay for frame times and script time per frame
 // Prints one JSON object and exits 1 when any budget is exceeded or the page throws
@@ -12,6 +12,14 @@ const { chromium, url, wait } = require('./pw');
 const root = path.resolve(__dirname, '../..');
 // start: an expression that begins play with CPU bowlers only. idle: states where nothing should be moving. steps: the largest steps run in one frame
 const PRESETS = {
+  // the island: running about the busiest streets, turning at every door. Idle states: the pause menu, the map, and standing still long after the last key
+  world: {
+    file: path.join(root, 'world/index.html'),
+    ready: '!!window.__world && !__world.Iris.busy()',
+    start: `(() => { const w = __world, ids = ['bowling', 'bumper', 'racing', 'waterslides', 'tennis', 'football', 'icehockey', 'chess']; w.UI.show(null); w.Sim.atDoor(w.VENUES.find(v => v.id === 'pool')); let i = 0; w.Input.kb.run = true; setInterval(() => { if (!w.Sim.path) { const id = ids[i++ % ids.length], v = w.VENUES.find(q => q.id === id); w.Sim.walkTo(v.gx, v.gy, v); w.Input.kb.run = true; } }, 200); })()`,
+    idle: ['__world.UI.show("pause")', '__world.UI.show("map")'],
+    steps: '__world.steps.peak',
+  },
   bowling: {
     file: path.join(root, 'bowling/index.html'),
     ready: '!!window.__bowl',

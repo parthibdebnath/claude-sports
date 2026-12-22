@@ -32,6 +32,7 @@ const GAMES = [
   { dir: 'pinball', main: 'act', second: 'alt', two: a => a + '2', keys: core },
   { dir: 'wordbomb', main: 'act', second: 'alt', two: a => a + '2', keys: core },
   { dir: 'wikirace', main: 'act', second: 'alt', two: a => a + '2', keys: core },
+  { dir: 'world', main: 'act', second: 'alt', hold: 'run', keys: core },
   { dir: 'chess', main: 'act', second: 'back', x: 'undo', y: 'hint', keys: core },
   { dir: 'racing', main: 'act', second: 'back', drive: true, two: a => a + '2', keys: core },
   // the games with their own engines keep per-device maps ({action: [codes]}); flatten them to {code: action}
@@ -63,7 +64,7 @@ const flat = m => { const k = {}; for (const a in m) for (const c of m[a]) k[c] 
       ok(k.Space === g.main && k.KeyJ === g.main, `${n}: Space and J are the main action: ${k.Space}, ${k.KeyJ}`);
       ok(k.KeyK === g.second && k.Backspace === 'back', `${n}: K is the second action or back, Backspace is back: ${k.KeyK}, ${k.Backspace}`);
       ok(k.Escape === 'pause' && k.KeyP === 'pause', `${n}: Esc and P pause`);
-      ok(!k.ShiftLeft && !k.ShiftRight, `${n}: Shift is unused (no held modifier in this game): ${k.ShiftLeft}`);
+      ok(k.ShiftLeft === g.hold && k.ShiftRight === g.hold, `${n}: Shift is the held modifier (${g.hold}), or unused: ${k.ShiftLeft}`);
       if (g.pair) ok(k.KeyQ === g.pair[0] && k.KeyE === g.pair[1], `${n}: Q and E are the left/right pair: ${k.KeyQ}, ${k.KeyE}`);
       if (g.x) ok(k.KeyL === g.x && k.KeyR === g.x, `${n}: L and R are the x action (${g.x}): ${k.KeyL}, ${k.KeyR}`);
       if (g.y) ok(k.KeyI === g.y && k.KeyT === g.y, `${n}: I and T are the y action (${g.y}): ${k.KeyI}, ${k.KeyT}`);

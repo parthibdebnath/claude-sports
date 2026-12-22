@@ -182,7 +182,7 @@ const UI = {
   },
   back_main() { this.show('title'); },
   // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
-  act_resort() { location.href = '../index.html'; },
+  act_resort() { location.href = window.RESORT; },
   act_setup() { this.show('setup'); },
   act_help() { this.show('help'); },
   act_settings() { this.show('settings'); },
@@ -218,7 +218,7 @@ const UI = {
     this.paused = true; Ptr.release(); this.show('pause');
   },
   render_pause() {
-    const it = [['resume', 'Resume'], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'Restart match'], ['quit', 'Quit to menu']];
+    const it = [['resume', 'Resume'], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'Restart match'], ['quit', 'Quit to menu'], ...(FROM_RESORT ? [['resort', 'Back to the resort']] : [])];
     return `<div class="side"><h2 class="hd">Paused</h2><p class="score">${Game.M.score[0]} : ${Game.M.score[1]}</p><nav class="list">${it.map(([a, t]) => `<button data-i data-act="${a}"><b>${t}</b></button>`).join('')}</nav></div>`;
   },
   back_pause() { this.act_resume(); },

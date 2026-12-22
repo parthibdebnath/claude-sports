@@ -44,6 +44,13 @@ h2{max-width:1180px;margin:30px auto 12px;font-size:14px;letter-spacing:.14em;te
 .soon .card:hover,.soon .card:focus-visible,.soon .card.sel{border-color:rgba(255,255,255,.45)}
 #toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#241c4d;border:2px solid var(--acc);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#world{max-width:1180px;margin:0 auto;border-radius:22px}
+#world canvas{aspect-ratio:1180/460;background:#1f6f9f}
+#world .txt{position:absolute;left:0;top:0;bottom:0;width:min(46%,480px);padding:clamp(18px,3vw,38px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;background:linear-gradient(90deg,rgba(14,16,48,.9),rgba(14,16,48,.72) 62%,rgba(14,16,48,0))}
+#world b{font-size:clamp(28px,4vw,50px);font-weight:900;font-style:italic;text-transform:uppercase;line-height:.95;letter-spacing:-.01em;text-shadow:3px 4px 0 #2b1f6a}
+#world small{font-size:clamp(15px,1.5vw,18px);color:#e6e1ff;margin:10px 0 18px;max-width:30ch}
+#world .enter{background:var(--acc);color:#1a1530;font-weight:800;font-size:19px;padding:12px 26px;border-radius:999px;box-shadow:0 4px 0 #a86a10}
+@media (max-width:760px){#world canvas{aspect-ratio:16/10}#world .txt{position:static;width:auto;background:none;padding:14px 18px 20px}#world b{font-size:32px}}
 footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
 @media (max-width:560px){.grid{grid-template-columns:1fr}.grid.soon{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){.card,.card .go,#toast{transition:none}}
@@ -51,12 +58,13 @@ footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
-<header><h1><span>Claude Sports</span><span>Resort</span></h1><p>Pick a game. Each one loads on its own, so the resort stays light on any device.</p></header>
-<h2>Open now</h2>
+<header><h1><span>Claude Sports</span><span>Resort</span></h1><p>Walk around the island and go into any building, or scroll down and pick a game.</p></header>
+<a class="card" id="world" data-id="world" href="world/index.html"><canvas aria-hidden="true"></canvas><span class="txt"><b>Enter the resort</b><small>An island with twenty-seven games on it. Walk up to a door, play, and come back out when you fancy something else.</small><span class="enter">Start walking</span></span></a>
+<h2>All the games</h2>
 <div class="grid" id="open"></div>
 <h2 id="soonh">Coming soon</h2>
 <div class="grid soon" id="soon"></div>
-<footer>Arrow keys or a gamepad move between games, Enter or A opens one. Every game has a way back here from its menu.</footer>
+<footer>Arrow keys or a gamepad move about this page, Enter or A opens what is picked. Every game has a way back from its menu and its pause menu.</footer>
 <div id="toast" role="status"></div>
 <script>
 'use strict';
@@ -102,7 +110,12 @@ open.innerHTML = GAMES.map(g => `<a class="card${g.id === last ? ' last' : ''}" 
 soon.innerHTML = SOON.map(([n, s, bg]) => `<button class="card" data-soon="${esc(n)}" style="--bg:${bg}"><canvas></canvas><span class="txt"><b>${esc(n)}</b><small>${esc(s)}</small></span></button>`).join('');
 soon.hidden = document.getElementById('soonh').hidden = !SOON.length;
 const cards = [...document.querySelectorAll('.card')];
-const arts = [...GAMES.map(g => g.art), ...SOON.map(s => s[3])];
+// the island by day, at sunset or at night, by the clock, as it will be when you walk in
+function isle(g, w, h) {
+  const H = new Date().getHours(), time = H >= 20 || H < 6 ? 2 : H >= 17 || H < 7 ? 1 : 0, wide = w > 700, vw = wide ? 238 : 150, x0 = wide ? -46 : 38, k = w / vw, vh = h / k / Isle.TY, y0 = Math.min(wide ? 22 : 44, 164 - vh), d = g.canvas.width / w, c = Isle.picture(x0, y0, x0 + vw, y0 + vh, k * d, time);
+  g.drawImage(c, 0, 0, w, h); c.width = 0;
+}
+const arts = [isle, ...GAMES.map(g => g.art), ...SOON.map(s => s[3])];
 document.querySelectorAll('a.card').forEach(a => a.addEventListener('click', () => store.set('resort.last', a.dataset.id)));
 let toastT = 0;
 function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }

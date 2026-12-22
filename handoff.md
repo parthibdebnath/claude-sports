@@ -971,6 +971,7 @@ Commands:
 - Car Football: `node shared/tests/perf.js carfootball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Pinball: `node shared/tests/perf.js pinball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Word Bomb: `node shared/tests/perf.js wordbomb --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 320`
+- The island: `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 260`
 - Wiki Race: `node shared/tests/perf.js wikirace --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
 - Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 110` (p95 is the shrinking phase, when the ground is drawn in full each frame)
 
@@ -978,15 +979,48 @@ The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), th
 
 Rules for every game: cap the canvas ratio with `fitCanvas`, run frames at the idle rate when nothing moves, run nothing while hidden, keep gradients and `shadowBlur` out of per-frame drawing, and avoid per-frame allocations.
 
+## The island (world)
+
+The resort as a place. `site/index.html` opens with a panel, "Enter the resort", that leads to `world/index.html`. Scope and the options left out are in `notes.md` §8.
+
+**Playing it.** Walk with W A S D, arrows, a stick, a touch stick, or by clicking a place. Shift runs, K hops. A yellow arrow marks each door. Space goes in: the walker steps in, an iris closes on the door, and the page changes to the game. Leaving the game (title, menu, pause menu or result) opens the island again at that door. M is the map with a ride to any door and "Surprise me". The passport has a stamp per game and twelve lost balls with clues, and both unlock hats, worn at the Grand Hotel. There are five balls to kick, a goal, guests with something to say about the nearest game, a dog that follows after a pat, and gulls. Time of day follows the clock (sunset 17:00 to 20:00 and 6:00 to 7:00, night 20:00 to 6:00) or the setting.
+
+**Files (`world/src`).**
+
+| File | Holds |
+| --- | --- |
+| `map.js` | coast, streets, `VENUES`, props, lost balls, solid shapes, `pushOut`. Runs in Node |
+| `sim.js` | `Sim`: walking, `route` on the street graph, guests, dog, balls, gulls, `near` (what Space would do), events in `Sim.ev`. Runs in Node |
+| `base.js` | storage, settings, keys, looks, hats, what guests say, sound |
+| `paint.js` | `Kit`: walls, roofs, windows, signs, awnings and other parts, with their night lights |
+| `places.js` | `FACE[id]` paints a building, `GROUND[id]` and `PARTS[id]` a pitch |
+| `scene.js` | `Scene`: ground tiles, pictures, props, `picture()` (the whole island as one image, for the map and the hub panel) |
+| `render.js` | camera, people, things that move, draw order, particles, speech |
+| `ui.js` | iris, prompt, menus, map, touch, the loop, `arrive()` |
+
+**Going in and coming back.** The link is `../<href>#world=<id>`. `resort/build.js` turns that into `window.RESORT = '../world/index.html#<id>'`, and `arrive()` puts the walker at that door and removes the hash. The door is in the address on purpose: opened from disk, Chromium sometimes hands a page an old copy of localStorage after a page change (a one-line test page does it too, about 1 reload in 4 when quick; never seen over HTTP), and some browsers do not share storage between files at all. With the browser's Back button there is no hash, so the door comes from `world.at`. `Me.stamp` and `UI.keep` read what is stored before they write, so an old copy never erases stamps or balls.
+
+**Traps.**
+
+- The menus' class is the screen's name, so the map's own box is `.isle`, not `.map`.
+- A gamepad button still down when a screen changes must not count as a new press (`UI.show` marks it as held).
+- A picture's box has to hold all of it, or it is cut off with a straight edge (tree tops, flags).
+- Things north of a south-side gate hide the walker. `one()` fades them, and `gate` marks the arches.
+
+**Cost.** `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 260` sprints between far doors on the slowed phone. An untouched island keeps full rate for 25 seconds, then drops to the idle rate. Menus and the map stand still.
+
 ## The resort hub
+
+**The top panel** is painted by the island's own code (`Isle.picture`), by day, at sunset or at night like the island itself. It takes about 80 ms on a laptop, once per resize.
+
 
 The card pictures and the dusk sky are in `resort/src/art.js`, one function per game as `art(g, w, h)`. `resort/build.js` puts `shared/art.js`, `shared/figure.js` and that file into the page at `/*__ART__*/`, so open `site/index.html`, not `resort/src/index.html`. All of it is painted once per resize (about 350 ms on the 4x slowed phone profile), then the page idles.
 
 `resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee, Basketball, Pool, Table Tennis, Curling, Sumo, Dodgeball, Skiing, Athletics, Water Slides, Car Football, Pinball, Word Bomb, Wiki Race). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
 
-**Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` (`copyGame`) adds `<script>window.RESORT = 1</script>` after `<head>` in each game page it copies into `site/`. With that flag (`FROM_RESORT` in each game's `ui.js`) the game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu, both going to `../index.html`. The flag survives a reload and works from disk. The standalone builds (`sevens-rush.vercel.app`, each game's own `index.html`) have no flag and show no resort link. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
+**Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` (`copyGame`) sets `window.RESORT` after `<head>` in each game page it copies into `site/`: the address of the way back, which is the hub, or a door on the island (see "The island"). With it (`FROM_RESORT` in each game's `ui.js`) the game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu and pause menu, all going to `window.RESORT`. It survives a reload and works from disk. The standalone builds (`sevens-rush.vercel.app`, each game's own `index.html`) have no flag and show no resort link. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
 
-**Build.** `node resort/build.js` rebuilds Soccer's `web/`, and the `index.html` of every game listed in `ONE_FILE` (bowling, courts, golf, racing, airhockey, discgolf, bumper, chess, volleyball, icehockey, football, frisbee). Skip that with `--no-games`. It then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`, without its dotfiles) and `<game>/index.html` for each `ONE_FILE` game. About 1.4 MB in total. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
+**Build.** `node resort/build.js` rebuilds Soccer's `web/`, and the `index.html` of every game listed in `ONE_FILE` (bowling, courts, golf, racing, airhockey, discgolf, bumper, chess, volleyball, the sport.js games and the island). Skip that with `--no-games`. It then assembles `site/`: `index.html` (the hub), `sevens-rush/` (a copy of `web/`, without its dotfiles) and `<game>/index.html` for each `ONE_FILE` game. About 4 MB in total, one page at a time. `site/` is generated and gitignored. To try it, open `site/index.html` directly, or run `node shared/tests/serve.js site 8080` and open http://127.0.0.1:8080/.
 
 **Deploy.** The resort has no deploy target yet. A natural choice is a new Vercel project serving `site/`. That is the owner's decision, and `sevens-rush.vercel.app` stays as it is.
 

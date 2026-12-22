@@ -95,7 +95,7 @@ const UI = {
   act_train() { this.sel.mode = 'training'; this.show('cupteam'); },
   act_help() { this.show('help'); },
   // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
-  act_resort() { Sfx.silence(); location.href = '../index.html'; },
+  act_resort() { Sfx.silence(); location.href = window.RESORT; },
   act_full() {
     const d = document, el = d.documentElement;
     try {
@@ -273,7 +273,8 @@ const UI = {
       <button data-i data-act="phelp"><b>Controls</b></button>
       <button data-i data-act="psettings"><b>Settings</b></button>
       ${CAN_FULL ? '<button data-i data-act="full"><b>Full screen</b></button>' : ''}
-      <button data-i data-act="quit"><b>${M && M.online ? 'End match' : 'Quit to menu'}</b>${M && M.online ? '<small>Everyone goes back to the lobby</small>' : ''}</button></nav></div>`;
+      <button data-i data-act="quit"><b>${M && M.online ? 'End match' : 'Quit to menu'}</b>${M && M.online ? '<small>Everyone goes back to the lobby</small>' : ''}</button>
+      ${FROM_RESORT && !(M && M.online) ? '<button data-i data-act="resort"><b>Back to the resort</b></button>' : ''}</nav></div>`;
   },
   pause() { if (!M || this.screen) return; this.paused = true; Sfx.silence(); this.show('pause'); },
   act_resume() { this.paused = false; this.fromPause = false; this.hide(); for (const d of Devices) { d.poll(PADS, 0); d.poll(PADS, 0); } },

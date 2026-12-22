@@ -292,3 +292,27 @@ The owner said the art in every game looks vibecoded and lacks depth and persona
 8. **The hub.** Card art redrawn in the same direction, so the front door matches.
 
 Each game keeps its tests. Every pass gets before and after screenshots, and the perf test re-run against its budget.
+
+## 8. The live resort: a walkable island (December 2026)
+
+The owner asked for a resort you can walk around, with a building or area for each game, on top of the plain list of cards. This is what was scoped.
+
+**In scope (built)**
+
+- **The site page** opens with one large "Enter the resort" panel. The game cards stay below it, so scrolling down and picking a game still works.
+- **The island** (`world/`, its own page like a game): 27 places to play in eight districts round a central plaza, plus the Grand Hotel. Buildings for indoor games, open pitches, courts and tracks for outdoor ones, each with small signs of life.
+- **Walking**: W A S D or arrows, a gamepad, a touch stick, or click or tap where to go. Shift runs, K hops.
+- **In and out**: walk to a door, press Space, play. "Back to the resort" in a game's title, menu and pause menu puts you back at that door. Games opened from the cards go back to the cards.
+- **Finding things**: a mini-map, a full map (M) with fast travel to any door and "Surprise me".
+- **Reasons to wander**: a passport with a stamp for each game, twelve lost balls to find, hats to unlock, balls to kick, a goal to score in, guests to talk to, a dog, gulls, the sea to paddle in, and day, sunset or night from the device's clock.
+- **Fast on a phone**: the ground is painted in tiles just ahead of the walker and buildings are painted once; the frame only copies pictures.
+
+**Left out, as options for later**
+
+| Option | What it adds | Cost |
+| --- | --- | --- |
+| Friends in the resort | See each other walk about and enter games together, over `shared/net.js` | M–L: presence messages, and online play exists in three games only |
+| Results in the world | Trophies from each game's saved records in the hotel lobby | S–M: every game stores results in its own way |
+| Things to ride | Golf carts, a boat round the island | M |
+| Interiors | A room to walk through before each game | L: 27 rooms, and a longer way to the game |
+| Weather and seasons | Rain, a snowy winter resort | S–M |

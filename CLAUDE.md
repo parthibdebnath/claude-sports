@@ -35,7 +35,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `shared/core.js`: what canvas games have in common (input, audio synth, storage, loop, canvas sizing). Every game except Soccer and the courts game (tennis and badminton) concatenates it first. See "Shared core" below.
 - `shared/face.js`: a large face with moods for big figures (Word Bomb, Wiki Race), drawn over the head from `shared/figure.js`.
 - `shared/art.js` and `shared/figure.js`: the drawing kit (one global, `Art`) behind the look every game shares: light from the upper right, violet shadows, outlined jointed people, textured surfaces and HUD plates. Use it for all new art. See `handoff.md` → "The drawing kit and the art direction".
-- `resort/`: the hub page (`resort/src/index.html`, card pictures in `resort/src/art.js`) and `resort/build.js`, which assembles hub plus games into `site/` (generated, gitignored).
+- `world/`: the island, the resort you walk around. Built like a game (`world/build.js` -> `world/index.html`) and copied to `site/world/`. All 27 games have a door on it.
+- `resort/`: the hub page (`resort/src/index.html`, the island panel on top, card pictures in `resort/src/art.js`) and `resort/build.js`, which assembles hub plus games into `site/` (generated, gitignored).
 - `handoff.md`: the detailed reference: architecture, ball/AI/keeper internals, tuning values, deploy procedure and known traps. Read the relevant section before changing game logic. Keep it up to date when behaviour changes.
 - `notes.md`: answers to the owner's "let me know my options" questions (surfaces, online play, more games).
 - `prompt.md`: the owner's roadmap. It covers soccer fixes, then growing this into a multi-sport "resort" with lazily loaded games behind a menu. It also says that when the owner asks to be told about further options, the answer goes in a root `notes.md`, not in chat.
@@ -49,10 +50,10 @@ Read these before changing anything. They keep twenty-seven games built by diffe
 1. **Orient first.** Read this file, `prompt.md` (the owner's roadmap), `notes.md` (options already given) and the `handoff.md` section of the game you are touching. Run `git log --oneline -10`: other sessions and the owner commit here too, sometimes as patches.
 2. **Controls follow `CONTROLS.md`.** Every action gets a role (a main, b second or back, x and y extras, hold, l / r pair). Build key maps with `stdKeys()`, so Space and J are always the main action, K always the second, Shift only ever sprint-style holding, Esc/P/Start pause, and two people on one keyboard split into W A S D + Space/F/G and arrows + . / Enter. Hints read the real binding, never a hard-coded key name. Add every new game to `shared/tests/controls.js`.
 3. **One look.** Draw with `Art` and follow the art direction in `notes.md` §7, which the owner approved for every game (December 2026). Bake still scenery, and never declare a global called `Art` in a game.
-4. **Menus look and work alike.** Title screen, then main menu, then setup, then the game. Enter, Space or A confirms. Esc, Backspace or B goes back. Pause opens a menu with Resume, How to play, Settings, Restart and Quit. A result screen offers Play again. With `window.RESORT` set, show "← Resort" on the title and "Back to the resort" in the main menu (links to `../index.html`). Copy the HTML and CSS shell of an existing game rather than inventing new styles.
-5. **Low power on every device.** Build canvas games on `shared/core.js`: canvas scale capped at `DPR_CAP`, a fixed-step `Stepper`, and the idle-rate `Loop` with an honest `busy()`. Draw static scenery once into cached layers, and allocate nothing per frame. One self-contained `index.html` per game, ideally under about 150 KB, with no image or audio files and no runtime dependencies. Word Bomb is the exception: its word list takes it to about 280 KB. Check with `shared/tests/perf.js`.
+4. **Menus look and work alike.** Title screen, then main menu, then setup, then the game. Enter, Space or A confirms. Esc, Backspace or B goes back. Pause opens a menu with Resume, How to play, Settings, Restart and Quit. A result screen offers Play again. With `window.RESORT` set, show "← Resort" on the title and "Back to the resort" in the main menu and the pause menu. All go to `window.RESORT`, which is an address: the hub, or the door on the island the player came in by. Copy the HTML and CSS shell of an existing game rather than inventing new styles.
+5. **Low power on every device.** Build canvas games on `shared/core.js`: canvas scale capped at `DPR_CAP`, a fixed-step `Stepper`, and the idle-rate `Loop` with an honest `busy()`. Draw static scenery once into cached layers, and allocate nothing per frame. One self-contained `index.html` per game, ideally under about 150 KB, with no image or audio files and no runtime dependencies. Two exceptions: Word Bomb's word list takes it to about 280 KB, and the island is about 245 KB (80 KB zipped) because it holds the art of 28 places. Check with `shared/tests/perf.js`.
 6. **A game is done when it is tested.** Each game needs a `tests/logic.js` (rules, physics and CPU, headless where possible) and a `tests/flows.js` (menus and a real keyboard game, a phone with touch, the resort link, no console errors). Run them, plus `shared/tests/controls.js` and `resort/tests/hub.js`, and look at the screenshots before committing. Try to break things: rapid presses, pause mid-action, phones in both orientations.
-7. **Adding a game.** Give it its own folder with `build.js` and `src/`, a card in `GAMES` in `resort/src/index.html` with a picture in `resort/src/art.js`, an entry in `ONE_FILE` in `resort/build.js`, and checks in `resort/tests/hub.js` and `shared/tests/controls.js`. Then add a section here and in `handoff.md`.
+7. **Adding a game.** Give it its own folder with `build.js` and `src/`, a card in `GAMES` in `resort/src/index.html` with a picture in `resort/src/art.js`, an entry in `ONE_FILE` in `resort/build.js`, a place on the island (`VENUES` in `world/src/map.js`, a painter in `world/src/places.js`, a line in `NEARBY`), and checks in `resort/tests/hub.js` and `shared/tests/controls.js`. Then add a section here and in `handoff.md`.
 8. **Builds are committed.** Edit `src/`, rebuild with `node resort/build.js`, and commit the sources and the rebuilt outputs together. The deployed site copies committed outputs only.
 9. **Write it down.** Update `handoff.md` (how it works, tuning values, traps) and this file when behaviour changes. When the owner asks for options, write them in `notes.md`, not in chat. Only ask the owner about permissions or outward-facing steps; make the other decisions and record them.
 10. **Deploy only when asked.** Follow "Deploying" below. Check the live files against the build afterwards.
@@ -122,6 +123,7 @@ node pinball/build.js                    # shared/sport.js + pinball/src -> pinb
 node wordbomb/build.js                   # shared/sport.js + wordbomb/src -> wordbomb/index.html
 node wikirace/build.js                   # shared/sport.js + wikirace/src -> wikirace/index.html
 node frisbee/build.js                    # shared/sport.js + frisbee/src -> frisbee/index.html
+node world/build.js                      # shared kit + world/src -> world/index.html
 node resort/build.js [--no-games]        # rebuilds every game (unless --no-games), then assembles site/
 node shared/tests/serve.js site 8080     # try the whole resort at http://127.0.0.1:8080/
 
@@ -176,6 +178,8 @@ node tests/flows.js OUTDIR               # wordbomb/: shared/tests/sport.js with
 node tests/logic.js [N] [part]           # wikirace/: the pocket book's links and pars, a race, ranking, and the requests, redirects, cache and failures of the Wikipedia source against made-up answers; expect "logic ok"
 node tests/flows.js OUTDIR               # wikirace/: shared/tests/sport.js with `turns`, `btn` and `page` plus the reader's safety, links by mouse, keys, gamepad and taps, the clock, one's own pair, a busy Wikipedia, two people and the credit; expect "flows ok"
 # racing's tests do not cover two players or online play
+node world/tests/logic.js                # the island: every door, stamp and lost ball reachable, nothing overlaps, ten minutes of random steering; expect "logic ok"
+node world/tests/flows.js OUTDIR         # after resort/build.js: walking, doors, map, passport, wardrobe, phone, gamepad, into four games and out again; expect "flows ok"
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
 node shared/tests/controls.js            # repo root, after the builds: every game's key map follows CONTROLS.md; expect "controls ok"
 node shared/tests/perf.js bowling [budget flags]  # repo root, after the build: 4x CPU throttle, frame times and idle CPU against the budget in handoff.md
@@ -295,9 +299,18 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - Soccer online covers quick match, cup, shoot-out and training, and a guest may join a running match (it takes a CPU player). `UI.sel.online` marks a hosted game and `UI.sel.mode` is the real mode. Add human controllers with `Match.addCtrl`, never by pushing to `ctrls`. See `handoff.md` for the messages and the mid-match join.
 - A player belongs to this device when `mine(P)` (bowling) is true. Remote players carry the guest's `rid`.
 
+### The island (world)
+
+- Build order: shared core, art, figure, then map → sim → base → paint → places → scene → render → ui. `map.js` (data and maths) and `sim.js` (walking, guests, dog, balls) have no DOM.
+- Metres, `y` runs south. On the screen `x·K`, `y·K·TY − z·K·TZ` (`TY` .66, `TZ` .8).
+- Ground is painted into tiles and each building, tree and guest pose into one picture, at most one new one a frame just ahead of the walker (`ahead` in `render.js`). A frame only copies pictures. Put anything still into `ground` or a sprite, never into the frame.
+- `resort/build.js` also puts map, paint, places and scene into the hub, wrapped in `Isle`, to paint its top panel. Those four files must therefore not use `base.js`, `sim.js` or the DOM outside functions.
+- Rerun `world/tests/logic.js` after moving anything in `map.js`.
+- Debug hook `window.__world`. localStorage keys start with `world.`.
+
 ### Resort
 
-- Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` adds `<script>window.RESORT = 1</script>` to each game page it copies into `site/`, and with that flag (`FROM_RESORT`) each game shows "← Resort" on its title and "Back to the resort" in its menu, both going to `../index.html`. The standalone builds have no flag and no resort link. Keep `index.html` in these links: `file://` has no folder index. The hub loads no game code, and leaving a game frees all of its memory.
+- Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` adds a line to each page it copies into `site/` that sets `window.RESORT` to the way back: `../world/index.html#ID` when the address ends in `#world=ID` (the player walked in from the island), else `../index.html`. With it set (`FROM_RESORT`) each game shows "← Resort" on its title and "Back to the resort" in its menu and pause menu. Online games leave it out of the pause menu. The standalone builds have no flag and no resort link. Keep `index.html` in these links: `file://` has no folder index. The hub loads no game code, and leaving a game frees all of its memory.
 - The hub's art is drawn once per resize, with no animation loop. Gamepads are polled only while one is connected.
 - Add a game: append it to `GAMES` in `resort/src/index.html` (with an art function in `resort/src/art.js`. `href` overrides the link, as the Tennis and Badminton cards both open `courts/` with `?sport=`), add its folder to `ONE_FILE` in `resort/build.js`, and extend `resort/tests/hub.js`.
 - `sevens-rush/build-web.js` keeps dotfiles in `web/` (`.vercel/` links the Vercel project, `.gitignore`). `resort/build.js` does not copy them into `site/`.
