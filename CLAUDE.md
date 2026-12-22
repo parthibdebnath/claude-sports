@@ -24,6 +24,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `sumo/`: "Sumo", best of a few bouts for one person against the CPU, or two against each other. One build output, `sumo/index.html`. No online play.
 - `dodgeball/`: "Dodgeball", four a side with four balls, for one person, two together or two against each other. One build output, `dodgeball/index.html`. No online play.
 - `skiing/`: "Skiing", parallel slalom and giant slalom on two equal courses, for one person or two side by side. One build output, `skiing/index.html`. No online play.
+- `athletics/`: "Athletics", sprint, hurdles, long jump and javelin with a medal table, four athletes at once, for one or two people. One build output, `athletics/index.html`. No online play.
 - `shared/sport.js`, `shared/sport.html`, `shared/sport-build.js`: the menus, two-button input, touch stick, scoreboard and loop for team games (Ice Hockey, American Football, Ultimate Frisbee). See "The team-game kit" below.
 - `shared/net.js`: online play between devices (WebRTC, one device hosts). Soccer, bowling and racing concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`), a static server (`serve.js`) that the other tests reuse and the performance test (`perf.js`).
 - `shared/core.js`: what canvas games have in common (input, audio synth, storage, loop, canvas sizing). Every game except Soccer and the courts game (tennis and badminton) concatenates it first. See "Shared core" below.
@@ -37,7 +38,7 @@ Each game is named for its sport, plainly (Soccer, Bowling, Chess), at the owner
 
 ## Guidelines for every session
 
-Read these before changing anything. They keep twenty-one games built by different sessions feeling like one resort.
+Read these before changing anything. They keep twenty-two games built by different sessions feeling like one resort.
 
 1. **Orient first.** Read this file, `prompt.md` (the owner's roadmap), `notes.md` (options already given) and the `handoff.md` section of the game you are touching. Run `git log --oneline -10`: other sessions and the owner commit here too, sometimes as patches.
 2. **Controls follow `CONTROLS.md`.** Every action gets a role (a main, b second or back, x and y extras, hold, l / r pair). Build key maps with `stdKeys()`, so Space and J are always the main action, K always the second, Shift only ever sprint-style holding, Esc/P/Start pause, and two people on one keyboard split into W A S D + Space/F/G and arrows + . / Enter. Hints read the real binding, never a hard-coded key name. Add every new game to `shared/tests/controls.js`.
@@ -108,6 +109,7 @@ node curling/build.js                    # shared/sport.js + curling/src -> curl
 node sumo/build.js                       # shared/sport.js + sumo/src -> sumo/index.html
 node dodgeball/build.js                  # shared/sport.js + dodgeball/src -> dodgeball/index.html
 node skiing/build.js                     # shared/sport.js + skiing/src -> skiing/index.html
+node athletics/build.js                  # shared/sport.js + athletics/src -> athletics/index.html
 node frisbee/build.js                    # shared/sport.js + frisbee/src -> frisbee/index.html
 node resort/build.js [--no-games]        # rebuilds every game (unless --no-games), then assembles site/
 node shared/tests/serve.js site 8080     # try the whole resort at http://127.0.0.1:8080/
@@ -150,6 +152,8 @@ node tests/logic.js [N] [part]           # dodgeball/: the rush, throws, dodges,
 node tests/flows.js OUTDIR               # dodgeball/: shared/tests/sport.js plus the rush, a throw, a dodge, a catch and an out; expect "flows ok"
 node tests/logic.js [N] [part]           # skiing/: gates, penalties, tight turns, jumps, falls, swapping courses, CPU levels and person-like bots (parts as in pool/); expect "logic ok"
 node tests/flows.js OUTDIR               # skiing/: shared/tests/sport.js plus the start push, steering, tucking, the net, the finish, a jump and two people by keyboard; expect "flows ok"
+node tests/logic.js [N] [part]           # athletics/: the gun, steps on the beat, hurdles, dips, jumps, throws, fouls, points, CPU levels and person-like bots (parts as in pool/); expect "logic ok"
+node tests/flows.js OUTDIR               # athletics/: shared/tests/sport.js plus the gun, steps on the beat, a hurdle, a jump, a throw, a foul, the table and two people by keyboard; expect "flows ok"
 # racing's tests do not cover two players or online play
 node shared/tests/net.js                 # repo root: net.js on its own; expect "net ok, no errors"
 node shared/tests/controls.js            # repo root, after the builds: every game's key map follows CONTROLS.md; expect "controls ok"
@@ -232,7 +236,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - Ice Hockey: `sim.js` has no DOM, step `1/120` s, metres, `y` down the screen. A match's rules, CPU and keeper are all in `Match`. A person's team-mates and keeper always play at League level. Rerun the `people` part of `tests/logic.js` after touching `LEVELS` or shooting.
 - American Football: units are yards. `LEVELS[3]` is the strength of a person's team-mates. A pass is led to where the route will be (`lead`), and the receiver rings use the same function as the CPU passer (`open`).
 - Ultimate Frisbee: units are metres. A person's player with the stick at rest is run by the CPU's `brain` (it never dives for them).
-- Debug hooks `window.__ice`, `window.__foot`, `window.__fris`, `window.__hoop`, `window.__pool`, `window.__table`, `window.__curl`, `window.__sumo`, `window.__dodge`, `window.__ski`. Storage prefixes `icehockey.`, `football.`, `frisbee.`, `basketball.`, `pool.`, `tabletennis.`, `curling.`, `sumo.`, `dodgeball.`, `skiing.`. Details are in `handoff.md`.
+- Debug hooks `window.__ice`, `window.__foot`, `window.__fris`, `window.__hoop`, `window.__pool`, `window.__table`, `window.__curl`, `window.__sumo`, `window.__dodge`, `window.__ski`, `window.__track`. Storage prefixes `icehockey.`, `football.`, `frisbee.`, `basketball.`, `pool.`, `tabletennis.`, `curling.`, `sumo.`, `dodgeball.`, `skiing.`, `athletics.`. Details are in `handoff.md`.
 
 ### Bowling (bowling)
 

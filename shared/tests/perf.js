@@ -1,6 +1,6 @@
 // shared/tests/perf.js: a game's cost on a slow phone, against its budget (handoff.md, "Performance budget")
 // Run from the repo root: node shared/tests/perf.js GAME [--p95-ms N] [--p50-ms N] [--js-ms N] [--max-steps N] [--idle-cpu N] [--heap-mb N] [--max-kb N]
-// GAME is a preset (bowling, sevens, golf, racing, airhockey, discgolf, bumper, chess, volleyball, skiing, dodgeball, sumo, curling, tabletennis, pool, basketball, frisbee, football, icehockey) or a built page, a path or an http URL. A budget flag that is left out is not checked
+// GAME is a preset (bowling, sevens, golf, racing, airhockey, discgolf, bumper, chess, volleyball, athletics, skiing, dodgeball, sumo, curling, tabletennis, pool, basketball, frisbee, football, icehockey) or a built page, a path or an http URL. A budget flag that is left out is not checked
 // The page is a phone in landscape (844x390 at 3x) with the CPU slowed 4x through Chrome DevTools Protocol
 // Windows: each idle expression (menus, a bowler lining up) is measured for CPU share, then gameplay for frame times and script time per frame
 // Prints one JSON object and exits 1 when any budget is exceeded or the page throws
@@ -188,6 +188,16 @@ const PRESETS = {
       '(() => { const V = window.__ski; V.UI.act_go(); V.UI.pause(); })()',
     ],
     steps: 'window.__ski.Game.st.peak',
+  },
+  athletics: {
+    file: path.join(root, 'athletics/index.html'),
+    ready: '!!window.__track',
+    start: '(() => { const V = window.__track; V.UI.setup.level = 2; V.UI.act_watch(); })()',
+    idle: [
+      '(() => { const V = window.__track; V.UI.act_quit(); })()',
+      '(() => { const V = window.__track; V.UI.act_go(); V.UI.pause(); })()',
+    ],
+    steps: 'window.__track.Game.st.peak',
   },
   bumper: {
     file: path.join(root, 'bumper/index.html'),
