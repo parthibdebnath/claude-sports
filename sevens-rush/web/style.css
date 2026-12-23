@@ -292,6 +292,7 @@ kbd.tk{height:34px;border-radius:17px;padding:0 13px;background:radial-gradient(
 .medal{display:inline-block;position:relative;width:46px;height:58px;flex:none;--m:#ffd23f;--n:#b8741a}
 .medal.m1{--m:#f0a878;--n:#8a4a26}
 .medal.m2{--m:#f0f4ff;--n:#8a90b4}
+.medal.m4{--m:#a8f4ff;--n:#2a86c8}
 .medal::before{content:'';position:absolute;left:11px;top:0;width:24px;height:26px;background:linear-gradient(90deg,#ff5a6a 33%,#fff 33% 66%,#3a7ae0 66%);clip-path:polygon(0 0,100% 0,72% 100%,28% 100%)}
 .medal i{position:absolute;left:3px;bottom:0;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 66% 28%,#fff 0 8%,transparent 26%),radial-gradient(circle,var(--m) 50%,var(--n) 53% 60%,var(--m) 63%);box-shadow:0 0 0 2px #1c0f33,0 3px 0 2px #1c0f33}
 .medal i::after{content:'★';position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-style:normal;color:var(--n)}
@@ -328,6 +329,7 @@ to{transform:rotate(var(--a)) translateX(var(--d)) rotate(300deg);opacity:0}
 }
 @media (prefers-reduced-motion:reduce){.burst u,.coach,.coach-bar,.coach-card,.logo span,.medal-toast,.side .list>button,.title *,.trow{animation:none!important}
 }
+.title .logo.two{font-size:clamp(44px,min(11vw,19vh),132px)}
 .title-wrap{max-width:none}
 .title-wrap .logo{font-size:clamp(52px,min(12vw,24vh),156px)}
 .coach-extra{padding:6px 24px 4px}

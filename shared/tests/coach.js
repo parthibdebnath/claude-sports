@@ -17,7 +17,7 @@ const href = id => id === 'tennis' || id === 'badminton' ? `courts/index.html?sp
     }, id);
     try {
       await p.goto(url + href(id) + 'light=on'); await p.waitForSelector('.press'); await wait(500);
-      const stage = await p.evaluate(() => typeof Stage !== 'undefined'); if (stage) ok(await p.evaluate(() => Stage.ready && Loop.frames > 0 && getComputedStyle(document.getElementById('stage')).display !== 'none'), say('the 3D stage draws behind the title'));
+      const stage = await p.evaluate(() => typeof Stage !== 'undefined'); if (stage) ok(await p.evaluate(() => Stage.ready && Stage.frames > 0 && getComputedStyle(document.getElementById('stage')).display !== 'none'), say('the 3D stage draws behind the title'));
       const li = stage ? { on: 1, n: 1, seen: 1 } : await p.evaluate(() => ({ on: Post.on, n: Post.frames, seen: getComputedStyle(document.getElementById('light')).display })); ok(li.on && li.n > 0 && li.seen !== 'none', say('the light draws over the title: ' + JSON.stringify(li)));
       await p.evaluate(() => document.querySelector('.press').click()); await wait(120); ok(/Next medal: bronze/.test(await p.textContent('.foot')), say('the menu names the next medal'));
       await start(); const card = () => p.evaluate(() => { const e = document.querySelector('.coach'); return e && !e.classList.contains('out') && { goal: e.querySelector('.coach-top p').textContent, how: e.querySelectorAll('.coach-mid ol li').length, rows: [...e.querySelectorAll('.ctl li')].map(l => l.textContent), art: !!e.querySelector('canvas').done, name: e.querySelector('h2').textContent, fits: e.querySelector('.coach-card').getBoundingClientRect().height <= innerHeight }; });

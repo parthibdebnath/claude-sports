@@ -369,7 +369,7 @@ const UI = {
   ensureDemo() {
     if (DEMO) return;
     const a = Math.floor(Math.random() * TEAMS.length); let b = (a + 1 + Math.floor(Math.random() * (TEAMS.length - 1))) % TEAMS.length;
-    DEMO = new Match({ home: a, away: b, ctrls: [], mode: 'demo', minutes: 60, polls: false });
+    DEMO = new Match({ home: a, away: b, ctrls: [], mode: 'demo', minutes: 60, polls: false }); DEMO.weather = 'day';
     View.snap = true; View.still = false;
   },
 };
@@ -476,28 +476,17 @@ function frame(now) {
       }
     }
     if (g === M && g.online) Online.hostStep(g, dt);
-    updateCamera(g, dt, alpha);
+    updateCamera(g, still ? 0 : dt);
     drawWorld(g, alpha, dt);
     if (g === M) { drawHUD(g, dt); touchLabels(g); }
-    // browsers without a canvas filter skip the blur and keep the sharp picture
-    if (still && UI.screen !== 'title') { const c = View.ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = `blur(${2 * View.dpr}px)`; c.drawImage(View.cv, 0, 0); c.restore(); }
+    Stage.draw(still ? 0 : dt);
     const rot = $('#rotate'); if (rot.hidden === needRot) rot.hidden = !needRot;
     if (g === M) { const pb = $('#pausebtn'); const hideP = g.phase === 'replay' || !!UI.screen; if (pb.hidden !== hideP) pb.hidden = hideP; }
     if (g === M && g.wantPause) { g.wantPause = false; UI.pause(); }
   }
-  Post.tick(dt);
   if (Online.role === 'host') Online.hostTick(dt);
   UI.update(dt);
   if (UI.screen && document.querySelector('canvas.kit:not([data-drawn])')) { drawKits(); document.querySelectorAll('canvas.kit').forEach(c => c.dataset.drawn = 1); }
-  // adaptive resolution, measured only while the picture moves: a still picture's frames come from the 66 ms idle timer
-  if (View.still) { perfAcc = 0; perfN = 0; perfT = 0; return; }
-  perfAcc += dt; perfN++; perfT += dt;
-  if (perfT > 2.5) {
-    const avg = perfAcc / perfN;
-    if (avg > 0.024 && View.res > 0.55) { View.res = Math.max(0.55, View.res - 0.15); resize(); }
-    else if (avg < 0.0135 && View.res < 1) { View.res = Math.min(1, View.res + 0.1); resize(); }
-    perfAcc = 0; perfN = 0; perfT = 0;
-  }
 }
 window.addEventListener('gamepadconnected', () => { pollPads(); if (UI.screen === 'main') UI.show('main'); });
 // a hidden page gets no frames, so the loop is already idle: pause the match and suspend the audio too
@@ -510,7 +499,7 @@ addEventListener('keydown', wake, true); addEventListener('pointerdown', wake, t
 Object.assign(UI, Online.ui);
 function boot() {
   try { const s = JSON.parse(localStorage.getItem('sevensrush.sel') || 'null'); if (s && TEAMS[s.home] && TEAMS[s.away] && s.home !== s.away) { UI.sel.home = s.home; UI.sel.away = s.away; Object.assign(UI.assign, s.assign || {}); if (s.forms) UI.sel.forms = s.forms; } } catch (e) { }
-  initView($('#game')); Post.start($('#game')); Coach.keys = r => { const a = { a: 'pass', b: 'shoot', x: 'lob', hold: 'sprint', l: 'swit' }[r]; return a ? keyFor(Devices[0], a) : null; };
+  initView($('#game')); Coach.keys = r => { const a = { a: 'pass', b: 'shoot', x: 'lob', hold: 'sprint', l: 'swit' }[r]; return a ? keyFor(Devices[0], a) : null; };
   setupTouch();
   UI.ensureDemo();
   UI.show('title');

@@ -211,14 +211,14 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ## Architecture essentials
 
-- **One shared global scope.** `../shared/net.js`, `src/engine.js`, `sim.js`, `render.js`, `online.js` and `ui.js` are classic scripts, not modules. Top-level declarations are visible across files. The load order net → engine → sim → render → online → ui is required, and `ui.js` calls `boot()` last. `build.js` concatenates them into `src/shell.html` at `/*__GAME__*/`. `build-web.js` keeps them as separate files in `web/`.
+- **One shared global scope.** `../shared/net.js`, `src/engine.js`, `sim.js`, `render.js`, `online.js` and `ui.js` are classic scripts, not modules. Top-level declarations are visible across files. The load order net → stage → art → figure → people → engine → sim → arena → render → online → ui is required, and `ui.js` calls `boot()` last. `build.js` concatenates them into `src/shell.html` at `/*__GAME__*/`. `build-web.js` keeps them as separate files in `web/`.
 - **Responsibilities.**
   - `engine.js`: constants, settings, teams and styles, input devices, audio.
   - `sim.js`: `Ball` / `Player` / `Team` / `Match`. Physics, AI, rules, set pieces and replays all live here.
-  - `render.js`: perspective camera (`proj()` writes the globals `PX/PY/PK`), procedural sprites, HUD.
+  - `render.js`: the town ground on the 3D stage (`shared/stage.js`, `shared/arena.js`; stage y is minus the match's y), `weather()` swaps light, turf and lamps, `updateCamera` picks the shot, and the HUD goes on the 2D canvas over it (`proj()` writes `PX/PY/PK` in canvas pixels).
   - `ui.js`: DOM menus, touch controls, the main loop.
 - **Fixed-step loop.** The step is `STEP=1/120` s, with at most 14 steps per frame. Rendering interpolates between steps. There are two matches: `M`, the real one, and `DEMO`, the muted CPU match behind the menus. `DEMO` is never ticked: behind the menus it is drawn once as a blurred still picture, and so is a paused offline match under a menu (`View.still`). While the picture is still and no input came for 1.5 s, frames drop to a 66 ms timer, and a key or tap wakes them (`wake()` in `ui.js`).
-- **Phones.** The touch stick floats under the thumb, the buttons rename themselves by context, and a portrait match waits behind the rotate prompt. The canvas scale is capped at 1.5 on touch devices. Details and values are in `handoff.md` → "Touch controls and low power". Keep new per-frame drawing cheap: cache gradients and text, and allocate nothing in `drawWorld`.
+- **Phones.** The touch stick floats under the thumb, the buttons rename themselves by context, and a portrait match waits behind the rotate prompt. The canvas scale is capped at 1.5, and the stage picks its own quality. Details and values are in `handoff.md` → "Touch controls and low power". Keep new per-frame drawing cheap: cache gradients and text, and allocate nothing in `drawWorld`.
 - **Input polling rule.** Poll each device exactly once per consumer step. `Match.tick` polls when `polls` is true, and `UI.update` polls only while a menu is showing. When a menu sits over a live match, set `UI.paused=true`. If both poll, presses are lost (this was a real bug).
 - **Key labels.** Every on-screen key hint must come from `keyFor()` / `moveLabel()`, because bindings can be changed. Never hard-code key names.
 - **Match phases.** A match moves through `set`, `play`, `stop`, `goal`, `replay`, `half`, `end` and `so` (shoot-out). Set pieces have a sub-state `ready` before the taker acts.

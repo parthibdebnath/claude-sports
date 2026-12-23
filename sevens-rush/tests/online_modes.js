@@ -16,7 +16,7 @@ const OUT = process.argv[2] || '.';
   const open = async name => {
     const c = await br.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     const p = await c.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message));
-    await p.goto(URL); await p.waitForTimeout(400);
+    await p.goto(URL); await p.waitForTimeout(400); await p.evaluate(() => { Stage.blind = true; });   // these pages test the link, and three of them on one processor would draw at a few frames a second
     await p.evaluate(url => { Net.cfg.ice = []; Net.cfg.trackers = [url]; Net.cfg.retryMs = 500; Net.cfg.timeoutMs = 2500; SETTINGS.minutes = 2; SETTINGS.helpSeen = 3; }, tr.url);
     await p.click('[data-act=start]', { force: true }); await p.click('[data-act=online]');
     return p;
