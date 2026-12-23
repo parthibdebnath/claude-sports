@@ -54,13 +54,32 @@ h2{max-width:1180px;margin:30px auto 12px;font-size:14px;letter-spacing:.14em;te
 footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
 @media (max-width:560px){.grid{grid-template-columns:1fr}.grid.soon{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){.card,.card .go,#toast{transition:none}}
+.medal{display:inline-block;position:relative;width:46px;height:58px;flex:none;--m:#ffd23f;--n:#b8741a}.medal.m1{--m:#f0a878;--n:#8a4a26}.medal.m2{--m:#f0f4ff;--n:#8a90b4}
+.medal::before{content:"";position:absolute;left:11px;top:0;width:24px;height:26px;background:linear-gradient(90deg,#ff5a6a 33%,#fff 33% 66%,#3a7ae0 66%);clip-path:polygon(0 0,100% 0,72% 100%,28% 100%)}
+.medal i{position:absolute;left:3px;bottom:0;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 66% 28%,#fff 0 8%,transparent 26%),radial-gradient(circle,var(--m) 50%,var(--n) 53% 60%,var(--m) 63%);box-shadow:0 0 0 2px #1c0f33,0 3px 0 2px #1c0f33}
+.medal i::after{content:"★";position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-style:normal;color:var(--n)}
+#open h2{grid-column:1/-1;margin:22px 0 -2px;display:flex;align-items:baseline;gap:12px;font-size:clamp(20px,2.4vw,28px);font-weight:900;font-style:italic;letter-spacing:0;color:#fff;text-shadow:2px 3px 0 #2b1f6a}
+#open h2 i{text-transform:none;font-style:normal;font-size:14px;font-weight:600;color:var(--mut);text-shadow:none}
+.pic{overflow:hidden}
+.pic canvas{transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+.pic::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.3) 50%,transparent 58%) no-repeat 170% 0/260% 100%,linear-gradient(0deg,rgba(14,8,40,.42),transparent 38%)}
+.card:hover .pic canvas,.card:focus-visible .pic canvas,.card.sel .pic canvas{transform:scale(1.06)}
+.card:hover .pic::after,.card:focus-visible .pic::after,.card.sel .pic::after{background-position:-70% 0,0 0;transition:background-position .7s}
+.won{position:absolute;left:10px;top:0;filter:drop-shadow(0 3px 4px rgba(8,2,26,.5))}
+#cup{max-width:1180px;margin:18px auto 0;display:flex;align-items:center;gap:18px;padding:14px 22px;border-radius:20px;background:linear-gradient(100deg,rgba(74,44,140,.92),rgba(36,19,82,.88));border:2px solid #4b3a94;box-shadow:0 6px 0 #0c0a26}
+#cup b{font-size:20px;font-weight:900;font-style:italic}#cup small{display:block;color:#d3c9f2;font-size:14px}
+#cup .bar{flex:1;min-width:60px;height:14px;border-radius:9px;background:#150d38;overflow:hidden;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
+#cup .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(180deg,#fff0a8,#ffd23f 45%,#f2901e)}
+#cup .n{display:flex;gap:14px;font-weight:800;font-size:17px}#cup .n span{display:flex;align-items:center;gap:4px}#cup .medal{width:23px;height:29px}#cup .medal>*{scale:.5;transform-origin:0 100%}#cup .medal::before{scale:.5;transform-origin:0 0;left:6px}
+@media (max-width:760px){#cup{flex-wrap:wrap;gap:10px 18px}#cup .bar{flex-basis:100%;order:9}}
+@media (prefers-reduced-motion:reduce){.pic canvas,.pic::after{transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header><h1><span>Claude Sports</span><span>Resort</span></h1><p>Walk around the island and go into any building, or scroll down and pick a game.</p></header>
 <a class="card" id="world" data-id="world" href="world/index.html"><canvas aria-hidden="true"></canvas><span class="txt"><b>Enter the resort</b><small>An island with twenty-seven games on it. Walk up to a door, play, and come back out when you fancy something else.</small><span class="enter">Start walking</span></span></a>
-<h2>All the games</h2>
+<div id="cup" aria-live="off"></div>
 <div class="grid" id="open"></div>
 <h2 id="soonh">Coming soon</h2>
 <div class="grid soon" id="soon"></div>
@@ -68,6 +87,22 @@ footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
 <div id="toast" role="status"></div>
 <script>
 'use strict';
+// shared/pass.js: medals, one record for the whole resort in localStorage under resort.medals: { game: 1 bronze, 2 silver, 3 gold }
+// Pass.award(id, tier, why) keeps the best and shows a card when it is a new one. The hub and the island read the same record
+const Pass = {
+  NAMES: ['', 'Bronze', 'Silver', 'Gold'], q: [], busy: false,
+  all() { try { return JSON.parse(localStorage.getItem('resort.medals')) || {}; } catch (e) { return {}; } },
+  tier(id) { return this.all()[id] | 0; },
+  award(id, tier, why) { tier = Math.min(3, tier | 0); if (tier < 1) return false; const a = this.all(); if ((a[id] | 0) >= tier) return false; a[id] = tier; try { localStorage.setItem('resort.medals', JSON.stringify(a)); } catch (e) { } this.q.push([tier, why]); this.next(); return true; },
+  // what is left to win, for the foot of a menu
+  line(id, names) { const t = this.tier(id); return t >= 3 ? 'Gold medal won' : `Next medal: ${this.NAMES[t + 1].toLowerCase()}, ${names[t]}`; },
+  medal: t => `<span class="medal m${t}"><i></i></span>`,
+  next() {
+    if (this.busy || !this.q.length) return; this.busy = true; const [t, why] = this.q.shift(), e = document.createElement('div'); e.className = 'medal-toast'; e.setAttribute('role', 'status'); let bits = ''; for (let i = 0; i < 26; i++) bits += `<u style="--a:${i * 14 + Math.random() * 10}deg;--d:${70 + Math.random() * 150}px;--c:${['#ffd23f', '#ff5a6a', '#3ec6ff', '#7cf25a', '#ff8ad8'][i % 5]}"></u>`;
+    e.innerHTML = `<div class="burst">${bits}</div>${this.medal(t)}<div><b>${this.NAMES[t]} medal</b><small>${why}</small></div>`; document.body.appendChild(e); setTimeout(() => e.classList.add('out'), 4200); setTimeout(() => { e.remove(); this.busy = false; this.next(); }, 4600);
+  },
+};
+
 // shared/art.js: the resort's drawing kit, one object so it clashes with nothing and needs nothing (soccer and the courts have no shared core).
 // The look (notes.md §7): one warm key light from the upper right, shadows shifted to violet, a warm near-black outline on people and
 // play pieces, texture at two scales on every surface, haze with distance, dark framing in front.
@@ -128,9 +163,18 @@ const Art = (() => {
   function fan(g, x, y, s, r, dim = 0) {
     const p = a => { const c = a[r() * a.length | 0]; return dim ? shade(c, -dim) : c; }, sh = p(SHIRT), sk = p(SKIN), hr = p(HAIR), up = r() < .13;
     if (s < 7) { g.fillStyle = sh; g.fillRect(x - s * .2, y - s * .62, s * .4, s * .62); g.fillStyle = sk; g.fillRect(x - s * .13, y - s * .92, s * .26, s * .3); g.fillStyle = hr; g.fillRect(x - s * .14, y - s, s * .28, s * .14); return; }
-    if (up) { g.strokeStyle = sk; g.lineWidth = s * .09; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - s * .16, y - s * .5); g.lineTo(x - s * .26, y - s * 1.02); g.moveTo(x + s * .16, y - s * .5); g.lineTo(x + s * .26, y - s * 1.02); g.stroke(); }
-    g.fillStyle = shade(sh, -.25); rr(g, x - s * .21, y - s * .62, s * .42, s * .64, s * .13); g.fill(); g.fillStyle = sh; rr(g, x - s * .1, y - s * .62, s * .31, s * .62, s * .12); g.fill();
-    g.fillStyle = sk; g.beginPath(); g.arc(x, y - s * .78, s * .14, 0, T); g.fill(); g.fillStyle = hr; g.beginPath(); g.arc(x - s * .01, y - s * .81, s * .15, Math.PI * .95, T * .98); g.fill();
+    // shoulders and a shaded back, sleeves, neck, a lit face and one of a few heads of hair, a cap or a team scarf; some wave, a flag or a foam hand
+    const e = (x, y, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, T); g.fill(); }, dk = shade(sh, -.3), k = r(), ty = r(), arm = (d, ex, ey) => { g.lineCap = 'round'; g.lineWidth = s * .115; g.strokeStyle = sh; g.beginPath(); g.moveTo(x + d * s * .19, y - s * .5); g.lineTo(x + d * s * .19 + ex * .45, y - s * .5 + ey * .45); g.stroke(); g.lineWidth = s * .085; g.strokeStyle = sk; g.beginPath(); g.moveTo(x + d * s * .19 + ex * .45, y - s * .5 + ey * .45); g.lineTo(x + d * s * .19 + ex, y - s * .5 + ey); g.stroke(); };
+    if (up) { const l = r() * .1, u = (d, t) => arm(d, d * s * (.08 + t), -s * (.5 - t)); u(-1, l); if (k > .4) u(1, .1 - l);
+      const hx = x - s * (.27 + l), hy = y - s * (1 - l); if (ty < .3) { g.strokeStyle = '#efe6d8'; g.lineWidth = s * .035; g.beginPath(); g.moveTo(hx, hy + s * .1); g.lineTo(hx, hy - s * .42); g.stroke(); g.fillStyle = sh; g.beginPath(); g.moveTo(hx, hy - s * .42); g.quadraticCurveTo(hx - s * .16, hy - s * .52, hx - s * .36, hy - s * .36); g.lineTo(hx - s * .34, hy - s * .16); g.quadraticCurveTo(hx - s * .16, hy - s * .3, hx, hy - s * .2); g.fill(); }
+      else if (ty < .5) { const c = p(SHIRT); g.fillStyle = c; rr(g, hx - s * .09, hy - s * .16, s * .18, s * .22, s * .05); g.fill(); rr(g, hx - s * .03, hy - s * .34, s * .075, s * .24, s * .035); g.fill(); } }
+    g.fillStyle = dk; rr(g, x - s * .23, y - s * .6, s * .46, s * .64, s * .15); g.fill(); g.fillStyle = sh; rr(g, x - s * .13, y - s * .6, s * .36, s * .62, s * .14); g.fill(); g.fillStyle = shade(sh, .28); rr(g, x + s * .04, y - s * .585, s * .15, s * .07, s * .035); g.fill();
+    if (!up) { g.fillStyle = shade(sh, -.12); rr(g, x - s * .24, y - s * .48, s * .1, s * .42, s * .05); g.fill(); rr(g, x + s * .15, y - s * .48, s * .09, s * .42, s * .045); g.fill(); e(x - s * .05, y - s * .07, s * .06, s * .05, sk); e(x + s * .07, y - s * .07, s * .06, s * .05, sk); }
+    g.fillStyle = shade(sk, -.25); g.fillRect(x - s * .055, y - s * .68, s * .11, s * .1); if (k > .78) { g.fillStyle = p(SHIRT); rr(g, x - s * .13, y - s * .655, s * .26, s * .085, s * .04); g.fill(); g.fillRect(x + s * .03, y - s * .62, s * .07, s * .24); }
+    if (ty > .72) e(x, y - s * .73, s * .175, s * .19, hr); e(x, y - s * .78, s * .135, s * .15, shade(sk, -.2)); e(x + s * .018, y - s * .785, s * .118, s * .138, sk);
+    if (k < .2) { const c = p(SHIRT); g.fillStyle = c; g.beginPath(); g.arc(x, y - s * .82, s * .15, Math.PI, T); g.fill(); rr(g, x - s * .02, y - s * .85, s * .23, s * .05, s * .02); g.fill(); }
+    else { g.fillStyle = hr; g.beginPath(); g.arc(x - s * .01, y - s * .82, s * .152, Math.PI * .92, T * 1.01); g.quadraticCurveTo(x + s * .02, y - s * .9, x - s * .13, y - s * .78); g.fill(); if (k < .3) e(x, y - s * .99, s * .07, s * .06, hr); }
+    if (s > 26) { g.fillStyle = '#1c1020'; for (const d of [-.035, .065]) { g.beginPath(); g.arc(x + s * d, y - s * .775, s * .016, 0, T); g.fill(); } if (up) { g.beginPath(); g.arc(x + s * .015, y - s * .725, s * .035, 0, Math.PI); g.fill(); } }
   }
   // a tapered frond of leaflets from (x0, y0) through (mx, my) to (ex, ey)
   function leaf(g, x0, y0, mx, my, ex, ey, w, col, dark) {
@@ -1261,7 +1305,22 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 const last = store.get('resort.last');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const open = document.getElementById('open'), soon = document.getElementById('soon');
-open.innerHTML = GAMES.map(g => `<a class="card${g.id === last ? ' last' : ''}" href="${g.href || g.id + '/index.html'}" data-id="${g.id}" style="--bg:${g.bg}"><span class="pic"><canvas></canvas><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`).join('');
+// the games by the part of the island they are on
+const AREAS = [
+  ['Fields and tracks', 'grass, tarmac and long afternoons', 'sevens-rush football frisbee athletics racing carfootball golf discgolf'],
+  ['Courts and rings', 'one side against the other', 'tennis badminton basketball volleyball tabletennis dodgeball sumo'],
+  ['Arcade and lounge', 'lights down, sleeves up', 'bowling airhockey pinball bumper pool chess wordbomb wikirace'],
+  ['Ice, snow and water', 'hold on to something', 'icehockey curling skiing waterslides'],
+].map(([n, s, l]) => [n, s, l.split(' ')]);
+GAMES.sort((a, b) => { const at = g => AREAS.findIndex(q => q[2].includes(g.id)) * 100 + AREAS.reduce((v, q) => Math.max(v, q[2].indexOf(g.id)), 0); return at(a) - at(b); });
+const card = g => `<a class="card${g.id === last ? ' last' : ''}" href="${g.href || g.id + '/index.html'}" data-id="${g.id}" style="--bg:${g.bg}"><span class="pic"><canvas></canvas><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`;
+open.innerHTML = AREAS.map(([n, s, l]) => `<h2>${n}<i>${s}</i></h2>` + GAMES.filter(g => l.includes(g.id)).map(card).join('')).join('');
+// medals, read again each time the page is shown
+function medals() {
+  const a = Pass.all(), n = [0, 0, 0, 0]; let sum = 0; for (const g of GAMES) { const t = Math.min(3, a[g.id] | 0), p = open.querySelector(`[data-id="${g.id}"] .pic`), o = p.querySelector('.won'); if (o) o.remove(); if (!t) continue; n[t]++; sum += t; p.insertAdjacentHTML('beforeend', `<span class="won" title="${Pass.NAMES[t]} medal">${Pass.medal(t)}</span>`); }
+  document.getElementById('cup').innerHTML = `<div><b>${sum ? `${sum} of ${GAMES.length * 3} medal points` : 'Your medal cabinet'}</b><small>${sum === GAMES.length * 3 ? 'Gold in every game. The resort is yours.' : 'Every game has a bronze, a silver and a gold to win'}</small></div><div class="bar"><i style="width:${(sum / GAMES.length / 3 * 100).toFixed(1)}%"></i></div><div class="n">${[3, 2, 1].map(t => `<span aria-label="${n[t]} ${Pass.NAMES[t]}">${Pass.medal(t)}${n[t]}</span>`).join('')}</div>`;
+}
+medals(); addEventListener('pageshow', medals);
 soon.innerHTML = SOON.map(([n, s, bg]) => `<button class="card" data-soon="${esc(n)}" style="--bg:${bg}"><canvas></canvas><span class="txt"><b>${esc(n)}</b><small>${esc(s)}</small></span></button>`).join('');
 soon.hidden = document.getElementById('soonh').hidden = !SOON.length;
 const cards = [...document.querySelectorAll('.card')];

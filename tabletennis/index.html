@@ -76,6 +76,106 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #pause{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:rgba(12,22,44,.75);font-weight:900;font-size:16px}
 @media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}}
 </style>
+<style>
+:root{--night:20,11,46;--line:rgba(196,178,255,.16)}
+.logo{gap:.02em}
+.logo span,.logo span:first-child,.logo span:last-child{position:relative;color:#1c0f33;-webkit-text-stroke:.045em #1c0f33;text-shadow:-0.016em 0.020em 0 #4a2478,-0.032em 0.040em 0 #43206e,-0.048em 0.060em 0 #381a60,-0.064em 0.080em 0 #2a1248,-0.080em 0.100em 0 #1c0f33,-.1em .15em .12em rgba(12,4,34,.45);width:max-content;white-space:nowrap;padding:.03em .16em .05em .03em;margin:-.03em 0 -.05em -.03em}
+.logo span::after{content:attr(data-t);position:absolute;left:0;top:0;padding:inherit;color:transparent;-webkit-text-stroke:0;text-shadow:none;background:linear-gradient(178deg,#fffdf0 8%,var(--c1) 40%,var(--c2) 82%);-webkit-background-clip:text;background-clip:text}
+.title .logo span{animation:logo-in .6s cubic-bezier(.2,1.5,.4,1) both}
+.title .logo span+span{animation-delay:.09s}
+@keyframes logo-in{from{transform:translateX(-.5em) skewX(-14deg) scale(.86);opacity:0}}
+.title .tag,.title .press,.title .hint,.title .toresort{animation:up-in .5s .28s ease-out backwards}
+.title .press{animation:up-in .5s .34s ease-out backwards,pulse 1.7s 1s ease-in-out infinite}
+@keyframes up-in{from{transform:translateY(18px);opacity:0}}
+.title .tag{text-shadow:0 2px 8px rgba(12,4,34,.8)}
+.menu{background:linear-gradient(100deg,rgba(var(--night),.95) 0,rgba(30,17,68,.84) 32%,rgba(38,20,80,.34) 56%,rgba(38,20,80,.06) 78%)}
+.menu.title{background:linear-gradient(12deg,rgba(var(--night),.94) 0,rgba(30,17,68,.62) 26%,rgba(38,20,80,.12) 56%,transparent 74%)}
+.menu.setup,.menu.settings{background:linear-gradient(100deg,rgba(var(--night),.97) 0,rgba(30,17,68,.9) 38%,rgba(38,20,80,.4) 62%,rgba(38,20,80,.1) 84%)}
+.menu.help,.menu.result{background:radial-gradient(120% 110% at 78% 0,rgba(70,36,120,.86),rgba(var(--night),.95) 62%)}
+.press,.go,.list>button.go{background:linear-gradient(180deg,#fff0a0,#ffd23f 42%,#ffab2a)!important;color:#2a1330;box-shadow:0 5px 0 #a8541a,0 6px 0 2px #1c0f33,0 12px 22px rgba(12,4,34,.45);transition:transform .1s,box-shadow .1s}
+.press:active,.go:active{transform:translateY(4px);box-shadow:0 1px 0 #a8541a,0 2px 0 2px #1c0f33}
+.list>button,.srow{background:linear-gradient(180deg,rgba(150,128,240,.17),rgba(96,78,190,.12));border:2px solid var(--line);box-shadow:0 3px 0 rgba(14,6,36,.5)}
+.list>button:hover,.srow:hover{background:linear-gradient(180deg,rgba(170,148,255,.26),rgba(110,90,210,.18))}
+.list>button.on,.srow.on{background:linear-gradient(180deg,rgba(255,226,120,.3),rgba(255,170,60,.16));border-color:#ffd23f;box-shadow:0 3px 0 rgba(120,52,10,.6),0 0 24px rgba(255,190,60,.16)}
+.side .list>button{animation:row-in .32s ease-out backwards}.side .list>button:nth-child(2){animation-delay:.04s}.side .list>button:nth-child(3){animation-delay:.08s}.side .list>button:nth-child(4){animation-delay:.12s}.side .list>button:nth-child(n+5){animation-delay:.16s}
+.side .list.set>button{animation:none}
+@keyframes row-in{from{transform:translateX(-26px);opacity:0}}
+.hd{text-shadow:0 .05em 0 #1c0f33,-.03em .08em 0 rgba(28,15,51,.7)}
+.trow{background:linear-gradient(180deg,rgba(150,128,240,.16),rgba(96,78,190,.1));border:1px solid var(--line)}
+.center>.table>.trow{animation:row-in .35s ease-out backwards}.center>.table>.trow:nth-child(2){animation-delay:.08s}.center>.table>.trow:nth-child(3){animation-delay:.16s}.center>.table>.trow:nth-child(n+4){animation-delay:.24s}
+#pause,#pausebtn{background:linear-gradient(180deg,rgba(60,42,120,.86),rgba(30,17,68,.86));border:2px solid rgba(196,178,255,.28)}
+kbd{display:inline-grid;place-items:center;font:800 14px/1 Rubik,system-ui,sans-serif;font-style:normal;min-width:28px;height:28px;padding:0 7px;border-radius:7px;color:#2a1540;background:linear-gradient(180deg,#fff,#e6dcf6);border:0;box-shadow:0 3px 0 #9a86c4,0 4px 0 1px #1c0f33;margin:0 1px 4px;white-space:nowrap}
+kbd.sp{min-width:76px}
+kbd.pb{border-radius:15px;background:linear-gradient(180deg,#5a4a8a,#32245e);color:#fff;box-shadow:0 3px 0 #1c0f33}
+kbd.A{color:#8df58a}kbd.B{color:#ff8a8a}kbd.X{color:#7ac8ff}kbd.Y{color:#ffe06a}
+kbd.tk{height:34px;border-radius:17px;padding:0 13px;background:radial-gradient(circle at 50% 30%,#ff8a5a,#d8422a);color:#fff;box-shadow:0 3px 0 #7a1c10}
+.cross{display:inline-grid;grid-template-columns:repeat(3,auto);justify-content:center}.cross kbd{grid-row:2}.cross .u{grid-column:2;grid-row:1}.cross kbd{min-width:25px;height:24px;padding:0 5px;font-size:12px}
+.caps em{font:600 12px Rubik,sans-serif;color:#b9add8;margin:0 6px}
+.caps{display:inline-flex;align-items:center;flex-wrap:wrap}
+.pn{font-weight:800;font-size:12px;color:#ffd23f;margin:0 5px 0 0}.caps>.pn~.pn{margin-left:9px;color:#7cf25a}
+.stick,.mouse,.finger{display:inline-block;position:relative;flex:none}
+.stick{width:38px;height:38px;border-radius:50%;background:#2a1c50;box-shadow:inset 0 0 0 3px #7a68b0}
+.stick::after{content:"";position:absolute;width:20px;height:20px;left:9px;top:9px;border-radius:50%;background:radial-gradient(circle at 60% 30%,#fff,#b8a4e0);animation:stick 2.6s ease-in-out 3}
+@keyframes stick{20%{transform:translate(9px,0)}45%{transform:translate(0,-9px)}70%{transform:translate(-9px,0)}}
+.mouse{width:26px;height:38px;border-radius:13px;background:linear-gradient(180deg,#fff,#d8cbee);box-shadow:0 3px 0 #9a86c4,0 4px 0 1px #1c0f33}
+.mouse::before{content:"";position:absolute;left:0;top:0;width:12px;height:16px;border-radius:13px 0 0 0;background:#ff7a4a}.mouse::after{content:"";position:absolute;left:12px;top:0;width:2px;height:16px;background:#9a86c4}
+.finger{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#ffe0c4 34%,rgba(255,210,63,.45) 38%,rgba(255,210,63,0) 70%);animation:tap 1.4s ease-in-out 5}
+@keyframes tap{50%{transform:scale(.8)}}
+.coach{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(14,6,36,.66);animation:fade .25s both}
+@keyframes fade{from{opacity:0}}
+.coach.out{opacity:0;transition:opacity .22s;pointer-events:none}
+.coach-card{width:min(960px,100%);max-height:100%;overflow:auto;border-radius:22px;background:linear-gradient(170deg,#35206c,#1d1144 60%);border:3px solid #1c0f33;box-shadow:0 0 0 2px rgba(196,178,255,.3),0 24px 60px rgba(8,2,26,.7);animation:card-in .45s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes card-in{from{transform:translateY(40px) scale(.94);opacity:0}}
+.coach-top{position:relative;overflow:hidden;border-bottom:3px solid #1c0f33;min-height:clamp(104px,31vh,250px);display:flex;align-items:flex-end}
+.coach-top canvas{position:absolute;inset:0;width:100%;height:100%}
+.coach-top>div{position:relative;width:100%;padding:40px 24px 12px;background:linear-gradient(90deg,rgba(24,12,56,.93) 0,rgba(24,12,56,.78) 34%,rgba(24,12,56,.16) 62%,transparent 80%);text-shadow:0 1px 4px rgba(12,4,34,.9)}
+.coach-top small{font-weight:800;color:var(--c1);font-size:14px}
+.coach-top h2{margin:0;font-size:clamp(28px,4.4vw,46px);line-height:1;font-weight:900;font-style:italic;text-transform:uppercase;color:#fff;text-shadow:0 .06em 0 #1c0f33}
+.coach-top p{margin:8px 0 0;font-size:clamp(15px,1.7vw,18px);line-height:1.4;font-weight:500;color:#fff;max-width:min(46ch,64%)}
+.coach-mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 28px;padding:14px 24px 4px}
+.coach-mid h3{margin:0 0 8px;font-size:16px;font-weight:800;color:var(--c1)}
+.coach-mid ol,.coach-mid ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;counter-reset:n}
+.coach-mid ol li{counter-increment:n;position:relative;padding-left:38px;font-size:15px;line-height:1.38;color:#dcd2f4}
+.coach-mid ol li b{display:block;color:#fff;font-weight:800}
+.coach-mid ol li::before{content:counter(n);position:absolute;left:0;top:1px;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#2a1330;background:linear-gradient(180deg,#fff0a0,#ffb52f);box-shadow:0 2px 0 #1c0f33}
+.ctl li{display:flex;align-items:center;gap:14px;font-size:15px;line-height:1.3;color:#fff;min-height:36px}
+.ctl .caps{flex:0 0 46%;justify-content:flex-end}.ctl li>span:last-child{flex:1}
+.ctl .dim{opacity:.72}
+.coach-mid section{position:relative}
+.devs{position:absolute;right:0;top:-3px;display:flex;gap:2px;background:rgba(12,4,34,.4);border-radius:99px;padding:3px}
+.devs button{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;color:#b9add8}.devs .is{background:rgba(255,255,255,.16);color:#fff}
+.coach-end{position:sticky;bottom:0;display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 24px 18px;background:linear-gradient(0deg,#1d1144 72%,transparent)}
+.coach-end small{color:#b9add8;font-size:13px;font-weight:600}
+.coach-go{background:linear-gradient(180deg,#fff0a0,#ffd23f 42%,#ffab2a);color:#2a1330;font-weight:800;font-size:19px;padding:12px 34px;border-radius:99px;box-shadow:0 5px 0 #a8541a,0 6px 0 2px #1c0f33}
+.coach-go:hover,.coach-go:focus-visible{filter:brightness(1.07);outline:3px solid #fff;outline-offset:3px}
+.more{margin:12px 24px 0;font-size:15px;color:#dcd2f4}.more summary{cursor:pointer;font-weight:800;color:var(--c1);padding:4px 0}.more p{margin:6px 0;max-width:88ch}.more b{color:#fff}
+.menu.help .side.coach-help{width:min(960px,100%);padding:0}
+.menu.help{align-items:flex-start}.coach-help>.go{align-self:center;padding:12px 34px;border-radius:99px;font-size:18px;position:sticky;bottom:6px}.coach-help .coach-card{animation:none;max-height:none;margin-bottom:14px;padding-bottom:16px}
+.coach-bar{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;display:flex;gap:8px;pointer-events:none;transition:opacity .3s;animation:bar-in .5s .5s ease-out backwards;max-width:96vw}
+@keyframes bar-in{from{transform:translate(-50%,60px);opacity:0}}
+.coach-bar.out{opacity:0}
+.chip{display:flex;align-items:center;gap:9px;padding:7px 14px 5px;border-radius:14px;background:rgba(30,17,68,.88);border:2px solid rgba(196,178,255,.24);font-weight:700;font-size:14px;color:#fff;white-space:nowrap;transition:opacity .4s,background .2s,transform .2s}
+.chip .caps em,.chip .caps em~*{display:none}.chip .cross kbd{min-width:18px;height:17px;font-size:10px;margin-bottom:3px;padding:0 3px}
+.chip.ok{background:rgba(36,130,84,.9);border-color:#7cf2a0;transform:translateY(-4px);opacity:.62}
+.chip.ok::after{content:"✓";font-weight:900;color:#c8ffd8}
+.medal{display:inline-block;position:relative;width:46px;height:58px;flex:none;--m:#ffd23f;--n:#b8741a}.medal.m1{--m:#f0a878;--n:#8a4a26}.medal.m2{--m:#f0f4ff;--n:#8a90b4}
+.medal::before{content:"";position:absolute;left:11px;top:0;width:24px;height:26px;background:linear-gradient(90deg,#ff5a6a 33%,#fff 33% 66%,#3a7ae0 66%);clip-path:polygon(0 0,100% 0,72% 100%,28% 100%)}
+.medal i{position:absolute;left:3px;bottom:0;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 66% 28%,#fff 0 8%,transparent 26%),radial-gradient(circle,var(--m) 50%,var(--n) 53% 60%,var(--m) 63%);box-shadow:0 0 0 2px #1c0f33,0 3px 0 2px #1c0f33}
+.medal i::after{content:"★";position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-style:normal;color:var(--n)}
+.medal-toast{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));z-index:60;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:12px 26px 12px 18px;border-radius:20px;background:linear-gradient(170deg,#4a2c8c,#241352);border:3px solid #1c0f33;box-shadow:0 0 0 2px #ffd23f,0 14px 40px rgba(8,2,26,.6);animation:toast .6s cubic-bezier(.2,1.6,.4,1) both;color:#fff;pointer-events:none}
+.medal-toast b{display:block;font-size:22px;font-weight:900;font-style:italic}.medal-toast small{color:#d8ccf4;font-size:14px;font-weight:600}
+.medal-toast.out{opacity:0;transition:opacity .35s}
+@keyframes toast{from{transform:translate(-50%,-140%) rotate(-5deg)}}
+.burst{position:absolute;left:42px;top:50%}.burst u{position:absolute;width:9px;height:14px;border-radius:2px;background:var(--c);animation:burst 1.1s .25s cubic-bezier(.1,.8,.4,1) both}
+@keyframes burst{from{transform:rotate(var(--a)) translateX(0) scale(.2);opacity:1}70%{opacity:1}to{transform:rotate(var(--a)) translateX(var(--d)) rotate(300deg);opacity:0}}
+@media (max-width:760px){.coach-mid{grid-template-columns:minmax(0,1fr);gap:16px}.coach-mid section:last-child{order:-1}.coach-top p{max-width:78%}.ctl .caps{flex-basis:42%}.chip:nth-child(n+4){display:none}}
+@media (max-height:480px){.coach-top{min-height:0}.coach-top>div{padding:9px 18px 7px}.coach-top small{display:none}.coach-top h2{font-size:24px}.coach-top p{margin:3px 0 0;font-size:13.5px;line-height:1.3;max-width:76%}.coach-mid{padding:8px 18px 0;gap:4px 20px}.coach-mid h3{margin:0 0 5px;font-size:14px}.coach-mid ol li,.ctl li{font-size:12.5px;line-height:1.28}.coach-mid ol,.coach-mid ul{gap:5px}.coach-end{padding:5px 18px 7px}.coach-go{font-size:15px;padding:7px 28px}.title-wrap .tag{margin:10px 0 16px}}
+@media (prefers-reduced-motion:reduce){.logo span,.title *,.coach,.coach-card,.coach-bar,.medal-toast,.burst u,.side .list>button,.trow{animation:none!important}}
+.title-wrap{max-width:none}.title-wrap .logo{font-size:clamp(52px,min(12vw,24vh),156px)}
+.coach-extra{padding:6px 24px 4px}.coach-extra table{width:100%}
+
+:root{--c1:#ffd23f;--c2:#ff4a4a}
+</style>
 </head>
 <body>
 <canvas id="game" aria-label="Table Tennis"></canvas>
@@ -85,6 +185,198 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <button class="tb" data-a="alt"></button>
   <button class="tb" data-a="act"></button>
 </div>
+<script>
+window.LOOK = {"beam":[0.34,0.25,0.16,0.2],"dust":0.3,"bloom":0.75,"thr":0.76,"sun":[0.7,1.15],"sunC":[1,0.86,0.66],"relief":0.85,"vig":1,"gloss":[0.3,1,0.24,0.05],"c":["#ffd23f","#ff4a4a"]};
+window.GAME_ID = 'tabletennis';
+window.LESSONS = {"tabletennis":{"goal":"Make the ball bounce on their side so that they cannot return it. First to 11, two points clear.","how":[["Watch the ring","Press Swing just before the ball reaches you, when the ring closes on it. Early or late sprays wide."],["Then aim","Your feet go to the ball by themselves. Hold left, right or up to place it."],["Chop to be safe","A chop is slow and heavy with backspin. It is hard to drive back."],["Smash a high ball","Swing as usual at one that bounces high."]],"ctl":[["move","Move and aim","stick"],["a","Swing. Toss and hit to serve","Swing"],["b","Chop","Chop"]]}};
+const CardArt = () => CardArt.v = CardArt.v || (() => {
+const box = (g, x, y, w, h, f) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
+const TAU = Math.PI * 2, S = Art.shade, FACE = 'Rubik,system-ui,sans-serif';
+function crowd(g, w, y0, y1, rows, s, seed, dim) { const r = Art.rng(seed); box(g, 0, y0 - s * 0.6, w, y1 - y0 + s, '#33264e'); for (let j = 0; j < rows; j++) { const y = y0 + (y1 - y0) * (j + 1) / rows, z = s * (0.8 + 0.3 * j / rows); box(g, 0, y - z * 0.12, w, z * 0.3, S('#5a4a80', -0.3 + j * 0.08)); for (let x = r() * z * 0.5; x < w; x += z * (0.5 + r() * 0.16)) if (r() > 0.06) Art.fan(g, x, y, z, r, dim - j * 0.05); } }
+const texture = (g, x, y, w, h, sx, sy, a, seed = 3) => { const n = Art.noise(seed), m = Art.noise(seed + 8); Art.grain(g, x, y, w, h, 0.8, (u, v) => (n(u / sx, v / sy) - 0.5) * 0.7 + (m(u / 1.7, v / 1.7) - 0.5) * 0.4, '#fff0c0', '#240c44', a); };
+const poly = (g, f, ...p) => { g.fillStyle = f; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
+const line = (g, c, lw, ...p) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
+function actor(g, x, gy, k, h, look, kit, pose, o = {}) {
+const f = Art.person(look, kit, 1); f.pose = pose; f.q.set(pose); f.h = h; f.z = o.z || 0; f.tilt = o.tilt || 0; f.roll = o.roll || 0; f.tool = o.tool || null;
+const pt = (a, b, z, q) => { q[0] = x + a * k; q[1] = gy - z * k - b * k * 0.28; q[2] = b; q[3] = k; }; f.z0 = 0.001; Art.solve(f, 0.001, 1); if (!o.float) Art.shadow(g, f, pt, 0.5, 0.35, 'rgba(26,8,52,.38)'); Art.fig(g, f, pt); f.pt = pt; return f;
+}
+const E = (g, x, y, rx, ry, f, a = 0) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, TAU); g.fill(); };
+const ballAt = (g, x, y, r, col, paint, sy) => { if (sy) E(g, x - r * 0.4, sy, r * 1.1, r * 0.3, 'rgba(26,8,52,.42)'); const b = Art.ball(r, 2, col, paint, Math.max(1, r * 0.06)); g.drawImage(b, x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4); };
+function tabletennis(g, w, h) {
+box(g, 0, 0, w, h, Art.grad(g, 0, 0, 0, h, '#1b1040', '#4a2160')); crowd(g, w, h * 0.1, h * 0.36, 4, h * 0.12, 5, 0.45); box(g, 0, h * 0.36, w, h * 0.16, '#2f3a94'); box(g, 0, h * 0.36, w, h * 0.02, '#5a66c8'); for (let i = 0; i < 3; i++) box(g, w * (0.12 + i * 0.36), h * 0.36, 2, h * 0.16, '#1c2050'); g.font = `italic 900 ${h * 0.085}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd23f'; g.fillText('RESORT OPEN', w * 0.66, h * 0.445); box(g, 0, h * 0.52, w, h, Art.grad(g, 0, h, w, h * 0.5, '#7a1f38', '#c44a50')); texture(g, 0, h * 0.52, w, h * 0.48, 30, 30, 0.2);
+poly(g, 'rgba(46,4,44,.4)', w * 0.36, h * 0.99, w * 1.0, h * 0.99, w * 1.05, h * 0.86, w * 0.5, h * 0.86); for (const x of [0.5, 0.93]) { line(g, Art.OUT, h * 0.04, w * x, h * 0.76, w * x, h * 0.97); line(g, '#c9cfe6', h * 0.022, w * x, h * 0.76, w * x, h * 0.97); } poly(g, Art.OUT, w * 0.4, h * 0.795, w * 1.05, h * 0.795, w * 1.05, h * 0.625, w * 0.53, h * 0.625); poly(g, Art.grad(g, w * 0.4, h * 0.77, w, h * 0.62, '#1b56ad', '#2a78d0', '#5aa8ee'), w * 0.42, h * 0.76, w * 1.05, h * 0.76, w * 1.05, h * 0.635, w * 0.535, h * 0.635); poly(g, '#123a7a', w * 0.42, h * 0.76, w * 1.05, h * 0.76, w * 1.05, h * 0.785, w * 0.415, h * 0.785); line(g, '#fff', h * 0.012, w * 0.425, h * 0.755, w * 1.05, h * 0.755); line(g, '#fff', h * 0.009, w * 0.485, h * 0.692, w * 1.05, h * 0.692); line(g, '#fff', h * 0.012, w * 0.425, h * 0.755, w * 0.535, h * 0.637);
+poly(g, 'rgba(230,236,255,.35)', w * 0.86, h * 0.77, w * 0.92, h * 0.6, w * 0.92, h * 0.47, w * 0.86, h * 0.62); line(g, '#fff', h * 0.018, w * 0.86, h * 0.62, w * 0.92, h * 0.47); line(g, '#3b44a6', h * 0.02, w * 0.86, h * 0.62, w * 0.86, h * 0.79);
+actor(g, w * 0.25, h * 0.98, h * 0.42, 0.15, { skin: Art.SKIN[0], hair: Art.HAIR[1], style: 'bun', band: '#ffe27a' }, { shirt: '#ff6a3d', arm: '#ff6a3d', shorts: '#3a1f3c', sock: '#fff', shoe: '#fff4e0', trim: '#fff4e0', num: '3', numCol: '#fff', sleeve: 0.5 }, [0.45, -0.05, 0.45, 0.75, 0.3, -0.35, -0.3, 0.3, -0.75, 0.4, 0.6, 1.1, 0.2, 1.25, 0.2, 1.9, -0.1, 2, 0, 0], { tool: (q, f) => { const P = f.P, k = P[47], m = Math.hypot(P[68] - P[44], P[69] - P[45]) || 1, ux = (P[68] - P[44]) / m, uy = (P[69] - P[45]) / m, X = P[44], Y = P[45]; line(q, Art.OUT, k * 0.08, X, Y, X + ux * k * 0.12, Y + uy * k * 0.12); line(q, '#e0b070', k * 0.045, X, Y, X + ux * k * 0.12, Y + uy * k * 0.12); q.beginPath(); q.ellipse(X + ux * k * 0.24, Y + uy * k * 0.24, k * 0.14, k * 0.12, Math.atan2(uy, ux), 0, TAU); q.fillStyle = '#e23a48'; q.fill(); q.strokeStyle = Art.OUT; q.lineWidth = k * 0.03; q.stroke(); q.fillStyle = 'rgba(255,255,255,.3)'; q.beginPath(); q.ellipse(X + ux * k * 0.24 + k * 0.03, Y + uy * k * 0.24 - k * 0.04, k * 0.06, k * 0.04, -0.6, 0, TAU); q.fill(); } });
+const bx = w * 0.68, by = h * 0.4; for (let i = 0; i < 7; i++) { g.globalAlpha = 0.5 - i * 0.065; line(g, '#fff2c0', h * (0.05 - i * 0.006), bx - i * w * 0.03, by + i * i * h * 0.004 + i * h * 0.004, bx - (i + 1) * w * 0.03, by + (i + 1) * (i + 1) * h * 0.004 + (i + 1) * h * 0.004); } g.globalAlpha = 1; ballAt(g, bx, by, h * 0.05, '#ffb52e'); Art.vignette(g, w, h, 0.32);
+}
+return { 'tabletennis': tabletennis }; })();
+const Post = (() => {
+const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+const HEAD = 'precision highp float;varying vec2 v;uniform sampler2D s;uniform vec2 d;';
+const BRIGHT = HEAD + `uniform float thr;void main(){vec3 c=.25*(texture2D(s,v+d*vec2(-1.,-1.)).rgb+texture2D(s,v+d*vec2(1.,-1.)).rgb+texture2D(s,v+d*vec2(-1.,1.)).rgb+texture2D(s,v+d*vec2(1.,1.)).rgb);
+float m=max(c.r,max(c.g,c.b)),n=min(c.r,min(c.g,c.b)),q=m>0.?(m-n)/m:0.;float k=smoothstep(thr,1.02,m*(.8+.2*q)+.06*q);gl_FragColor=vec4(c*k,dot(c,vec3(.3,.59,.11)));}`;
+const BLUR = HEAD + 'void main(){vec4 c=texture2D(s,v)*.227;c+=(texture2D(s,v+d*1.385)+texture2D(s,v-d*1.385))*.316;c+=(texture2D(s,v+d*3.231)+texture2D(s,v-d*3.231))*.0703;gl_FragColor=c;}';
+const AIR = HEAD + `uniform vec2 res,cam;uniform float t,ray,cloud,dust;uniform vec4 sun,beam;uniform vec3 sunC;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+void main(){float asp=res.x/res.y,a=1.;vec3 c=vec3(0.);
+if(cloud>0.){vec2 q=(v+cam)*vec2(asp,1.)*1.35+vec2(t*.018,t*.007);float k=n(q)*.62+n(q*2.3+7.)*.38;a=1.-cloud*smoothstep(.5,.72,k);}
+vec2 sv=(v-sun.xy)*vec2(asp,1.);float sd=length(sv),an=atan(sv.x,-sv.y);
+if(ray>0.){float f=n(vec2(an*7.+t*.05,t*.07))*.6+n(vec2(an*19.-t*.06,3.+t*.05))*.4;float k=smoothstep(.38,.95,f)*exp(-sd*1.15)*1.5+exp(-sd*2.6)*.7;c+=sunC*k*ray;}
+if(beam.x>0.){float k=0.;for(int i=0;i<4;i++){float fi=float(i);vec2 p=vec2((fi+.5)/4.,1.12),q=(v-p)*vec2(asp,1.);float aa=atan(q.x,-q.y)-(sin(t*beam.y+fi*1.9)*beam.z+(1.5-fi)*.16);k+=smoothstep(beam.w,0.,abs(aa))*exp(-length(q)*1.25);}c+=sunC*k*beam.x;}
+if(dust>0.){for(int j=0;j<2;j++){float fj=float(j);vec2 q=(v+cam*.5)*vec2(asp,1.)*(9.+fj*6.)+vec2(t*(.05+fj*.03),-t*.06);vec2 id=floor(q),f=fract(q)-.5;float r=h(id+fj*17.);if(r>.72){vec2 pp=vec2(sin(t*.4+r*40.),cos(t*.33+r*70.))*.3;float k=smoothstep(.055,0.,length(f-pp))*(.5+.5*sin(t*1.3+r*90.));c+=sunC*k*dust*(.25+exp(-sd*1.2));}}}
+gl_FragColor=vec4(c,a);}`;
+const MIX = HEAD + `uniform sampler2D b1,b2,b3,at;uniform vec2 res;uniform float t,bloom,relief,sat,con,vig;uniform vec4 sun,gloss;uniform vec3 sunC,lo,hi;uniform vec4 w[3];
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+void main(){float asp=res.x/res.y;vec2 u=v,o=vec2(0.);float ring=0.;
+for(int i=0;i<3;i++){if(w[i].w<=0.)continue;vec2 q=(u-w[i].xy)*vec2(asp,1.);float r=length(q)+1e-4,R=w[i].z*1.15,z=1.-w[i].z/.65;float e=exp(-pow((r-R)/.055,2.))*z*w[i].w;o+=q/r*e*.022/vec2(asp,1.);ring+=e;}
+u-=o;vec2 e2=(v-.5);float ca=dot(e2,e2)*.0016+ring*.004;vec2 cd=e2*ca*2.;
+vec3 c=vec3(texture2D(s,u+cd).r,texture2D(s,u).g,texture2D(s,u-cd).b);float L=dot(c,vec3(.3,.59,.11));
+vec2 ld=normalize((sun.xy-v)*vec2(asp,1.)+1e-4)/vec2(asp,1.);vec4 a=texture2D(b1,u),b=texture2D(b2,u),g=texture2D(b3,u);
+float s1=texture2D(b1,u+ld*.007).a,s2=texture2D(b2,u+ld*.02).a;
+float rk=relief*smoothstep(1.,.86,v.y);c*=1.+clamp((L-s1)*rk*.8,-.14,.17)+clamp((L-s2)*rk*.5,-.13,.1);
+if(gloss.z>0.){float m=smoothstep(gloss.x-.04,gloss.x+.04,1.-v.y)*(1.-smoothstep(gloss.y-.03,gloss.y+.03,1.-v.y));if(m>0.){vec3 r=vec3(0.);float gx=u.x+(n(vec2(v.y*90.,3.))-.5)*.006;for(int i=1;i<5;i++)r+=texture2D(b2,vec2(gx,min(.99,u.y+float(i)*gloss.w))).rgb/float(i);c+=r*m*gloss.z*(.35+.65*L);}}
+vec4 air=texture2D(at,v);c*=air.a;
+vec3 bl=a.rgb*.45+b.rgb*.5+g.rgb*.6;c+=bl*bloom*(1.-c*.55);
+
+c+=air.rgb*(1.-c*.6);
+c+=sunC*ring*.16;L=dot(c,vec3(.3,.59,.11));c*=mix(lo,vec3(1.),smoothstep(0.,.5,L));c*=mix(vec3(1.),hi,smoothstep(.45,1.,L));c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,sat);c=mix(c,c*c*(3.-2.*c),con);
+float vv=dot(e2*vec2(1.,1.1),e2*vec2(1.,1.1));c=mix(c,c*vec3(.34,.24,.5),clamp(vv*vig*1.7-.05,0.,.8));c+=(h(v*res+fract(t))-.5)*.008;gl_FragColor=vec4(c,1.);}`;
+const DEF = { bloom: 0.55, thr: 0.8, relief: 0.8, ray: 0, cloud: 0, sun: [0.86, 1.08], sunC: [1, 0.86, 0.6], lo: [0.93, 0.9, 1.08], hi: [1.03, 1, 0.95], sat: 1.1, con: 0.25, vig: 0.75, dust: 0, gloss: [0, 0, 0, 0], beam: [0, 0, 0, 0], shake: 1 };
+const P = {
+on: false, dirty: true, t: 0, L: null, cv: null, fx: null, gl: null, waves: [0, 1, 2].map(() => new Float32Array(4)), nw: 0, shk: 0, avg: 16, last: 0, slow: 0, frames: 0, was: false,
+start(cv) {
+if (this.cv || !cv) return; this.cv = cv; this.L = Object.assign({}, DEF, window.LOOK || {}); let q = (/[?&]light=(on|off)/.exec(location.search) || [])[1], saved = null; try { saved = localStorage.getItem('resort.light'); } catch (e) { }
+this.pref = q || saved || 'auto'; if (this.pref !== 'off') this.open();
+},
+open() {
+const c = document.createElement('canvas'), gl = c.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: this.pref !== 'on' }); if (!gl) return;
+const i = gl.getExtension('WEBGL_debug_renderer_info'), name = i ? String(gl.getParameter(i.UNMASKED_RENDERER_WEBGL)) : ''; if (this.pref !== 'on' && /swiftshader|llvmpipe|software|basic render/i.test(name)) return;
+this.gl = gl; this.fx = c; c.id = 'light'; c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none'; this.cv.after(c);
+try { this.make(); } catch (e) { c.remove(); this.gl = null; return; }
+c.addEventListener('webglcontextlost', e => { e.preventDefault(); this.off(); }); c.addEventListener('webglcontextrestored', () => { this.make(); this.on = true; this.dirty = true; });
+const g = this.cv.getContext('2d'), me = this; for (const f of ['drawImage', 'fill']) { const old = g[f]; g[f] = function (...a) { me.dirty = true; return old.apply(g, a); }; }
+this.on = true;
+},
+make() {
+const gl = this.gl, sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+const prog = fs => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link'); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a.replace('[0]', '')] = gl.getUniformLocation(p, a); } return { p, u }; };
+this.bright = prog(BRIGHT); this.blur = prog(BLUR); this.mix = prog(MIX); this.air = prog(AIR); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+this.tex = this.texture(); this.w = this.h = 0; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.disable(gl.BLEND);
+const L = this.L; let u = this.mix.u; const f = (n, v) => { const a = u[n]; if (a) Array.isArray(v) ? gl['uniform' + v.length + 'fv'](a, v) : gl.uniform1f(a, v); };
+gl.useProgram(this.mix.p); ['s', 'b1', 'b2', 'b3', 'at'].forEach((n, i) => gl.uniform1i(u[n], i)); for (const k of ['bloom', 'relief', 'ray', 'cloud', 'sat', 'con', 'vig', 'dust', 'gloss', 'beam', 'sunC', 'lo', 'hi']) f(k, L[k]); f('sun', [...L.sun, 0, 0]); u = this.air.u; gl.useProgram(this.air.p); for (const k of ['ray', 'cloud', 'dust', 'beam', 'sunC']) f(k, L[k]); f('sun', [...L.sun, 0, 0]); gl.useProgram(this.bright.p); gl.uniform1f(this.bright.u.thr, L.thr);
+},
+texture() { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; },
+size() {
+const gl = this.gl, w = this.cv.width, h = this.cv.height; if (w === this.w && h === this.h) return; this.w = this.fx.width = w; this.h = this.fx.height = h;
+for (const b of this.bufs || []) { gl.deleteTexture(b.t); gl.deleteFramebuffer(b.f); }
+this.bufs = [4, 8, 8, 16, 16, 32, 32, 4].map(q => { const b = { w: Math.max(1, w / q | 0), h: Math.max(1, h / q | 0), t: this.texture(), f: gl.createFramebuffer() }; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, b.w, b.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, b.t, 0); return b; });
+},
+pass(from, to, dx, dy) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.bindTexture(gl.TEXTURE_2D, from); gl.uniform2f(this.blur.u.d, dx, dy); gl.drawArrays(gl.TRIANGLES, 0, 3); },
+tick(dt) {
+if (!this.on) return; const now = performance.now(), gap = now - this.last; this.last = now;
+let live = false; for (const w of this.waves) if (w[3] > 0) { w[2] += dt; if (w[2] > 0.65) w[3] = 0; live = true; }
+if (!this.dirty && !live && !(typeof Loop !== 'undefined' && Loop.attract())) return; this.dirty = false;
+if (this.pref === 'auto' && this.was && gap < 200) { this.avg += (gap - this.avg) * 0.05; this.slow = this.avg > 27 ? this.slow + gap : 0; if (this.slow > 1500) { this.off(); return; } } this.was = true;
+if (this.L.shake && typeof Cam !== 'undefined') { const s = Cam.sh || Cam.shake || 0; if (s > this.shk + 0.16) this.hit(innerWidth / 2, innerHeight * 0.55, Math.min(1, s * 2)); this.shk = s; }
+this.t += dt; this.draw();
+},
+draw() {
+const gl = this.gl, B = (this.size(), this.bufs), w = this.w, h = this.h; if (this.fx.style.display) this.fx.style.display = ''; this.frames++;
+gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, this.cv);
+gl.useProgram(this.bright.p); gl.bindFramebuffer(gl.FRAMEBUFFER, B[0].f); gl.viewport(0, 0, B[0].w, B[0].h); gl.uniform2f(this.bright.u.d, 1 / w, 1 / h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+gl.useProgram(this.blur.p); for (let i = 1; i < 7; i += 2) { const a = B[i ? i - 1 : 0]; this.pass(a.t, B[i], 1 / a.w, 0); this.pass(B[i].t, B[i + 1], 0, 1 / B[i].h); }
+let cx = 0; if (typeof Cam !== 'undefined' && Cam.k && Cam.x === Cam.x) cx = (Cam.x || 0) * Cam.k / innerWidth;
+const v = this.air.u; gl.useProgram(this.air.p); gl.bindFramebuffer(gl.FRAMEBUFFER, B[7].f); gl.viewport(0, 0, B[7].w, B[7].h); gl.uniform2f(v.res, w, h); gl.uniform1f(v.t, this.t); gl.uniform2f(v.cam, cx, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+const u = this.mix.u; gl.useProgram(this.mix.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.uniform2f(u.res, w, h); gl.uniform1f(u.t, this.t);
+if (u.w) { for (let i = 0; i < 3; i++) WV.set(this.waves[i], i * 4); gl.uniform4fv(u.w, WV); }
+for (let i = 1; i < 4; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, B[i * 2].t); } gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, B[7].t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.drawArrays(gl.TRIANGLES, 0, 3);
+},
+hit(x, y, power = 1) { if (!this.on) return; const w = this.waves[this.nw = (this.nw + 1) % 3]; w[0] = x / innerWidth; w[1] = 1 - y / innerHeight; w[2] = 0; w[3] = clamp(power, 0, 1.4); this.dirty = true; },
+off() { this.on = false; if (this.fx) this.fx.style.display = 'none'; },
+get want() { return this.pref !== 'off'; },
+set(v) { this.pref = v ? 'auto' : 'off'; try { localStorage.setItem('resort.light', this.pref); } catch (e) { } if (!v) this.off(); else if (this.gl) { this.on = true; this.dirty = true; this.slow = 0; this.avg = 16; } else if (this.cv) this.open(); },
+};
+const WV = new Float32Array(12); return P;
+})();
+
+const Coach = (() => {
+const NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ShiftLeft: 'Shift', ShiftRight: 'Shift', Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", Enter: 'Enter', Backspace: '⌫' };
+const name = c => NAMES[c] || c.replace(/^(Key|Digit)/, ''), dirs = (u, l, d, r) => ({ move: [u, l, d, r], lr: [l, r], ud: [u, d], up: [u], down: [d] });
+const ARR = dirs('ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'), WASD = dirs('KeyW', 'KeyA', 'KeyS', 'KeyD');
+const SOLO = { a: ['Space', 'KeyJ'], b: ['KeyK'], x: ['KeyL'], y: ['KeyI'], hold: ['ShiftLeft'], l: ['KeyQ'], r: ['KeyE'], lrs: ['KeyQ', 'KeyE'], 'r!': ['KeyR'], enter: ['Enter'], bksp: ['Backspace'] };
+const TWO = [Object.assign({ a: ['Space'], b: ['KeyG'], x: ['KeyR'], y: ['KeyT'], hold: ['ShiftLeft'], l: ['KeyQ'], 'r!': ['KeyR'] }, WASD), Object.assign({ a: ['Enter'], b: ['Slash'], x: ['Comma'], y: ['Semicolon'], hold: ['ShiftRight'], l: ['Quote'], 'r!': ['Semicolon'] }, ARR)];
+const PAD = { move: 'stick', lr: 'stick', ud: 'stick', up: 'stick', down: 'stick', a: 'A', b: 'B', x: 'X', y: 'Y', hold: 'RB', l: 'LB', r: 'RB', lrs: 'LB RB', mouse: '' };
+const k = (t, c = '') => `<kbd class="${c}">${t}</kbd>`, keys = l => l.map(c => k(name(c), c === 'Space' ? 'sp' : '')).join('');
+const cross = d => `<span class="cross">${k(name(d.move[0]), 'u')}${d.move.slice(1).map(c => k(name(c))).join('')}</span>`, STICK = '<i class="stick"></i>', MOUSE = '<i class="mouse"></i>', FINGER = '<i class="finger"></i>', or = '<em>or</em>';
+const dirCaps = (r, d) => r === 'move' ? cross(d) : keys(d[r]);
+const kb = (r, two) => r === 'mouse' ? MOUSE : r === 'type' ? k('A') + '<em>to</em>' + k('Z') : two ? TWO.map((T, i) => `<span class="pn">P${i + 1}</span>${ARR[r] ? dirCaps(r, T) : keys(T[r] || [])}`).join('') : ARR[r] ? dirCaps(r, ARR) + or + dirCaps(r, WASD) : r.length > 2 && r !== 'hold' ? keys(SOLO[r]) : (C.keys && C.keys(r) ? k(C.keys(r)) : SOLO[r].map(c => k(name(c), c === 'Space' ? 'sp' : '')).join(or));
+const pad = p => p === 'stick' ? STICK : p.split(' ').filter(Boolean).map(q => k(q, /^[ABXY]$/.test(q) ? 'pb ' + q : 'pb')).join('');
+const tch = t => t === 'stick' ? STICK : t === 'drag' || t === 'tap' ? FINGER : `<kbd class="tk">${t}</kbd>`;
+const load = () => { try { return JSON.parse(localStorage.getItem('resort.coach')) || {}; } catch (e) { return {}; } };
+const touchy = matchMedia('(pointer: coarse)').matches, DEV = [['kb', 'Keyboard'], ['pad', 'Gamepad'], ['touch', 'Touch']];
+const C = {
+open: false, last: touchy ? 'touch' : 'kb', keys: null, el: null, go: null, eat: {}, pads: 1, opt: null, bar: null,
+L: id => (window.LESSONS || {})[id], seen: id => !!load()[id], mark(id) { const s = load(); s[id] = 1; try { localStorage.setItem('resort.coach', JSON.stringify(s)); } catch (e) { } },
+first(o, go) { if (this.open) return; const L = this.L(o.id); if (!L || o.skip || this.seen(o.id)) { go(); return; } this.show(o, () => { this.mark(o.id); go(); this.list(o); }); },
+ctl(id, two, dev) { const L = this.L(id); return L.ctl.filter(c => dev === 'touch' ? c[2] : dev === 'pad' ? c[3] || PAD[c[0]] : !(two && /mouse|type/.test(c[0]))).map(c => ({ c, caps: dev === 'touch' ? tch(c[2]) : dev === 'pad' ? pad(c[3] || PAD[c[0]]) : kb(c[0], two), t: dev === 'touch' && c[0] === 'mouse' ? c[1].replace('Aim. Hold the button for power, let go', 'Drag on the table to aim').replace('Your mallet follows the mouse', 'Your mallet follows your finger').replace('Click', 'Tap') : c[1] })); },
+rows(id, two, dev) { const h = this.ctl(id, two, dev).map(r => `<li><span class="caps">${r.caps}</span><span>${r.t}</span></li>`).join(''), p = dev === 'kb' ? k('Esc') : dev === 'pad' ? k('Start', 'pb') : '<kbd class="tk">II</kbd>'; return h + `<li class="dim"><span class="caps">${p}</span><span>Pause. How to play is there too</span></li>`; },
+html(id, o = {}) {
+const L = this.L(id), dev = this.last; if (!L) return ''; this.opt = Object.assign({ id }, o); const nm = o.name || L.name || document.title;
+return `<div class="coach-top"><canvas data-art="${id}" aria-hidden="true"></canvas><div><small>${o.first ? 'First time? This is' : 'How to play'}</small><h2>${nm}</h2><p>${L.goal}</p></div></div>
+<div class="coach-mid"><section><h3>How it works</h3><ol>${L.how.map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('')}</ol></section>
+<section><h3>Controls</h3><div class="devs" role="group" aria-label="Controls for">${DEV.map(([d, n]) => `<button data-dev="${d}" class="${d === dev ? 'is' : ''}">${n}</button>`).join('')}</div><ul class="ctl">${this.rows(id, o.two, dev)}</ul></section></div>${o.tips ? `<details class="more"><summary>More rules and tricks</summary>${o.tips.map(p => `<p>${p}</p>`).join('')}</details>` : ''}`;
+},
+show(o, go) {
+const e = this.el = document.createElement('div'); this.open = true; this.go = go; this.pads = 1; e.className = 'coach'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'How to play'); e.innerHTML = `<div class="coach-card">${this.html(o.id, Object.assign({ first: true }, o))}<div class="coach-end"><button class="coach-go">Let’s play</button><small>${touchy ? '' : 'Enter, Space or A'}</small></div></div>`; document.body.appendChild(e);
+e.querySelector('.coach-go').addEventListener('click', () => this.done()); this.poll();
+},
+done() { if (!this.open) return; this.open = false; const e = this.el, go = this.go; this.el = null; e.classList.add('out'); setTimeout(() => e.remove(), 260); go(); },
+poll() { if (!this.open) return; const g = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean), a = g.some(p => p.buttons[0] && p.buttons[0].pressed); if (g.length) { const s = this.el.querySelector('.coach-card'), y = g[0].axes[1] || 0; if (Math.abs(y) > 0.3) s.scrollTop += y * 14; } if (this.pads === 1 && !a) this.pads = 0; else if (this.pads === 0 && a) { this.pads = 2; this.dev('pad'); } else if (this.pads === 2 && !a) { this.done(); return; } requestAnimationFrame(() => this.poll()); },
+dev(d) { this.last = d; for (const u of document.querySelectorAll('.ctl')) { u.innerHTML = this.rows(this.opt.id, this.opt.two, d); for (const b of u.parentNode.querySelectorAll('[data-dev]')) b.classList.toggle('is', b.dataset.dev === d); } },
+list(o) {
+const dev = this.last, two = o.two; this.unlist(); if (dev === 'touch') return; const e = document.createElement('div'), it = this.ctl(o.id, two, dev).filter(r => r.c[0] !== 'mouse' && r.c[0] !== 'type').slice(0, 5); if (!it.length) return; e.className = 'coach-bar'; e.innerHTML = it.map(r => `<span class="chip"><span class="caps">${r.caps}</span>${r.t.split(/[.,(]/)[0]}</span>`).join('');
+document.body.appendChild(e); const chips = [...e.children], menu = document.getElementById('menu'), T = two ? TWO : null, has = r => c => T ? T.some(t => (t[r] || []).includes(c)) : ARR[r] ? ARR[r].includes(c) || WASD[r].includes(c) : (SOLO[r] || []).includes(c) || (r === 'a' && (c === 'KeyF' || c === 'Enter')) || (r === 'b' && c === 'KeyG');
+const B = this.bar = { e, t: 0, left: it.length, use: f => { it.forEach((r, i) => { if (!r.ok && f(r.c[0])) { r.ok = true; chips[i].classList.add('ok'); B.left--; } }); if (!B.left && B.t < 44) B.t = 44; } };
+B.key = ev => { if (e.hidden || e.style.opacity === '0') return; B.use(r => has(r)(ev.code)); }; addEventListener('keydown', B.key, true);
+B.timer = setInterval(() => { const off = menu && !menu.hidden; e.style.opacity = off ? '0' : ''; if (!off && !document.hidden) B.t += 0.25; if (dev === 'pad' && !off) for (const p of navigator.getGamepads()) if (p) B.use(r => { const q = PAD[r]; return q === 'stick' ? Math.hypot(p.axes[0], p.axes[1]) > 0.5 : p.buttons[{ A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5 }[q]]?.pressed; }); if (B.t > 45) this.unlist(); }, 250);
+},
+unlist() { const B = this.bar; if (!B) return; this.bar = null; clearInterval(B.timer); removeEventListener('keydown', B.key, true); B.e.classList.add('out'); setTimeout(() => B.e.remove(), 400); },
+wire(UI, o) {
+const go = UI.act_go, help = UI.render_help, set = UI.render_settings, main = UI.render_main, ch = UI.ch, opt = () => ({ id: o.id(), name: o.name ? o.name() : null, two: !!o.two && o.two(), skip: !!o.skip && o.skip() }), me = this;
+UI.act_go = function (...a) { me.first(opt(), () => go.apply(this, a)); };
+UI.render_help = function () { const t = /<div class="help">([^]*?)<\/div>/.exec(help.call(this)), q = opt(); return `<div class="side coach-help"><div class="coach-card">${me.html(q.id, { name: q.name, two: q.two, tips: t ? t[1].match(/<p[^>]*>[^]*?<\/p>/g).map(p => p.replace(/^<p[^>]*>|<\/p>$/g, '')) : null })}</div><button data-i data-act="back" class="go">Got it</button></div>`; };
+if (set) UI.render_settings = function () { return set.call(this).replace('<button data-i data-act="back"', `<div class="srow" data-i data-k="light"><span>Light effects</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${Post.want ? 'On' : 'Off'}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div><button data-i data-act="back"`); };
+UI.ch = function (k, d) { if (k !== 'light') return ch.call(this, k, d); Post.set(!Post.want); const s = this.sel; this.show('settings'); this.sel = s; if (this.focus) this.focus(); };
+UI.render_main = function () { return main.call(this).replace('<p class="foot">', `<p class="foot">${Pass.line(o.id(), o.medals)}. `); };
+},
+paint(c) { const f = typeof CardArt === 'function' && CardArt()[c.dataset.art], w = c.clientWidth, h = c.clientHeight; if (!f || !w || c.done) return; c.done = true; const d = Math.min(1.5, devicePixelRatio || 1); c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.scale(d, d); try { f(g, w, h); } catch (e) { } },
+};
+addEventListener('keydown', e => {
+if (C.open) { e.preventDefault(); e.stopImmediatePropagation(); C.eat[e.code] = 1; if (e.repeat) return; if (C.last !== 'kb') C.dev('kb'); const s = C.el.querySelector('.coach-card'); if (e.code === 'ArrowDown' || e.code === 'KeyS') s.scrollTop += 90; else if (e.code === 'ArrowUp' || e.code === 'KeyW') s.scrollTop -= 90; else if (/^(Enter|NumpadEnter|Space|KeyJ|Escape|Backspace|Period)$/.test(e.code)) C.done(); return; }
+if (e.repeat && C.eat[e.code]) { e.preventDefault(); e.stopImmediatePropagation(); return; } delete C.eat[e.code]; C.last = 'kb';
+}, true);
+addEventListener('keyup', e => { delete C.eat[e.code]; }, true);
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') C.last = 'touch'; const b = e.target.closest && e.target.closest('[data-dev]'); if (b) C.dev(b.dataset.dev); }, true);
+new MutationObserver(() => { for (const c of document.querySelectorAll('canvas[data-art]')) C.paint(c); for (const e of document.querySelectorAll('.logo span:not([data-t])')) e.dataset.t = e.textContent; }).observe(document.documentElement, { childList: true, subtree: true });
+return C;
+})();
+
+const Pass = {
+NAMES: ['', 'Bronze', 'Silver', 'Gold'], q: [], busy: false,
+all() { try { return JSON.parse(localStorage.getItem('resort.medals')) || {}; } catch (e) { return {}; } },
+tier(id) { return this.all()[id] | 0; },
+award(id, tier, why) { tier = Math.min(3, tier | 0); if (tier < 1) return false; const a = this.all(); if ((a[id] | 0) >= tier) return false; a[id] = tier; try { localStorage.setItem('resort.medals', JSON.stringify(a)); } catch (e) { } this.q.push([tier, why]); this.next(); return true; },
+line(id, names) { const t = this.tier(id); return t >= 3 ? 'Gold medal won' : `Next medal: ${this.NAMES[t + 1].toLowerCase()}, ${names[t]}`; },
+medal: t => `<span class="medal m${t}"><i></i></span>`,
+next() {
+if (this.busy || !this.q.length) return; this.busy = true; const [t, why] = this.q.shift(), e = document.createElement('div'); e.className = 'medal-toast'; e.setAttribute('role', 'status'); let bits = ''; for (let i = 0; i < 26; i++) bits += `<u style="--a:${i * 14 + Math.random() * 10}deg;--d:${70 + Math.random() * 150}px;--c:${['#ffd23f', '#ff5a6a', '#3ec6ff', '#7cf25a', '#ff8ad8'][i % 5]}"></u>`;
+e.innerHTML = `<div class="burst">${bits}</div>${this.medal(t)}<div><b>${this.NAMES[t]} medal</b><small>${why}</small></div>`; document.body.appendChild(e); setTimeout(() => e.classList.add('out'), 4200); setTimeout(() => { e.remove(); this.busy = false; this.next(); }, 4600);
+},
+};
+
+</script>
 <script>
 'use strict';
 // shared/core.js: what the resort's canvas games have in common
@@ -296,7 +588,7 @@ const Loop = {
   idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
   o: null, last: 0, until: 0, raf: 0, timer: 0,
   start(o) {
-    this.o = o; this.until = performance.now() + this.lingerMs;
+    this.o = o; this.until = performance.now() + this.lingerMs; if (typeof Post !== 'undefined') Post.start(document.getElementById('game'));   // the light (shared/post.js)
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
       else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
@@ -309,9 +601,13 @@ const Loop = {
     this.until = performance.now() + this.lingerMs;
     if (this.timer) { clearTimeout(this.timer); this.timer = 0; this.next(); }
   },
+  // a title screen is alive for a while after it opens or anything is pressed: the demo plays, light moves. Then it rests like any menu
+  attract() { return typeof UI !== 'undefined' && UI.screen === 'title' && performance.now() < this.until + 24000; },
+  // menus blur the picture behind them and the title does not, so coming from one to the other paints it again
+  turn() { if (typeof UI === 'undefined' || UI.screen === this.scr) return; this.scr = UI.screen; if (typeof View === 'object' && 'dirty' in View) View.dirty = true; if (typeof Cam === 'object' && 'still' in Cam) Cam.still = false; },
   next() {
     if (document.hidden || this.raf || this.timer) return;
-    if (performance.now() < this.until || this.o.busy()) this.raf = requestAnimationFrame(now => this.tick(now));
+    if (performance.now() < this.until || this.attract() || this.o.busy()) this.raf = requestAnimationFrame(now => this.tick(now));
     else this.timer = setTimeout(() => this.tick(performance.now()), this.idleMs);
   },
   tick(now) {
@@ -319,7 +615,8 @@ const Loop = {
     const dt = Math.min(this.maxDt, Math.max(0, (now - (this.last || now)) / 1000)); this.last = now;
     this.frames++;
     // a frame that throws must not stop the loop
-    try { this.o.frame(dt); } finally { this.next(); }
+    // while the first-play card is up the game underneath stands still
+    try { if (typeof Coach === 'undefined' || !Coach.open) { this.turn(); this.o.frame(dt); if (typeof Post !== 'undefined') Post.tick(dt); } } finally { this.next(); }
   },
 };
 
@@ -383,9 +680,18 @@ const Art = (() => {
   function fan(g, x, y, s, r, dim = 0) {
     const p = a => { const c = a[r() * a.length | 0]; return dim ? shade(c, -dim) : c; }, sh = p(SHIRT), sk = p(SKIN), hr = p(HAIR), up = r() < .13;
     if (s < 7) { g.fillStyle = sh; g.fillRect(x - s * .2, y - s * .62, s * .4, s * .62); g.fillStyle = sk; g.fillRect(x - s * .13, y - s * .92, s * .26, s * .3); g.fillStyle = hr; g.fillRect(x - s * .14, y - s, s * .28, s * .14); return; }
-    if (up) { g.strokeStyle = sk; g.lineWidth = s * .09; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - s * .16, y - s * .5); g.lineTo(x - s * .26, y - s * 1.02); g.moveTo(x + s * .16, y - s * .5); g.lineTo(x + s * .26, y - s * 1.02); g.stroke(); }
-    g.fillStyle = shade(sh, -.25); rr(g, x - s * .21, y - s * .62, s * .42, s * .64, s * .13); g.fill(); g.fillStyle = sh; rr(g, x - s * .1, y - s * .62, s * .31, s * .62, s * .12); g.fill();
-    g.fillStyle = sk; g.beginPath(); g.arc(x, y - s * .78, s * .14, 0, T); g.fill(); g.fillStyle = hr; g.beginPath(); g.arc(x - s * .01, y - s * .81, s * .15, Math.PI * .95, T * .98); g.fill();
+    // shoulders and a shaded back, sleeves, neck, a lit face and one of a few heads of hair, a cap or a team scarf; some wave, a flag or a foam hand
+    const e = (x, y, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, T); g.fill(); }, dk = shade(sh, -.3), k = r(), ty = r(), arm = (d, ex, ey) => { g.lineCap = 'round'; g.lineWidth = s * .115; g.strokeStyle = sh; g.beginPath(); g.moveTo(x + d * s * .19, y - s * .5); g.lineTo(x + d * s * .19 + ex * .45, y - s * .5 + ey * .45); g.stroke(); g.lineWidth = s * .085; g.strokeStyle = sk; g.beginPath(); g.moveTo(x + d * s * .19 + ex * .45, y - s * .5 + ey * .45); g.lineTo(x + d * s * .19 + ex, y - s * .5 + ey); g.stroke(); };
+    if (up) { const l = r() * .1, u = (d, t) => arm(d, d * s * (.08 + t), -s * (.5 - t)); u(-1, l); if (k > .4) u(1, .1 - l);
+      const hx = x - s * (.27 + l), hy = y - s * (1 - l); if (ty < .3) { g.strokeStyle = '#efe6d8'; g.lineWidth = s * .035; g.beginPath(); g.moveTo(hx, hy + s * .1); g.lineTo(hx, hy - s * .42); g.stroke(); g.fillStyle = sh; g.beginPath(); g.moveTo(hx, hy - s * .42); g.quadraticCurveTo(hx - s * .16, hy - s * .52, hx - s * .36, hy - s * .36); g.lineTo(hx - s * .34, hy - s * .16); g.quadraticCurveTo(hx - s * .16, hy - s * .3, hx, hy - s * .2); g.fill(); }
+      else if (ty < .5) { const c = p(SHIRT); g.fillStyle = c; rr(g, hx - s * .09, hy - s * .16, s * .18, s * .22, s * .05); g.fill(); rr(g, hx - s * .03, hy - s * .34, s * .075, s * .24, s * .035); g.fill(); } }
+    g.fillStyle = dk; rr(g, x - s * .23, y - s * .6, s * .46, s * .64, s * .15); g.fill(); g.fillStyle = sh; rr(g, x - s * .13, y - s * .6, s * .36, s * .62, s * .14); g.fill(); g.fillStyle = shade(sh, .28); rr(g, x + s * .04, y - s * .585, s * .15, s * .07, s * .035); g.fill();
+    if (!up) { g.fillStyle = shade(sh, -.12); rr(g, x - s * .24, y - s * .48, s * .1, s * .42, s * .05); g.fill(); rr(g, x + s * .15, y - s * .48, s * .09, s * .42, s * .045); g.fill(); e(x - s * .05, y - s * .07, s * .06, s * .05, sk); e(x + s * .07, y - s * .07, s * .06, s * .05, sk); }
+    g.fillStyle = shade(sk, -.25); g.fillRect(x - s * .055, y - s * .68, s * .11, s * .1); if (k > .78) { g.fillStyle = p(SHIRT); rr(g, x - s * .13, y - s * .655, s * .26, s * .085, s * .04); g.fill(); g.fillRect(x + s * .03, y - s * .62, s * .07, s * .24); }
+    if (ty > .72) e(x, y - s * .73, s * .175, s * .19, hr); e(x, y - s * .78, s * .135, s * .15, shade(sk, -.2)); e(x + s * .018, y - s * .785, s * .118, s * .138, sk);
+    if (k < .2) { const c = p(SHIRT); g.fillStyle = c; g.beginPath(); g.arc(x, y - s * .82, s * .15, Math.PI, T); g.fill(); rr(g, x - s * .02, y - s * .85, s * .23, s * .05, s * .02); g.fill(); }
+    else { g.fillStyle = hr; g.beginPath(); g.arc(x - s * .01, y - s * .82, s * .152, Math.PI * .92, T * 1.01); g.quadraticCurveTo(x + s * .02, y - s * .9, x - s * .13, y - s * .78); g.fill(); if (k < .3) e(x, y - s * .99, s * .07, s * .06, hr); }
+    if (s > 26) { g.fillStyle = '#1c1020'; for (const d of [-.035, .065]) { g.beginPath(); g.arc(x + s * d, y - s * .775, s * .016, 0, T); g.fill(); } if (up) { g.beginPath(); g.arc(x + s * .015, y - s * .725, s * .035, 0, Math.PI); g.fill(); } }
   }
   // a tapered frond of leaflets from (x0, y0) through (mx, my) to (ex, ey)
   function leaf(g, x0, y0, mx, my, ex, ey, w, col, dark) {
@@ -588,7 +894,7 @@ const GAME = {
   name: 'Table Tennis', hook: '__table', act: 'Swing', alt: 'Chop', tag: 'Quick hands, heavy spin and a crowd right behind the barriers.', watchSub: 'Two CPU players',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You against the CPU', humans: [0], names: ['You', 'CPU'] }, { name: '2 players', sub: 'Against each other', humans: [0, 1], names: ['P1', 'P2'] }],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Rookie', 'League', 'Pro'], def: 0 }, { k: 'len', name: 'Length', opts: ['One game to 11', 'Best of 3', 'Best of 5'], def: 0 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['One game to 11', 'Best of 3', 'Best of 5'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'ring', name: 'Timing ring' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     `<b>Timing.</b> Move behind the ball and press ${lab('act')} just before it reaches you: when the ring closes on the ball. A clean hit is low and fast. An early or late one floats up, sprays wide or finds the net.`,
@@ -622,7 +928,7 @@ const LEAD = 0.13, EARLY = 0.17, LATE = 0.085, WHIFF = 0.5;   // a swing is best
 const REACH = 0.62, HIGH = TOP + 0.37;                      // arm and bat, and how high a ball must be to smash it
 const KIND = { drive: { t: 0.56, spin: 1 }, chop: { t: 0.82, spin: -1 }, smash: { t: 0.28, spin: 0.4 } };
 // pace: of every rally at this level. speed m/s, time: spread of the CPU's swing timing, aim: how well it goes for the corners, react s, slip: how often it loses the ball
-const LEVELS = [{ name: 'Rookie', pace: 0.84, speed: 1.05, time: 0.125, aim: 0.4, react: 0.3, smash: 0.35, slip: 0.05, chop: 0.2 }, { name: 'League', pace: 0.95, speed: 1.4, time: 0.07, aim: 0.68, react: 0.2, smash: 0.75, slip: 0.05, chop: 0.28 }, { name: 'Pro', pace: 1.06, speed: 1.75, time: 0.033, aim: 0.88, react: 0.16, smash: 1, slip: 0.05, chop: 0.24 }];
+const LEVELS = [{ name: 'Easy', pace: 0.84, speed: 1.05, time: 0.125, aim: 0.4, react: 0.3, smash: 0.35, slip: 0.05, chop: 0.2 }, { name: 'Medium', pace: 0.95, speed: 1.4, time: 0.07, aim: 0.68, react: 0.2, smash: 0.75, slip: 0.05, chop: 0.28 }, { name: 'Hard', pace: 1.06, speed: 1.75, time: 0.033, aim: 0.88, react: 0.16, smash: 1, slip: 0.05, chop: 0.24 }];
 const SPEED = 1.75, ACC = 13, YMIN = HL + 0.2, YMAX = HL + 1.5, YHOME = HL + 0.5;
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 class Player {
@@ -743,6 +1049,7 @@ class Match {
 // The game's ui.js gives Game: { m, start(setup, watch), startDemo(), update(dt), draw(dt), result(M) → {head, rows, won}, tap(x, y)? (true: a tap on the canvas was used) } and a debug object
 
 const mod = (a, n) => ((a % n) + n) % n;
+const LEVEL_NAMES = ['Easy', 'Medium', 'Hard'];
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 // ---------- canvas
 let cv, ctx, W = 0, H = 0, DPR = 1;
@@ -750,7 +1057,7 @@ let cv, ctx, W = 0, H = 0, DPR = 1;
 // second for a second), the picture drops once from 1.5 to 1 pixel per CSS pixel. pace() is told of each frame of play
 const View = {
   still: false, onResize: null, cap: DPR_CAP, avg: 16, last: 0,
-  pace() { const t = performance.now(), d = t - this.last; this.last = t; if (d > 200 || this.cap <= 1 || DPR <= 1) return; this.avg += (d - this.avg) * 0.05; if (this.avg > 27.5) { this.cap = 1; resize(); } },
+  pace() { const t = performance.now(), d = t - this.last; this.last = t; if (Post.on || d > 200 || this.cap <= 1 || DPR <= 1) return; this.avg += (d - this.avg) * 0.05; if (this.avg > 27.5) { this.cap = 1; resize(); } },
 };
 function resize() { const r = fitCanvas(cv, View.cap); W = r.w; H = r.h; DPR = r.dpr; View.still = false; if (View.onResize) View.onResize(); }
 
@@ -813,7 +1120,7 @@ const UI = {
   click(e) { Sfx.unlock(); const lr = e.target.closest('[data-lr]'), row = e.target.closest('[data-k]'), b = e.target.closest('[data-act]'); if (row) this.ch(row.dataset.k, lr ? +lr.dataset.lr : 1); else if (b) this['act_' + b.dataset.act](b); },
   ch(k, d) {
     Sfx.blip(0.9); const s = this.setup, r = GAME.rows.find(q => q.k === k);
-    if (k === 'mode') s.mode = mod(s.mode + d, GAME.modes.length); else if (r) s[k] = mod(s[k] + d, r.opts.length); else { SETTINGS[k] = SETTINGS[k] ? 0 : 1; save('settings', SETTINGS); if (k === 'sound') Sfx.setOn(SETTINGS.sound); if (Game.setting) Game.setting(k); }
+    if (k === 'mode') s.mode = mod(s.mode + d, GAME.modes.length); else if (r) s[k] = mod(s[k] + d, r.opts.length); else if (k === 'light') Post.set(!Post.want); else { SETTINGS[k] = SETTINGS[k] ? 0 : 1; save('settings', SETTINGS); if (k === 'sound') Sfx.setOn(SETTINGS.sound); if (Game.setting) Game.setting(k); }
     if (k === 'mode' || r) save('setup', s); const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = sel; this.focus();
   },
   nav() {
@@ -830,28 +1137,25 @@ const UI = {
   render_main() {
     const it = [['setup', 'Play', GAME.playSub || 'Against the CPU, or two players'], ['watch', 'Watch', GAME.watchSub || 'Two CPU teams play'], ['help', 'How to play', 'Controls and rules'], ['settings', 'Settings', GAME.toggles.map(t => t.name).join(', ')]], st = load('stats', { played: 0, won: 0 });
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
-    return `<div class="side"><h1 class="logo small"><span>${GAME.name}</span></h1>${this.list(it)}<p class="foot">${GAME.best ? GAME.best() : st.played ? `Won against the CPU on this device: ${st.won} of ${st.played}` : 'No games against the CPU yet on this device'}</p></div>`;
+    return `<div class="side"><h1 class="logo small"><span>${GAME.name}</span></h1>${this.list(it)}<p class="foot">${Pass.line(GAME_ID, GAME.medals || LEVEL_NAMES.map(n => `beat the ${n} CPU`))}. ${GAME.best ? GAME.best() : st.played ? `Won against the CPU on this device: ${st.won} of ${st.played}` : 'No games against the CPU yet on this device'}</p></div>`;
   },
   back_main() { this.show('title'); },
   act_resort() { location.href = window.RESORT; },   // spelled out so that it also works from disk
   act_setup() { this.show('setup'); }, act_menu() { this.show('main'); }, act_help() { this.show('help'); }, act_settings() { this.show('settings'); },
   begin(watch) { this.paused = false; this.watching = watch; Fx.clear(); Input.clear(); clearHeld(); Game.start(this.setup, watch); this.show(null); },
-  act_go() { this.begin(false); }, act_watch() { this.begin(true); }, act_restart() { this.begin(this.watching); },
+  act_go() { const md = GAME.modes[this.setup.mode]; Coach.first({ id: GAME_ID, name: GAME.name, two: !GAME.turns && (md.humans || []).length > 1 }, () => this.begin(false)); }, act_watch() { this.begin(true); }, act_restart() { this.begin(this.watching); },
   render_setup() { const s = this.setup, md = GAME.modes[s.mode]; return `<div class="side wide"><h2 class="hd">Match</h2><div class="list set">${this.row('mode', 'Players', md.name)}${GAME.rows.map(r => this.row(r.k, r.name, r.opts[s[r.k]])).join('')}<button data-i data-act="go" class="go">Start</button><button data-i data-act="menu" class="small">Back</button></div><p class="foot">${md.sub}.${GAME.turns ? '' : md.humans.length > 1 ? ' Share the keyboard (W A S D side and arrow side), or take a gamepad each.' : ''}</p></div>`; },
   back_setup() { this.show('main'); },
-  render_help() {
-    const keys = GAME.turns ? `<b>Keys.</b> Arrows or W A S D ${GAME.move}, ${lab('act')} or ${lab('act2')} is ${GAME.act}, ${lab('alt')}, K or ${lab('alt2')} is ${GAME.alt}. ${lab('pause')} pauses. <b>Gamepad:</b> stick, A is ${GAME.act}, B is ${GAME.alt}, Start pauses. <b>Touch:</b> ${GAME.touch}.` : `<b>Keys.</b> One player: arrows or W A S D move, ${lab('act')} or J is ${GAME.act}, K is ${GAME.alt}. Two players: P1 W A S D, ${lab('act')}, ${lab('alt')} · P2 arrows, ${lab('act2')}, ${lab('alt2')}. ${lab('pause')} pauses. <b>Gamepad:</b> stick, A is ${GAME.act}, B is ${GAME.alt}, Start pauses. <b>Touch:</b> drag on the left to move, buttons on the right.`;
-    return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">${[...GAME.tips(), keys].map(p => `<p>${p}</p>`).join('')}</div><button data-i data-act="back" class="go">Got it</button></div>`;
-  },
+  render_help() { return `<div class="side coach-help"><div class="coach-card">${Coach.html(GAME_ID, { name: GAME.name, two: !GAME.turns && (GAME.modes[this.setup.mode].humans || []).length > 1, tips: [...GAME.tips(), GAME.turns ? `<b>All the keys.</b> ${lab('act')} or ${lab('act2')} is ${GAME.act}, ${lab('alt')}, K or ${lab('alt2')} is ${GAME.alt}. People take turns on the same controls.` : `<b>Two players on one keyboard.</b> P1: W A S D, ${lab('act')}, ${lab('alt')}. P2: arrows, ${lab('act2')}, ${lab('alt2')}. Or a gamepad each.`] })}</div><button data-i data-act="back" class="go">Got it</button></div>`; },
   act_back() { this.show(this.paused ? 'pause' : 'main'); }, back_help() { this.act_back(); }, back_settings() { this.act_back(); },
-  render_settings() { return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${GAME.toggles.map(t => this.row(t.k, t.name, SETTINGS[t.k] ? 'On' : 'Off')).join('')}<button data-i data-act="back" class="go">Done</button></div></div>`; },
+  render_settings() { return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${GAME.toggles.map(t => this.row(t.k, t.name, SETTINGS[t.k] ? 'On' : 'Off')).join('')}${this.row('light', 'Light effects', Post.want ? 'On' : 'Off')}<button data-i data-act="back" class="go">Done</button></div></div>`; },
   pause() { if (this.screen || !Game.m) return; this.paused = true; clearHeld(); this.show('pause'); },
   render_pause() { return `<div class="side"><h2 class="hd">Paused</h2>${this.list([['resume', 'Resume'], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'Restart'], ['quit', 'Quit to menu'], ...(FROM_RESORT ? [['resort', 'Back to the resort']] : [])])}</div>`; },
   back_pause() { this.act_resume(); },
   act_resume() { this.paused = false; Input.clear(); clearHeld(); this.show(null); },
   act_quit() { this.paused = this.watching = false; Fx.clear(); Game.startDemo(); this.show('main'); },
   // the match is over: count it (one side of people against the CPU) and show the result
-  finish() { if (this.screen) return; const r = this.res = Game.result(Game.m); if (r.won != null) { const st = load('stats', { played: 0, won: 0 }); st.played++; if (r.won) st.won++; save('stats', st); } this.show('result'); },
+  finish() { if (this.screen) return; const r = this.res = Game.result(Game.m); if (r.won != null) { const st = load('stats', { played: 0, won: 0 }); st.played++; if (r.won) st.won++; save('stats', st); } this.show('result'); const m = GAME.medal ? GAME.medal(Game.m, r, this.setup) : r.won ? this.setup.level + 1 : 0; if (m && !this.watching) Pass.award(GAME_ID, m, GAME.medals ? GAME.medals[m - 1] : `Beat the ${LEVEL_NAMES[m - 1]} CPU`); },
   render_result() { const r = this.res; return `<div class="center"><h2 class="hd">${r.head}</h2><div class="table">${r.rows.map(q => `<div class="trow"><i class="dot" style="background:${q.col}"></i><span class="nm">${q.name}</span><b>${q.score}</b></div>`).join('')}</div><p class="foot">${r.foot}</p><nav class="list row"><button data-i data-act="restart"><b>${this.watching ? 'Watch again' : 'Play again'}</b></button><button data-i data-act="setup"><b>Change match</b></button>${FROM_RESORT ? '<button data-i data-act="resort"><b>Resort</b></button>' : '<button data-i data-act="quit"><b>Menu</b></button>'}</nav></div>`; },
   back_result() { this.act_quit(); },
 };
@@ -884,12 +1188,15 @@ const Touch = {
 };
 
 // ---------- main loop. Behind a menu the scene is one still, blurred picture, so busy() is false and the loop idles
+// the title plays the demo behind the name for a while, then rests. Any key or tap wakes it for as long again
+const attract = () => !GAME.still && !!Game.demo && Loop.attract();
+function playDemo(dt) { const over = Game.st.run(dt, () => { const D = Game.demo; D.tick(); D.ev.length = 0; return D.phase === 'over'; }); if (Game.demo.phase === 'over') Game.startDemo(); return over; }
 function frame(dt) {
   Input.poll(dt); const T = Input.tb;
   if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
   if (UI.screen) {
-    T.tact = T.talt = false; if (View.still) return; View.still = true; Game.draw(0);
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return;
+    T.tact = T.talt = false; if (attract()) { View.still = false; playDemo(dt); Game.draw(dt); return; } if (View.still) return; View.still = true; Game.draw(0);
+    if (UI.screen === 'title') return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return;
   }
   if (GAME.light) View.pace(); Game.update(dt); T.tact = T.talt = false; Game.draw(dt); Touch.draw();
   if (Game.m && Game.m.phase === 'over') UI.finish();
@@ -941,8 +1248,18 @@ function helmet(g, f, k, col, stripe, cage) {
   if (to > -0.45) { const w = r * (0.42 + 0.4 * Math.max(0, to)), cx = x + sx * r * 0.62; g.fillStyle = cage ? '#2b1a2f' : f.look.skin; g.beginPath(); g.ellipse(cx, y + r * 0.3, w, r * 0.5, 0, 0, TAU); g.fill(); if (cage) { g.strokeStyle = '#f4f1ff'; g.lineWidth = Math.max(1, r * 0.13); g.beginPath(); for (const v of [0.12, 0.45]) { g.moveTo(cx - w, y + r * v); g.lineTo(cx + w * 1.05, y + r * v); } g.stroke(); } else { g.fillStyle = 'rgba(150,215,255,.75)'; g.fillRect(cx - w, y + r * 0.02, w * 2, r * 0.3); } }
   if (r > 5) { g.fillStyle = 'rgba(255,252,240,.6)'; g.beginPath(); g.ellipse(x + r * 0.35, y - r * 0.5, r * 0.28, r * 0.16, 0.6, 0, TAU); g.fill(); }
 }
-// a canvas of w by h CSS px, painted once by f(g) at ratio d
-function baked(w, h, d, f) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * d)); c.height = Math.max(1, Math.ceil(h * d)); const g = c.getContext('2d'); g.scale(d, d); c.w = w; c.h = h; c.d = d; f(g, w, h); return c; }
+// a canvas of w by h CSS px, painted once by f(g) at ratio d. solid: f covers all of it (a background), which makes copying it about a third cheaper
+function baked(w, h, d, f, solid) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * d)); c.height = Math.max(1, Math.ceil(h * d)); const g = c.getContext('2d', { alpha: !solid }); g.scale(d, d); c.w = w; c.h = h; c.d = d; f(g, w, h); return c; }
+// a baked picture at its own size on whole pixels: half a pixel off costs twice as much and is less sharp. sx, sy: the shift g is under (a shake)
+function stamp(g, c, x, y, sx = 0, sy = 0) {
+  const q = DPR / c.d; g.setTransform(1, 0, 0, 1, 0, 0); if (q === 1) g.drawImage(c, Math.round((x + sx) * DPR), Math.round((y + sy) * DPR)); else g.drawImage(c, (x + sx) * DPR, (y + sy) * DPR, c.width * q, c.height * q); g.setTransform(DPR, 0, 0, DPR, sx * DPR, sy * DPR);
+}
+// baked() for a picture that covers little of its canvas: only the box that holds paint is kept, at c.x, c.y. Draw it with stamp(g, c, c.x, c.y)
+function cropped(w, h, d, f) {
+  const a = baked(w, h, d, f), n = a.width, p = a.getContext('2d').getImageData(0, 0, n, a.height).data; let x0 = n, x1 = 0, y0 = a.height, y1 = 0;
+  for (let i = 3, j = 0; i < p.length; i += 4, j++) if (p[i]) { const x = j % n, y = j / n | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < x0) x0 = x1 = y0 = y1 = 0; const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(a, -x0, -y0); c.d = d; c.w = c.width / d; c.h = c.height / d; c.x = x0 / d; c.y = y0 / d; return c;
+}
 // ---------- the tilted camera: a pitch seen from high on one side. Cam.x: the middle of the view, k: pixels per unit, y0: the screen y of the
 // pitch's long axis, sx, sy: the shake. TY and TZ: how much depth and height show on screen
 const TY = 0.62, TZ = 0.86, PT = [0, 0, 0, 1];
@@ -956,10 +1273,10 @@ function follow(tx, lim, dt, rate, snap) {
   const c = v => lim > 0 ? clamp(v, -lim, lim) : 0; tx = c(tx); Cam.x = c(snap ? tx : Cam.x + (tx - Cam.x) * Math.min(1, dt * rate)); Cam.sh = Math.max(0, Cam.sh - dt); const q = SETTINGS.shake ? Cam.sh * 26 : 0;
   Cam.sx = (Math.random() - 0.5) * q; Cam.sy = (Math.random() - 0.5) * q; if (!q) Cam.x = Math.round(Cam.x * Cam.k * DPR) / DPR / Cam.k;
 }
-// copies the part of a wide baked layer that is on screen, pixel for pixel when the ratios match (a scaled copy costs several times more)
+// copies a wide baked layer, pixel for pixel when the ratios match: whole, because naming a part of it costs half as much again (a scaled copy, several times more)
 function layer(c, x, y) {
-  const g = ctx, q = DPR / c.d; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = q !== 1; let sx = Math.round(-x * c.d), dx = 0; if (sx < 0) { dx = Math.round(-sx * q); sx = 0; }
-  const sw = Math.min(c.width - sx, Math.ceil((cv.width - dx) / q)); if (sw > 0) g.drawImage(c, sx, 0, sw, c.height, dx, Math.round(y * DPR), Math.round(sw * q), Math.round(c.height * q)); g.imageSmoothingEnabled = true; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const g = ctx, q = DPR / c.d; g.setTransform(1, 0, 0, 1, 0, 0); if (q === 1) { g.drawImage(c, Math.round(x * DPR), Math.round(y * DPR)); g.setTransform(DPR, 0, 0, DPR, 0, 0); return; } let sx = Math.round(-x * c.d), dx = 0; if (sx < 0) { dx = Math.round(-sx * q); sx = 0; }
+  const sw = Math.min(c.width - sx, Math.ceil((cv.width - dx) / q)); if (sw > 0) g.drawImage(c, sx, 0, sw, c.height, dx, Math.round(y * DPR), Math.round(sw * q), Math.round(c.height * q)); g.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 // Art.fig for a crowd of big figures: they share one sheet with a cell each. sprites() paints half of them per frame, sprite() copies one to
 // its place, which moves every frame. f.P then holds places inside the sheet, so use onto() for the screen. r: how far a tilted figure reaches (m)
@@ -998,15 +1315,15 @@ function buildScene() {
     const u = Art.person({ skin: Art.SKIN[1], hair: Art.HAIR[4], style: 'short' }, { shirt: '#2b2f72', shorts: '#1b1b2c', long: true, sock: '#1b1b2c', shoe: '#1b1420', arm: '#2b2f72', trim: '#ffd23f' }, 0.95); u.x = 2.75; u.y = 0.5; u.h = Math.PI; Art.solve(u, 0.01, 1); Art.shadow(g, u, pt, 0.5, 0.4, 'rgba(50,6,40,.35)'); Art.fig(g, u, pt); poly3(g, 'rgba(50,6,40,.35)', 1.95, 0, 0, 2.4, 0, 0, 2.4, 0.9, 0, 1.95, 0.9, 0); poly3(g, '#1c2050', 2.1, 0.05, 0, 2.5, 0.05, 0, 2.5, 0.05, 0.74, 2.1, 0.05, 0.74); poly3(g, '#3b44a6', 2.1, 0.05, 0.74, 2.5, 0.05, 0.74, 2.5, 0.95, 0.74, 2.1, 0.95, 0.74); poly3(g, '#ff6a3d', 2.18, 0.2, 0.76, 2.34, 0.2, 0.76, 2.34, 0.2, 0.98, 2.18, 0.2, 0.98); poly3(g, '#2f9fe0', 2.18, 0.55, 0.76, 2.34, 0.55, 0.76, 2.34, 0.55, 0.98, 2.18, 0.55, 0.98);
     // the table's own shadow on the floor
     g.save(); g.filter = `blur(${Math.max(2, P(0, 0, 0)[3] * 0.03) * DPR}px)`; poly3(g, 'rgba(46,4,44,.55)', -HW - 0.32, -HL - 0.2, 0, HW - 0.3, -HL - 0.2, 0, HW - 0.3, HL - 0.2, 0, -HW - 0.32, HL - 0.2, 0); g.restore(); const v = g.createRadialGradient(W / 2, Eye.cy, H * 0.35, W / 2, Eye.cy, Math.hypot(W, H) * 0.62); v.addColorStop(0, 'rgba(22,6,44,0)'); v.addColorStop(1, 'rgba(18,4,40,.72)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
-  });
-  Pic.table = baked(W, H, DPR, g => {
+  }, true);
+  Pic.table = cropped(W, H, DPR, g => {
     const leg = (x, y) => { const a = P(x, y, 0.72), b = P(x, y, 0.03); g.lineCap = 'round'; g.strokeStyle = Art.OUT; g.lineWidth = a[3] * 0.075; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.strokeStyle = '#c9cfe6'; g.lineWidth = a[3] * 0.045; g.stroke(); }; for (const y of [1.05, -1.05]) for (const x of [-0.6, 0.6]) leg(x, y);
     const e = 0.055; poly3(g, Art.OUT, -HW - 0.01, -HL - 0.01, TOP - e - 0.01, HW + 0.01, -HL - 0.01, TOP - e - 0.01, HW + 0.01, HL + 0.01, TOP + 0.005, -HW - 0.01, HL + 0.01, TOP + 0.005); poly3(g, '#123a7a', -HW, -HL, TOP - e, HW, -HL, TOP - e, HW, -HL, TOP, -HW, -HL, TOP); const a = P(-HW, -HL, TOP), b = P(HW, HL, TOP); g.save(); g.beginPath(); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = P(x * HW, y * HL, TOP); g.lineTo(q[0], q[1]); } g.closePath(); g.fillStyle = Art.grad(g, a[0], a[1], b[0], b[1], '#1b56ad', '#2a78d0', '#4a9ee8'); g.fill(); g.clip(); const n = Art.noise(9), m = Art.noise(31); Art.grain(g, a[0] - 2, b[1], (W / 2 - a[0]) * 2 + 4, a[1] - b[1], 1.4, (x, y) => (n(x / 70, y / 36) - 0.5) * 0.2 + (m(x / 2.4, y / 2.4) - 0.5) * 0.16, '#c8ecff', '#0a1c5a', 0.3);
     // the lamps in the lacquer
     for (const [x, y, s] of [[0.42, 0.75, 0.5], [-0.35, 0.8, 0.4], [0.45, -0.55, 0.55]]) { const q = P(x, y, TOP); g.save(); g.translate(q[0], q[1]); g.scale(1, 0.5); Art.glow(g, 0, 0, q[3] * s, '#ffffff', 0.3); g.restore(); } g.restore();
     const L2 = 0.022, w = '#fbfdff', z = TOP + 0.001; poly3(g, w, -HW, -HL, z, HW, -HL, z, HW, -HL + L2 * 1.3, z, -HW, -HL + L2 * 1.3, z); poly3(g, w, -HW, HL, z, HW, HL, z, HW, HL - L2 * 1.3, z, -HW, HL - L2 * 1.3, z); for (const s of [-1, 1]) poly3(g, w, s * HW, -HL, z, s * HW, HL, z, s * (HW - L2), HL, z, s * (HW - L2), -HL, z); poly3(g, 'rgba(251,253,255,.8)', -0.005, -HL, z, 0.005, -HL, z, 0.005, HL, z, -0.005, HL, z); poly3(g, 'rgba(8,16,70,.35)', -HW, -0.17, z, HW - 0.12, -0.17, z, HW, 0, z, -HW, 0, z);
   });
-  Pic.net = baked(W, H, DPR, g => {
+  Pic.net = cropped(W, H, DPR, g => {
     const X = HW + 0.15; g.strokeStyle = 'rgba(16,20,60,.55)'; g.lineWidth = 1; g.fillStyle = 'rgba(20,24,80,.28)'; poly3(g, 'rgba(20,24,80,.28)', -X, 0, TOP, X, 0, TOP, X, 0, NET, -X, 0, NET); g.beginPath(); for (let x = -X; x <= X; x += 0.035) { const a = P(x, 0, TOP), b = P(x, 0, NET); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } for (let i = 1; i < 5; i++) { const q = TOP + i * 0.03, a = P(-X, 0, q), b = P(X, 0, q); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } g.stroke(); poly3(g, '#ffffff', -X, 0, NET - 0.02, X, 0, NET - 0.02, X, 0, NET + 0.004, -X, 0, NET + 0.004); for (const s of [-1, 1]) { const a = P(s * X, 0, TOP - 0.06), b = P(s * X, 0, NET + 0.02); g.lineCap = 'round'; g.strokeStyle = Art.OUT; g.lineWidth = a[3] * 0.05; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.strokeStyle = '#3b44a6'; g.lineWidth = a[3] * 0.03; g.stroke(); }
   });
   Pic.ball = Art.ball(Math.max(5, P(0, 0, TOP)[3] * 0.043), DPR, '#ffb52e', null, 1.6);
@@ -1045,7 +1362,7 @@ function ring(M, g) {
 }
 function drawScene(G, dt) {
   const M = G.m || G.demo, g = ctx; if (!Pic.bg) buildScene(); Cam.sh = Math.max(0, Cam.sh - dt); const q = SETTINGS.shake ? Cam.sh * 40 : 0, sx = (Math.random() - 0.5) * q, sy = (Math.random() - 0.5) * q; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(Pic.bg, 0, 0); g.setTransform(DPR, 0, 0, DPR, sx * DPR, sy * DPR);
-  for (const P of M.pl) pose(M, P, FIG[P.team], dt); const b = M.ball, near = M.pl[0], far = M.pl[1], img = c => g.drawImage(c, 0, 0, W, H); Art.shadow(g, FIG[1], pt, 0.45, 0.35, 'rgba(46,4,44,.36)'); if (b.y > far.y) { ballShadow(M, g, false); drawBall(M, g, dt); } Art.fig(g, FIG[1], pt); if (b.y <= far.y && b.y > HL && b.z < TOP + 0.3) { ballShadow(M, g, false); }
+  for (const P of M.pl) pose(M, P, FIG[P.team], dt); const b = M.ball, near = M.pl[0], far = M.pl[1], img = c => stamp(g, c, c.x, c.y, sx, sy); Art.shadow(g, FIG[1], pt, 0.45, 0.35, 'rgba(46,4,44,.36)'); if (b.y > far.y) { ballShadow(M, g, false); drawBall(M, g, dt); } Art.fig(g, FIG[1], pt); if (b.y <= far.y && b.y > HL && b.z < TOP + 0.3) { ballShadow(M, g, false); }
   const under = b.z < TOP - 0.03 && Math.abs(b.y) < HL + 0.3 && b.y > -HL; if (under) drawBall(M, g, dt); img(Pic.table); ballShadow(M, g, true); if (!under && b.y > 0 && b.y <= far.y) drawBall(M, g, dt); img(Pic.net); Fx.draw(g, pt, 0.5); const front = b.y < near.y; if (!under && !front && b.y <= 0) drawBall(M, g, dt);
   Art.shadow(g, FIG[0], pt, 0.45, 0.35, 'rgba(46,4,44,.4)'); if (b.y <= 0 && b.y < -HL) ballShadow(M, g, false); Art.fig(g, FIG[0], pt); if (!under && b.y < -HL * 0.7) drawBall(M, g, 0); ring(M, g);
   if (G.m && !UI.watching && M.ctl.length > 1) for (const c of M.ctl) { pt(c.cur.x, c.cur.y, 1.95, Q0); marker(c, Q0[0], Q0[1], M.t, true); }
