@@ -11,7 +11,7 @@ const NEON = { bloom: 1.05, thr: 0.62, relief: 0.8, lo: [0.9, 0.84, 1.16], sat: 
 const TONE = {
   airhockey: [262, 1], icehockey: [216, 0.95], basketball: [186, 0.85], dodgeball: [322, 0.6], sumo: [6, 0.75], football: [24, 0.8], frisbee: [140, 0.6], volleyball: [194, 0.95], courts: [160, 0.65], 'sevens-rush': [226, 0.6],
   tabletennis: [14, 0.65], pool: [158, 0.8], curling: [206, 0.5], pinball: [342, 0.85], bowling: [178, 0.8], chess: [128, 0.45], golf: [300, 0.5], racing: [230, 0.35], carfootball: [204, 0.6], bumper: [352, 0.85],
-  skiing: [210, 0.8], waterslides: [170, 0.85], athletics: [18, 0.5], discgolf: [152, 0.7], wordbomb: [240, 0.9], wikirace: [262, 1], world: [262, 1],
+  skiing: [210, 0.8], waterslides: [170, 0.85], athletics: [18, 0.5], discgolf: [152, 0.7], wordbomb: [240, 0.9], wikirace: [172, 0.6], world: [262, 1],
 };
 module.exports = {
   'sevens-rush': { ...OUT, c: ['#fff27a', '#ff7a3a'] }, bowling: { ...NEON, bloom: 0.85, gloss: [0.42, 1, 0.34, 0.05], c: ['#ffe08a', '#ff5a3a'] },

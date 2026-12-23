@@ -4,12 +4,12 @@ const SETTINGS = ST.settings({ sound: 1, big: 0 });
 const PLAY = [{ name: 'Atlas', col: '#ff6a3d' }, { name: 'Wren', col: '#2f9fe0' }, { name: 'Juno', col: '#ffc52e' }, { name: 'Pip', col: '#4fbf6a' }];
 const mode = n => ({ name: n === 1 ? '1 player' : n + ' players', sub: n === 1 ? 'You against par' : 'The same two articles for everyone, one after the other', humans: [0], people: n });
 const GAME = {
-  name: 'Wiki Race', still: true, hook: '__wiki', act: 'follow the link', alt: 'go back', turns: true, move: 'pick a link and scroll', touch: 'tap a link, drag to scroll',
-  medals: ['finish an Easy race within par', 'finish a Medium race within par', 'finish a Hard race within par'],
+  name: 'Wiki Race', hook: '__wiki', act: 'follow the link', alt: 'go back', turns: true, move: 'pick a link and scroll', touch: 'tap a link, drag to scroll',
+  medals: ['finish an Easy race within par', 'finish a Medium race within par', 'finish a Hard race within par', 'finish an Expert race within par'],
   tag: 'From one article to another, by links alone.', playSub: 'On your own, or up to four in turns', watchSub: 'Two CPU readers',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [1, 2, 3, 4].map(mode),
-  rows: [{ k: 'book', name: 'Articles', opts: ['Wikipedia', 'Pocket book'], def: 0 }, { k: 'level', name: 'Level', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'fast', name: 'Win by', opts: ['Fewest clicks', 'Fastest time'], def: 0 }],
+  rows: [{ k: 'book', name: 'Articles', opts: ['Wikipedia', 'Pocket book'], def: 0 }, { k: 'level', name: 'Level', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'fast', name: 'Win by', opts: ['Fewest clicks', 'Fastest time'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'big', name: 'Large text' }],
   best: () => { const s = load('stats', { played: 0, won: 0 }); return s.played ? `Races within par on this device: ${s.won} of ${s.played}` : 'No races on your own yet on this device'; },
   tips: () => [

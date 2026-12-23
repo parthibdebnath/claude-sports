@@ -8,7 +8,7 @@ const Pocket = {
   find(t) { this.init(); const k = canon(t).toLowerCase(); for (const a of this.art.values()) if (a.title.toLowerCase() === k) return a; return null; },
   // clicks from every article to `to`
   far(to) { this.init(); const d = new Map([[to, 0]]); for (let q = [to]; q.length;) { const n = []; for (const x of q) for (const a of this.art.values()) if (!d.has(a.title) && a.links.includes(x)) { d.set(a.title, d.get(x) + 1); n.push(a.title); } q = n; } return d; },
-  pair(level, r) { this.init(); const all = [...this.art.keys()], near = [2, 4, 5][level], most = [3, 4, 99][level]; for (;;) { const to = all[r() * all.length | 0], d = this.far(to), c = all.filter(t => d.get(t) >= near && d.get(t) <= most); if (c.length) { const from = c[r() * c.length | 0]; return { from, to, par: d.get(from) + 1 }; } } },
+  pair(level, r) { this.init(); const all = [...this.art.keys()], near = [2, 4, 5, 5][level], most = [3, 4, 99, 99][level]; for (;;) { const to = all[r() * all.length | 0], d = this.far(to), c = all.filter(t => d.get(t) >= near && d.get(t) <= most); if (c.length) { const from = c[r() * c.length | 0]; return { from, to, par: d.get(from) + (level < 3 ? 1 : 0) }; } } },   // on Expert par is the shortest way there is
   async about(t) { const a = this.find(t); return a && { title: a.title, blurb: a.text.replace(/\[(?:[^\]=]+=)?([^\]]+)\]/g, '$1').split('. ')[0] + '.' }; },
   async page(t) { return this.find(t); },
 };
@@ -17,10 +17,11 @@ const PAIRS = [
   ['Pizza|Volcano', 'Penguin|Ice cream', 'Bicycle|Moon', 'Guitar|Spain', 'Tea|Dragon', 'Cat|Ancient Egypt', 'Coffee|Opera', 'Honey|Bear', 'Association football|Egypt', 'Rice|Mount Fuji', 'Lighthouse|Alexander the Great', 'Tiger|Himalayas', 'Snow|Norway', 'Bee|Ancient Greece', 'Rocket|Mars', 'Violin|Vienna'],
   ['Banana|Albert Einstein', 'Dinosaur|Piano', 'Chess|Volcano', 'Skateboarding|Julius Caesar', 'Penguin|William Shakespeare', 'Chocolate|Space Shuttle', 'Kangaroo|Opera', 'Origami|Elephant', 'Surfing|Isaac Newton', 'Kite|Chocolate', 'Bagel|Submarine', 'Sushi|Roman Empire', 'Golf|Vincent van Gogh', 'Tornado|Tea', 'Pancake|Antarctica', 'Karate|Coffee'],
   ['Toothbrush|Genghis Khan', 'Rubber duck|Great Wall of China', 'Marmalade|Black hole', 'Yo-yo|Cleopatra', 'Accordion|Tyrannosaurus', 'Crossword|Mariana Trench', 'Trampoline|Leonardo da Vinci', 'Waffle|Stonehenge', 'Umbrella|Jupiter', 'Hammock|Ludwig van Beethoven', 'Pretzel|Taj Mahal', 'Snorkeling|Wolfgang Amadeus Mozart', 'Ketchup|Giant squid', 'Hopscotch|Napoleon', 'Paper clip|Mount Everest', 'Doughnut|Neptune'],
+  ['Stapler|Blue whale', 'Shoelaces|Saturn', 'Dental floss|Vikings', 'Banjo|Quokka', 'Toaster|Machu Picchu', 'Zipper|Marie Curie', 'Bubble wrap|Sahara', 'Mustard (condiment)|Halley\'s Comet', 'Ukulele|Platypus', 'Hula hoop|Johann Sebastian Bach', 'Cheesecake|Hagia Sophia', 'Tambourine|Komodo dragon', 'Lawn mower|Galileo Galilei', 'Dominoes|Aurora', 'Popcorn|Angkor Wat', 'Jigsaw puzzle|Emperor penguin'],
 ];
 const Wiki = {
   name: 'Wikipedia', live: true, url: 'https://en.wikipedia.org/w/api.php', wait: 15000, cache: new Map(),
-  pair(level, r) { const l = PAIRS[level], [from, to] = l[r() * l.length | 0].split('|'); return { from, to, par: [3, 4, 6][level] }; },
+  pair(level, r) { const l = PAIRS[level], [from, to] = l[r() * l.length | 0].split('|'); return { from, to, par: [3, 4, 6, 5][level] }; },
   // errors carry .why: busy (too many requests), net (no answer), gone (no such article)
   async ask(o) {
     const q = new URLSearchParams(Object.assign({ format: 'json', formatversion: '2', redirects: '1', origin: '*' }, o)), c = new AbortController(), t = setTimeout(() => c.abort(), this.wait), bad = why => Object.assign(new Error(why), { why });
@@ -30,7 +31,7 @@ const Wiki = {
   // an article is asked for once. The last 40 stay in memory, so going back and the next player's start cost nothing
   async page(t) { t = canon(t); const C = this.cache; if (C.has(t)) return C.get(t); let j; try { j = await this.ask({ action: 'parse', page: t, prop: 'text', disableeditsection: '1', disabletoc: '1', disablelimitreport: '1' }); } catch (e) { if (e.why === 'gone') return null; throw e; } if (!j.parse) return null; const a = { title: j.parse.title, html: j.parse.text }; C.set(t, a); C.set(a.title, a); while (C.size > 40) C.delete(C.keys().next().value); return a; },
 };
-const LEVELS = ['Easy', 'Medium', 'Hard'];
+const LEVELS = ['Easy', 'Medium', 'Hard', 'Expert'];
 // ---------- the race. Phases: load, brief (the next player's card), race, found, error, over. Time stands still while an article is on its way
 class Match {
   // o: { people, book (Wiki or Pocket), level, fast: the fastest wins, not the fewest clicks, seed, cpu: how many CPU players }
