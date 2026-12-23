@@ -327,7 +327,7 @@ Share of matches won (12 to 24 each, so give or take 12 points). `before`: a new
 | dodgeball | 25 | 63 | 25 | 42 | 1.0 | 1.05 / 0.75 |
 | waterslides | 25 | 69 | 44 | 19 | 0.8 |  |
 | athletics | 50 | 38 | 33 | 42 | 2.0 |  |
-| bumper | 25 (Medium) | 38 | 25 | 17 | 2.8 |  |
+| bumper | 25 (Medium) | 47 | 25 | 17 | 2.8 |  |
 | pinball | 75 | 46 | 25 | 13 | 1.2 |  |
 | carfootball | 100 | 63 | 33 | 33 | 2.5 |  |
 | volleyball | 0 (Medium) | 75 | 42 | 42 | 6.4 |  |
@@ -625,11 +625,11 @@ Built, played and tested (December 2026). `node tests/logic.js` and `node tests/
 
 | Level | react | aim error | rim margin | boost chance | speed share |
 | --- | --- | --- | --- | --- | --- |
-| Easy | 0.6 s | 0.42 rad | 1.4 m | 0.1 | 0.72 |
+| Easy | 0.7 s | 0.5 rad | 1.2 m | 0.07 | 0.67 |
 | Medium | 0.35 s | 0.22 rad | 2.4 m | 0.35 | 0.86 |
 | Hard | 0.16 s | 0.09 rad | 3.4 m | 0.7 | 0.96 |
 
-- Balance (`tests/logic.js`). A human-like bot is the CPU's own logic in seat 0 with a person's numbers at full speed: casual (react .45, err .25, edge 1.6, boost .3), average (.3, .13, 2.6, .5), sharp (.2, .08, 3.2, .65). Their share of round wins against three CPUs, where a fair share is 0.25: casual v Easy 0.29, average v Medium 0.25, sharp v Hard 0.21, and average v Easy 0.40, average v Hard 0.10. The first values (Easy .45 s, .32 rad, ...) left a casual player 13 % of rounds against Easy CPUs. In one arena of Easy, Medium, Hard, Medium the Hard car wins about half the matches. Rounds last about 28 s on average and at most about 54 s. More than 90 % of falls are knock-offs.
+- Balance (`tests/logic.js`). A human-like bot is the CPU's own logic in seat 0 with a person's numbers at full speed: casual (react .45, err .25, edge 1.6, boost .3), average (.3, .13, 2.6, .5), sharp (.2, .08, 3.2, .65). Their share of round wins against three CPUs, where a fair share is 0.25: casual v Easy 0.38, average v Medium 0.25, sharp v Hard 0.21, and average v Easy 0.53, average v Hard 0.10. The first values (Easy .45 s, .32 rad, ...) left a casual player 13 % of rounds against Easy CPUs. In one arena of Easy, Medium, Hard, Medium the Hard car wins about half the matches. Rounds last about 28 s on average and at most about 54 s. More than 90 % of falls are knock-offs.
 
 - `render.js`: floor and pit art drawn once per resolution change over 15% (`makeArt`). While the camera has settled, the edge has not moved and no car is falling (the first 30 s of a round), the pit and floor are composed once into a screen-sized canvas (`Bg`) and each frame copies it: one plain copy instead of two scaled images and a round clip, 17.6 ms down to 0.6 ms a frame at 4x throttle. A falling car is drawn between the pit and the floor so it goes under the edge, so falls use the full path. Also car sprites cached per colour, pooled sparks and rings, chasing rim bulbs in three batches. The camera zooms in as the edge moves in. HUD: scoreboard with round pips, round panel, knock-off feed, banners.
 - `ui.js`: `Game` (match flow, sounds, feed, banners), `UI` (title, main, setup, help, settings, pause, result), `Touch` (stick on the left 60% of the canvas, Boost button bottom right, pause button).

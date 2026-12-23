@@ -25,7 +25,7 @@ const GAMES = {
   dodgeball: sport('__dodge', { ...OWN, threat: '(() => { const P = m.ctl[0].cur; for (const b of m.balls) if (b.live === 1 && !P.out && (P.x - b.x) * b.vx > 0 && Math.abs(b.y + b.vy * (P.x - b.x) / b.vx - P.y) < 0.8) { if (b.seen !== b.id) { b.seen = b.id; b.eta = b.pow * WIND + (P.x - b.x) / b.vx; } return { id: b.id, eta: b.eta }; } return 0; })()' }),
   volleyball: sport('__volley', { ...OWN, over: 'm.phase === "over" || m.done' }),
   athletics: sport('__track', { ...race, ...AHEAD }), waterslides: sport('__slide', race), carfootball: sport('__carfoot'),
-  bumper: sport('__bump', { ...OWN, over: 'm.done', won: 'm.standings()[0].human > 0', ...race }),
+  bumper: sport('__bump', { ...OWN, n: +process.env.N || 24, over: 'm.done', won: 'm.standings()[0].human > 0', ...race }),
   pinball: sport('__pinball', { lag: 0.015 }),   // flippers are timed by eye along the ball's way, which its numbers hold already
   // three games of aim, nobody hurries anybody: the lowest round or the highest score wins
   bowling: sport('__bowl', { ...AIM, won: 'P[0] >= P[1]', points: 'm.players.map(p => H.scoreCard(p.rolls).total)' }), golf: sport('__golf', { ...AIM, q: '' }), discgolf: sport('__disc', AIM),

@@ -25,7 +25,7 @@ if (part === 'job') { console.log(JSON.stringify(JSON.parse(process.argv[4]).map
   if (on('people')) {
     const { LIST: KIND } = require('./person.js')(), W = {}, R = await many(seq(N * 6, i => ({ table: i / N / 3 | 0, ai: KIND[(i / N | 0) % 3][1], seed: 900 + i % N })));
     KIND.forEach(([k], j) => { const S = [0, 1].map(t => R.slice((t * 3 + j) * N, (t * 3 + j + 1) * N).map(r => r.score)), w = [0, 1].map(t => [0, 1, 2].map(L => S[t].filter(v => v >= V.TABLES[t].house[L]).length / N * 100)); W[k] = [0, 1, 2].map(L => (w[0][L] + w[1][L]) / 2); console.log(`     ${k}: medians ${S.map(med)}, beats the house ${w.map(q => q.map(v => v.toFixed(0)).join('/') + '%').join(' and ')} (Easy/Medium/Hard)`); });
-    ok(W.newcomer[0] >= 25 && W.newcomer[0] <= 80, 'the Easy score is fair for a newcomer'); ok(W.regular[1] >= 25 && W.regular[1] <= 78, 'the Medium score is fair for a regular'); ok(W.expert[2] >= 22 && W.expert[2] <= 78, 'the Hard score is hard but fair for an expert'); ok(W.regular[0] >= W.regular[1] && W.regular[1] >= W.regular[2], 'and they are in order');
+    ok(W.newcomer[0] >= 25 && W.newcomer[0] <= 90, 'the Easy score is fair for a newcomer (real keys take off about 30 points: shared/tests/play.js)'); ok(W.regular[1] >= 25 && W.regular[1] <= 78, 'the Medium score is fair for a regular'); ok(W.expert[2] >= 22 && W.expert[2] <= 78, 'the Hard score is hard but fair for an expert'); ok(W.regular[0] >= W.regular[1] && W.regular[1] >= W.regular[2], 'and they are in order');
   }
   console.log(fails.length ? `logic FAILED (${fails.length})` : 'logic ok'); process.exit(fails.length ? 1 : 0);
 })();

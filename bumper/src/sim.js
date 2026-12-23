@@ -17,7 +17,7 @@ const CAR = { len: 2.5, wid: 1.7, r: 0.85, off: 0.42, vmax: 9, acc: 13, turn: 4.
 // CPU levels. react: seconds between decisions. err: aiming error in radians (standard deviation). edge: metres of margin kept from the rim
 // boost: chance of boosting when lined up at a decision. spd: share of the top speed it drives at
 const LEVELS = [
-  { name: 'Easy', react: 0.6, err: 0.42, edge: 1.4, boost: 0.1, spd: 0.72 },
+  { name: 'Easy', react: 0.7, err: 0.5, edge: 1.2, boost: 0.07, spd: 0.67 },
   { name: 'Medium', react: 0.35, err: 0.22, edge: 2.4, boost: 0.35, spd: 0.86 },
   { name: 'Hard', react: 0.16, err: 0.09, edge: 3.4, boost: 0.7, spd: 0.96 },
 ];
