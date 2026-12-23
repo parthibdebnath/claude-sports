@@ -4,8 +4,8 @@ const ST = store('chess.');
 const { load, save } = ST;
 
 // dots: show where the picked piece can go. coords: file and rank letters on the board. theme: board colours (THEMES in render.js)
-// turn: in a two-player game, turn the board to face whoever is to move
-const SETTINGS = ST.settings({ sound: 1, dots: 1, coords: 1, theme: 0, turn: 0 });
+// view: 0 at the table, 1 from above with flat pieces. turn: in a two-player game, turn the board to face whoever is to move
+const SETTINGS = ST.settings({ sound: 1, dots: 1, coords: 1, theme: 0, turn: 0, view: 0 });
 const saveSettings = () => save('settings', SETTINGS);
 
 // Chess is turn based, so one set of keys serves both players. The cursor moves with the arrows or W A S D,

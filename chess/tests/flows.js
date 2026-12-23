@@ -20,6 +20,8 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   // the middle of a square on screen, by name
   const sq = (name, p = pg) => p.evaluate(n => { const C = window.__chess; C.sqXY(C.Eng.sqOf(n)); return [C.SX + C.L.q / 2, C.SY + C.L.q / 2]; }, name);
   const click = async (name, p = pg) => { const [x, y] = await sq(name, p); await p.mouse.click(x, y); await wait(60); };
+  // the camera comes down from the other player's face to the board at the start of a game
+  const settle = p => p.waitForFunction(() => { const C = window.__chess; return C.View.shot === 'play' && !(C.View.glide > 0) && Math.abs(Eye.p - C.L.cam.pitch) < 0.002; }, null, { timeout: 20000 });
   const moves = () => G(() => window.__chess.Game.moves.map(m => m.uci).join(' '));
   await wait(300); await shot('01_title');
 
@@ -46,12 +48,14 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 
   // a game against Easy as White, started from the keyboard
   await pg.click('[data-act=setup]'); await wait(100);
-  await pg.click('[data-k=level] [data-lr="-1"]'); await wait(50);
+  ok(await G(() => window.__chess.UI.setup.level === 0), 'the first game is on Easy');
+  await pg.click('[data-k=level] [data-lr="-1"]'); await wait(50); ok(await G(() => window.__chess.UI.setup.level === 3), 'one step back from Easy is Expert');
+  await pg.click('[data-k=level] [data-lr="1"]'); await wait(50);
   ok(await G(() => window.__chess.UI.setup.level === 0), 'CPU level set to Easy');
   await shot('04_setup');
   const nItems = await G(() => window.__chess.UI.items().length);
   for (let i = 0; i < nItems - 1; i++) { await pg.keyboard.press('ArrowDown'); await wait(110); }
-  await pg.keyboard.press('Enter'); await wait(200);
+  await pg.keyboard.press('Enter'); await settle(pg);
   ok(await screen() === null && await G(() => { const g = window.__chess.Game; return g.live && g.mode === 0 && g.level === 0 && g.human === 0 && !window.__chess.View.flip; }), 'Start game: you are White against Easy, White at the bottom');
   ok(await G(() => !document.getElementById('tools').hidden && document.getElementById('undo').disabled), 'Undo and Hint show, Undo off before any move');
 
@@ -121,7 +125,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 
   // two players: fool's mate by clicks, the board turning for Black, the result
   await G(() => { const S = window.__chess.SETTINGS; S.turn = 1; });
-  await G(() => { const U = window.__chess.UI; U.setup.mode = 1; U.act_go(); });
+  await G(() => { const U = window.__chess.UI; U.setup.mode = 1; U.act_go(); }); await settle(pg);
   ok(await G(() => window.__chess.Game.mode === 1 && !window.__chess.View.flip), 'two players: White at the bottom first');
   await click('f2'); await click('f3'); await wait(250);
   ok(await G(() => window.__chess.View.flip), 'with Turn the board on, Black moves from the bottom');
@@ -140,7 +144,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   // promotion: a saved two-player game where White takes on b7, then on a8 and becomes a knight, chosen with the keyboard
   await G(() => localStorage.setItem('chess.game', JSON.stringify({ mode: 1, level: 1, human: 0, uci: ['e2e4', 'd7d5', 'e4d5', 'c7c6', 'd5c6', 'g8f6', 'c6b7', 'b8d7'] })));
   await pg.keyboard.press('Escape'); await wait(80); await pg.click('[data-act=quit]'); await wait(100);
-  await pg.click('[data-act=continue]'); await wait(200);
+  await pg.click('[data-act=continue]'); await settle(pg);
   await click('b7'); await click('a8'); await wait(100);
   ok(await screen() === 'promo', 'reaching the last rank asks which piece');
   await shot('13_promo');
@@ -158,13 +162,14 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await ph.evaluate(() => { const U = window.__chess.UI; U.setup.mode = 0; U.setup.level = 1; U.setup.side = 1; U.act_go(); });
   ok(await ph.evaluate(() => window.__chess.View.flip), 'as Black the board is turned');
   await ph.waitForFunction(() => window.__chess.Game.moves.length === 1 && !window.__chess.Game.anim, null, { timeout: 8000 });
+  await settle(ph);
   const tap = async n => { const [x, y] = await sq(n, ph); await ph.touchscreen.tap(x, y); await wait(80); };
   await tap('e7'); await tap('e5');
   ok(await ph.evaluate(() => window.__chess.Game.moves[1] && window.__chess.Game.moves[1].uci === 'e7e5'), 'two taps play e7e5 on a phone');
   await ph.waitForFunction(() => window.__chess.Game.moves.length === 3 && !window.__chess.Game.anim, null, { timeout: 8000 });
   await ph.screenshot({ path: `${out}/flow_14_phone.png` });
   ok(await ph.evaluate(() => !document.getElementById('pause').hidden && !document.getElementById('tools').hidden), 'pause, Undo and Hint show on the phone');
-  await ph.setViewportSize({ width: 844, height: 390 }); await wait(300);
+  await ph.setViewportSize({ width: 844, height: 390 }); await wait(300); await settle(ph);
   await ph.screenshot({ path: `${out}/flow_15_phone_landscape.png` });
   ok(await ph.evaluate(() => window.__chess.L.land), 'landscape puts the cards beside the board');
   await tap('g8'); await tap('f6');

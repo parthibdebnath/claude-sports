@@ -3,16 +3,17 @@
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 const Eng = makeEngine();
 // o: what the CPU's search gets (engine.js think()). Easy looks one move ahead with captures and picks loosely,
-// Medium three moves with a little scatter, Hard thinks for 1.2 s with no scatter
+// Medium three moves with a little scatter, Hard thinks for 1.2 s with no scatter, Expert for 4.5 s
 const LEVELS = [
   { name: 'Easy', cpu: 'Pip', o: { depth: 1, noise: 150 } },
   { name: 'Medium', cpu: 'Marlowe', o: { depth: 3, noise: 25 } },
   { name: 'Hard', cpu: 'Duchess', o: { ms: 1200 } },
+  { name: 'Expert', cpu: 'Sable', o: { ms: 4500 } },
 ];
 const SIDES = ['White', 'Black', 'Random'];
 const MODES = ['Against the CPU', 'Two players'];
 const HINT_O = { ms: 700 };
-const ANIM_T = 0.16, CPU_ANIM_T = 0.26, CPU_MIN_T = 0.45;   // seconds: a person's move slides, the CPU's slides slower, and the CPU waits at least this long
+const ANIM_T = 0.2, CPU_ANIM_T = 0.3, HAND_T = 1.0, CPU_MIN_T = 0.6;   // seconds: a person's move, the CPU's seen from above, the CPU's made by hand, and how long the CPU waits at least
 const START_COUNT = [0, 8, 2, 2, 2, 1, 1];
 const RESULTS = {
   mate: 'Checkmate', stalemate: 'Stalemate', fifty: 'Fifty moves without a capture or a pawn move', repetition: 'The same position three times',
@@ -85,24 +86,23 @@ const Game = {
   askCpu() {
     this.thinking = true; View.dirty = true; const t0 = performance.now(), p = this.pos;
     Brain.ask(p.fen(), p.hist1.map((h, i) => [h, p.hist2[i]]), LEVELS[this.level].o, r => {
-      const go = () => { this.thinking = false; const m = r && Eng.fromUci(this.pos, r.move); if (m && this.cpuTurn()) this.play(m, CPU_ANIM_T); };
+      const go = () => { this.thinking = false; const m = r && Eng.fromUci(this.pos, r.move); if (m && this.cpuTurn()) this.play(m, flat() ? CPU_ANIM_T : HAND_T, !flat()); };
       const left = CPU_MIN_T * 1000 - (performance.now() - t0);
       if (left > 0) { const id = Brain.id; setTimeout(() => { if (id === Brain.id) { go(); View.dirty = true; Loop.poke(); } }, left); } else go();
     });
   },
   // the one place a move is made
-  play(m, dur = ANIM_T) {
-    const p = this.pos, f = Eng.mFrom(m), t = Eng.mTo(m), fl = Eng.mFlags(m);
-    const san = Eng.san(p, m, this.legal), cast = fl & Eng.F_CASTLE;
-    this.anim = { from: f, to: t, pc: p.b[f], taken: (fl & Eng.F_EP) ? 0 : p.b[t], t: 0, dur, rookFrom: -1, rookTo: -1, rook: 0 };
-    if (fl & Eng.F_PROMO) this.anim.pc = (p.b[f] & 8) | Eng.mPromo(m);
-    if (cast) { const a = this.anim; a.rookFrom = t > f ? t + 1 : t - 2; a.rookTo = t > f ? t - 1 : t + 1; a.rook = p.b[a.rookFrom]; }
+  play(m, dur = ANIM_T, hand = false) {
+    const p = this.pos, fl = Eng.mFlags(m), san = Eng.san(p, m, this.legal), cast = fl & Eng.F_CASTLE; this.settle();
+    this.anim = slide(p, m, dur, hand);
     p.make(m); this.moves.push({ m, uci: Eng.uci(m), san }); this.last = m;
     this.sel = -1; this.targets = []; this.hintMove = 0; this.drag = null; this.promo = null;
-    if (san.endsWith('+') || san.endsWith('#')) Sfx.check();
-    if (fl & Eng.F_CAP) Sfx.take(); else if (cast) Sfx.castle(); else Sfx.place();
+    // heard when the piece comes down
+    this.snd = () => { if (san.endsWith('+') || san.endsWith('#')) Sfx.check(); if (fl & Eng.F_CAP) Sfx.take(); else if (cast) Sfx.castle(); else Sfx.place(); };
     this.refresh(); this.save(); this.next();
   },
+  // a piece on its way is there at once
+  settle() { this.anim = null; if (this.snd) { const f = this.snd; this.snd = null; f(); } },
   // a person points at a square: pick up a piece of the side to move, or put the picked piece down
   pick(s) {
     if (!this.myTurn() || s < 0) return;
@@ -149,10 +149,10 @@ const Game = {
   end(kind, loser) {
     if (kind === 'mate') loser = this.pos.side;
     const winner = kind === 'mate' || kind === 'resign' ? loser ^ 1 : -1;
-    this.over = { kind, winner }; this.thinking = false; this.sel = -1; this.targets = [];
+    this.over = { kind, winner }; this.fall = 0; this.thinking = false; this.sel = -1; this.targets = [];
     ST.save('game', null);
     if (this.mode === 0) {
-      const st = load('stats', [[0, 0, 0], [0, 0, 0], [0, 0, 0]]), r = st[this.level] || (st[this.level] = [0, 0, 0]);
+      const st = load('stats', LEVELS.map(() => [0, 0, 0])), r = st[this.level] || (st[this.level] = [0, 0, 0]);
       if (winner === this.human) r[0]++; else if (winner < 0) r[1]++; else r[2]++;
       save('stats', st);
     }
@@ -162,7 +162,7 @@ const Game = {
   },
   save() { if (this.live && !this.over) save('game', { mode: this.mode, level: this.level, human: this.human, uci: this.moves.map(x => x.uci) }); },
   update(dt) {
-    if (this.anim) { this.anim.t += dt; View.dirty = true; if (this.anim.t >= this.anim.dur) this.anim = null; }
+    const a = this.anim; if (a) { a.t += dt; View.dirty = true; if (this.snd && a.t >= a.dur * (a.hand ? CARRY[1] : 0.9)) { const f = this.snd; this.snd = null; f(); } if (a.t >= a.dur) this.anim = null; } if (this.over && this.fall < 9) this.fall += dt;
   },
   // card 0 is at the bottom of the board, card 1 at the top
   cardColour(i) { const bottom = View.flip ? 1 : 0; return i === 0 ? bottom : bottom ^ 1; },
@@ -175,11 +175,11 @@ const Game = {
     const name = this.mode === 1 ? (col ? 'Black' : 'White') : col === this.human ? 'You' : `${LEVELS[this.level].cpu} · ${LEVELS[this.level].name}`;
     let chip = '', chipCol = '';
     if (!this.live) chip = '';
-    else if (this.over) { if (this.over.winner === col) chip = 'Winner'; else if (this.over.winner < 0) chip = 'Draw'; chipCol = 'rgba(255,200,97,0.9)'; }
+    else if (this.over) { if (this.over.winner === col) chip = 'Winner'; else if (this.over.winner < 0) chip = 'Draw'; }
     else if (p.side === col) {
       if (this.thinking) chip = 'Thinking…';
       else if (this.hinting) chip = 'Finding a hint…';
-      else if (this.checkSq >= 0) { chip = 'Check!'; chipCol = 'rgba(255,120,100,0.95)'; }
+      else if (this.checkSq >= 0) { chip = 'Check!'; chipCol = ROSE; }
       else chip = this.mode === 0 ? 'Your move' : 'To move';
     }
     return { name, taken, lead, chip, chipCol };
@@ -195,7 +195,7 @@ const Ptr = {
   },
   down(e) {
     Sfx.unlock();
-    if (!UI.screen && Game.anim) { Game.anim = null; View.dirty = true; }   // a press while a piece slides puts it down at once, so that quick players lose no click
+    if (!UI.screen && Game.anim) { Game.settle(); View.dirty = true; }   // a press while a piece slides puts it down at once, so that quick players lose no click
     if (UI.screen || !Game.myTurn() || this.id >= 0 || (e.pointerType === 'mouse' && e.button !== 0)) return;
     Input.last = e.pointerType === 'mouse' ? 'mouse' : 'touch'; Game.cursorOn = false;
     const s = sqAt(e.clientX, e.clientY); if (s < 0) { if (Game.sel >= 0) Game.drop(); return; }
@@ -216,7 +216,7 @@ const Ptr = {
     if (e.pointerId !== this.id) return;
     const d = Game.drag; this.id = -1; Game.drag = null; View.dirty = true;
     if (!d) return;
-    const s = sqAt(e.clientX, e.clientY);
+    const s = sqAt(e.clientX, e.clientY, d.on);
     if (d.on) { if (s >= 0 && s !== Game.sel) Game.pick(s); }
     else if (d.again) Game.drop();
   },
@@ -241,8 +241,8 @@ function keyControl() {
 const UI = {
   screen: 'title', paused: false, el: null, sel: 0,
   setup: (() => {
-    const s = Object.assign({ mode: 0, level: 1, side: 0 }, load('setup', {}));
-    s.mode = clamp(s.mode | 0, 0, 1); s.level = clamp(s.level | 0, 0, 2); s.side = clamp(s.side | 0, 0, 2); return s;
+    const s = Object.assign({ mode: 0, level: 0, side: 0 }, load('setup', {}));
+    s.mode = clamp(s.mode | 0, 0, 1); s.level = clamp(s.level | 0, 0, 3); s.side = clamp(s.side | 0, 0, 2); return s;
   })(),
   init() {
     this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title');
@@ -280,9 +280,10 @@ const UI = {
     Sfx.blip(0.9);
     const s = this.setup;
     if (k === 'mode') s.mode = (s.mode + 1) % 2;
-    else if (k === 'level') s.level = (s.level + d + 3) % 3;
+    else if (k === 'level') s.level = (s.level + d + 4) % 4;
     else if (k === 'side') s.side = (s.side + d + 3) % 3;
     else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); }
+    else if (k === 'view') { SETTINGS.view = SETTINGS.view ? 0 : 1; layout(); }
     else if (k === 'dots' || k === 'coords' || k === 'turn') SETTINGS[k] = SETTINGS[k] ? 0 : 1;
     else if (k === 'theme') SETTINGS.theme = (SETTINGS.theme + d + THEMES.length) % THEMES.length;
     if (k === 'mode' || k === 'level' || k === 'side') save('setup', s); else { saveSettings(); Game.refresh(); }
@@ -301,7 +302,7 @@ const UI = {
   },
   render_title() {
     return `<div class="title-wrap"><h1 class="logo"><span>Chess</span></h1>
-      <p class="tag">Chess in a quiet lounge. Take on a CPU player at three levels or a friend across the table.</p>
+      <p class="tag">A game among the palms, against a friend or one of four players who sit down across the table.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Tap a piece, then tap where it goes' : `Click, press ${Input.label('act')} or press A on a gamepad`}</p></div>`;
   },
@@ -310,7 +311,7 @@ const UI = {
   render_main() {
     const g = this.saved(), it = [];
     if (g) it.push(['continue', 'Continue', `${g.mode === 1 ? 'Two players' : 'Against ' + LEVELS[g.level].cpu + ' (' + LEVELS[g.level].name + ')'} · move ${Math.floor(g.uci.length / 2) + 1}`]);
-    it.push(['setup', 'New game', 'Against the CPU or a friend'], ['help', 'How to play', 'Moves, special rules and the controls'], ['settings', 'Settings', 'Board, move dots and sound']);
+    it.push(['setup', 'New game', 'Against the CPU or a friend'], ['help', 'How to play', 'Moves, special rules and the controls'], ['settings', 'Settings', 'View, board, move dots and sound']);
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const st = load('stats', null), rec = st ? LEVELS.map((l, i) => st[i] && st[i][0] + st[i][1] + st[i][2] ? `${l.name} ${st[i][0]}–${st[i][1]}–${st[i][2]}` : '').filter(Boolean).join(' · ') : '';
     return `<div class="side"><h1 class="logo small"><span>Chess</span></h1>
@@ -318,7 +319,7 @@ const UI = {
       <p class="foot">${rec ? 'Your record (won, drawn, lost): ' + rec : 'No games finished against the CPU yet'}</p></div>`;
   },
   back_main() { this.show('title'); },
-  act_continue() { const g = this.saved(); if (!g) return; this.paused = false; Game.start({ mode: g.mode | 0, level: clamp(g.level | 0, 0, 2), human: g.human ? 1 : 0 }, g.uci); Input.clear(); this.show(null); },
+  act_continue() { const g = this.saved(); if (!g) return; this.paused = false; Game.start({ mode: g.mode | 0, level: clamp(g.level | 0, 0, 3), human: g.human ? 1 : 0 }, g.uci); Input.clear(); this.show(null); },
   // the file name is spelled out so the link also works when the site is opened from disk (file:// has no folder index)
   act_resort() { location.href = window.RESORT; },
   act_setup() { this.show('setup'); },
@@ -329,7 +330,7 @@ const UI = {
     if (s.mode === 0) rows.push(['level', 'CPU player', `${LEVELS[s.level].cpu} · ${LEVELS[s.level].name}`], ['side', 'Your pieces', SIDES[s.side]]);
     return `<div class="side wide"><h2 class="hd">New game</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`).join('')}
       <button data-i data-act="go" class="go">Start game</button></div>
-      <p class="foot">${s.mode === 0 ? 'Pip is new to the game, Marlowe plays at the club, Duchess thinks hard about every move.' : 'Take turns on this device. Turn the board each move in Settings.'}${this.saved() ? ' Starting a new game replaces the saved one.' : ''}</p></div>`;
+      <p class="foot">${s.mode === 0 ? 'Pip is new to the game, Marlowe plays at the club, Duchess thinks hard about every move, Sable has never lost here.' : 'Take turns on this device. Turn the board each move in Settings.'}${this.saved() ? ' Starting a new game replaces the saved one.' : ''}</p></div>`;
   },
   back_setup() { this.show('main'); },
   act_go() {
@@ -345,14 +346,14 @@ const UI = {
       <p><b>Special moves.</b> Castling: move the king two squares toward a rook that has not moved, and the rook jumps over. Not out of, through or into check. En passant: a pawn that has just moved two squares can be taken by a pawn beside it as if it had moved one. A pawn reaching the far side becomes a queen, rook, bishop or knight, your choice.</p>
       <p><b>Draws.</b> Stalemate (no legal move, not in check), the same position three times, fifty moves each with no capture or pawn move, or too few pieces left to mate.</p>
       <p><b>Your game is saved.</b> Leave any time and pick it up again with Continue.</p>
-      <p class="foot">Pieces: the lichess "cburnett" set by Colin M.L. Burnett, GPLv2 or later.</p></div>
+      <p class="foot">Pieces seen from above: the lichess "cburnett" set by Colin M.L. Burnett, GPLv2 or later.</p></div>
       <button data-i data-act="back" class="go">Got it</button></div>`;
   },
   act_back() { this.show(this.paused ? 'pause' : 'main'); },
   back_help() { this.act_back(); },
   render_settings() {
     const rows = [['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'], ['dots', 'Show moves', SETTINGS.dots ? 'On' : 'Off'], ['coords', 'Coordinates', SETTINGS.coords ? 'On' : 'Off'],
-      ['theme', 'Board', THEMES[SETTINGS.theme].name], ['turn', 'Two players: turn the board', SETTINGS.turn ? 'On' : 'Off']];
+      ['theme', 'Board', THEMES[SETTINGS.theme].name], ['turn', 'Two players: turn the board', SETTINGS.turn ? 'On' : 'Off'], ['view', 'View', SETTINGS.view ? 'From above' : 'At the table']];
     return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`).join('')}
       <button data-i data-act="back" class="go">Done</button></div></div>`;
   },
@@ -402,21 +403,24 @@ const UI = {
 // ---------- main loop: frames run at the idle rate (Loop in shared/core.js) unless a piece slides, is dragged or a key is held
 let lastTools = '';
 Coach.wire(UI, { id: () => GAME_ID, medals: LEVELS.map(l => `beat ${l.cpu}`) });
-const busy = () => View.dirty || !!Game.anim || !!Game.drag || Input.active;
+// the player across the table moves, so the table is drawn all the time while somebody is there. After a while with no input everybody sits still and the device rests
+let quiet = 0;
+const REST_T = 25, scene3 = () => UI.screen === 'title' ? Loop.attract() : UI.screen === 'setup' ? quiet < REST_T : UI.screen === 'result' ? Game.fall < 6 : !UI.screen && Game.live && (Game.thinking || View.move || View.glide > 0 || Game.over && Game.fall < 6 || !flat() && Game.mode === 0 && quiet < REST_T);
+const busy = () => View.dirty || !!Game.anim || !!Game.drag || Input.active || scene3();
 function frame(dt) {
   Input.poll(dt);
   if (UI.screen) UI.nav();
   else if (Input.pr('pause')) UI.pause();
   else if (Game.live) keyControl();
-  Game.update(dt);
+  if (UI.screen !== 'pause') Game.update(dt);
   // keep the Undo and Hint buttons in step with the game
   const tk = `${UI.screen}:${Game.canUndo()}:${Game.myTurn()}:${Game.hinting}:${!!Game.over}:${L.tools.x}:${L.tools.y}`;
   if (tk !== lastTools) { lastTools = tk; UI.tools(); }
-  if (!View.dirty) return;
-  View.dirty = false;
-  drawScene(Game);
-  // behind a menu the board is a still picture with a light blur. Browsers without a canvas filter keep it sharp
-  if (UI.screen && UI.screen !== 'title' && UI.screen !== 'promo' && UI.screen !== 'result') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+  quiet = View.dirty || Input.active || Game.thinking ? 0 : quiet + dt; Foe.calm = clamp((quiet - REST_T + 4) / 3, 0, 1);
+  const alive = scene3(); if (!alive && !View.dirty) return; View.dirty = false; if (UI.screen === 'title' && alive) Show.step(dt);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // behind a menu the table is a still, blurred picture. While choosing an opponent you see them
+  Stage.blur = ['title', 'setup', 'promo', 'result', null].includes(UI.screen) ? 0 : 0.8; drawScene(Game, alive ? Math.min(dt, 0.1) : 0);
 }
 
 function boot() {
@@ -424,7 +428,7 @@ function boot() {
   Input.init(); Ptr.init(); UI.init();
   if (isTouch) Input.last = 'touch';
   Game.refresh();
-  window.__chess = { Game, UI, Eng, Brain, LEVELS, HINT_O, SETTINGS, Input, View, L, sqXY, sqAt, makeEngine, get SX() { return SX; }, get SY() { return SY; } };
+  window.__chess = { Game, UI, Eng, Brain, LEVELS, HINT_O, SETTINGS, Input, View, L, sqXY, sqAt, makeEngine, Show, Foe, frame, get SX() { return SX; }, get SY() { return SY; } };
   // a hidden page pauses the game and its audio
   Loop.start({ frame, busy, hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
 }

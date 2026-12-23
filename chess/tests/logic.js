@@ -1,5 +1,5 @@
 // chess/tests/logic.js: the engine on its own in Node (no browser): move generation against known perft counts, make and unmake
-// over random games, FEN, notation, the ways a game ends, the search finding mates and material, and the three CPU levels
+// over random games, FEN, notation, the ways a game ends, the search finding mates and material, and the four CPU levels
 // against each other and a random mover
 // Run from chess/: node tests/logic.js [games per pairing, default 8]. Expect "logic ok". Takes about a minute
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -115,7 +115,7 @@ console.log('perft', Date.now() - t0, 'ms');
 
 // ---------- the levels, CPU against CPU. Hard gets a node budget instead of a clock so the test is the same on any machine
 {
-  const LV = { random: { depth: 1, noise: 5000 }, Easy: { depth: 1, noise: 150 }, Medium: { depth: 3, noise: 25 }, Hard: { nodes: 60000 } };
+  const LV = { random: { depth: 1, noise: 5000 }, Easy: { depth: 1, noise: 150 }, Medium: { depth: 3, noise: 25 }, Hard: { nodes: 60000 }, quick: { nodes: 12000 }, long: { nodes: 45000 } };   // Expert is Hard with nearly four times the thinking, shown here on a small scale
   function game(wo, bo, seed) {
     const p = E.fromFen(E.START); let st = 'play';
     for (let ply = 0; ply < 240; ply++) {
@@ -129,11 +129,12 @@ console.log('perft', Date.now() - t0, 'ms');
   }
   const score = (a, b, n) => { let s = 0; for (let g = 0; g < n; g++) s += g % 2 ? -game(LV[b], LV[a], g + 1) : game(LV[a], LV[b], g + 1); return (s + n) / 2 / n; };
   t0 = Date.now();
-  const s1 = score('Easy', 'random', N), s2 = score('Medium', 'Easy', N), s3 = score('Hard', 'Medium', Math.max(4, N / 2));
-  console.log(`level scores (1 = every game won): Easy v random ${s1.toFixed(2)}, Medium v Easy ${s2.toFixed(2)}, Hard v Medium ${s3.toFixed(2)} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  const s1 = score('Easy', 'random', N), s2 = score('Medium', 'Easy', N), s3 = score('Hard', 'Medium', Math.max(4, N / 2)), s4 = score('long', 'quick', Math.max(8, N));
+  console.log(`level scores (1 = every game won): Easy v random ${s1.toFixed(2)}, Medium v Easy ${s2.toFixed(2)}, Hard v Medium ${s3.toFixed(2)}, four times the thinking ${s4.toFixed(2)} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   ok(s1 >= 0.7, 'Easy beats a random mover');
   ok(s2 >= 0.75, 'Medium beats Easy');
   ok(s3 >= 0.65, 'Hard beats Medium');
+  ok(s4 >= 0.55, 'Expert: four times the thinking scores more');
 }
 
 console.log(fails.length ? `logic FAILED (${fails.length})` : 'logic ok');
