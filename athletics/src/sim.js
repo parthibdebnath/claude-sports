@@ -7,7 +7,7 @@ const EVENTS = [
 ];
 // beat: seconds of error (standard deviation) when stepping on the beat, skip: missed beats, jump: metres of error at a hurdle or the line, ang: degrees of error, react: to the gun
 const OWN = 0.06, GRACE = 0.3;   // the most a person's steady offset from the beat may be (seconds), and how far over the line their take-off still counts (metres)
-const LEVELS = [{ name: 'Easy', beat: 0.128, skip: 0.15, jump: 0.95, ang: 16, react: 0.42 }, { name: 'Medium', beat: 0.078, skip: 0.05, jump: 0.5, ang: 9, react: 0.28 }, { name: 'Hard', beat: 0.0465, skip: 0.017, jump: 0.3, ang: 5.5, react: 0.21 }];
+const LEVELS = [{ name: 'Easy', beat: 0.128, skip: 0.15, jump: 0.95, ang: 16, react: 0.42 }, { name: 'Medium', beat: 0.078, skip: 0.05, jump: 0.5, ang: 9, react: 0.28 }, { name: 'Hard', beat: 0.0465, skip: 0.017, jump: 0.3, ang: 5.5, react: 0.21 }, { name: 'Expert', beat: 0.039, skip: 0.01, jump: 0.24, ang: 4.3, react: 0.18 }];
 const HOP = 0.44, RISE = 0.82, CLEAR = 0.46;   // a hurdle jump: seconds in the air, height, and the height the feet need over the bar
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const blank = () => ({ x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false }), rad = Math.PI / 180;

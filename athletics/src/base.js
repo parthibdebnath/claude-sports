@@ -5,11 +5,12 @@ const TEAMS = [{ name: 'Ada', col: '#ff5a3c', dark: '#a3222c', second: '#ffe9c8'
 const GAME = {
   moving(M, f) { for (const P of M.pl) { f(P); if (P.fly) f(P.fly); } f(M); },   // see drawNow() in shared/sport.js
   name: 'Athletics', hook: '__track', act: 'Step', alt: 'Jump', turns: true, move: 'are only for the menus', touch: 'two buttons',
-  medals: ['win a meeting on Easy', 'win a meeting on Medium', 'win a meeting on Hard'],
+  medals: ['win a meeting on Easy', 'win a meeting on Medium', 'win a meeting on Hard', 'win a meeting on Expert'],
+  board: { bg: '#fffaf0', ink: '#3a2430', num: 'team', numInk: '#fff', mid: '#c4482a', midInk: '#fffaf0', low: '#ffe2a8', r: 8 },
   tag: 'Four events. Four athletes. Find the beat.', playSub: 'For medals, alone or with a friend', watchSub: 'Four CPU athletes compete',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You and three CPU athletes', humans: [0], names: ['You', 'Bruno', 'Chidi', 'Dara'] }, { name: '2 players', sub: 'Two people and two CPU athletes', humans: [0, 1], names: ['P1', 'P2', 'Chidi', 'Dara'] }],
-  rows: [{ k: 'event', name: 'Events', opts: ['All four', 'Sprint', 'Hurdles', 'Long jump', 'Javelin'], def: 0 }, { k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }],
+  rows: [{ k: 'event', name: 'Events', opts: ['All four', 'Sprint', 'Hurdles', 'Long jump', 'Javelin'], def: 0 }, { k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'tick', name: 'Beat you can hear' }, { k: 'shake', name: 'Screen shake' }],
   best() { const b = load('best', [0, 0, 0, 0]), st = load('stats', { played: 0, won: 0 }); return `${st.played ? `Won against the CPU: ${st.won} of ${st.played}. ` : ''}Your records: ${EVENTS.map((E, i) => `${E.name.toLowerCase()} ${b[i] ? fmt(E, b[i]) : '–'}`).join(', ')}`; },
   tips: () => [
