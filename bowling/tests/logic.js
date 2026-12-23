@@ -49,7 +49,7 @@ const N = +process.argv[2] || 300;
       return { down: lane.standing().filter(s => !s).length, t: lane.t, gutter: lane.ball.gutter, bad };
     };
     const gutterL = roll(0.3, -0.06, 0, 0.6), gutterR = roll(-0.3, 0.06, 0, 0.6), head = roll(0, 0, 0, 1);
-    const lv = [0, 1, 2].map(l => {
+    const lv = [0, 1, 2, 3].map(l => {
       let strikes = 0, pins = 0, gut = 0, maxT = 0, bad = 0;
       for (let k = 0; k < N; k++) { const s = cpuThrow(FULL, l, -1), r = roll(s.y0, s.ang, s.spin, s.power); pins += r.down; strikes += r.down === 10; gut += r.down === 0 && !!r.gutter; maxT = Math.max(maxT, r.t); bad += r.bad; }
       return { strike: strikes / N, pins: pins / N, gut, maxT, bad };
@@ -74,13 +74,14 @@ const N = +process.argv[2] || 300;
   ok(ph.lv[0].strike < ph.lv[2].strike, 'Hard strikes more often than Easy');
   // 300 balls a level leave about 4 points of noise on the strike gap, so the pin gap carries the check
   ok(ph.lv[2].pins - ph.lv[1].pins >= 0.4 && ph.lv[2].strike > ph.lv[1].strike, `Hard is clearly stronger than Medium: ${(ph.lv[2].pins - ph.lv[1].pins).toFixed(2)} more pins (at least 0.4) and more strikes`);
+  ok(ph.lv[3].pins > ph.lv[2].pins && ph.lv[3].strike > ph.lv[2].strike, 'Expert is stronger still');
   ok(ph.spare[0] > 0.5 && ph.spare[1] > 0.5, 'Hard CPU converts single corner pins more often than not: 7 pin ' + ph.spare[0] + ', 10 pin ' + ph.spare[1]);
 
   // ---------- whole games: four CPU bowlers, fast-forwarded through the real game flow
   const games = await pg.evaluate(() => {
     const { Game, UI, scoreCard, frameState } = window.__bowl, out = [];
     for (let g = 0; g < 8; g++) {
-      Game.start([{ k: 1, i: 0 }, { k: 2, i: 1 }, { k: 3, i: 2 }, { k: 3, i: 3 }]); Game.fast = true; UI.show(null);
+      Game.start([{ k: 1, i: 0 }, { k: 2, i: 1 }, { k: 3, i: 2 }, { k: 5, i: 3 }]); Game.fast = true; UI.show(null);
       let n = 0; while (Game.phase !== 'over' && n++ < 300000) Game.update(1 / 60);
       out.push(Game.players.map(p => ({ t: scoreCard(p.rolls).frames[9].total, done: frameState(p.rolls).done, n: p.rolls.length, bad: p.rolls.some(v => v < 0 || v > 10) })));
     }
@@ -90,8 +91,8 @@ const N = +process.argv[2] || 300;
   const flat = games.flat();
   ok(flat.every(p => p.done && p.t >= 0 && p.t <= 300 && !p.bad && p.n >= 11 && p.n <= 21), 'every CPU game finishes with 11 to 21 balls and a total from 0 to 300');
   const avg = l => flat.filter((_, i) => i % 4 === l).reduce((s, p) => s + p.t, 0) / games.length;
-  console.log('average game: Easy ' + avg(0).toFixed(0) + ', Medium ' + avg(1).toFixed(0) + ', Hard ' + ((avg(2) + avg(3)) / 2).toFixed(0));
-  ok(avg(0) < (avg(2) + avg(3)) / 2, 'Easy averages less than Hard');
+  console.log('average game: Easy ' + avg(0).toFixed(0) + ', Medium ' + avg(1).toFixed(0) + ', Hard ' + avg(2).toFixed(0) + ', Expert ' + avg(3).toFixed(0));
+  ok(avg(0) < avg(2) && avg(2) < avg(3), 'Easy averages less than Hard, and Hard less than Expert');
 
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs));
   console.log(ok.fails.length ? `logic FAILED (${ok.fails.length})` : 'logic ok');

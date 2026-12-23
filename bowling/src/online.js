@@ -39,7 +39,7 @@ const Online = {
   myName() { return (this.name || '').trim() || (Net.role === 'guest' ? 'Guest' : 'Host'); },
   hostName() { return Net.role === 'host' ? this.myName() : this.hostNm; },
   refresh(screen) { if (UI.screen === screen) { const sel = UI.sel; UI.el.innerHTML = UI['render_' + screen](); UI.sel = Math.min(sel, UI.items().length - 1); UI.focus(); } },
-  chCpu(j, d) { const n = SLOT_KINDS.length; let v = this.cpu[j]; do { v = (v + d + n) % n; } while (v === 0); this.cpu[j] = v; },
+  chCpu(j, d) { let v = this.cpu[j]; do v = turnSlot(v, d); while (v === 0); this.cpu[j] = v; },
 
   // ---------- host
   pushState() {
@@ -97,7 +97,7 @@ const Online = {
     Game.fast = false; Game.start(slots); UI.paused = false; UI.show(null);
   },
   restart() {
-    const slots = Game.players.map(p => ({ k: p.cpu < 0 ? 0 : p.cpu + 1, i: COLORS.indexOf(p.color), rid: p.rid, name: p.name }));
+    const slots = Game.players.map(p => ({ k: p.cpu < 0 ? 0 : p.cpu === 3 ? 5 : p.cpu + 1, i: COLORS.indexOf(p.color), rid: p.rid, name: p.name }));
     Game.fast = false; Game.start(slots); UI.paused = false; UI.show(null);
   },
   leave() { Net.close(); this.guests = []; this.inv = null; this.jn = { code: '', err: '', busy: false, open: false }; this.hostPaused = false; this.snaps = []; this.lastGid = -1; },
@@ -123,7 +123,7 @@ const Online = {
   applyState(m) {
     const G = Game;
     const fresh = m.gid !== this.lastGid;
-    if (fresh) { this.lastGid = m.gid; G.players = []; this.snaps = []; G.camX = -5.4; G.camZ = CAM_Z; G.msg = null; G.phase = ''; }
+    if (fresh) { this.lastGid = m.gid; G.players = []; this.snaps = []; G.msg = null; G.phase = ''; }
     G.players = m.pl.map((q, i) => Object.assign(G.players[i] || { y0: 0.14, ang: -0.012, spin: -0.45 }, { name: q.n, color: q.c, cpu: q.cpu, rid: q.rid || '', rolls: q.r, streak: q.sk }));
     // hide the menus once the players exist, so the touch buttons and pause button come up
     if (fresh && UI.screen) { UI.paused = false; UI.show(null); }
@@ -154,7 +154,6 @@ const Online = {
     if (G.phase === 'sweep') G.sweep();
     if (G.phase === 'roll' || G.phase === 'settle' || G.phase === 'result') this.interp(dt);
     else Sfx.roll(0);
-    G.camera(dt);
   },
   // draw the lane about 80 ms behind the newest snapshot, blending the two either side
   interp(dt) {

@@ -51,6 +51,7 @@ The cause in Air Hockey: the CPU chose a new target from exact puck data every s
 | Pool | measured, fine | done | done: the back room of the resort bar at night, real pockets, a barkeeper, and players who walk round the table to their shot |
 | Curling | measured, fine | done | done: a timber hall under the peaks, seen down the sheet from behind the thrower; the first four stones are safe now, so the last stone no longer decides every end; the score banner that never showed is back |
 | Pinball | measured, fine | done | done: A flat table with drawn-on shade in a dim arcade like any other. Now a real machine in an all-night diner: steel rails, clear ramps, bumpers that light and slam, a chrome ball, the backglass and an amber dot display for the score, a neon glow of its own per table. Expert house scores that a very good player beats one game in three. |
+| Bowling | measured, fine | done | done: A flat neon lane with a bowler who swung an arm on the spot. Now a sunny hall from the late fifties with seven lanes: the bowler walks to the line and slides, the pinsetter lifts, sweeps and sets, neighbours bowl beside you, the camera rides with the ball to the pins. The power bar shows the good part of the swing, a mouse or a finger on the lane aims, and an Expert CPU averages about 220. |
 | Tennis | carries on with its last move while it reads the shot, runs as hard as the ball asks, walks back to its mark; the shot solver is ten times faster | done | done: the centre court of a garden club in the afternoon, on all three surfaces |
 | Badminton | the same | done | done: a market hall on a rainy night |
-| the other 12 | measured, not changed | to do | to do |
+| the other 11 | measured, not changed | to do | to do |

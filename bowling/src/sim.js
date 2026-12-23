@@ -259,13 +259,14 @@ const CPU_LEVELS = [
   { name: 'Easy', aim: 0.0145, pow: 0.2, spin: 0.25, hook: 0.25 },
   { name: 'Medium', aim: 0.0055, pow: 0.09, spin: 0.14, hook: 0.55 },
   { name: 'Hard', aim: 0.0009, pow: 0.018, spin: 0.025, hook: 0.8 },
+  { name: 'Expert', aim: 0.0003, pow: 0.008, spin: 0.01, hook: 0.95, pocket: 0.08 },
 ];
 // pick a line for the standing pins. Returns {y0, ang, spin, power} before the human-like error is added
 function cpuPlan(standing, level, hand) {
   const lv = CPU_LEVELS[level], full = standing.every(Boolean);
   const spin = full ? lv.hook * hand : lv.hook * hand * 0.4;
   let ty;
-  if (full) ty = -Math.sign(spin || hand) * 0.065; // the pocket: just off the head pin, on the side the ball curves in from
+  if (full) ty = -Math.sign(spin || hand) * (lv.pocket || 0.065); // the pocket: just off the head pin, on the side the ball curves in from
   else {
     // spares: aim through the front-most standing pins, weighted toward the middle of the group
     let sx = 0, sy = 0, n = 0, front = 99;

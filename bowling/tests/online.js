@@ -14,7 +14,7 @@ const dbg = [];
   const open = async (name, opts) => {
     const pg = await br.newPage(opts);
     pg.on('pageerror', e => errs.push(name + ': ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(name + ': ' + m.text()); });
-    await pg.goto(url('index.html')); await pg.waitForFunction(() => window.__bowl);
+    await pg.goto(url('index.html')); await pg.waitForFunction(() => window.__bowl); await pg.evaluate(() => { Stage.blind = true; });   // three pages on one processor without a GPU: this test is about the link
     await pg.evaluate(u => { localStorage.clear(); const c = window.__bowl.Net.cfg; c.ice = []; c.trackers = [u]; c.retryMs = 500; c.timeoutMs = 3000; }, tr.url);
     return pg;
   };

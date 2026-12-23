@@ -1,354 +1,159 @@
-// render.js: perspective camera, the alley, pins, ball, bowler and HUD. Everything is drawn in code
-
-let cv, ctx, W = 0, H = 0, DPR = 1;
-let PX = 0, PY = 0, PK = 0; // last projection: screen x, y and pixels per metre
-const CAM_Z = 2.3; // camera height while aiming: high enough to see the pins over the bowler's head
-// still: the scene key of the picture drawn behind a menu, null when none is drawn (frame in ui.js)
-const Cam = { x: -5.4, y: 0, z: CAM_Z, pitch: 0.15, F: 1000, cp: 1, sp: 0, still: null };
-const LANE_GAP = 1.72; // centre-to-centre distance of neighbouring lanes
-const NEON = ['#ff4fd8', '#46e6ff', '#ffd23f', '#7dff7a', '#ff8a3d'];
-
-// alpha false: every frame repaints the whole canvas, so the browser can skip blending it with the page
-function initView(c) { cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize); }
-function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = null; Rest.k = ''; }
-
-// ---------- cached art (kit: shared/art.js). Every texture is baked once, the first time it is needed
-const sprites = {};
-function sprite(key, w, h, paint) {
-  let c = sprites[key];
-  if (!c) { c = sprites[key] = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); }
-  return c;
+// render.js: a sunny bowling hall from the late fifties on the 3D stage: seven maple lanes, a desert sunrise painted over the pins, a pinsetter that works, and neighbours who bowl too.
+// The game's x runs down the lane and y to the right, so on the stage x is y and y is x. Lanes stand PITCH metres apart, ours in the middle
+const FULL = SPOTS.map(() => true);
+let cv, ctx, W = 0, H = 0, DPR = 1, S3 = null; const PITCH = 1.86, CREAM = '#fff1d6', INK = '#3a2418', CORAL = '#ff6a4a', TEAL = '#1f8f8a', MUST = '#f5b83a';
+const View = { dirty: true };
+function initView(c) { cv = c; ctx = cv.getContext('2d'); if (Stage.open(cv)) build(); resize(); addEventListener('resize', resize); }
+function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; if (Stage.ready) Stage.resize(); View.dirty = true; Eye.on = false; }
+const Fx = Object.assign(puffs3(60, 0.02), { grav: 6 });
+// ---------- the hall
+function build() {
+  const S = Stage, G = Geo, M = o => S.mat(o), put = Place.still, r = Art.rng(9), PI = Math.PI, box = (w, d, h, q = 0.02) => G.box(w, d, h, q), up = (x, y, z, a = 0) => X.at(x, y, z).rz(a).rx(PI / 2).copy(), LN = [-3, -2, -1, 0, 1, 2, 3].map(k => k * PITCH);
+  S.scene({
+    box: [-8, -9, -0.5, 8, 21, 4.4], sun: [-0.5, -0.42, 0.95], sunC: '#fff0d0', sunI: 2.5, soft: 2.4, sky: '#fff2dc', hor: '#ffe0b0', gnd: '#a86a3c', amb: 0.86, back: '#3a2418',
+    boxes: [[[-1, 0, 0.42], 0.9, 0.3, '#e8f6ff', 4], [[0, 0.3, 1], 0.24, 1, '#fff4dc', 2.4], [[0.4, 1, 0.3], 0.6, 0.2, '#ffc890', 1.4], [[0, -1, 0.3], 0.9, 0.3, '#ffe0b8', 1]],
+    lamps: [[0, 18.1, 0.62, 3.2, '#fff4e0', 3.4], [PITCH, 18.1, 0.62, 2.4, '#fff4e0', 1.4], [-PITCH, 18.1, 0.62, 2.4, '#fff4e0', 1.4], [0, 15.6, 3, 8, '#ffd8a0', 1.6], [-5, -4, 3, 8, '#ffd8a0', 1.2], [5, -4, 3, 8, '#ffd8a0', 1.2]],
+    mirror: 0, ao: 0.85, aoR: 0.34, aoH: 0.9, bloom: 0.12, vig: 0.26, sat: 1.1, con: 1.06, exp: 0.98, fog: ['#ffe6c0', 30, 120], stars: 0,
+  }); S.clouds = 0;
+  const teal = M({ col: TEAL, rough: 0.3, clear: 0.7 }), coral = M({ col: CORAL, rough: 0.4, clear: 0.5 }), cream = M({ col: '#fff0d8', rough: 0.55 }), walnut = M({ col: '#8a5230', rough: 0.45, clear: 0.4 }), steel = M({ col: '#d8d4cc', metal: 1, rough: 0.25 }), dark = M({ col: '#241a1e', rough: 0.9 }), white = M({ col: '#f8f4ec', rough: 0.5 });
+  // a lane of 39 boards, with arrows and dots, oiled like a mirror for the first two thirds
+  const boards = (g, w, h, n, base) => { const q = Art.rng(4), bw = w / n; for (let i = 0; i < n; i++) { let y = -q() * h * 0.1; while (y < h) { const l = h * (0.08 + q() * 0.12); g.fillStyle = base[q() * base.length | 0]; g.fillRect(i * bw, y, bw + 1, l); g.fillStyle = 'rgba(90,40,10,.2)'; g.fillRect(i * bw, y, bw, 1.5); for (let k = 0; k < 5; k++) { g.fillStyle = q() < 0.5 ? 'rgba(120,60,20,.1)' : 'rgba(255,240,200,.12)'; g.fillRect(i * bw + q() * bw, y, 1 + q() * 2, l); } y += l; } g.fillStyle = 'rgba(80,36,10,.22)'; g.fillRect(i * bw, 0, 1.2, h); } };
+  const lane = S.tex(512, 4096, (g, w, h) => {
+    const X_ = y => (y / (L.hw * 2) + 0.5) * w, Y_ = x => h - x / 19.5 * h, px = h / 19.5; boards(g, w, h, 39, ['#eec184', '#e8b674', '#f3ca90', '#e4ae6c', '#edbd7e']); g.save(); g.beginPath(); g.rect(0, Y_(L.deck - 0.05), w, h); g.clip(); g.restore(); g.fillStyle = 'rgba(150,80,30,.16)'; g.fillRect(0, 0, w, h - (h - Y_(L.deck - 0.1)) + 0); g.fillStyle = 'rgba(150,80,30,.1)'; g.fillRect(0, Y_(4.7), w, h);
+    g.fillStyle = '#5a2a1c'; g.fillRect(0, Y_(0.03), w, h); g.fillStyle = '#4a1c14'; for (let i = -3; i <= 3; i++) { const x = 4.85 - Math.abs(i) * 0.24, a = X_(i * 0.135), b = Y_(x), s = 0.04; g.beginPath(); g.moveTo(a, b - px * 0.3); g.lineTo(a + s * w / 1.054, b); g.lineTo(a, b - px * 0.035); g.lineTo(a - s * w / 1.054, b); g.fill(); }
+    for (const i of [-4, -3, -2, 2, 3, 4]) { g.beginPath(); g.ellipse(X_(i * 0.108), Y_(2.1), 0.014 * w / 1.054, 0.02 * px, 0, 0, TAU); g.fill(); } for (const s of SPOTS) { g.fillStyle = 'rgba(70,40,30,.35)'; g.beginPath(); g.ellipse(X_(s[1]), Y_(s[0]), 0.03 * w / 1.054, 0.03 * px, 0, 0, TAU); g.fill(); }
+  }, null, { edge: 1, sharp: 1 });
+  put(G.move(G.grid(L.hw * 2, 19.5, 1, 24), X.at(0, 9.75, 0).copy()), M({ tex: lane, rough: 0.13, rv: 0.25, clear: 0.95, mirror: 0.42 }), LN.map(x => [x, 0, 0]));
+  { const g = G.make(); for (let i = 0; i <= 10; i++) { const a = PI * i / 10; for (const y of [0, 19.5]) G.vert(g, Math.cos(a) * L.gut / 2, y, -Math.sin(a) * 0.1 + 0.004, 0, 0, 1, i / 10, y); } G.quads(g, 0, 1, 10); G.smooth(g); const l = []; for (const x of LN) for (const s of [-1, 1]) l.push([x + s * (L.hw + L.gut / 2), 0, 0]); put(g, M({ col: '#6b6a72', rough: 0.35, clear: 0.4, two: 1 }), l); }
+  const dv = []; for (let i = 0; i <= 7; i++) dv.push([(i - 3.5) * PITCH, 8.55, -0.03]); put(box(PITCH - 1.054 - L.gut * 2, 17.1, 0.12, 0.03), walnut, dv); put(box(0.05, 17.1, 0.02, 0.008), M({ col: MUST, rough: 0.3, clear: 0.6 }), dv.map(q => [q[0], q[1], 0.035])); put(box(14, 24, 0.1, 0), dark, [[0, 8, -0.32]]);
+  // the approach, its dots and the foul line; terrazzo behind it
+  const ap = M({ rough: 0.2, rv: 0.4, clear: 0.8, mirror: 0.25, tex: S.tex(1024, 1024, (g, w, h) => boards(g, w, h, 40, ['#d89a5c', '#d29252', '#dea468', '#cc8b4c'])) }); ap.tile = 9; ap.tileY = 3; put(G.move(G.grid(16.4, 4.9, 8, 4), X.at(0, -2.45, 0).copy()), ap);
+  { const l = Place.lines(0.004); for (const x of LN) for (const i of [-3, -2, -1, 0, 1, 2, 3]) for (const y of [-0.12, -3.6, -4.5]) l.disc(x + i * 0.135, y, 0.0125); l.done('#5a2a1c'); const f = Place.lines(0.005); for (const x of LN) f.line(x - 0.53, -0.012, x + 0.53, -0.012, 0.024); f.done('#2a1410'); }
+  const tz = M({ rough: 0.16, clear: 0.7, mirror: 0.2, tex: S.tex(1024, 1024, (g, w) => { g.fillStyle = '#f0e2cc'; g.fillRect(0, 0, w, w); const q = Art.rng(3); for (let i = 0; i < 2600; i++) { g.save(); g.translate(q() * w, q() * w); g.rotate(q() * 6); g.fillStyle = ['#c86a48', '#2f8f88', '#e0a83a', '#fffaf0', '#6a4a3a', '#d8c4a4'][q() * 6 | 0]; const s = 2 + q() * 8; g.beginPath(); g.moveTo(-s, 0); g.lineTo(-s * 0.2, -s * 0.7); g.lineTo(s, -s * 0.1); g.lineTo(s * 0.3, s * 0.6); g.fill(); g.restore(); } }) }); tz.tile = 7; tz.tileY = 4; put(G.move(G.grid(16.4, 9.6, 6, 4), X.at(0, -9.7, 0).copy()), tz); put(box(16.4, 0.05, 0.02, 0), steel, [[0, -4.9, 0]]);
+  // the pin decks: white side walls, a dark curtain, light from above
+  const kb = []; for (const x of LN) for (const s of [-1, 1]) kb.push([x + s * (L.hw + L.gut + 0.05), 18.7, 0.3]); put(box(0.1, 3, 0.9, 0.02), white, kb); put(box(1.62, 0.1, 1, 0), M({ col: '#3a2c38', rough: 0.95, sheen: 0.4 }), LN.map(x => [x, 20.05, 0.35])); put(box(1.5, 0.5, 0.03, 0), M({ col: '#fff6e0', flat: 1, glow: 0.8, cast: 0 }), LN.map(x => [x, 17.42, 0.98]));
+  // over them, a desert at sunrise from wall to wall
+  const mural = S.tex(2048, 420, (g, w, h) => {
+    const q = Art.rng(12), cx = w / 2, by = h * 1.02; g.fillStyle = '#ffd9a0'; g.fillRect(0, 0, w, h); for (let i = 0; i < 44; i++) { const a = PI + i / 44 * PI, b = PI + (i + 0.5) / 44 * PI; g.fillStyle = i & 1 ? '#ffcf8a' : '#ffe6b8'; g.beginPath(); g.moveTo(cx, by); g.lineTo(cx + Math.cos(a) * w, by + Math.sin(a) * w); g.lineTo(cx + Math.cos(b) * w, by + Math.sin(b) * w); g.fill(); }
+    for (const [R, c] of [[0.86, '#ffb35a'], [0.7, '#ff8f4a'], [0.53, '#ff6a4a'], [0.34, '#fff1d6']]) { g.fillStyle = c; g.beginPath(); g.arc(cx, by, h * R, PI, 0); g.fill(); }
+    const hill = (c, y, a, f, p) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) { const d = Math.min(1, Math.abs(x - cx) / (w * 0.16)); g.lineTo(x, h * (1 - (y + a * Math.abs(Math.sin(x * f + p)) + a * 0.4 * Math.abs(Math.sin(x * f * 2.7 + p * 2))) * (0.25 + 0.75 * d))); } g.lineTo(w, h); g.fill(); }; hill('#e8a07a', 0.3, 0.34, 0.0062, 0.4); hill('#b8685a', 0.2, 0.28, 0.0085, 1.7); hill('#2f8f88', 0.12, 0.16, 0.012, 0.9); hill('#1c5f66', 0.05, 0.09, 0.02, 2.2);
+    const palm = (x, s, l) => { g.strokeStyle = '#4a2a28'; g.lineWidth = 9 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + l * 10 * s, h - 110 * s, x + l * 34 * s, h - 215 * s); g.stroke(); const tx = x + l * 34 * s, ty = h - 215 * s; for (let i = 0; i < 9; i++) { const a = -PI * 1.12 + i * PI * 1.24 / 8; g.fillStyle = i & 1 ? '#1f7a70' : '#2f9a86'; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + Math.cos(a) * 60 * s, ty + Math.sin(a) * 74 * s, tx + Math.cos(a) * 104 * s, ty + Math.sin(a) * 52 * s + 34 * s); g.quadraticCurveTo(tx + Math.cos(a) * 52 * s, ty + Math.sin(a) * 40 * s + 8 * s, tx, ty + 6 * s); g.fill(); } };
+    for (const [x, s, l] of [[0.05, 1.5, 1], [0.1, 1.15, -1], [0.27, 1.3, 1], [0.335, 0.95, -1], [0.67, 1.0, 1], [0.735, 1.35, -1], [0.9, 1.2, 1], [0.955, 1.5, -1]]) palm(x * w, s, l); const burst = (x, y, s, c) => { g.strokeStyle = c; g.lineCap = 'round'; for (let i = 0; i < 12; i++) { const a = i * PI / 6, R = s * (i & 1 ? 0.55 : 1); g.lineWidth = s * 0.07; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(x + Math.cos(a) * R, y + Math.sin(a) * R, s * 0.09, 0, TAU); g.fill(); } }; for (const [x, y, s, c] of [[0.18, 0.24, 46, CORAL], [0.42, 0.17, 30, TEAL], [0.58, 0.2, 38, CORAL], [0.82, 0.22, 48, TEAL], [0.02, 0.16, 26, TEAL], [0.985, 0.18, 28, CORAL]]) burst(x * w, y * h, s, c);
+  }, null, { edge: 1, sharp: 1 });
+  put(box(16.2, 0.2, 2.72, 0.02), cream, [[0, 17.16, 2.1]]); put(box(1.3, 0.2, 0.9, 0), walnut, [[-7.45, 17.16, 0.36], [7.45, 17.16, 0.36]]); put(box(16.2, 0.12, 0.8, 0), cream, [[0, 17.2, 3.85]]); put(box(1.2, 17.2, 0.1, 0.02), walnut, [[-7.3, 8.6, -0.02], [7.3, 8.6, -0.02]]); put(G.grid(14.2, 2.36), M({ tex: mural, rough: 0.5, clear: 0.3, glow: 0.12, cast: 0 }), [[up(0, 17.05, 2.13)]]); put(box(16.2, 0.3, 0.09, 0.03), coral, [[0, 17.12, 0.78], [0, 17.12, 3.42]]);
+  LN.forEach((x, i) => Place.decal((g, w, h) => { g.fillStyle = CREAM; g.beginPath(); g.arc(w / 2, h / 2, w * 0.48, 0, TAU); g.fill(); g.fillStyle = i === 3 ? CORAL : TEAL; g.beginPath(); g.arc(w / 2, h / 2, w * 0.41, 0, TAU); g.fill(); g.fillStyle = CREAM; g.font = `900 ${h * 0.6}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, w / 2, h * 0.53); }, 0.34, 0.34, { m: up(x, 16.99, 1.06), px: 128 }));
+  const bl = []; for (let i = 0; i < 56; i++) bl.push([-7.15 + i * 0.26, 16.95, 3.42]); S3 = { bulbs: [0, 1].map(k => put(G.ball(8), M({ col: '#ffe8a8', flat: 1, glow: 0.9, cast: 0 }), bl.filter((_, i) => (i & 1) === k).map(q => [...q, 0.032]))) }; put(G.ball(8), M({ col: '#d8a860', rough: 0.3, cast: 0 }), bl.map(q => [q[0], q[1] + 0.012, q[2], 0.033]));
+  // the walls: walnut slats, a high band of windows on the left with the morning in it, plants
+  const sl = []; for (let y = -13.8; y < 17; y += 0.34) for (const s of [-1, 1]) sl.push([s * 7.9, y, s < 0 ? 1.15 : 1.9]); put(box(0.09, 0.17, 2.3, 0.02), walnut, sl.filter(q => q[0] < 0)); put(box(0.09, 0.17, 3.8, 0.02), walnut, sl.filter(q => q[0] > 0)); put(box(0.1, 32, 4.4, 0), M({ col: '#5a3424', rough: 0.8 }), [[8.05, 2, 2.1]]); put(box(0.1, 32, 2.4, 0), M({ col: '#5a3424', rough: 0.8 }), [[-8.05, 2, 1.15]]); put(box(0.3, 32, 0.1), cream, [[-7.95, 2, 2.36], [-7.95, 2, 3.78]]); const fr = []; for (let y = -13; y < 17; y += 1.55) fr.push([-7.95, y, 3.07]); put(box(0.12, 0.08, 1.4), cream, fr);
+  put(G.grid(32, 1.5), M({ flat: 1, glow: 0.35, cast: 0, tex: S.tex(1024, 64, (g, w, h) => { g.fillStyle = Art.grad(g, 0, 0, 0, h, '#8ad4f0', '#c8ecf4', '#ffeccc'); g.fillRect(0, 0, w, h); const q = Art.rng(6); for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(q() * w, h * (0.25 + q() * 0.3), 16 + q() * 30, 3 + q() * 5, 0, 0, TAU); g.fill(); } }, null, { edge: 1 }) }), [[up(-8.02, 2, 3.07, PI / 2)]]);
+  // the ceiling: shallow waves of cream boards, with globes over the approach
+  { const p = []; for (let i = 0; i <= 96; i++) { const y = -14 + i / 96 * 31.2; p.push([y, 4.05 + Math.abs(Math.sin(y * PI / 5.2)) * -0.34]); } const g = G.make(); p.forEach(([y, z], i) => { G.vert(g, 8.1, y, z, 0, 0, -1, 0, i / 6); G.vert(g, -8.1, y, z, 0, 0, -1, 1, i / 6); }); G.quads(g, 0, 1, 96); put(G.smooth(g), M({ col: '#fff0d4', rough: 0.7, two: 1, cast: 0, glow: 0.1 })); const f = []; for (let k = -2; k <= 3; k++) f.push([0, k * 5.2 + 0, 4.0]); put(box(16.2, 0.12, 0.1), walnut, f); }
+  const gl = []; for (const y of [-3.4, -7.4]) for (let i = -3; i <= 3; i++) gl.push([i * PITCH + (y < -5 ? PITCH / 2 : 0), y, 2.95 + (i & 1) * 0.22, 0.17]); S3.globes = []; S3.globes.push(put(G.ball(20), M({ col: '#fff4d8', flat: 1, glow: 0.45, cast: 0 }), gl)); S3.globes.push(put(G.lathe([[0.007, 0], [0.007, 1.2]], 6), steel, gl.map(q => [q[0], q[1], q[2] + 0.16]))); S3.globes.push(put(G.lathe([[0.17, -0.02], [0.2, 0], [0.17, 0.02]], 24), M({ col: '#d8a040', metal: 1, rough: 0.25 }), gl.map(q => [q[0], q[1], q[2], 1])));
+  // ball returns between the pairs, with balls on them
+  const RX = [-1.5, 1.5].map(k => k * PITCH); put(G.join([[G.slab(G.rrect(0.56, 1.5, 0.27, 10), 0.36, 0.06, 0.12), X.at(0, 0, 0).copy()], [G.slab(G.rrect(0.42, 1.3, 0.2, 10), 0.14, 0.01, 0), X.at(0, 0, 0).copy()]]), teal, RX.map(x => [x, -3.15, 0])); put(G.tube(G.rrect(0.5, 1.4, 0.24, 10).map(p => [p[0], p[1], 0.51]), 0.022, 8, true), steel, RX.map(x => [x, -3.15, 0])); put(G.join([G.slab(G.rrect(0.5, 0.62, 0.24, 10), 0.5, 0.12, 0.1)]), coral, RX.map(x => [x, -2.2, 0]));
+  const marble = c => ({ rough: 0.07, clear: 1 }), swirl = c => (g, w, h) => { const q = Art.rng(7); g.fillStyle = c; g.fillRect(0, 0, w, h); for (let i = 0; i < 46; i++) { const x = q() * w, y = q() * h, l = 80 + q() * 240; g.strokeStyle = [Art.shade(c, 0.45), Art.shade(c, -0.35), '#ffffff', Art.shade(c, 0.2)][i & 3]; g.globalAlpha = i % 4 === 2 ? 0.35 : 0.5; g.lineWidth = 4 + q() * 26; g.lineCap = 'round'; for (const o of [0, w, -w]) { g.beginPath(); g.moveTo(x + o, y); g.bezierCurveTo(x + l * 0.3 + o, y - 60 + q() * 0, x + l * 0.6 + o, y + 60, x + l + o, y + 10); g.stroke(); } } g.globalAlpha = 1; g.fillStyle = '#1c1014'; for (const [u, v] of [[0.21, 0.42], [0.26, 0.42], [0.235, 0.54]]) { g.beginPath(); g.ellipse(u * w, v * h, w * 0.0135, h * 0.027, 0, 0, TAU); g.fill(); } };
+  const BC = [...COLORS, '#e8643a', '#3a7ac8', '#c83a6a']; S3.balls = BC.map(c => ball3(L.ballR, marble(c), swirl(c))); const rk = []; RX.forEach((x, i) => { for (let j = 0; j < 5; j++) rk.push([x + (j & 1 ? 0.115 : -0.115), -3.66 + j * 0.23, 0.485 + L.ballR, i, j]); }); rk.forEach(q => put(G.ball(26), S3.balls[(q[3] * 3 + q[4]) % BC.length].mat, [[q[0], q[1], q[2], L.ballR, q[4] * 1.3]]));
+  // seats and little tables behind the lanes
+  const seat = G.join([[G.slab(G.rrect(1.5, 0.5, 0.2, 8), 0.12, 0.05, 0.36), X.at(0, 0, 0).copy()], [G.slab(G.rrect(1.5, 0.12, 0.05, 6), 0.5, 0.05, 0.42), X.at(0, -0.24, 0).copy()]]), legs = G.join([-0.6, 0.6].map(x => [G.lathe([[0.03, 0], [0.02, 0.38]], 10), X.at(x, 0, 0).copy()])), st = [], tb = []; for (const x of [-5.6, -3.7, 3.7, 5.6]) { st.push([x, -7, 0, 1, 0, x < -4 || x > 4.5 ? '#ffffff' : '#ffffff']); tb.push([x, -6, 0]); } put(seat, coral, st); put(legs, steel, st.map(q => q.slice(0, 3))); put(G.join([G.lathe([[0.2, 0], [0.18, 0.03], [0.025, 0.06], [0.025, 0.6]], 18), [G.lathe([[0.36, 0], [0.36, 0.035], [0, 0.035]], 28), X.at(0, 0, 0.6).copy()]]), teal, tb); const cup = []; for (const q of tb) for (const [a, b] of [[-0.12, 0.1], [0.14, -0.06]]) cup.push([q[0] + a, q[1] + b, 0.635]); put(G.join([[G.lathe([[0.034, 0], [0.045, 0.14], [0.047, 0.14]], 14), null, '#ffffff'], [G.lathe([[0.046, 0.14], [0.03, 0.185], [0, 0.19]], 14), null, '#ffc8c0']]), M({ rough: 0.3 }), cup);
+  const pot = [[-7.2, -5.6], [7.2, -5.6], [-7.2, -10], [7.2, -10]]; put(G.lathe([[0.2, 0.12], [0.3, 0.55], [0.27, 0.55], [0, 0.5]], 24), cream, pot.map(q => [q[0], q[1], 0])); const leaf = []; pot.forEach(([x, y]) => { for (let i = 0; i < 16; i++) { const a = i * 2.4, t = 0.35 + (i % 4) * 0.22; leaf.push([X.at(x, y, 0.5).rz(a).rx(t).copy(), ['#4fa86a', '#3a8f5a', '#6ac07a'][i % 3]]); } }); put(G.move(G.slab([[0, 0], [0.09, 0.3], [0.13, 0.62], [0.08, 0.95], [0, 1.15], [-0.08, 0.95], [-0.13, 0.62], [-0.09, 0.3]], 0.012), X.at(0, 0, 0).rx(PI / 2 - 0.1).copy()), M({ rough: 0.5, sheen: 0.4, two: 1 }), leaf);
+  // a pin: maple under white, two red bands at the neck
+  const prof = [[0.026, 0], [0.029, 0.006], [0.036, 0.022], [0.0455, 0.05], [0.0535, 0.08], [0.0585, 0.105], [0.0605, 0.122], [0.0585, 0.145], [0.052, 0.172], [0.041, 0.203], [0.0305, 0.232], [0.0245, 0.254], [0.0232, 0.27], [0.0255, 0.292], [0.0297, 0.315], [0.0322, 0.336], [0.031, 0.354], [0.0245, 0.37], [0.012, 0.379], [0, 0.381]], bandP = (a, b) => { const q = [], at = z => { for (let i = 1; i < prof.length; i++) if (prof[i][1] >= z) { const u = (z - prof[i - 1][1]) / (prof[i][1] - prof[i - 1][1]); return lerp(prof[i - 1][0], prof[i][0], u); } }; for (let i = 0; i <= 5; i++) { const z = lerp(a, b, i / 5); q.push([at(z) + 0.0007, z]); } return q; };
+  Object.assign(S3, { pin: S.mesh(G.join([[G.lathe(prof, 30), null, '#fffaf2'], [G.lathe(bandP(0.232, 0.247), 30), null, '#e02a34'], [G.lathe(bandP(0.258, 0.273), 30), null, '#e02a34']])), pinM: M({ rough: 0.16, clear: 0.9 }), bar: S.mesh(G.join([box(1.5, 0.05, 0.34, 0.02), [box(1.5, 0.02, 0.07, 0.01), X.at(0, -0.03, 0.05).copy()]])), barM: coral, black: dark });
 }
-// a lit ball with a marbled swirl
-function ballSprite(col) {
-  return sprites['ball' + col] || (sprites['ball' + col] = Art.ball(90, 1, col, (g, R) => {
-    g.lineCap = 'round'; const r = Art.rng(5);
-    for (let i = 0; i < 16; i++) { g.strokeStyle = Art.shade(col, i % 2 ? 0.45 : -0.4); g.globalAlpha = 0.4; g.lineWidth = R * (0.05 + r() * 0.13); const y = (r() * 2.2 - 1.1) * R; g.beginPath(); g.moveTo(-R, y); g.bezierCurveTo(-R * 0.3, y - R * r(), R * 0.3, y + R * r(), R, y + R * (r() - 0.5)); g.stroke(); }
-    g.globalAlpha = 1;
-  }, 3));
-}
-// a soft round light
-const glowSprite = col => sprite('glow' + col, 96, 96, g => Art.glow(g, 48, 48, 48, col, 0.9));
-// one lane seen from above: maple boards of slightly different tones, 26.3 m long. u runs across, v from the approach to the pit
-const T_X0 = -6, T_X1 = 19.45;
-function laneTex() {
-  return sprite('lane', 240, 1024, (g, w, h) => {
-    const r = Art.rng(3), n = Art.noise(6), n2 = Art.noise(8), X = x => h - (x - T_X0) / (T_X1 - T_X0) * h, bw = w / 39;
-    for (let i = 0; i < 39; i++) for (let y = -r() * 160; y < h;) { const l = 90 + r() * 150; g.fillStyle = Art.shade('#dfa765', (r() - 0.45) * 0.34); g.fillRect(i * bw, y, bw + 0.5, l); g.fillStyle = 'rgba(90,40,30,.35)'; g.fillRect(i * bw, y, bw, 1); y += l; }
-    // the approach is darker, the pin deck pale
-    g.fillStyle = 'rgba(120,50,50,.26)'; g.fillRect(0, X(0), w, h); g.fillStyle = 'rgba(255,238,200,.34)'; g.fillRect(0, 0, w, X(L.deck));
-    Art.grain(g, 0, 0, w, h, 1, (x, y) => (n(x / 3, y / 40) - 0.5) * 0.7 + (n2(x / 40, y / 90) - 0.5) * 0.5, '#fff0cd', '#4a1c3a', 0.3);
-  });
-}
-// a lane at the sides with everything flat on it: gutters, the capping between the lanes, the foul line, arrows and dots. LANE_GAP wide, so
-// lanes side by side leave no seam.
-function sideTex() {
-  return sprite('side', 392, 1024, (g, w, h) => {
-    const X = y => (y / LANE_GAP + 0.5) * w, V = x => h - (x - T_X0) / (T_X1 - T_X0) * h, hw = L.hw, gw = L.gut, box = (x0, x1, y0, y1, c) => { g.fillStyle = c; g.fillRect(X(Math.min(y0, y1)), V(x1), Math.abs(X(y1) - X(y0)), V(x0) - V(x1)); };
-    g.drawImage(laneTex(), X(-hw - 0.03), 0, X(hw + 0.03) - X(-hw - 0.03), h); const m = LANE_GAP / 2, D = T_X1;
-    for (const s of [-1, 1]) {
-      const e = s * hw, f = s * (hw + gw), q = u => e + (f - e) * u; box(0, D, e, f, '#2a1c3c'); box(0, D, q(0.12), q(0.6), s > 0 ? '#170d26' : '#3d2a52'); box(0, D, q(0.6), q(0.9), s > 0 ? '#4d3866' : '#1d1130'); box(0, D, e - s * 0.012, e + s * 0.012, 'rgba(255,226,170,.55)');
-      box(T_X0, 0, e - s * 0.01, s * m, '#a8683c'); box(T_X0, 0, e, e + s * 0.02, 'rgba(70,24,40,.5)'); box(0, D, f, s * m, s > 0 ? '#6b3a34' : '#8c5140'); if (s < 0) box(0, D, f - 0.02, f, 'rgba(255,214,160,.6)');
-    }
-    box(-0.03, 0.03, -hw, hw, '#3a1030'); box(-0.012, 0.012, -hw, hw, '#ff5a72'); const at = b => -hw + (b - 0.5) * (2 * hw / 39);
-    for (let a = 1; a <= 7; a++) { const y = at(a * 5), x = 4.42 + (4 - Math.abs(a - 4)) * 0.155; g.fillStyle = a === 4 ? '#c22a4a' : '#5c1f3c'; g.beginPath(); g.moveTo(X(y), V(x + 0.2)); g.lineTo(X(y - 0.019), V(x - 0.06)); g.lineTo(X(y), V(x)); g.lineTo(X(y + 0.019), V(x - 0.06)); g.fill(); }
-    const spot = (x, y, r) => { g.beginPath(); g.ellipse(X(y), V(x), r * w / LANE_GAP, Math.max(0.7, r * h / (T_X1 - T_X0)), 0, 0, TAU); g.fill(); }; g.fillStyle = '#5c1f3c'; for (const b of [3, 5, 8, 11, 14, 25, 28, 31, 34, 36]) { spot(2.13, at(b), 0.012); spot(-4, at(b), 0.016); } g.fillStyle = 'rgba(90,40,40,.3)'; for (const q of SPOTS) spot(q[0], q[1], 0.03);
-  });
-}
-// the wall over the pins: a sunset over the bay painted across all the lanes, with a lit sign for each lane and a row of bulbs
-const WY = 6.05, WZ0 = 0.6, WZ1 = 3.5, WS = 140;
-function wallTex() {
-  return sprite('wall', Math.round(WY * 2 * WS), Math.round((WZ1 - WZ0) * WS), (g, w, h) => {
-    const Z = z => (WZ1 - z) * WS, top = Z(1.62), bot = h, r = Art.rng(11), mh = bot - top;
-    g.fillStyle = Art.grad(g, 0, 0, 0, top, '#140a2c', '#2a1450', '#4a2068'); g.fillRect(0, 0, w, top);
-    for (let x = 0; x < w; x += WS * 0.43) { g.fillStyle = 'rgba(255,200,240,.05)'; g.fillRect(x, 0, 3, top); g.fillStyle = 'rgba(10,2,30,.35)'; g.fillRect(x + 3, 0, 5, top); }
-    for (let k = -3; k <= 3; k++) Art.glow(g, w / 2 + k * LANE_GAP * WS, top, WS * 1.05, k % 2 ? '#ff7ac8' : '#ffb45c', 0.5);
-    g.fillStyle = Art.grad(g, 0, top, 0, bot, '#5a2a9a', '#d4488f', '#ff8f5c', '#ffd98a'); g.fillRect(0, top, w, mh);
-    // the sun behind the middle lane, clouds, far islands, water, palms in front
-    const sx = w / 2, sy = top + mh * 0.62; Art.glow(g, sx, sy, mh * 2.6, '#fff0b0', 0.75); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(sx, sy, mh * 0.36, 0, TAU); g.fill();
-    for (let i = 0; i < 46; i++) { const x = r() * w, y = top + r() * mh * 0.45, l = 30 + r() * 110; g.fillStyle = i % 2 ? 'rgba(255,190,170,.4)' : 'rgba(120,50,150,.32)'; g.beginPath(); g.ellipse(x, y, l, 3 + r() * 5, 0, 0, TAU); g.fill(); }
-    for (const [m, a, c, q] of [[0.36, 0.5, '#a04a94', 90], [0.24, 0.34, '#6c3384', 50]]) for (const d of [0, 1]) { const n = Art.noise(3 + d + q); g.fillStyle = c; g.beginPath(); g.moveTo(d * w, top + mh * 0.7); for (let i = 0; i <= 60; i++) { const f = i / 60, x = (d ? 1 - f * m : f * m) * w; g.lineTo(x, top + mh * (0.7 - a * (0.3 + 0.7 * n(f * m * w / q, 3)) * Math.sqrt(1 - f))); } g.lineTo((d ? 1 - m : m) * w, top + mh * 0.7); g.fill(); }
-    g.fillStyle = Art.grad(g, 0, top + mh * 0.67, 0, bot, '#ff9d74', '#7d3a94', '#3a1a62'); g.fillRect(0, top + mh * 0.67, w, mh * 0.4);
-    for (let i = 0; i < 150; i++) { const y = top + mh * (0.69 + r() * 0.3), d = Math.abs(r() + r() - 1), x = sx + (r() < 0.5 ? -1 : 1) * d * w * 0.5; g.fillStyle = `rgba(255,236,180,${0.65 - d * 0.5})`; g.fillRect(x, y, 10 + r() * 40, 1.6); }
-    for (let k = -3; k < 3; k++) { const x = w / 2 + (k + 0.5) * LANE_GAP * WS; g.strokeStyle = '#2a1040'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, bot); g.quadraticCurveTo(x + 8, top + mh * 0.6, x + (k % 2 ? 16 : -12), top + mh * 0.28); g.stroke(); const px = x + (k % 2 ? 16 : -12), py = top + mh * 0.28; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.02 + i * 0.16); g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + Math.cos(a) * 26, py + Math.sin(a) * 26 - 8, px + Math.cos(a) * 46, py + Math.sin(a) * 26 + 16); g.stroke(); } }
-    // lane signs: a dark plate with a neon number
-    for (let k = -3; k <= 3; k++) {
-      const x = w / 2 + k * LANE_GAP * WS, y = top + mh * 0.42, c = NEON[(k + 10) % NEON.length], t = k ? 'LANE ' + (k + 4) : 'BOWLING', pw = k ? 104 : 168;
-      Art.glow(g, x, y, pw * 0.95, c, 0.5); g.fillStyle = 'rgba(20,6,40,.9)'; Art.rr(g, x - pw / 2, y - 24, pw, 48, 24); g.fill(); g.strokeStyle = c; g.lineWidth = 3; Art.rr(g, x - pw / 2 + 5, y - 19, pw - 10, 38, 19); g.stroke();
-      g.font = `900 ${k ? 23 : 29}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.globalAlpha = 0.3; g.strokeText(t, x, y + 2); g.globalAlpha = 1; g.fillStyle = Art.shade(c, 0.6); g.fillText(t, x, y + 2);
-    }
-    // brass rails and bulbs
-    for (const y of [top, bot - 9]) { g.fillStyle = '#3a1838'; g.fillRect(0, y - 8, w, 17); g.fillStyle = Art.grad(g, 0, y - 7, 0, y + 7, '#ffe3a0', '#c98a3c', '#7a4326'); g.fillRect(0, y - 6, w, 12); }
-    for (let x = 14; x < w; x += 28) { Art.glow(g, x, top, 15, '#ffe9a8', 0.8); g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(x, top, 4, 0, TAU); g.fill(); }
-  });
-}
-// the painting as the polished boards show it: smeared, and fading towards the bowler and the side walls
-const reflTex = () => sprite('refl', 120, 24, (g, w, h) => {
-  const t = wallTex(), y = (WZ1 - 1.62) * WS; g.drawImage(t, 0, y, t.width, t.height - y, 0, 0, w, 5); const c = document.createElement('canvas'); c.width = 24; c.height = 1; c.getContext('2d').drawImage(g.canvas, 0, 0, w, 5, 0, 0, 24, 1); g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, w, h); g.drawImage(c, 0, 0, w, h);
-  g.globalCompositeOperation = 'destination-in'; g.fillStyle = Art.grad(g, 0, 0, 0, h, 'rgba(0,0,0,.1)', '#000', 'rgba(0,0,0,.45)', 'rgba(0,0,0,0)'); g.fillRect(0, 0, w, h); g.fillStyle = Art.grad(g, 0, 0, w, 0, 'rgba(0,0,0,0)', '#000', '#000', '#000', 'rgba(0,0,0,0)'); g.fillRect(0, 0, w, h);
-});
-// the dark curtain behind the pins, lit from above
-const pitTex = () => sprite('pit', 200, 90, (g, w, h) => { g.fillStyle = Art.grad(g, 0, 0, 0, h, '#6a3a78', '#3a1c50', '#150a24'); g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 14) { g.fillStyle = 'rgba(10,2,24,.5)'; g.fillRect(x, 0, 5, h); g.fillStyle = 'rgba(255,190,230,.12)'; g.fillRect(x + 8, 0, 3, h); } });
-// a pin, 260 px tall, lit from the right
-const PIN_H = 260;
-const pinSprite = () => sprite('pin', 100, PIN_H + 8, (g, w) => {
-  const S = PIN_H / L.pinH, path = () => { g.beginPath(); const P = PIN_PROF, X = i => P[i][1] * S * 1, Y = i => 4 + PIN_H * (1 - P[i][0]); g.moveTo(w / 2 + X(0), Y(0)); for (let i = 1; i < P.length; i++) { const m = i < P.length - 1 ? i : i; g.quadraticCurveTo(w / 2 + X(i - 1) + (X(i) - X(i - 1)) * 0.25, (Y(i - 1) + Y(i)) / 2, w / 2 + X(m), Y(m)); } for (let i = P.length - 1; i > 0; i--) g.quadraticCurveTo(w / 2 - X(i - 1) - (X(i) - X(i - 1)) * 0.25, (Y(i - 1) + Y(i)) / 2, w / 2 - X(i - 1), Y(i - 1)); g.closePath(); };
-  path(); g.lineJoin = 'round'; g.strokeStyle = Art.OUT; g.lineWidth = 6; g.stroke(); g.fillStyle = Art.grad(g, w / 2 - 41, 0, w / 2 + 41, 0, '#9b86b8', '#d9cfe2', '#fffdf6', '#ffffff', '#f1dcc4'); g.fill();
-  g.save(); path(); g.clip(); g.fillStyle = Art.grad(g, 0, 0, w, 0, '#a81d3c', '#ee3d4c', '#ff7a6a'); for (const f of [0.635, 0.69]) g.fillRect(0, 4 + PIN_H * (1 - f) - 6, w, 9);
-  g.fillStyle = Art.grad(g, 0, PIN_H * 0.6, 0, PIN_H, 'rgba(120,60,120,0)', 'rgba(110,50,110,.42)'); g.fillRect(0, 0, w, PIN_H + 8); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(w / 2 + 15, PIN_H * 0.62, 5, 26, 0.08, 0, TAU); g.ellipse(w / 2 + 8, PIN_H * 0.11, 4, 9, 0.2, 0, TAU); g.fill(); g.restore();
-});
-const pinSmall = () => sprite('pin2', 25, (PIN_H + 8) / 4, (g, w, h) => { g.imageSmoothingQuality = 'high'; g.drawImage(pinSprite(), 0, 0, w, h); });
-// at screen size: a small one stretched over the screen costs five times as much to copy
-let vigC = null;
-const vignette = () => { if (!vigC || vigC.width !== cv.width || vigC.height !== cv.height) { vigC = vigC || document.createElement('canvas'); vigC.width = cv.width; vigC.height = cv.height; Art.vignette(vigC.getContext('2d'), cv.width, cv.height, 0.62, 0.5); } return vigC; };
-// a one-pixel-wide gradient, stretched over the floor
-const sheen = () => sprite('sheen', 1, 128, g => { g.fillStyle = Art.grad(g, 0, 0, 0, 128, 'rgba(255,170,130,.34)', 'rgba(255,120,170,.1)', 'rgba(40,10,70,.12)', 'rgba(30,8,60,.42)'); g.fillRect(0, 0, 1, 128); });
-// camera looks along +x, tilted down by pitch. Returns depth (<= 0 means behind the camera)
-function proj(x, y, z) {
-  const rx = x - Cam.x, ry = y - Cam.y, rz = z - Cam.z;
-  const d = rx * Cam.cp - rz * Cam.sp, up = rx * Cam.sp + rz * Cam.cp;
-  const k = Cam.F / Math.max(d, 0.05);
-  PX = W / 2 + ry * k; PY = H / 2 - up * k; PK = k;
-  return d;
-}
-// frame the lane: on wide screens the height limits the zoom, on tall phones the width does
-function setCam(x, z, lookX) {
-  Cam.F = Math.min(H * 2.35, W * 2.6);
-  Cam.x = x; Cam.z = z;
-  const off = Math.atan(0.2 * H / Cam.F); // the look point sits 20% of the screen above centre
-  Cam.pitch = Math.atan2(z - 0.12, lookX - x) + off;
-  Cam.cp = Math.cos(Cam.pitch); Cam.sp = Math.sin(Cam.pitch);
-}
-function nearX() { return Cam.x + 0.35; }
-// a flat rectangle on the floor (or at height z), clipped at the near plane
-function quad(x0, x1, y0, y1, z, fill) {
-  x0 = Math.max(x0, nearX()); if (x1 <= x0) return;
-  ctx.beginPath();
-  proj(x0, y0, z); ctx.moveTo(PX, PY); proj(x1, y0, z); ctx.lineTo(PX, PY);
-  proj(x1, y1, z); ctx.lineTo(PX, PY); proj(x0, y1, z); ctx.lineTo(PX, PY);
-  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-}
-// an upright wall across the lane at x, or along it at y
-function wallX(x, y0, y1, z0, z1, fill) {
-  if (x < nearX()) return;
-  ctx.beginPath();
-  proj(x, y0, z0); ctx.moveTo(PX, PY); proj(x, y1, z0); ctx.lineTo(PX, PY);
-  proj(x, y1, z1); ctx.lineTo(PX, PY); proj(x, y0, z1); ctx.lineTo(PX, PY);
-  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-}
-function wallY(y, x0, x1, z0, z1, fill) {
-  x0 = Math.max(x0, nearX()); if (x1 <= x0) return;
-  ctx.beginPath();
-  proj(x0, y, z0); ctx.moveTo(PX, PY); proj(x1, y, z0); ctx.lineTo(PX, PY);
-  proj(x1, y, z1); ctx.lineTo(PX, PY); proj(x0, y, z1); ctx.lineTo(PX, PY);
-  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-}
-function line3(x0, y0, x1, y1, z) {
-  x0 = Math.max(x0, nearX()); if (x1 <= x0) return;
-  proj(x0, y0, z); ctx.moveTo(PX, PY); proj(x1, y1, z); ctx.lineTo(PX, PY);
-}
-
-// ---------- the alley
-// While the camera stands still the alley is copied from a cached picture. While it moves it is painted straight onto the screen: the floor
-// row by row (Floor), the pins of the other lanes as one picture a lane (rack)
-const Still = { c: null, key: '' }, SEEN = { x: 0, z: 0 };
-const FULL = Array(10).fill(true);
-function drawAlley(t, lane, party) {
-  const moving = SEEN.x !== Cam.x || SEEN.z !== Cam.z; SEEN.x = Cam.x; SEEN.z = Cam.z;
-  if (moving) { paintAlley(true); Still.key = ''; }
-  else {
-    const c = Still.c || (Still.c = document.createElement('canvas')), key = W + '|' + H + '|' + DPR;
-    if (Still.key !== key) { Still.key = key; const main = ctx; if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } ctx = c.getContext('2d', { alpha: false }); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); paintAlley(); ctx = main; }
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+// ---------- pins, balls and the pinsetter of one lane. X0: where the lane stands. lift: how high the pinsetter holds the standing pins. bar: 0 hidden, 1 down; by: where it is
+function drawLane(lane, X0, lift, bar, by) {
+  for (const p of lane.pins) {
+    if (p.state === 'gone') continue; const s = Math.sin(p.tilt), st = p.state === 'up' || p.state === 'wobble', z = p.z + (st ? lift : 0) + s * 0.052, a = Math.atan2(-p.dy, p.dx); let x = p.x; if (bar > 0.8 && !st && by > 17.7 && x < by + 0.1) x = by + 0.1; if (z > 1.1 || x > 19.95) continue;
+    X.at(X0 + p.y, x, z).rz(a).rx(-(st ? p.wob : p.tilt)).rz(p.i); Stage.putX(S3.pin, S3.pinM);
   }
-  // a strike sets the lights over the lanes running
-  if (party) for (let i = 0; i < 28; i++) { const on = (i + (t * 9 | 0)) % 3; if (on) continue; proj(L.back - 0.75, (i - 13.5) * 0.43, 1.62); const r = PK * 0.3; ctx.drawImage(glowSprite(NEON[i % 5]), PX - r, PY - r, r * 2, r * 2); }
+  if (bar > 0.02) Stage.put(S3.bar, S3.barM, X0, by, 0.95 - bar * 0.76);
 }
-// the whole floor for a moving camera, one pixel at a time: every screen row lies at one depth, so it is a walk along one row of the floor
-// texture with a constant step. That is exact, and several times cheaper than some 500 slanted strips of an image. lv: the texture at 1, 1/2 and 1/4
-const Floor = {
-  lv: null, img: null,
-  make() { this.lv = [1, 2, 4].map(q => { const w = 2744 / q, h = 1024 / q, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { alpha: false, willReadFrequently: true }); g.imageSmoothingQuality = 'high'; for (let k = 0; k < 7; k++) g.drawImage(sideTex(), k * w / 7, 0, w / 7, h); return { w, h, m: w / (LANE_GAP * 7), px: new Uint32Array(g.getImageData(0, 0, w, h).data.buffer) }; }); },
-  draw(top, moving) {
-    if (!this.lv) this.make(); const w = cv.width, y0 = clamp(Math.floor(top * DPR), 0, cv.height - 1), n = cv.height - y0; let I = this.img; if (!I || I.width !== w || I.height < n) { I = this.img = new ImageData(w, Math.min(cv.height, n + 40)); I.u = new Uint32Array(I.data.buffer); }
-    const out = I.u, half = LANE_GAP * 3.5, F = Cam.F; out.fill(0xff30101b, 0, n * w);
-    for (let j = 0; j < n; j++) {
-      const q = (H / 2 - (y0 + j + 0.5) / DPR) / F, a = -Cam.z * (Cam.cp + q * Cam.sp) / (q * Cam.cp - Cam.sp); if (!(a > 0)) continue; const x = Cam.x + a, k = F / (a * Cam.cp + Cam.z * Cam.sp) * DPR; if (x > T_X1) continue;
-      const T = this.lv[k > 150 ? 0 : k > 75 ? 1 : 2], t = T.px, row = clamp((1 - (x - T_X0) / (T_X1 - T_X0)) * T.h | 0, 0, T.h - 1) * T.w, l = w / 2 + (-half - Cam.y) * k, i0 = Math.max(0, Math.ceil(l)), i1 = Math.min(w, Math.floor(l + 2 * half * k)), d = T.m / k * 65536 | 0; let u = (i0 + 0.5 - l) * T.m / k * 65536 | 0;
-      const e = j * w + i1; let i = j * w + i0; if (moving && k < T.m * 2.2) for (; i < e; i++) { out[i] = t[row + (u >> 16)]; u += d; }
-      // up close or at rest: blended between two texels
-      else for (u = Math.max(0, u - 32768); i < e; i++) { const o = row + (u >> 16), f = u >> 8 & 255, p = t[o], q = t[o + 1], r = 256 - f; out[i] = ((p & 0xff00ff) * r + (q & 0xff00ff) * f >>> 8 & 0xff00ff) | ((p >> 8 & 0xff) * r + (q >> 8 & 0xff) * f & 0xff00) | 0xff000000; u += d; }
-    }
-    ctx.putImageData(I, 0, y0, 0, 0, w, n);
-  },
+// the pinsetter's timing after a ball has been scored (t: seconds since). fresh: nothing is left to pick up
+const DK = { lift: 0, bar: 0, by: 17.55 }, ease3 = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+function deck(ph, t, second) {
+  DK.lift = DK.bar = 0; DK.by = 17.55; if (ph === 'result') { DK.bar = ease3(0.1, 0.32, t) * (1 - ease3(1.2, 1.4, t)); DK.lift = ease3(0.3, 0.6, t); DK.by = 17.55 + ease3(0.6, 0.95, t) * 2 - ease3(1, 1.25, t) * 2; } else if (second) DK.lift = 1 - ease3(0.1, 0.8, t); return DK;
+}
+// ---------- the people. A bowler's walk is one number: 0 stands ready, 1 is at the line with the arm back; go counts the seconds since the arm came through
+const LOOKS = [{ skin: '#e9b48a', hair: '#4a2818', style: 'short' }, { skin: '#a8673f', hair: '#1c1210', style: 'bun' }, { skin: '#f0c9a0', hair: '#c9853a', style: 'pony' }, { skin: '#7a4a2c', hair: '#141010', style: 'curls' }, { skin: '#f4d0b0', hair: '#e8e0d8', style: 'crop', glasses: true }, { skin: '#c98a5e', hair: '#241410', style: 'bob' }, { skin: '#8a5636', hair: '#181010', style: 'short', beard: true }, { skin: '#f0c4a0', hair: '#a8482a', style: 'long' }];
+const BOWL = {
+  hold: [0.16, 0, 0, 0.12, 0.1, -0.12, 0.05, 0.1, -0.14, 0.5, 0.05, 1.95, -0.55, 0.45, 0.02, 1.95, -0.12, 1, 0, 0], push: [0.24, 0, 0, 0.1, 0.1, -0.1, 0.05, 0.1, -0.1, 0.9, 0.1, 1.1, -0.2, 0.95, 0, 1.15, 0, 1, 0, 0],
+  back: [0.72, 0, 0.1, 0.5, 0.1, -0.35, 0.1, 0.06, -0.55, 0.5, 0.95, 0.7, 0.8, -1.35, 0.02, -1.45, 0, 1, 0, 0], low: [0.92, 0.04, -0.05, 1.32, 0.06, -0.3, -0.72, -0.28, -1.4, 0.05, 1.1, -0.3, 0.9, 0.12, 0, 0.2, 0, 1, 0, 0], through: [0.78, 0.02, -0.18, 1.28, 0.06, -0.3, -0.72, -0.3, -1.4, -0.35, 1.0, -0.5, 0.8, 1.95, -0.1, 2.35, -0.1, 1, 0, 0],
+  wait: [0.02, 0, 0, 0.05, 0.1, -0.04, 0, 0.1, -0.06, 0.45, 0.1, 1.5, -0.7, 0.4, 0.1, 1.55, -0.75, 1, 0, 0], clap: [0.02, 0, 0, 0.05, 0.12, -0.04, 0, 0.12, -0.06, 0.9, 0.05, 1.75, -0.35, 0.9, 0.05, 1.75, -0.35, 1, 0, 0],
 };
-// the ten pins of a lane at the sides, as seen from here. Painted again once they show 5% larger or smaller, else the last picture is scaled a little
-const RACK = {};
-function rack(k) {
-  const y = k * LANE_GAP; if (SPOTS[0][0] < nearX() + 0.5) return; proj(SPOTS[0][0], y, 0); const x0 = PX, y0 = PY, z = PK, w = 1.1 * z, up = 0.75 * z, dn = 0.35 * z; if (x0 + w < 0 || x0 - w > W) return;
-  const R = RACK[k] || (RACK[k] = { c: document.createElement('canvas'), z: 0, d: 0 });
-  if (Math.abs(z / R.z - 1) > 0.05 || R.d !== DPR) {
-    R.z = z; R.d = DPR; const c = R.c, n = Math.ceil(w * 2 * DPR), m = Math.ceil((up + dn) * DPR), main = ctx; if (c.width < n || c.height < m || c.width > n * 2) { c.width = Math.ceil(n * 1.3); c.height = Math.ceil(m * 1.3); } ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.setTransform(DPR, 0, 0, DPR, (w - x0) * DPR, (up - y0) * DPR);
-    for (let i = 9; i >= 0; i--) { const s = SPOTS[i]; REST.x = s[0]; REST.y = y + s[1]; drawPin(REST); } ctx = main;
-  }
-  const q = z / R.z; ctx.drawImage(R.c, x0 - 1.1 * R.z * q, y0 - 0.75 * R.z * q, R.c.width / DPR * q, R.c.height / DPR * q);
+const START = -3.15, LINE = -0.62, kitOf = (c, i) => ({ shirt: c, second: CREAM, trim: CREAM, arm: CREAM, pat: null, shorts: ['#3a4660', '#5a4030', '#2f4a4a', '#4a3a58'][i % 4], long: true, sock: '#fff', shoe: '#fff0d8' }), poseMix = new Float32Array(20);
+const newBowler = (i, c, b) => { const f = Art.person(LOOKS[i % 8], kitOf(c, i), 1); f.hold = true; f.h = Math.PI / 2; f.ballN = b; f.tool3 = heldBall; f.pose = BOWL.hold; f.has = true; f.wx = START; return f; };
+function heldBall(f) { if (!f.has) return; const J = f.J; S3.balls[f.ballN].draw(J[33], J[34] + 0.02, J[35] + (f.walk > 0.15 ? -0.05 : 0.07), 0); }
+// line: where the ball will start. X0: the lane. walk 0..1, go: seconds since the swing came forward (-1: not yet)
+function moveBowler(f, X0, line, walk, go, dt) {
+  const y = lerp(START, LINE - 0.35, walk), tx = X0 + line - 0.24; f.walk = walk;
+  if (go >= 0) { f.wx = Math.min(LINE, f.wx + (LINE - f.wx) * Math.min(1, dt * 9)); f.run = 0; f.pose = go < 0.13 ? BOWL.low : BOWL.through; f.mood = 2; }
+  else { f.wx = y; f.run = walk > 0.02 && walk < 0.98 ? 0.5 : 0; const a = walk < 0.3 ? BOWL.hold : BOWL.push, b = walk < 0.3 ? BOWL.push : BOWL.back, k = walk < 0.3 ? walk / 0.3 : ease3(0.3, 0.95, walk); for (let i = 0; i < 20; i++) poseMix[i] = lerp(a[i], b[i], k); f.pose = f.pm || (f.pm = new Float32Array(20)); f.pm.set(poseMix); f.mood = walk > 0 ? 2 : 0; }
+  f.y = f.wx; f.x += (tx - f.x) * (Math.abs(tx - f.x) > 1 ? 1 : Math.min(1, dt * 14)); f.ex = X0; f.ey = 18; Art.solve(f, dt, go >= 0 ? 17 : 13); Cast.draw(f);
 }
-function paintAlley(moving) {
-  proj(L.pit, 0, 0); const top = PY; ctx.fillStyle = '#140a2c'; ctx.fillRect(0, 0, W, top + 1);
-  Floor.draw(top, moving);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  // the polish: the wall and the pins mirrored in the boards, then light falling off towards the bowler
-  const wall = wallTex(), wx = L.back - 0.75; proj(wx, -WY, 0); ctx.globalAlpha = 0.42; ctx.drawImage(reflTex(), PX - WY * 0.3 * PK, top, WY * 2.6 * PK, 2.6 * PK); ctx.globalAlpha = 1;
-  ctx.drawImage(sheen(), 0, top, W, H - top);
-  for (let k = -3; k <= 3; k++) drawLane(k * LANE_GAP, k, moving);
-  // side walls with a strip of neon
-  for (const s of [-1, 1]) {
-    const y = s * WY, lit = s < 0; wallY(y, -6, L.back, 0, 3.5, lit ? '#371a58' : '#241040'); wallY(y, -6, L.back, 0, 0.75, lit ? '#5a2a52' : '#3a1a40'); wallY(y, -6, L.back, 0.72, 0.8, '#d9994a');
-    for (let x = -4; x < L.back; x += 3.2) { wallY(y, x, x + 0.12, 0.8, 3.5, 'rgba(255,190,240,.08)'); wallY(y, x + 1.2, x + 2.1, 0.8, 2.3, 'rgba(255,140,200,.1)'); wallY(y, x + 1.45, x + 1.85, 0.8, 1.7, 'rgba(255,190,140,.16)'); }
-    wallY(y, -6, L.back, 1.72, 2.02, 'rgba(70,230,255,.13)'); wallY(y, -6, L.back, 1.84, 1.9, '#8df2ff');
+// somebody on another lane, bowling for the fun of it
+class Neighbour {
+  constructor(k, i) { this.X = k * PITCH; this.i = i; this.f = newBowler(4 + i, ['#f2a03a', '#2f8f88', '#e8643a', '#5a78c8', CORAL][i % 5], 4 + i % 3); this.lane = new Lane(); this.lane.rack(FULL); this.ph = 'wait'; this.t = -i * 2.3 - 1; this.shot = cpuThrow(FULL, 1, -1); this.acc = 0; this.second = false; this.line = this.shot.y0; }
+  step(dt) {
+    const L_ = this.lane; this.t += dt; const go = p => { this.ph = p; this.t = 0; };
+    if (this.ph === 'wait') { if (this.t > 1.6) go('walk'); } else if (this.ph === 'walk') { if (this.t > 1.15) go('swing'); } else if (this.ph === 'swing') { if (this.t > 0.17) { L_.throwBall(this.shot.y0, this.shot.ang, this.shot.spin, this.shot.power); go('roll'); } }
+    else if (this.ph === 'roll') { this.acc = Math.min(this.acc + dt, 0.06); while (this.acc >= STEP) { this.acc -= STEP; L_.step(); } L_.events.length = 0; if (L_.settled() || this.t > 9) go('result'); }
+    else if (this.ph === 'result' && this.t > 1.5) { const st = L_.standing(), all = !st.some(Boolean); this.second = !this.second && !all; L_.rack(this.second ? st : FULL); this.shot = cpuThrow(L_.standing(), 1, -1); this.f.wx = START; go('wait'); this.t = -1.5 - (this.i * 7 % 5) * 0.4; }
   }
-  // the lane signs hang in front of the pits, with light pouring down from behind them
-  proj(wx, -WY, WZ1); ctx.drawImage(wall, PX, PY, WY * 2 * PK, (WZ1 - WZ0) * PK);
-  for (let k = -3; k <= 3; k++) if (k) rack(k);
-  for (let k = -3; k <= 3; k++) { proj(18.7, k * LANE_GAP, 0.42); const r = PK * 1.05; ctx.globalAlpha = 0.34; ctx.drawImage(glowSprite('#ffe2b0'), PX - r, PY - r * 0.75, r * 2, r * 1.5); ctx.globalAlpha = 1; }
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(vignette(), 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-}
-const REST = { x: 0, y: 0, state: 'up', tilt: 0, dx: 1, dy: 0, wob: 0, z: 0 };
-function drawLane(oy, k, moving) {
-  const hw = L.hw, gw = L.gut, main = k === 0 && !moving;
-  if (main) {
-  // gutters: a dark channel with a lit far side. Then the walnut capping between the lanes
-  for (const s of [-1, 1]) {
-    const e = oy + s * hw, f = oy + s * (hw + gw), m = q => e + (f - e) * q;
-    quad(0, L.back, e, f, 0.001, '#2a1c3c'); quad(0, L.back, m(0.12), m(0.6), 0.0015, s > 0 ? '#170d26' : '#3d2a52'); quad(0, L.back, m(0.6), m(0.9), 0.0015, s > 0 ? '#4d3866' : '#1d1130'); quad(0, L.back, e - s * 0.012, e + s * 0.012, 0.002, 'rgba(255,226,170,.55)');
-    quad(-6, 0, e - s * 0.01, oy + s * (LANE_GAP / 2), 0.001, '#a8683c'); quad(-6, 0, e, e + s * 0.02, 0.0015, 'rgba(70,24,40,.5)');
+  draw(dt) {
+    this.step(dt); const f = this.f, ph = this.ph, walk = ph === 'walk' ? ease3(0, 1.15, this.t) : ph === 'wait' || ph === 'result' && this.t > 0.7 ? 0 : 1, go = ph === 'swing' ? this.t : ph === 'roll' ? this.t + 0.17 : ph === 'result' && this.t <= 0.7 ? 5 : -1; this.line += (this.shot.y0 - this.line) * Math.min(1, dt * 2); f.has = ph === 'wait' || ph === 'walk' || ph === 'swing';
+    if (ph === 'result' && this.t > 0.7) { f.y += (START - f.y) * Math.min(1, dt * 3); f.run = 0.4; f.pose = BOWL.wait; Art.solve(f, dt, 10); Cast.draw(f); f.wx = f.y; } else moveBowler(f, this.X, this.line, walk, go, dt);
+    const D = deck(ph, ph === 'result' ? this.t : this.t + 2, this.second && ph === 'wait'); drawLane(this.lane, this.X, D.lift, D.bar, D.by); const b = this.lane.ball; if (b && !b.done && ph === 'roll') S3.balls[f.ballN].draw(this.X + b.y, b.x, b.z, 0);
   }
-  const c = oy + hw + gw, d = oy + LANE_GAP - hw - gw; { quad(0, L.back, c, d, 0.001, '#6b3a34'); quad(0, L.back, c + (d - c) * 0.5, d, 0.001, '#8c5140'); quad(0, L.back, d - 0.02, d, 0.001, 'rgba(255,214,160,.6)'); }
-  // board joints
-  ctx.strokeStyle = 'rgba(96,40,34,.2)'; ctx.lineWidth = 1; ctx.beginPath(); for (let b = 2; b < 39; b += 2) { const y = oy - hw + b * (2 * hw / 39); line3(-6, y, L.pit, y, 0.005); } ctx.stroke();
-  // foul line, arrows and dots
-  quad(-0.03, 0.03, oy - hw, oy + hw, 0.006, '#3a1030'); quad(-0.012, 0.012, oy - hw, oy + hw, 0.007, '#ff5a72');
-  for (let a = 1; a <= 7; a++) {
-    const b = a * 5, y = oy - hw + (b - 0.5) * (2 * hw / 39), x = 4.42 + (4 - Math.abs(a - 4)) * 0.155; if (x < nearX()) continue;
-    for (const [q, o] of [['rgba(255,236,190,.5)', 0.008], [a === 4 ? '#c22a4a' : '#5c1f3c', 0]]) { ctx.fillStyle = q; ctx.beginPath(); proj(x + 0.2, y + o, 0.006); ctx.moveTo(PX, PY); proj(x - 0.06, y - 0.019 + o, 0.006); ctx.lineTo(PX, PY); proj(x, y + o, 0.006); ctx.lineTo(PX, PY); proj(x - 0.06, y + 0.019 + o, 0.006); ctx.lineTo(PX, PY); ctx.fill(); }
-  }
-  ctx.fillStyle = '#5c1f3c'; for (const b of [3, 5, 8, 11, 14, 25, 28, 31, 34, 36]) { const y = oy - hw + (b - 0.5) * (2 * hw / 39); dot(2.13, y, 0.012); dot(-4.0, y, 0.016); }
-  ctx.fillStyle = 'rgba(90,40,40,0.3)'; for (const s of SPOTS) dot(s[0], oy + s[1], 0.03);
-  }
-  // the pit, its curtain, and the walls either side of the pins: the one on the left catches the light
-  quad(L.pit, L.back, oy - hw - gw, oy + hw + gw, 0.002, '#0d0618');
-  proj(L.back, oy - hw - gw, 0.75); ctx.drawImage(pitTex(), PX, PY, (hw + gw) * 2 * PK, 0.75 * PK);
-  for (const s of [-1, 1]) { const y = oy + s * (hw + gw), lit = s < 0; if (s * (oy - Cam.y) > 0.4) continue; wallY(y, L.deck - 0.6, L.back, 0, 0.62, lit ? '#8a4c78' : '#43225c'); wallY(y, L.deck - 0.6, L.back, 0, 0.12, 'rgba(20,6,40,.45)'); wallY(y, L.deck - 0.6, L.back, 0.5, 0.54, lit ? '#ffc27a' : '#a05a6a'); }
-  wallX(L.deck - 0.6, oy + hw + gw, oy + LANE_GAP - hw - gw, 0, 0.62, k < 3 ? '#7c4450' : 'rgba(0,0,0,0)');
 }
-function dot(x, y, r) { if (x < nearX()) return; proj(x, y, 0.006); ctx.beginPath(); ctx.ellipse(PX, PY, r * PK, r * PK * 0.35, 0, 0, TAU); ctx.fill(); }
-function star(x, y, r1, r2, rot) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? r2 : r1; i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
-  ctx.closePath();
+let NB = null, HOST = null, PEOPLE = [];
+// ---------- the camera
+const Cam = { still: null };
+function camera(G, dt, snap) {
+  const tall = H > W, b = G.lane.ball, ph = G.phase, t = G.t * 0.07; Cam.sh = Cam.sh || 0; if (Cam.gid !== G.gid) { Cam.gid = G.gid; snap = true; }
+  if (UI.screen === 'title' || !G.players.length) { Eye.shot({ x: tall ? 0 : -0.95, y: 0.4, z: 0.95, d: tall ? 8.8 : 7.2, pitch: 0.15 + 0.03 * Math.sin(t), yaw: 0.06 + 0.07 * Math.sin(t * 1.3), fov: tall ? 46 : 36, ease: 1.2, sx: 0, sy: tall ? 0.1 : 0 }, dt || 0.001, snap || Cam.title !== 1); Cam.title = 1; return; }
+  if (Cam.title) { Cam.title = 0; snap = true; } for (const q of S3.globes) q.on = !tall;
+  if (ph === 'roll' && b && b.x > 0.6) { const x = Math.min(b.x, 15.9), k = ease3(9, 15.5, x); Eye.shot({ x: lerp(b.y * 0.5, 0, k), y: lerp(x + 1.6, 18.05, k), z: lerp(0.35, 0.26, k), d: lerp(6.4, tall ? 7.2 : 4.7, k), pitch: lerp(0.2, 0.19, k), yaw: lerp(-0.05, 0, k), fov: tall ? 40 : 30, ease: 7, slow: 3.2 }, dt || 0.001, snap); return; }
+  if (ph === 'settle' || ph === 'result' || ph === 'roll') { if (ph !== 'roll') { Eye.shot({ x: 0, y: 18.05, z: 0.26, d: tall ? 7.2 : 4.7 - Math.min(0.5, G.pt * 0.3), pitch: 0.19, yaw: 0, fov: tall ? 40 : 30, ease: 5, slow: 3 }, dt || 0.001, snap); return; } }
+  Eye.shot({ x: 0.06, y: tall ? 1.2 : 2.6, z: tall ? 0.75 : 0.72, d: tall ? 9.8 : 9.4, pitch: tall ? 0.3 : 0.2, yaw: -0.07, fov: tall ? 42 : 29, ease: 3.4, slow: 3.4, sy: isTouch && !tall ? 0.06 : 0 }, dt || 0.001, snap);
 }
-
-// ---------- pins
-// profile: [height fraction, radius in metres]
-const PIN_PROF = [[0, 0.026], [0.06, 0.042], [0.16, 0.056], [0.3, 0.0605], [0.42, 0.055], [0.55, 0.038], [0.64, 0.025], [0.72, 0.023], [0.8, 0.027], [0.88, 0.031], [0.95, 0.026], [1, 0.006]];
-function drawPin(p) {
-  if (p.state === 'gone') return;
-  let tilt = p.tilt, dx = p.dx, dy = p.dy;
-  if (p.state === 'wobble') { tilt = Math.abs(p.wob); if (p.wob < 0) { dx = -dx; dy = -dy; } }
-  const z0 = p.z || 0;
-  if (p.x < nearX() + 0.2) return;
-  const sT = Math.sin(tilt), cT = Math.cos(tilt), Hh = L.pinH, lift = 0.055 * sT;   // a lying pin rests on its belly
-  proj(p.x, p.y, z0 + lift); const bx = PX, by = PY, bk = PK;
-  proj(p.x + dx * Hh * sT, p.y + dy * Hh * sT, z0 + lift + Hh * cT); const ax = PX - bx, ay = PY - by, spr = bk * DPR < 240 ? pinSmall() : pinSprite(), sw = 100 / PIN_H * Hh * bk, len = Math.hypot(ax, ay), ln = Math.max(len, bk * 0.115), sh = ln * (PIN_H + 8) / PIN_H;
-  if (!z0) {
-    // cast shadow to the left, contact shadow, and a faint mirror image in the polish
-    ctx.fillStyle = 'rgba(40,12,50,.34)'; ctx.beginPath(); ctx.ellipse(bx + ax * 0.45 * sT - bk * 0.06, by + ay * 0.45 * sT + bk * 0.004, bk * (0.1 + 0.1 * sT), bk * 0.026, 0, 0, TAU); ctx.fill();
-    if (tilt < 0.2) { ctx.save(); ctx.globalAlpha = 0.2; ctx.translate(bx, by); ctx.scale(1, -0.8); ctx.drawImage(spr, -sw / 2, -sh, sw, sh); ctx.restore(); }
-  }
-  ctx.save(); ctx.translate(bx, by); ctx.rotate(Math.atan2(ax, -ay)); ctx.drawImage(spr, -sw / 2, -(ln + sh) / 2, sw, sh); ctx.restore();
-}
-
-// ---------- ball
-function drawBall(b, col) {
-  if (b.x < nearX() + 0.15) return;
-  const R = L.ballR; proj(b.x, b.y, b.z - R + 0.002); const sx = PX, sy = PY, sk = PK * R;
-  proj(b.x, b.y, b.z); const cx = PX, cy = PY, r = R * PK, s = r * 92 / 90, spr = ballSprite(col);
-  if (!b.gutter) { ctx.save(); ctx.globalAlpha = 0.22; ctx.translate(sx, sy + r * 0.82); ctx.scale(1, -0.8); ctx.drawImage(spr, -s, -s, s * 2, s * 2); ctx.restore(); }
-  ctx.fillStyle = 'rgba(40,12,50,.42)'; ctx.beginPath(); ctx.ellipse(sx - sk * 0.45, sy, sk * 1.25, sk * 0.34, 0, 0, TAU); ctx.fill();
-  ctx.drawImage(spr, cx - s, cy - s, s * 2, s * 2);
-  // finger holes and a swirl turn with the roll
-  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip();
-  const ph = b.rot; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = r * 0.13; ctx.beginPath(); ctx.ellipse(cx, cy + Math.sin(ph) * r * 0.5, r * 0.95, r * 0.25, 0.3, 0, TAU); ctx.stroke();
-  for (let i = 0; i < 3; i++) {
-    const ang = ph + (i === 1 ? 0.25 : i === 2 ? -0.6 : 0), o = i === 0 ? -0.22 : i === 1 ? 0.22 : 0, vis = Math.cos(ang); if (vis < 0.1) continue;
-    const hy = cy - Math.sin(ang) * r * 0.75, hr = r * 0.1; ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(cx + o * r - r * 0.015, hy + r * 0.025, hr, hr * vis, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#160a1e'; ctx.beginPath(); ctx.ellipse(cx + o * r, hy, hr, hr * vis, 0, 0, TAU); ctx.fill();
-  }
-  ctx.restore();
-}
-
-// ---------- the bowler: a jointed figure (shared/figure.js) seen from behind, a little smaller than life so the lane stays in view
-const LOOKS = [
-  { skin: '#e9b48a', hair: '#4a2818', style: 'short' }, { skin: '#a8673f', hair: '#1c1210', style: 'bun' }, { skin: '#f0c9a0', hair: '#c9853a', style: 'pony' }, { skin: '#7a4a2c', hair: '#141010', style: 'curls' },
-];
-const BOWL = { hold: [.2, 0, 0, .3, .1, -.2, .12, .1, -.2, .3, .02, 1.85, -.35, .3, .05, 1.75, -.3, 1, 0, 0], back: [.85, .05, .25, 1.0, .1, -.35, -.25, .06, -.7, .2, 1.0, .5, .9, -1.55, .1, -1.6, .05, 1, 0, 0], go: [.8, .1, -.2, 1.15, .05, -.35, -.75, -.3, -1.35, -.3, 1.0, -.2, .8, 2.3, -.05, 2.5, -.1, 1, 0, 0] };
-const pt = (x, y, z, o) => { o[2] = proj(x, -y, z); o[0] = PX; o[1] = PY; o[3] = PK; };   // figures use y up the screen's left, the lane uses y to the right
-const Fig = { f: null, col: '', pose: new Float32Array(20), t: 0, ball: false };
-function holdBall(g, f, pt) { if (!Fig.ball) return; const J = f.J, i = 33; proj(J[i] + 0.03, -J[i + 1], J[i + 2] - 0.02); const s = PK * 0.085; g.drawImage(ballSprite(Fig.col), PX - s, PY - s, s * 2, s * 2); }
-// swing 0..1 draws the arm back, below 0 is the release. ball: still in the hand
-function drawBowler(x, y, col, who, swing, dt, ball) {
-  if (x < nearX() + 0.1) return;
-  if (!Fig.f || Fig.col !== col) { Fig.col = col; Fig.f = Art.person(LOOKS[who % 4], { shirt: col, arm: '#fff4e0', shorts: '#2b2f55', long: true, sock: '#2b2f55', shoe: '#fff6e6', trim: '#fff4e0', pat: 'hoops', second: '#fff4e0' }, 0.62); Fig.f.kit.pat = null; Fig.f.tool = holdBall; }
-  const f = Fig.f, a = BOWL.hold, b = swing < 0 ? BOWL.go : BOWL.back, k = swing < 0 ? 1 : swing; for (let i = 0; i < 20; i++) Fig.pose[i] = lerp(a[i], b[i], k);
-  f.pose = Fig.pose; f.x = x; f.y = -y; f.h = 0; Fig.ball = ball; Art.solve(f, Math.min(dt, 0.1), swing < 0 ? 22 : 12);
-  Art.shadow(ctx, f, pt, -0.2, 0.5); Art.fig(ctx, f, pt);
-}
-// dust and sparks where the ball meets the pins
-const Puffs = Art.puffs(40), PTL = (x, y, z, o) => { o[2] = proj(x, y, z); o[0] = PX; o[1] = PY; o[3] = PK; };
-function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
-
-// ---------- aiming guide: dots along the planned line (where the ball goes, before the hook)
-function drawGuide(path, col, upto) {
-  ctx.fillStyle = col;
-  for (let i = 1; i < path.length; i++) {
-    const [x, y] = path[i]; if (x > upto) break; if (x < nearX() + 0.3) continue;
-    proj(x, y, 0.01); const r = Math.max(1.5, PK * 0.018);
-    ctx.globalAlpha = 1 - (x / upto) * 0.45; ctx.fillStyle = '#2b1a3a'; ctx.beginPath(); ctx.ellipse(PX, PY + 1, r * 1.5, r * 0.75, 0, 0, TAU); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(PX, PY, r * 1.1, r * 0.5, 0, 0, TAU); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
-
-// ---------- HUD
-function drawScoreboard(G) {
-  const ps = G.players, n = ps.length, small = W < 720;
-  const rowH = small ? 26 : 30, top = 10, nameW = small ? 64 : 110, totW = small ? 40 : 56;
-  // keep clear of the pause button (top right, 44 px plus margins) when the screen is narrow
-  const room = W - 20 - (W < 900 ? 60 : 0);
-  const fw = Math.max(20, Math.min(46, (Math.min(room, 760) - nameW - totW) / 10));
-  const w = nameW + fw * 10 + totW, x0 = W < 900 ? 10 + Math.max(0, (room - w) / 2) : (W - w) / 2;
-  ctx.font = `700 ${small ? 11 : 13}px Rubik, system-ui, sans-serif`; ctx.textBaseline = 'middle';
-  for (let r = 0; r < n; r++) {
-    const p = ps[r], y = top + r * (rowH + 4), cur = r === G.cur && G.phase !== 'over';
-    Art.plate(ctx, x0 - 2, y - 2, w + 4, rowH + 4, p.color, 6, cur ? '#ffd23f' : '#16183a'); ctx.textAlign = 'left';
-    ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff';
-    ctx.fillText(fit(p.name, nameW - 16), x0 + 9, y + rowH / 2);
-    cardOf(p); const card = p.card, st = p.st;
-    for (let f = 0; f < 10; f++) {
-      const fx = x0 + nameW + f * fw, fr = card.frames[f], live = cur && !st.done && st.frame === f;
-      ctx.fillStyle = live ? 'rgba(255,255,255,0.95)' : cur ? 'rgba(255,255,255,0.5)' : '#22265a';
-      ctx.fillRect(fx + 1, y + 1, fw - 2, rowH - 2);
-      ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff'; ctx.textAlign = 'center';
-      ctx.font = `700 ${small ? 9 : 11}px Rubik, system-ui, sans-serif`;
-      const slots = f === 9 ? 3 : 2;
-      for (let s = 0; s < slots; s++) { const m = fr.marks[s]; if (m) { ctx.fillStyle = m === 'X' || m === '/' ? (cur ? '#b0122a' : '#ffd23f') : (cur ? '#1a1030' : '#f4f1ff'); ctx.fillText(m, fx + fw * (s + 0.5) / slots, y + rowH * 0.3); } }
-      ctx.font = `800 ${small ? 10 : 12}px Rubik, system-ui, sans-serif`; ctx.fillStyle = cur ? '#1a1030' : '#f4f1ff';
-      if (fr.total != null) ctx.fillText(String(fr.total), fx + fw / 2, y + rowH * 0.74);
+// ---------- the picture
+function drawHall(G, dt) {
+  if (!Stage.ready) return; Cast.ready(); const lane = G.lane, P = G.P, ph = G.phase, live = !!G.players.length; if (!NB) NB = [-3, -2, 2, 3].map((k, i) => new Neighbour(k, i)); if (!live && !HOST) HOST = new Neighbour(0, 4);
+  camera(G, dt); dt = Math.min(dt, 0.1); const pd = UI.paused ? 0 : dt; const party = live && ph === 'result' && G.msg && G.msg.big, fl = party ? Math.floor(G.pt * 9) & 1 : 2; S3.bulbs[0].on = fl !== 1; S3.bulbs[1].on = fl !== 0;
+  if (!RACK) { RACK = new Lane(); RACK.rack(FULL); } for (const k of [-1, 1]) drawLane(RACK, k * PITCH, 0, 0, 0); for (const n of NB) n.draw(pd); if (!live) { HOST.draw(pd); return; }
+  // our lane
+  const second = P && !lane.pins.every(p => p.state === 'up') && (AIMING.has(ph) || ph === 'cpu'), D = deck(ph, G.pt + (ph === 'pos' || ph === 'cpu' ? 0 : ph === 'result' ? 0 : 9), second); drawLane(lane, 0, D.lift, D.bar, D.by); if (ph === 'sweep') { const u = G.pt; if (u < 0.3) Stage.put(S3.bar, S3.barM, 0, 17.55, 0.19 + u * 2.4); }
+  const b = lane.ball, bi = P ? COLORS.indexOf(P.color) : 0; if (b && !b.done && ph === 'roll' && b.x < 19.9) { S3.balls[bi].draw(b.y, b.x, b.z, pd); if (b.x < 17.9) G.met = false; else if (!G.met && !b.gutter) { G.met = true; Fx.burst(18.1, b.y, 0.15, 14, 2.2, ['#fff3c4', '#ffd23f', '#ffffff'], 3, 0.5); if (Math.hypot(b.vx, b.vy) > 7) Cam.sh = 0.18; } }
+  Fx.step(pd); for (const q of Fx.p) if (q.t < q.l) { const k = q.t / q.l; Stage.spark(q.y, q.x, q.z + 0.02, q.r * 0.012 * (1 + k), q.c, 1 - k, false); }
+  // everybody in the game: the one whose turn it is, and the others watching from the side
+  if (PEOPLE.length !== G.players.length || PEOPLE.gid !== G.gid) { PEOPLE = G.players.map((p, i) => { const f = newBowler(COLORS.indexOf(p.color), p.color, COLORS.indexOf(p.color)); f.x = -1.25 - i * 0.5; return f; }); PEOPLE.gid = G.gid; }
+  let w = 0; PEOPLE.forEach((f, i) => {
+    if (i === G.cur && ph !== 'over') {
+      if (f.side) { f.side = false; f.x = P.y0 - 0.24; } const late = ph === 'roll' || ph === 'settle' || ph === 'result', walk = ph === 'power' ? (G.meterT > 0 ? ease3(-0.1, 0.8, G.meterT) : 0) : ph === 'cpu' ? ease3(0.95, 1.5, G.pt) : ph === 'throw' || late ? 1 : 0, go = ph === 'throw' ? (G.pt > G.slide - 0.16 ? G.pt - G.slide + 0.16 : -1) : late ? 5 : -1;
+      if (late && Stage.eye[1] > 1) { f.wx = LINE; } if (ph === 'throw' && go < 0) { f.wx += (LINE - 0.35 - f.wx) * Math.min(1, pd * 8); } f.has = !late; if (late && Stage.eye[1] > 2) return; const keep = f.wx; moveBowler(f, 0, P.y0, walk, go, pd); if (ph === 'throw' && go < 0 && keep < f.wx - 0.6) f.wx = keep; return;
     }
-    ctx.font = `900 ${small ? 13 : 16}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center';
-    ctx.fillText(p.tot, x0 + nameW + fw * 10 + totW / 2, y + rowH / 2);
-  }
-  return top + n * (rowH + 4);
+    f.side = true; f.has = false; const j = w++, X1 = -1.45 - j * 0.62, Y1 = -3.7 - (j & 1) * 0.35; f.x = X1; f.y = Y1; f.run = 0; f.h = Math.PI / 2 - 0.35; f.ex = 0; f.ey = ph === 'roll' && b ? b.x : 2; const cheer = party || ph === 'over'; f.mood = cheer ? 1 : 0; f.pose = cheer ? (Math.sin(G.t * 17 + j) > 0 ? BOWL.clap : BOWL.wait) : BOWL.wait; Art.solve(f, pd, cheer ? 16 : 8); if (Stage.eye[1] < 1) Cast.draw(f);
+  });
+  // the guide lies on the boards in front of the bowler
+  if (P && SETTINGS.guide && (AIMING.has(ph) || ph === 'cpu' && G.pt > 0.3)) { const g = G.gd; if (g.y0 !== P.y0 || g.ang !== P.ang || g.spin !== P.spin) { g.y0 = P.y0; g.ang = P.ang; g.spin = P.spin; g.path = Lane.path(P.y0, P.ang, P.spin, 0.75, L.len, 12); } drawGuide(g.path, P.color, SETTINGS.guide === 2 ? L.len : 6.2); }
 }
-// the score so far, counting bonuses only once they are known (what a scoreboard shows)
+let RACK = null;
+// where the ball starts out: dots on the boards, the last one an arrowhead's ring
+function drawGuide(path, col, upto) { for (let i = 1; i < path.length; i++) { const [x, y] = path[i]; if (x > upto) break; if (x < 0.1) continue; const r = 0.016 + x * 0.0011, a = 0.95 - x / upto * 0.35; Stage.ring(y, x, 0.007, r * 0.8, r * 1.6, INK, a * 0.5); Stage.ring(y, x, 0.009, r * 0.5, r, col, a); } }
+// ---------- the words over it: cream cards with dark print
+const cardBox = (g, x, y, w, h, q = 8, col = CREAM) => { g.fillStyle = 'rgba(58,28,16,.35)'; Art.rr(g, x, y + 3, w, h, q); g.fill(); g.fillStyle = col; Art.rr(g, x, y, w, h, q); g.fill(); };
+function drawScoreboard(G) {
+  const ps = G.players, n = ps.length, small = W < 720, rowH = small ? 26 : 32, top = 10, nameW = small ? 62 : 116, totW = small ? 38 : 58, room = W - 20 - (W < 900 ? 56 : 0), fw = Math.max(20, Math.min(46, (Math.min(room, 780) - nameW - totW) / 10)), w = nameW + fw * 10 + totW, x0 = W < 900 ? 10 + Math.max(0, (room - w) / 2) : (W - w) / 2, font = (z, b = 800) => `${b} ${z}px ${Art.FONT}`; ctx.textBaseline = 'middle'; cardBox(ctx, x0 - 5, top - 5, w + 10, n * (rowH + 3) + 7, 9);
+  for (let r = 0; r < n; r++) {
+    const p = ps[r], y = top + r * (rowH + 3), cur = r === G.cur && G.phase !== 'over'; ctx.fillStyle = p.color; Art.rr(ctx, x0, y, nameW - 4, rowH, 5); ctx.fill(); ctx.textAlign = 'left'; ctx.font = font(small ? 11 : 14); ctx.fillStyle = r === 2 ? INK : '#fff'; ctx.fillText(fit(p.name, nameW - 18), x0 + 9, y + rowH / 2 + 0.5); cardOf(p); const card = p.card, st = p.st; ctx.textAlign = 'center';
+    for (let f = 0; f < 10; f++) {
+      const fx = x0 + nameW + f * fw, fr = card.frames[f], now = cur && !st.done && st.frame === f; ctx.fillStyle = now ? MUST : f & 1 ? '#f7e2bc' : '#fbeacb'; ctx.fillRect(fx, y, fw, rowH); ctx.font = font(small ? 9 : 12); const slots = f === 9 ? 3 : 2;
+      for (let s = 0; s < slots; s++) { const m = fr.marks[s]; if (m) { ctx.fillStyle = m === 'X' ? '#d8342a' : m === '/' ? '#14766f' : INK; ctx.fillText(m, fx + fw * (s + 0.5) / slots, y + rowH * 0.28); } } ctx.font = font(small ? 10 : 13, 900); ctx.fillStyle = INK; if (fr.total != null) ctx.fillText(String(fr.total), fx + fw / 2, y + rowH * 0.73);
+    }
+    ctx.fillStyle = INK; Art.rr(ctx, x0 + nameW + fw * 10 + 3, y, totW - 3, rowH, 5); ctx.fill(); ctx.fillStyle = CREAM; ctx.font = font(small ? 13 : 18, 900); ctx.fillText(p.tot, x0 + nameW + fw * 10 + totW / 2 + 1, y + rowH / 2 + 0.5);
+  }
+  return top + n * (rowH + 3) + 4;
+}
 // the scoreboard reads p.card, p.st and p.tot, rebuilt only when the bowler's rolls change (a guest gets a new array with each update)
 function cardOf(p) {
   const r = p.rolls;
@@ -357,33 +162,24 @@ function cardOf(p) {
 }
 function liveTotal(rolls) { const c = scoreCard(rolls); let t = 0; for (const f of c.frames) if (f.total != null) t = f.total; return t; }
 function fit(s, w) { if (ctx.measureText(s).width <= w) return s; while (s.length > 1 && ctx.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
-
-// pin diagram: which pins are standing
+// which pins are standing
 function drawRackIcon(x, y, s, standing) {
-  Art.plate(ctx, x - s * 2.6, y - s * 2.2, s * 5.2, s * 4.2, null, 6);
-  for (let i = 0; i < 10; i++) {
-    const [px, py] = SPOTS[i], cx = x + py / 0.1524 * s * 0.55, cy = y + s * 1.3 - (px - L.len) / 0.2639 * s * 0.9;
-    ctx.beginPath(); ctx.arc(cx, cy, s * 0.36, 0, TAU);
-    ctx.fillStyle = standing[i] ? '#ffffff' : 'rgba(255,255,255,0.14)'; ctx.fill();
-    if (standing[i]) { ctx.fillStyle = '#d8283b'; ctx.fillRect(cx - s * 0.2, cy - s * 0.05, s * 0.4, s * 0.1); }
-  }
+  cardBox(ctx, x - s * 2.7, y - s * 2.3, s * 5.4, s * 4.5, 8);
+  for (let i = 0; i < 10; i++) { const [px, py] = SPOTS[i], cx = x + py / 0.1524 * s * 0.55, cy = y + s * 1.35 - (px - L.len) / 0.2639 * s * 0.92; ctx.beginPath(); ctx.arc(cx, cy, s * 0.4, 0, TAU); if (standing[i]) { ctx.fillStyle = '#d8342a'; ctx.fill(); ctx.beginPath(); ctx.arc(cx, cy, s * 0.17, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); } else { ctx.fillStyle = 'rgba(58,36,24,.16)'; ctx.fill(); } }
 }
-function meter(x, y, w, h, v, label, col, mid) {
-  ctx.fillStyle = 'rgba(22,24,58,.92)'; rr(x - 6, y - 22, w + 12, h + 30, 10); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.12)'; rr(x, y, w, h, h / 2); ctx.fill();
-  ctx.fillStyle = col;
-  if (mid) { const c = x + w / 2, e = x + w / 2 + v * w / 2; rr(Math.min(c, e), y, Math.abs(e - c) + 0.01, h, h / 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(c - 1, y - 3, 2, h + 6); }
-  else { rr(x, y, Math.max(h, w * v), h, h / 2); ctx.fill(); }
-  ctx.fillStyle = '#f4f1ff'; ctx.font = '700 12px Rubik, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(label, x, y - 11);
+// mid: a bar that grows both ways from its middle. sweet: the part of the swing that suits most balls
+function meter(x, y, w, h, v, label, col, mid, sweet) {
+  cardBox(ctx, x - 12, y - 25, w + 24, h + 37, 10); ctx.fillStyle = '#e6cfa4'; Art.rr(ctx, x, y, w, h, h / 2); ctx.fill(); if (sweet) { ctx.fillStyle = 'rgba(31,143,138,.45)'; ctx.fillRect(x + w * sweet[0], y, w * (sweet[1] - sweet[0]), h); } ctx.fillStyle = col;
+  if (mid) { const c = x + w / 2, e = c + v * w / 2; Art.rr(ctx, Math.min(c, e), y, Math.abs(e - c) + 0.01, h, 2); ctx.fill(); ctx.fillStyle = INK; ctx.fillRect(c - 1, y - 2, 2, h + 4); ctx.beginPath(); ctx.arc(e, y + h / 2, h * 0.75, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); } else if (v > 0) { Art.rr(ctx, x, y, Math.max(h, w * v), h, h / 2); ctx.fill(); }
+  ctx.fillStyle = INK; ctx.font = `800 13px ${Art.FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(label, x, y - 12);
 }
-function banner(text, sub, t, col) { Art.banner(ctx, W, H, text, sub, t, col, 1, 0.42); }
+function banner(text, sub, t, col) { Art.banner(ctx, W, H, text, sub, t, col, 1, 0.36); }
 function prompt(text) { Art.prompt(ctx, W, text, H - (isTouch ? 132 : 34)); }
 // a short notice in the middle of the screen (online: someone joined, left or paused)
 function notice(text) {
   ctx.font = `700 ${W < 600 ? 13 : 15}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = ctx.measureText(text).width + 28, y = H * 0.3;
-  ctx.fillStyle = 'rgba(255,210,63,0.95)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill();
+  ctx.fillStyle = 'rgba(255,210,63,0.95)'; Art.rr(ctx, W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill();
   ctx.fillStyle = '#1a1030'; ctx.fillText(text, W / 2, y);
 }
 // confetti for strikes and spares
@@ -394,7 +190,7 @@ const Confetti = {
     for (const p of this.list) {
       p.vy += 700 * dt; p.vx *= 1 - 0.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; p.life -= dt;
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.globalAlpha = clamp(p.life, 0, 1);
-      star(0, 0, p.r, p.r * 0.45, 0); ctx.fill(); ctx.restore();
+      ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r); ctx.restore();
     }
     this.list = this.list.filter(p => p.life > 0 && p.y < H + 20);
   },

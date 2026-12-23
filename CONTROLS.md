@@ -29,7 +29,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | The island (`world/`) | go in, talk, pat the dog | hop | the map (or M) | | run | | W A S D or arrows walk. A click or a tap walks to that place. Pushing the touch stick past its ring runs |
 | Soccer | pass | shoot | lob | through ball | sprint | switch player (Q or E) | own engine (`sevens-rush/src/engine.js`, `KEYMAPS`), keys can be rebound |
 | Tennis and Badminton | hit (smash when high) | lob (drop shot when pulling back) | | | | | own engine (`courts/src/core.js`, `KEYMAPS`) |
-| Bowling | set, then hold and let go to bowl | step back | | | | | |
+| Bowling | set, then hold and let go to bowl | step back | | | | | A mouse moves whatever is being set, its button sets it and swings |
 | Mini Golf | putt | back | | | | | ← → aim, ↑ ↓ power |
 | Disc Golf | throw | back | | | | curve left / right | |
 | Racing | (menus) | (menus) | | reset the car (R is a named extra for player 1) | | | driving: ↑ or W throttle, ↓ or S brake. Gamepad RT or A throttle, LT or B brake |
