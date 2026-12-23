@@ -3,7 +3,8 @@
 const ST = store('racing.');
 const { load, save } = ST;
 
-const SETTINGS = ST.settings({ sound: 1, units: 0 });
+const SETTINGS = ST.settings({ sound: 1, units: 0, view: 0 });   // view: which camera (VIEWS in render.js)
+SETTINGS.view = clamp(SETTINGS.view | 0, 0, 2);
 const saveSettings = () => save('settings', SETTINGS);
 
 const mod = (a, n) => ((a % n) + n) % n;
@@ -22,7 +23,7 @@ const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h 
 // and the menus take both sets too (dirPr, dirRep)
 // keys follow the resort's control standard (CONTROLS.md, KEYSET in shared/core.js)
 // R is the mnemonic reset key for player 1 (the standard X key, which racing leaves unused)
-const KEYS = stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', reset: 'y', act: 'a', back: 'b' }, a => a + '2', ['act', 'back'], { KeyR: 'reset' });
+const KEYS = stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', reset: 'y', act: 'a', back: 'b' }, a => a + '2', ['act', 'back'], { KeyR: 'reset', KeyV: 'view' });
 const Input = createInput(KEYS);
 const dirPr = a => Input.pr(a) || Input.pr(a + '2');
 const dirRep = a => Input.rep(a) || Input.rep(a + '2');

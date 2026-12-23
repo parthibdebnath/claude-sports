@@ -13,7 +13,7 @@ const Game = {
   // s: the setup {track, laps (LAP_OPTS index), level}
   // o: { players (people on this device, 1 or 2), names (online: one per person), rids (online: each person's guest id, '' for the host), me (this device's id), seed }
   start(s, o = {}) {
-    Sfx.unlock(); const T = getTrack(s.track); releaseArt(T); makeArt(T);
+    Sfx.unlock(); const T = getTrack(s.track); setTrack(T);
     const n = o.names ? o.names.length : o.players || 1;
     this.demo = null;
     const R = this.race = new Race(T, { laps: LAP_OPTS[s.laps], level: s.level, humans: n, names: o.names || (n > 1 ? ['Player 1', 'Player 2'] : null), seed: o.seed || ((Math.random() * 1e9) | 0), sfx: true });
@@ -22,7 +22,7 @@ const Game = {
     Cam.snap = true; this.banner = this.notice = null; this.hold = ''; this.lastCount = COUNT + 1; this.newBest = false;
   },
   startDemo(i) {
-    const T = getTrack(i); releaseArt(T); makeArt(T);
+    const T = getTrack(i); setTrack(T);
     this.race = null; this.locals = []; this.demo = new Race(T, { laps: 999, level: 1, humans: 0, seed: (Math.random() * 1e9) | 0, count: false }); for (let i = 0; i < 480; i++) this.demo.update(1 / 60); this.demo.ev.length = 0;   // eight seconds in: the field has left the grid
     Cam.snap = true; Cam.still = false;
   },
@@ -63,10 +63,10 @@ const Game = {
       if (record) this.newBest = true;
       const who = this.locals.length > 1 ? c.name + '  ' : '';
       if (e.k === 'finish') {
-        this.banner = { text: place === 1 ? 'WINNER!' : 'FINISH!', sub: who + ordinal(place) + ' place', col: place === 1 ? '#ffd23f' : '#ffffff', age: 0, dur: 4 }; Sfx.finish();
+        this.banner = { text: place === 1 ? 'Winner!' : 'Finish!', sub: who + ordinal(place) + ' place', col: place === 1 ? '#ffd23f' : '#ffffff', age: 0, dur: 4 }; Sfx.finish();
       } else {
         const left = R.laps - done;
-        this.banner = { text: left === 1 ? 'FINAL LAP' : 'LAP ' + done, sub: who + fmtLap(e.time) + (record ? '  New best lap!' : ''), col: record ? '#6ee37a' : '#46e6ff', age: 0, dur: 2.4 }; Sfx.lap();
+        this.banner = { text: left === 1 ? 'Final lap' : 'Lap ' + done, sub: who + fmtLap(e.time) + (record ? '  New best lap!' : ''), col: record ? '#6ee37a' : '#46e6ff', age: 0, dur: 2.4 }; Sfx.lap();
       }
     }
   },
@@ -74,10 +74,7 @@ const Game = {
     const R = this.race || this.demo, L = this.locals;
     if (!this.race) drawView(R, R.cars[0], R.st.alpha, dt);
     else if (L.length > 1) {
-      // the camera keeps the leader in view: the person still racing, otherwise the better placed
-      let F = L[0], F2 = L[1];
-      if ((F.fin && !F2.fin) || (!F.fin === !F2.fin && F2.place < F.place)) { F = L[1]; F2 = L[0]; }
-      drawView(R, F, R.st.alpha, dt, F2);
+      drawView(R, L[0], R.st.alpha, dt, L[1]);   // each has half the screen, player 1 at the top
     } else drawView(R, L[0], R.st.alpha, dt);
     if (this.race && !UI.screen) hud(this);
   },
@@ -110,11 +107,12 @@ const UI = {
   },
   ch(k, d) {
     Sfx.blip(0.9);
-    if (k === 'track') this.setup.track = mod(this.setup.track + d, TRACKS.length);
+    if (k === 'track') { this.setup.track = mod(this.setup.track + d, TRACKS.length); clearTimeout(this.tt); this.tt = setTimeout(() => { if (Game.demo && (this.screen === 'setup' || this.screen === 'lobby')) Game.startDemo(this.setup.track); }, 250); }   // the circuit shows behind the menu
     else if (k === 'laps') this.setup.laps = mod(this.setup.laps + d, LAP_OPTS.length);
     else if (k === 'level') this.setup.level = mod(this.setup.level + d, LEVELS.length);
     else if (k === 'players') { this.players = 3 - this.players; save('players', this.players); }
     else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); saveSettings(); }
+    else if (k === 'view') { SETTINGS.view = mod(SETTINGS.view + d, VIEWS.length); saveSettings(); Cam.still = false; }
     else if (k === 'units') { SETTINGS.units = SETTINGS.units ? 0 : 1; saveSettings(); }
     if (k === 'track' || k === 'laps' || k === 'level') save('setup', this.setup);
     const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = sel; this.focus();
@@ -131,14 +129,14 @@ const UI = {
   },
   render_title() {
     return `<div class="title-wrap"><h1 class="logo"><span>Racing</span></h1>
-      <p class="tag">Top-down track racing. Five CPU drivers, three circuits, one chequered flag.</p>
+      <p class="tag">Open racers, five rivals, three circuits: a harbour, a mountain forest and the desert at sunset.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
   },
   act_play() { Sfx.unlock(); this.show('main'); },
   render_main() {
     const it = [['setup', 'Race', 'Pick a circuit, laps, CPU level and one or two players'], ['host', 'Host online race', 'Your device runs the race. Up to three friends join'],
-      ['join', 'Join with code', 'Enter the 6-digit code from the host'], ['help', 'How to drive', 'Controls, grip and lap rules'], ['settings', 'Settings', 'Sound and speed units']];
+      ['join', 'Join with code', 'Enter the 6-digit code from the host'], ['help', 'How to drive', 'Controls, grip and lap rules'], ['settings', 'Settings', 'Sound, speed units and camera']];
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const laps = TRACKS.map(t => [t.name, Game.bestLap(t.id)]).filter(x => x[1]), f = Online.flash; Online.flash = '';
     return `<div class="side"><h1 class="logo small"><span>Racing</span></h1>${f ? `<p class="flash">${esc(f)}</p>` : ''}
@@ -156,7 +154,7 @@ const UI = {
     const s = this.setup, T = getTrack(s.track), best = Game.bestLap(T.id), two = this.players === 2;
     const rows = [['track', 'Circuit', TRACKS[s.track].name], ['laps', 'Laps', LAP_OPTS[s.laps] + ' laps'], ['level', 'CPU drivers', LEVELS[s.level].name], ['players', 'Players', two ? '2 players' : '1 player']];
     const foot = two ? `Player 1 drives with ${keyLab('up')} ${keyLab('left')} ${keyLab('down')} ${keyLab('right')} and resets with ${keyLab('reset')}. Player 2 drives with ${keyLab('up2')} ${keyLab('left2')} ${keyLab('down2')} ${keyLab('right2')} and resets with ${keyLab('reset2')}. With two gamepads, the second one drives player 2.`
-      : 'You start fourth of six. Grass slows every car and the walls stop it.';
+      : 'You start fourth of six. The coloured arrow at the bottom of the screen shows a car close behind.';
     return `<div class="side wide"><h2 class="hd">Race</h2><div class="list set">${rows.map(srow).join('')}
       <button data-i data-act="go" class="go">Start race</button><button data-i data-act="menu" class="small">Back</button></div>
       <p class="info">${TRACKS[s.track].sub}. <b>${(T.L / 1000).toFixed(2)} km</b> a lap. ${best ? 'Your best lap: <b>' + fmtLap(best) + '</b>' : 'No lap time yet'}</p>
@@ -168,14 +166,14 @@ const UI = {
     this.paused = false; Game.start(this.setup, { players: this.players }); Input.clear(); this.show(null);
   },
   render_help() {
-    const k = isTouch ? { st: 'the ◀ ▶ buttons', gas: 'Gas', brk: 'Brake', rst: '↺', pz: 'The pause button' }
-      : { st: `${keyLab('left')} ${keyLab('right')} or ${keyLab('left2')} ${keyLab('right2')}`, gas: `${keyLab('up')} or ${keyLab('up2')}`, brk: `${keyLab('down')} or ${keyLab('down2')}`, rst: keyLab('reset'), pz: keyLab('pause') };
+    const k = isTouch ? { st: 'the ◀ ▶ buttons', gas: 'Gas', brk: 'Brake', rst: '↺', pz: 'The pause button', cam: 'the Camera row in Settings' }
+      : { st: `${keyLab('left')} ${keyLab('right')} or ${keyLab('left2')} ${keyLab('right2')}`, gas: `${keyLab('up')} or ${keyLab('up2')}`, brk: `${keyLab('down')} or ${keyLab('down2')}`, rst: keyLab('reset'), pz: keyLab('pause'), cam: keyLab('view') };
     return `<div class="side wide"><h2 class="hd">How to drive</h2><div class="help">
       <p><b>Steer</b> with ${k.st}. <b>Accelerate</b> with ${k.gas}. <b>Brake</b> with ${k.brk}, and keep holding it once stopped to reverse.</p>
       <p><b>Grip.</b> Tyres only hold so much. Brake before the corner, not in it. Too much speed or throttle mid-corner and the car slides wide. Ease off and it grips again.</p>
-      <p><b>Kerbs</b> are fine to clip. <b>Grass</b> slows you to a crawl and the walls beyond it cost speed. ${k.rst} puts you back on the road, and the game does it for you if you stay stuck.</p>
-      <p><b>Laps</b> count only when you pass every checkpoint in order. Cutting across or driving backwards gains nothing, and the WRONG WAY warning shows when you face the wrong direction.</p>
-      <p><b>Two players</b> share one screen and keyboard. Player 1 uses ${keyLab('up')} ${keyLab('left')} ${keyLab('down')} ${keyLab('right')} and ${keyLab('reset')}, player 2 the arrow keys and ${keyLab('reset2')}. <b>Online</b>, one device hosts and shows a 6-digit code, and up to three friends join with it.</p>
+      <p><b>Kerbs</b> are fine to clip. <b>Grass</b> slows you to a crawl and the walls beyond it cost speed. ${k.rst} puts you back on the road, and the game does it for you if you stay stuck. Change the camera with ${k.cam}.</p>
+      <p><b>Laps</b> count only when you pass every checkpoint in order. Cutting across or driving backwards gains nothing, and the Wrong way warning shows when you face the wrong direction.</p>
+      <p><b>Two players</b> each get half the screen. Player 1 uses ${keyLab('up')} ${keyLab('left')} ${keyLab('down')} ${keyLab('right')} and ${keyLab('reset')}, player 2 the arrow keys and ${keyLab('reset2')}. <b>Online</b>, one device hosts and shows a 6-digit code, and up to three friends join with it.</p>
       <p>${k.pz} pauses. A gamepad works too: stick or D-pad to steer, RT or A for gas, LT or B for brake, Y to reset, Start to pause.</p></div>
       <button data-i data-act="back" class="go">Got it</button></div>`;
   },
@@ -183,7 +181,7 @@ const UI = {
   act_back() { this.show(this.paused || (Net.role === 'guest' && Game.race && Game.race.phase !== 'over') ? 'pause' : 'main'); },
   back_help() { this.act_back(); },
   render_settings() {
-    const rows = [['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'], ['units', 'Speed units', SETTINGS.units ? 'mph' : 'km/h']];
+    const rows = [['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'], ['units', 'Speed units', SETTINGS.units ? 'mph' : 'km/h'], ['view', 'Camera', VIEWS[SETTINGS.view]]];
     return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Decrease">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Increase">›</button></span></div>`).join('')}
       <button data-i data-act="back" class="go">Done</button></div></div>`;
   },
@@ -243,22 +241,20 @@ const Touch = {
 // it is drawn once, then again only after resize or startDemo. busy() is false behind a menu, so the loop drops to the idle rate (see Loop in shared/core.js)
 // Online, the network work runs every frame, menus or not. A guest's race also keeps drawing behind its menu, because it goes on
 const onlineRace = () => !!Net.role && !!Game.race && Game.race.phase !== 'over';
-Coach.wire(UI, { id: () => GAME_ID, two: () => UI.players === 2, skip: () => !!Net.role, medals: ['win a race against Easy drivers', 'win against Medium drivers', 'win against Hard drivers'] });
+Coach.wire(UI, { id: () => GAME_ID, two: () => UI.players === 2, skip: () => !!Net.role, medals: ['win a race against Easy drivers', 'win against Medium drivers', 'win against Hard drivers', 'win against Expert drivers'] });
 const busy = () => !UI.screen || (Net.role === 'guest' && onlineRace());
 function frame(dt) {
   Input.poll(dt);
-  if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
+  if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause(); else if (Input.pr('view')) { SETTINGS.view = mod(SETTINGS.view + 1, VIEWS.length); saveSettings(); Cam.snap = true; Game.notice = { text: 'Camera: ' + VIEWS[SETTINGS.view].toLowerCase(), t: 1.6 }; }
   const live = onlineRace();
   if (live) Online.update(dt);
   if (UI.screen && !(live && Net.role === 'guest')) {
-    if (Loop.attract() && Game.demo) { Game.demo.update(dt); Game.demo.ev.length = 0; Game.draw(dt); Cam.still = false; return; }
+    if (Loop.attract() && Game.demo) { Game.demo.update(dt); Game.demo.ev.length = 0; Stage.blur = UI.screen === 'title' ? 0 : 1; ctx.clearRect(0, 0, W, H); Game.draw(dt); Cam.still = false; return; }
     if (Cam.still) return;
-    Game.draw(0); Cam.still = true;
-    // browsers without a canvas filter skip the blur and keep the sharp picture
-    if (UI.screen !== 'title') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+    Stage.blur = UI.screen === 'title' ? 0 : 1; ctx.clearRect(0, 0, W, H); Game.draw(0); Cam.still = true;
     return;
   }
-  Cam.still = false;
+  Cam.still = false; Stage.blur = 0; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
   if (!live) Game.update(dt);
   Game.draw(dt);
 }

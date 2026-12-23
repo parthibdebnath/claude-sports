@@ -159,7 +159,7 @@ const SEEDS = +process.argv[2] || 4;
     }
     return same.map(avg);
   }, SEEDS);
-  ok(lv[0] > lv[1] * 1.05 && lv[1] > lv[2] * 1.03, 'race times rank Easy > Club > Hard: ' + lv.map(x => x.toFixed(1)).join(' > '));
+  ok(lv[0] > lv[1] * 1.05 && lv[1] > lv[2] * 1.03 && lv[2] > lv[3] * 1.02, 'race times rank Easy > Medium > Hard > Expert: ' + lv.map(x => x.toFixed(1)).join(' > '));
   console.log('  mean finish times (s):', lv.map(x => x.toFixed(1)).join(' / '));
 
   // ---------- catch-up is mild: racing against a person changes the CPU times by only a few percent

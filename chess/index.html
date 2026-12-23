@@ -737,7 +737,7 @@ void main(){vec2 u=v;for(int i=0;i<2;i++)if(wv[i].w>0.){vec2 q=(v-wv[i].xy)*vec2
 vec3 c=texture(s,u).rgb,B=texture(b,u).rgb;float t=clamp(blur+tilt*smoothstep(.12,.5,abs(v.y-.46)),0.,1.);if(t>0.)c=mix(c,texture(b1,u).rgb,t);c=mix(c,B,bloom+blur*.25);c*=ex*tint;c=tone(c);c=pow(max(c,0.),vec3(1./2.2));
 float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.);vec2 q=(v-.5)*vec2(1.,.92);c*=1.-vig*smoothstep(.12,.62,dot(q,q)*1.9);c=mix(c,flashC,flash);c+=(h1(v*px+fract(T))-.5)/220.;o=vec4(c,1.);}`;
 
-  let full_, lite_, gl = null, cv = null, over = null, W = 1, H = 1, bw = 0, bh = 0, S = null, t = 0, main, dep, sky, down, up, fin, FB = {}, hdr = true, blankT = null;
+  let PA = null, full_, lite_, gl = null, cv = null, over = null, W = 1, H = 1, bw = 0, bh = 0, S = null, t = 0, main, dep, sky, down, up, fin, FB = {}, hdr = true, blankT = null;
   const mats = [], stills = [], live = new Map(), one = new F([0, 0, 1, 1]), waves = [new F(4), new F(4)];
   // ---------- quality. scale: of the canvas's pixels. msaa, size of the sun's shadow map, contact shade, mirror floors, bloom
   const Q = [
@@ -763,7 +763,8 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
     // ---------- things
     mesh(g) {
       const n = g.p.length / 3, a = new F(n * 11); for (let i = 0; i < n; i++) { a.set([g.p[i * 3], g.p[i * 3 + 1], g.p[i * 3 + 2], g.n[i * 3], g.n[i * 3 + 1], g.n[i * 3 + 2], g.u[i * 2], g.u[i * 2 + 1], g.c[i * 3], g.c[i * 3 + 1], g.c[i * 3 + 2]], i * 11); }
-      const vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(g.i), gl.STATIC_DRAW); return { vb, ib, n: g.i.length };
+      const vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(g.i), gl.STATIC_DRAW);
+      const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (let i = 0; i < n * 3; i++) { const v = g.p[i], k = i % 3; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } const c = lo.map((v, k) => (v + hi[k]) / 2); let q = 0; for (let i = 0; i < n; i++) q = Math.max(q, (g.p[i * 3] - c[0]) ** 2 + (g.p[i * 3 + 1] - c[1]) ** 2 + (g.p[i * 3 + 2] - c[2]) ** 2); return { vb, ib, n: g.i.length, c, r: Math.sqrt(q) };
     },
     mat(o) { const m = Object.assign({}, MAT, o); m.c3 = rgb(m.col); m.id = mats.length; if (m.add || m.flat && m.blend) m.cast = 0; mats.push(m); return m; },
     // a picture painted in code: paint(g, w, h) for the colour and height(g, w, h) in greys for the relief (which also moves the shine, see rv). o.clear: keeps see-through parts (for flat signs)
@@ -775,7 +776,9 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
       }; T.paint(); const P = (a, b) => gl.texParameteri(gl.TEXTURE_2D, a, b), R = o.edge ? gl.CLAMP_TO_EDGE : gl.REPEAT; P(gl.TEXTURE_WRAP_S, R); P(gl.TEXTURE_WRAP_T, R); P(gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); P(gl.TEXTURE_MAG_FILTER, gl.LINEAR); const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, me.q > 1 ? 8 : 2); return T;
     },
     // never move. Returns the batch: .on = false hides it, drop(batch) removes it
-    still(mesh, mat, list = [[0, 0, 0]]) { const a = new F(list.length * IN); list.forEach((e, i) => { let m = e, col = null, gl_ = 0, uv = one; if (Array.isArray(e)) { if (e[0] && e[0].length === 12) { m = e[0]; col = e[1]; gl_ = e[2] || 0; if (e[3]) uv = e[3]; } else { X.at(e[0], e[1], e[2]).rz(e[4] || 0); Array.isArray(e[3]) ? X.sc(...e[3]) : X.sc(e[3] == null ? 1 : e[3]); m = X.m; col = e[5]; gl_ = e[6] || 0; } } a.set(m, i * IN); const c = col ? rgb(col) : [1, 1, 1]; a.set([c[0], c[1], c[2], 1 + gl_], i * IN + 12); a.set(uv, i * IN + 16); }); const b = batch(mesh, mat); b.n = list.length; b.on = true; b.a = a; upload(b, a, gl.STATIC_DRAW); stills.push(b); return b; },
+    still(mesh, mat, list = [[0, 0, 0]]) { const a = new F(list.length * IN); list.forEach((e, i) => { let m = e, col = null, gl_ = 0, uv = one; if (Array.isArray(e)) { if (e[0] && e[0].length === 12) { m = e[0]; col = e[1]; gl_ = e[2] || 0; if (e[3]) uv = e[3]; } else { X.at(e[0], e[1], e[2]).rz(e[4] || 0); Array.isArray(e[3]) ? X.sc(...e[3]) : X.sc(e[3] == null ? 1 : e[3]); m = X.m; col = e[5]; gl_ = e[6] || 0; } } a.set(m, i * IN); const c = col ? rgb(col) : [1, 1, 1]; a.set([c[0], c[1], c[2], 1 + gl_], i * IN + 12); a.set(uv, i * IN + 16); }); const b = batch(mesh, mat); b.n = list.length; b.on = true; b.a = a; upload(b, a, gl.STATIC_DRAW); ball(b); stills.push(b); return b; },
+    // many of one thing over a wide place, in blocks of `cell` metres that are left out while nobody can see them, or while they are further off than `far`
+    scatter(mesh, mat, list, cell = 60, far = 0) { const m = new Map(); for (const e of list) { const p = e[0] && e[0].length === 12 ? [e[0][3], e[0][7]] : e, k = Math.floor(p[0] / cell) + ':' + Math.floor(p[1] / cell); m.has(k) ? m.get(k).push(e) : m.set(k, [e]); } return [...m.values()].map(l => { const b = me.still(mesh, mat, l); b.far = far; return b; }); },
     get stills() { return stills; }, lives: () => [...live.values()],
     drop(b) { const i = stills.indexOf(b); if (i >= 0) { stills.splice(i, 1); gl.deleteBuffer(b.b); gl.deleteVertexArray(b.va); } },
     clear() { while (stills.length) me.drop(stills[0]); },
@@ -797,7 +800,7 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
     // ---------- the camera
     look(ex, ey, ez, tx, ty, tz, fov = 35, sx = 0, sy = 0, roll = 0) {
       const E = me.eye; E[0] = ex; E[1] = ey; E[2] = ez; let fx = tx - ex, fy = ty - ey, fz = tz - ez, l = Math.hypot(fx, fy, fz) || 1; fx /= l; fy /= l; fz /= l; let rx = fy, ry = -fx; l = Math.hypot(rx, ry); if (l < 1e-5) { rx = 1; ry = 0; } else { rx /= l; ry /= l; } let ux = ry * fz, uy = -rx * fz, uz = rx * fy - ry * fx, rz = 0; if (roll) { const c = Math.cos(roll), s = Math.sin(roll), a = rx, b = ry; rx = a * c + ux * s; ry = b * c + uy * s; rz = uz * s; ux = ux * c - a * s; uy = uy * c - b * s; uz *= c; }
-      const f = 1 / Math.tan(fov * Math.PI / 360), as = W / H, n = me.near || .1, far = me.far || 400, V = me.V; V.set([rx, ux, -fx, 0, ry, uy, -fy, 0, rz, uz, -fz, 0, -(rx * ex + ry * ey + rz * ez), -(ux * ex + uy * ey + uz * ez), fx * ex + fy * ey + fz * ez, 1]);
+      const f = 1 / Math.tan(fov * Math.PI / 360), as = PA ? PA[2] / PA[3] : W / H, n = me.near || .1, far = me.far || 400, V = me.V; V.set([rx, ux, -fx, 0, ry, uy, -fy, 0, rz, uz, -fz, 0, -(rx * ex + ry * ey + rz * ez), -(ux * ex + uy * ey + uz * ez), fx * ex + fy * ey + fz * ez, 1]);
       PJ.fill(0); PJ[0] = f / as; PJ[5] = f; PJ[8] = -sx; PJ[9] = -sy; PJ[10] = (far + n) / (n - far); PJ[11] = -1; PJ[14] = 2 * far * n / (n - far); mul(me.VP, PJ, V); me.f = f; me.R = [rx, ry, rz]; me.U = [ux, uy, uz]; me.D = [fx, fy, fz]; me.shift = [sx, sy]; me.fov = fov;
     },
     // stands the camera so that all pts [[x, y, z], …] fit in the screen less the margins (CSS px: left, top, right, bottom), looking along pitch (down) and yaw
@@ -807,19 +810,26 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
       for (let i = 0; i < 40; i++) { const d = (lo + hi) / 2; b = bound(d); if (b && b[1] - b[0] <= aw && b[3] - b[2] <= ah) hi = d; else lo = d; } b = bound(hi); const mx = (L - R) / W, my = (B - T) / H; me.look(c[0] - F_[0] * hi, c[1] - F_[1] * hi, c[2] - F_[2] * hi, c[0], c[1], c[2], fov, mx - (b[0] + b[1]) / 2, my - (b[2] + b[3]) / 2); return hi;
     },
     // world to screen (CSS px): SP.x, SP.y, SP.k (px per metre there), SP.ok (in front of the camera)
-    on(x, y, z) { const m = me.VP, w = m[3] * x + m[7] * y + m[11] * z + m[15]; SP.ok = w > .01; SP.x = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * W; SP.y = (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * H; SP.k = me.f * H / 2 / w; return SP; },
+    on(x, y, z) { const m = me.VP, w = m[3] * x + m[7] * y + m[11] * z + m[15]; SP.ok = w > .01; SP.x = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5; SP.y = .5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5; if (PA) { SP.x = PA[0] + SP.x * PA[2]; SP.y = PA[1] + SP.y * PA[3]; SP.k = me.f * PA[3] / 2 / w; } else { SP.x *= W; SP.y *= H; SP.k = me.f * H / 2 / w; } return SP; },
+    // several cameras in one picture (split screen). For each: part(x, y, w, h) in CSS pixels, then look(), then add(box): what casts shadows there. use(i) goes back to one for on().
+    // They last for one draw(), except that on() keeps answering for the last one used. part() alone means the whole picture again
+    cams: [], part(x, y, w, h) { PA = w ? [x, y, w, h] : null; },
+    add(box) { me.cams.push({ V: me.V.slice(), VP: me.VP.slice(), eye: [...me.eye], R: me.R, U: me.U, D: me.D, f: me.f, shift: me.shift, fov: me.fov, PJ: PJ.slice(), PA, box: box || S.box }); },
+    use(i) { const c = me.cams[i]; if (!c) return; me.V.set(c.V); me.VP.set(c.VP); for (let k = 0; k < 3; k++) me.eye[k] = c.eye[k]; me.R = c.R; me.U = c.U; me.D = c.D; me.f = c.f; me.shift = c.shift; me.fov = c.fov; PJ.set(c.PJ); PA = c.PA; S.box = c.box; },
     // screen to the ground at height z: GP.x, GP.y
     ground(px, py, z = 0) { const a = (px / W * 2 - 1 - me.shift[0]) * (W / H) / me.f, b = (1 - py / H * 2 - me.shift[1]) / me.f, d = [0, 1, 2].map(i => me.D[i] + me.R[i] * a + me.U[i] * b), k = (z - me.eye[2]) / (Math.abs(d[2]) < 1e-5 ? -1e-5 : d[2]); GP.x = me.eye[0] + d[0] * k; GP.y = me.eye[1] + d[1] * k; return GP; },
     // a wave through the picture from a place on the screen (CSS px): goals, crashes
     hit(x, y, k = 1) { const w = waves[0][3] > 0 ? waves[1] : waves[0]; w[0] = x / W; w[1] = 1 - y / H; w[2] = .02; w[3] = k; },
     // ---------- one frame
     draw(dt) {
-      if (!me.ready || me.blind) { reset(); return; } t += dt; if (W !== innerWidth || H !== innerHeight) me.resize(); me.pace(dt); const q = Q[me.q]; me.frames++; me.tris = 0; for (const b of live.values()) if (b.n) { if (b.up !== b.cap) { b.up = b.cap; gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferData(gl.ARRAY_BUFFER, b.a.byteLength, gl.DYNAMIC_DRAW); } gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.a, 0, b.n * IN); }
+      if (!me.ready || me.blind) { reset(); me.cams.length = 0; return; } t += dt; if (W !== innerWidth || H !== innerHeight) me.resize(); me.pace(dt); const q = Q[me.q]; me.frames++; me.tris = 0; for (const b of live.values()) if (b.n) { if (b.up !== b.cap) { b.up = b.cap; gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferData(gl.ARRAY_BUFFER, b.a.byteLength, gl.DYNAMIC_DRAW); } gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.a, 0, b.n * IN); }
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+      const cams = me.cams.length; for (let vi = 0; vi < (cams || 1); vi++) { if (cams) me.use(vi);
       sunView(); pass(FB.sun, FB.sunS, FB.sunS); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(dep.p); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); paintAll(dep, SM, 0); gl.disable(gl.POLYGON_OFFSET_FILL);
       if (q.top) { pass(FB.top, q.top, q.top); gl.clear(gl.DEPTH_BUFFER_BIT); paintAll(dep, TM, 0); }
-      const mir = q.mir && S.mirror !== undefined && S.mirror !== null; if (mir) { const z0 = S.mirror, E = me.eye, V = me.V, M = MV; M.set(V); for (let i = 0; i < 3; i++) { M[12 + i] = V[12 + i] + V[8 + i] * 2 * z0; M[8 + i] = -V[8 + i]; } mul(MP, PJ, M); pass(FB.mir, FB.mirW, FB.mirH); gl.clearColor(0, 0, 0, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.frontFace(gl.CW); const e = [E[0], E[1], 2 * z0 - E[2]]; skyPass(MP, e); shaded(MP, e, z0 - .002, 0); gl.frontFace(gl.CCW); gl.bindTexture(gl.TEXTURE_2D, FB.mirT); gl.generateMipmap(gl.TEXTURE_2D); }
-      pass(FB.main, bw, bh); gl.clearColor(0, 0, 0, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); skyPass(me.VP, me.eye); shaded(me.VP, me.eye, -1e6, mir ? 1 : 0); veils();
+      const mir = !cams && q.mir && S.mirror !== undefined && S.mirror !== null; if (mir) { const z0 = S.mirror, E = me.eye, V = me.V, M = MV; M.set(V); for (let i = 0; i < 3; i++) { M[12 + i] = V[12 + i] + V[8 + i] * 2 * z0; M[8 + i] = -V[8 + i]; } mul(MP, PJ, M); pass(FB.mir, FB.mirW, FB.mirH); gl.clearColor(0, 0, 0, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.frontFace(gl.CW); const e = [E[0], E[1], 2 * z0 - E[2]]; skyPass(MP, e); shaded(MP, e, z0 - .002, 0); gl.frontFace(gl.CCW); gl.bindTexture(gl.TEXTURE_2D, FB.mirT); gl.generateMipmap(gl.TEXTURE_2D); }
+      pass(FB.main, bw, bh); if (!vi) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); } if (PA) gl.viewport(Math.round(PA[0] / W * bw), Math.round((H - PA[1] - PA[3]) / H * bh), Math.round(PA[2] / W * bw), Math.round(PA[3] / H * bh)); skyPass(me.VP, me.eye); shaded(me.VP, me.eye, -1e6, mir ? 1 : 0); veils(); gl.enable(gl.CULL_FACE);
+      } if (cams) { gl.viewport(0, 0, bw, bh); me.cams.length = 0; }
       if (q.msaa) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, FB.main); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, FB.res); gl.blitFramebuffer(0, 0, bw, bh, 0, 0, bw, bh, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(FB.va); const B = FB.b; let src = FB.resT, sw = bw, sh = bh;
       if (q.bloom || me.blur > 0) { gl.useProgram(down.p); gl.uniform1i(down.u.s, 0); for (let i = 0; i < B.length; i++) { pass(B[i].f, B[i].w, B[i].h); bind(0, src); gl.uniform2f(down.u.d, 1 / sw, 1 / sh); gl.uniform1f(down.u.cut, i ? 1e4 : 14); gl.drawArrays(gl.TRIANGLES, 0, 3); src = B[i].t; sw = B[i].w; sh = B[i].h; }
@@ -867,23 +877,28 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
     const w = (x1 - x0) / 2, h = (y1 - y0) / 2, k = (z1 - z0) / 2 + .01; TM.set([1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -1 / k, 0, -c[0] / w, -c[1] / h, c[2] / k, 1]); S.tz = [c[2] + k, c[2] - k]; S.pxm = 2 * Math.max(hw, hh) / FB.sunS;
   }
   // depth only. Things that cast nothing are left out
-  function paintAll(P, vp, z) { const u = P.u; gl.useProgram(P.p); gl.uniformMatrix4fv(u.VP, false, vp); gl.uniform1f(u.T, t); gl.uniform1f(u.cheer, me.cheer); gl.uniform1f(u.pull, 0); for (const L of [stills, live.values()]) for (const b of L) { if (!b.on || !b.n || !b.mat.cast || b.mat.blend) continue; b.mat.two ? gl.disable(gl.CULL_FACE) : gl.enable(gl.CULL_FACE); gl.uniform1i(u.K, b.K); gl.uniform1f(u.sway, b.mat.sway); go(b); } }
+  // the ball round everything in a still batch, and whether a camera (or the sun, which only looks sideways) can see it
+  function ball(b) { const a = b.a, [cx, cy, cz] = b.mesh.c, n = b.n, q = []; let x = 0, y = 0, z = 0; for (let i = 0; i < n; i++) { const o = i * IN, p = [0, 4, 8].map(k => a[o + k] * cx + a[o + k + 1] * cy + a[o + k + 2] * cz + a[o + k + 3]); let s = 0; for (let k = 0; k < 3; k++) s = Math.max(s, a[o + k] ** 2 + a[o + 4 + k] ** 2 + a[o + 8 + k] ** 2); p.push(Math.sqrt(s) * b.mesh.r); q.push(p); x += p[0]; y += p[1]; z += p[2]; } x /= n; y /= n; z /= n; let r = 0; for (const p of q) r = Math.max(r, Math.hypot(p[0] - x, p[1] - y, p[2] - z) + p[3]); b.s = [x, y, z, r + (b.mat.kind === 3 ? 1 : 0) + b.mat.sway * 40]; }
+  const FR = new F(24); let frN = 6;
+  function planes(m, n) { frN = n; for (let i = 0; i < n; i++) { const k = i >> 1, s = i & 1 ? -1 : 1, a = m[3] + s * m[k], b = m[7] + s * m[4 + k], c = m[11] + s * m[8 + k], d = m[15] + s * m[12 + k], l = Math.hypot(a, b, c) || 1; FR[i * 4] = a / l; FR[i * 4 + 1] = b / l; FR[i * 4 + 2] = c / l; FR[i * 4 + 3] = d / l; } }
+  const seen = b => { const s = b.s; if (!s) return true; if (b.far) { const E = me.eye; if (Math.hypot(s[0] - E[0], s[1] - E[1], s[2] - E[2]) - s[3] > b.far) return false; } for (let i = 0; i < frN; i++) if (FR[i * 4] * s[0] + FR[i * 4 + 1] * s[1] + FR[i * 4 + 2] * s[2] + FR[i * 4 + 3] < -s[3]) return false; return true; };
+  function paintAll(P, vp, z) { planes(vp, 4); const u = P.u; gl.useProgram(P.p); gl.uniformMatrix4fv(u.VP, false, vp); gl.uniform1f(u.T, t); gl.uniform1f(u.cheer, me.cheer); gl.uniform1f(u.pull, 0); for (const L of [stills, live.values()]) for (const b of L) { if (!b.on || !b.n || !b.mat.cast || b.mat.blend || !seen(b)) continue; b.mat.two ? gl.disable(gl.CULL_FACE) : gl.enable(gl.CULL_FACE); gl.uniform1i(u.K, b.K); gl.uniform1f(u.sway, b.mat.sway); go(b); } }
   const go = b => { gl.bindVertexArray(b.va); gl.drawElementsInstanced(gl.TRIANGLES, b.mesh.n, gl.UNSIGNED_INT, 0, b.n); me.tris += b.mesh.n / 3 * b.n; };
   function air(u) { const f3 = (n, c) => u[n] && gl.uniform3fv(u[n], c); f3('sky', rgb(S.sky)); f3('hor', rgb(S.hor)); f3('gnd', rgb(S.gnd)); f3('sunD', S.sunN); const c = rgb(S.sunC); gl.uniform3f(u.sunC, c[0] * S.sunI, c[1] * S.sunI, c[2] * S.sunI); gl.uniform1f(u.amb, S.amb); if (u.stars) gl.uniform1f(u.stars, S.stars); BX.fill(0); S.bx.slice(0, 4).forEach((b, i) => { BX.set([...b.d, b.w], i * 4); BX.set([...b.r, b.h], 16 + i * 4); BX.set([...b.c, b.k], 32 + i * 4); }); if (u.bxD) { gl.uniform4fv(u.bxD, BX.subarray(0, 16)); gl.uniform4fv(u.bxR, BX.subarray(16, 32)); gl.uniform4fv(u.bxC, BX.subarray(32, 48)); } }
   const BX = new F(48), LP = new F(48);
   function skyPass(vp, eye) { const u = sky.u; gl.useProgram(sky.p); air(u); inv(IVM, vp); gl.uniformMatrix4fv(u.IV, false, IVM); gl.uniform3fv(u.eye, eye); const b = S.back ? rgb(S.back) : [0, 0, 0]; gl.uniform4f(u.back, b[0], b[1], b[2], S.back ? 1 : 0); gl.uniform1f(u.T, t); gl.uniform1f(u.cloud, me.clouds); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(FB.va); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true); }
   let last = -1;
   function shaded(vp, eye, clip, mir) {
-    main = me.q ? full_ || (full_ = prog(VERT, FRAG)) : lite_ || (lite_ = prog(VERT, FRAG.replace('es', 'es\n#define LITE'))); const u = main.u, q = Q[me.q]; gl.useProgram(main.p); last = -1; air(u); gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.SM, false, SM); gl.uniformMatrix4fv(u.TM, false, TM); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.camR, me.R); gl.uniform3fv(u.camU, me.U); gl.uniform1f(u.T, t); gl.uniform1f(u.cheer, me.cheer); gl.uniform1f(u.soft, S.soft * FB.sunS / 1024); gl.uniform1f(u.ao, S.ao); gl.uniform1f(u.aoR, S.aoR); gl.uniform1f(u.aoH, S.aoH); gl.uniform1f(u.shOn, 1); gl.uniform1f(u.topOn, q.top ? 1 : 0); gl.uniform2f(u.topZ, S.tz[0], S.tz[1]); gl.uniform1f(u.mirOn, mir); gl.uniform1f(u.clipZ, clip); gl.uniform2f(u.px, bw, bh);
+    main = me.q ? full_ || (full_ = prog(VERT, FRAG)) : lite_ || (lite_ = prog(VERT, FRAG.replace('es', 'es\n#define LITE'))); const u = main.u, q = Q[me.q]; gl.useProgram(main.p); last = -1; planes(vp, 6); air(u); gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.SM, false, SM); gl.uniformMatrix4fv(u.TM, false, TM); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.camR, me.R); gl.uniform3fv(u.camU, me.U); gl.uniform1f(u.T, t); gl.uniform1f(u.cheer, me.cheer); gl.uniform1f(u.soft, S.soft * FB.sunS / 1024); gl.uniform1f(u.ao, S.ao); gl.uniform1f(u.aoR, S.aoR); gl.uniform1f(u.aoH, S.aoH); gl.uniform1f(u.shOn, 1); gl.uniform1f(u.topOn, q.top ? 1 : 0); gl.uniform2f(u.topZ, S.tz[0], S.tz[1]); gl.uniform1f(u.mirOn, mir); gl.uniform1f(u.clipZ, clip); gl.uniform2f(u.px, bw, bh);
     const f = S.fog; gl.uniform4f(u.fog, f ? f[1] + (me.haze || 0) : 0, f ? f[2] + (me.haze || 0) : 1, 0, f ? (f[3] == null ? 1 : f[3]) : 0); gl.uniform3fv(u.fogC, f ? rgb(f[0]) : [0, 0, 0]); LP.fill(0); S.lamps.slice(0, 6).forEach((l, i) => { LP.set(l.slice(0, 4), i * 4); LP.set([...rgb(l[4]), l[5]], 24 + i * 4); }); gl.uniform4fv(u.lpP, LP.subarray(0, 24)); gl.uniform4fv(u.lpC, LP.subarray(24)); gl.uniform1i(u.tex, 0); gl.uniform1i(u.shd, 1); gl.uniform1i(u.top, 2); gl.uniform1i(u.mir, 3); bind(1, FB.sunT); bind(2, FB.topT); bind(3, mir ? FB.mirT : blankT);
-    const one_ = b => { if (!b.on || !b.n || b.mat.blend || clip > -1e5 && b.mat.mirror) return; dress(b); go(b); }; for (let i = stills.length; i--;) one_(stills[i]); live.forEach(one_);   // last laid first: what covers a floor hides it before it is worked out
+    const one_ = b => { if (!b.on || !b.n || b.mat.blend || clip > -1e5 && b.mat.mirror || !seen(b)) return; dress(b); go(b); }; for (let i = stills.length; i--;) one_(stills[i]); live.forEach(one_);   // last laid first: what covers a floor hides it before it is worked out
   }
   function dress(b) {
     const u = main.u, m = b.mat; gl.uniform1i(u.K, b.K); if (last === m.id) return; last = m.id; m.two ? gl.disable(gl.CULL_FACE) : gl.enable(gl.CULL_FACE); gl.uniform3fv(u.mcol, m.c3); gl.uniform1f(u.rough, m.rough); gl.uniform1f(u.metal, m.metal); gl.uniform1f(u.clear, m.clear); gl.uniform1f(u.sheen, m.sheen); gl.uniform1f(u.skin, m.skin); gl.uniform1f(u.bump, m.bump); gl.uniform1f(u.rv, m.rv); gl.uniform1f(u.mirror, m.mirror); gl.uniform1f(u.glow, m.glow); gl.uniform1f(u.flatK, m.flat); gl.uniform1f(u.water, m.water); gl.uniform1f(u.sway, m.sway); gl.uniform1f(u.pull, m.pull); gl.uniform1f(u.recv, m.recv); gl.uniform1f(u.spc, m.spec);
     gl.uniform2f(u.tile, m.tile, m.tileY || m.tile); gl.uniform1i(u.hasTex, m.tex ? (m.tex.clear ? 2 : 1) : 0); gl.uniform1i(u.Lk, m.kind === 3 ? 0 : m.blend && !m.flat ? 7 : m.kind); bind(0, m.tex ? m.tex.t : blankT);
   }
   // see-through things, after everything solid: first those that cover, then those that add light
-  function veils() { gl.enable(gl.BLEND); gl.depthMask(false); for (let k = 0; k < 2; k++) { gl.blendFunc(gl.ONE, k ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); for (const L of [stills, live.values()]) for (const b of L) { if (!b.on || !b.n || !b.mat.blend || !!b.mat.add !== !!k) continue; b.mat.depth ? gl.enable(gl.DEPTH_TEST) : gl.disable(gl.DEPTH_TEST); dress(b); go(b); } } gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); }
+  function veils() { gl.enable(gl.BLEND); gl.depthMask(false); for (let k = 0; k < 2; k++) { gl.blendFunc(gl.ONE, k ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); for (const L of [stills, live.values()]) for (const b of L) { if (!b.on || !b.n || !b.mat.blend || !!b.mat.add !== !!k || !seen(b)) continue; b.mat.depth ? gl.enable(gl.DEPTH_TEST) : gl.disable(gl.DEPTH_TEST); dress(b); go(b); } } gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); }
   return me;
 })();
 // what shared/core.js and the menus ask of the light in games without a stage
@@ -1354,7 +1369,12 @@ const Cast = (() => {
     for (const [x, y, z, a] of list) { const s = k * (.92 + r() * .16); X.at(x, y, z).rz(a + (r() - .5) * .3).sc(s); base.set(X.m); const m = Float32Array.from(base); (r() < .4 ? A : B).push([m, cols[r() * cols.length | 0]]); C.push([m, skins[r() * skins.length | 0]]); D.push([m, hairs[r() * hairs.length | 0]]); }
     const out = []; if (A.length) out.push(S.still(CM.a, CM.m, A)); if (B.length) out.push(S.still(CM.b, CM.m, B)); out.push(S.still(CM.hd2, CM.s, C), S.still(CM.hr2, CM.m, D)); return out;
   }
-  return { draw, ready, crowd, frame, get mats() { if (!M) build(); return M.K; }, get parts() { if (!M) build(); return M; }, R };
+  // bends the arm of shoulder joint i (6 left, 9 right) so that the hand is at T. (ex, ey, ez): where the elbow points. After Art.solve, before draw. s: the size of the person
+  function reach(J, i, T, ex, ey, ez, s = 1) {
+    const a = i * 3, dx = T[0] - J[a], dy = T[1] - J[a + 1], dz = T[2] - J[a + 2], d = Math.hypot(dx, dy, dz) || 1, U = .3 * s, F = .29 * s, k = Math.max(1, d / (U + F) * 1.001), u = U * k, f = F * k, x = (u * u - f * f + d * d) / (2 * d), h = Math.sqrt(Math.max(0, u * u - x * x)), q = (ex * dx + ey * dy + ez * dz) / (d * d); ex -= dx * q; ey -= dy * q; ez -= dz * q; const l = Math.hypot(ex, ey, ez) || 1;
+    J[a + 3] = J[a] + dx / d * x + ex / l * h; J[a + 4] = J[a + 1] + dy / d * x + ey / l * h; J[a + 5] = J[a + 2] + dz / d * x + ez / l * h; J[a + 6] = T[0]; J[a + 7] = T[1]; J[a + 8] = T[2];
+  }
+  return { draw, ready, crowd, frame, reach, get mats() { if (!M) build(); return M.K; }, get parts() { if (!M) build(); return M; }, R };
 })();
 
 // base.js: Chess on top of shared/core.js: storage, settings, key map, input and the game's sounds
@@ -2205,11 +2225,6 @@ const FOES = [
 // at: where the right hand is. from: where it was when it set out. want: what it does (rest, chin, or the piece it moves)
 const Foe = { f: null, i: -1, at: [0, 0, 0], from: [0, 0, 0], left: [0.2, 0.3, TZ + 0.05], anim: null, t: 0, calm: 0, look: [0, 0], next: 0 };
 const REST = [-0.17, 0.42, TZ + 0.045], REST_L = [0.17, 0.42, TZ + 0.045], SIT = [0.12, 0, 0, 0.1, 0.1, -0.1, 0.1, 0.1, -0.1, 0.3, 0.2, 1.2, -0.2, 0.3, 0.2, 1.2, -0.2, 1, 0, 0], ease3 = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
-// an arm from the shoulder joint i to a place, the elbow out and down
-function reach(J, i, T, out, back = 0.25) {
-  const a = i * 3, dx = T[0] - J[a], dy = T[1] - J[a + 1], dz = T[2] - J[a + 2], d = Math.hypot(dx, dy, dz) || 1, U = 0.3, F = 0.29, k = Math.max(1, d / (U + F) * 1.001), u = U * k, f = F * k, x = (u * u - f * f + d * d) / (2 * d), h = Math.sqrt(Math.max(0, u * u - x * x)); let ex = out, ey = back, ez = -0.85; const q = (ex * dx + ey * dy + ez * dz) / (d * d); ex -= dx * q; ey -= dy * q; ez -= dz * q; const l = Math.hypot(ex, ey, ez) || 1;
-  J[a + 3] = J[a] + dx / d * x + ex / l * h; J[a + 4] = J[a + 1] + dy / d * x + ey / l * h; J[a + 5] = J[a + 2] + dz / d * x + ez / l * h; J[a + 6] = T[0]; J[a + 7] = T[1]; J[a + 8] = T[2];
-}
 // who: 0 to 3 the CPU players, -1 an empty chair. an: the move being made by the other side, or null. mood as in people.js
 function drawFoe(G, who, an, dt, mood) {
   const F = Foe; if (who < 0) { F.i = -1; return; }
@@ -2226,7 +2241,7 @@ function drawFoe(G, who, an, dt, mood) {
   F.pose[0] += (lean - F.pose[0]) * (dt ? 1 : 0); f.mood = mood; f.calm = F.calm; f.x = 0; f.y = SEAT; f.z = -0.42; f.nod = -0.32 + (F.look[1] < -1 ? 0.3 : 0); f.ex = F.look[0]; f.ey = F.look[1]; Art.solve(f, dt, an ? 7 : 4);
   const J = f.J; for (let n = 0; n < 2; n++) { const o = n * 9, t = (14 + n) * 3; J[o + 3] = J[o] * 1.15; J[o + 4] = J[o + 1] - 0.4; J[o + 5] = J[o + 2] - 0.01; J[o + 6] = J[o + 3]; J[o + 7] = J[o + 4] + 0.04; J[o + 8] = 0.09; J[t] = J[o + 6]; J[t + 1] = J[o + 7] - 0.13; J[t + 2] = 0.03; }
   if (!an) { if (chin) T = [J[39] - 0.035, J[40] - 0.13, J[41] - 0.15]; const k = 1 - Math.exp(-dt * e); for (let i = 0; i < 3; i++) F.at[i] += (T[i] - F.at[i]) * k; }
-  reach(J, 9, F.at, chin ? -0.45 : -0.7, chin ? 0.6 : 0.25); reach(J, 6, REST_L, 0.7); Cast.draw(f);
+  Cast.reach(J, 9, F.at, chin ? -0.45 : -0.7, chin ? 0.6 : 0.25, -0.85); Cast.reach(J, 6, REST_L, 0.7, 0.25, -0.85); Cast.draw(f);
 }
 // ---------- a frame
 // a piece moved by hand: reached for, carried from CARRY[0] to CARRY[1] of the time, let go. One moved from this side of the table glides all the time
