@@ -7,6 +7,12 @@ const OUT = { cloud: 0.3, cell: 0.8, wind: 0.08, dust: 0.12, bloom: 0.5, thr: 0.
 const HALL = { beam: [0.34, 0.25, 0.16, 0.2], dust: 0.3, bloom: 0.75, thr: 0.76, sun: [0.7, 1.15], sunC: [1, 0.86, 0.66], relief: 0.85, vig: 1 };
 const ICE = { sat: 1.12, thr: 0.95, bloom: 0.4, lo: [0.88, 0.92, 1.12], hi: [0.99, 1, 1.02], con: 0.35, gloss: [0.24, 1, 0.22, 0.05], vig: 0.95 };
 const NEON = { bloom: 1.05, thr: 0.62, relief: 0.8, lo: [0.9, 0.84, 1.16], sat: 1.16, vig: 1.05, dust: 0.35, sunC: [0.8, 0.7, 1] };
+// the menus of each game in the colour of its place: [hue in degrees, strength from 0 to 1]. shared/pack.js turns the violet of shared/ui.css to it
+const TONE = {
+  airhockey: [262, 1], icehockey: [216, 0.95], basketball: [186, 0.85], dodgeball: [322, 0.6], sumo: [6, 0.75], football: [24, 0.8], frisbee: [140, 0.6], volleyball: [194, 0.95], courts: [160, 0.65], 'sevens-rush': [226, 0.6],
+  tabletennis: [14, 0.65], pool: [158, 0.8], curling: [206, 0.5], pinball: [342, 0.85], bowling: [178, 0.8], chess: [128, 0.45], golf: [300, 0.5], racing: [230, 0.35], carfootball: [204, 0.6], bumper: [352, 0.85],
+  skiing: [210, 0.8], waterslides: [170, 0.85], athletics: [18, 0.5], discgolf: [152, 0.7], wordbomb: [262, 1], wikirace: [262, 1], world: [262, 1],
+};
 module.exports = {
   'sevens-rush': { ...OUT, c: ['#fff27a', '#ff7a3a'] }, bowling: { ...NEON, bloom: 0.85, gloss: [0.42, 1, 0.34, 0.05], c: ['#ffe08a', '#ff5a3a'] },
   courts: { ...OUT, c: ['#ffe14a', '#ff4a8a'] }, tennis: { cloud: 0.24, cell: 0.85, wind: 0.09, c: ['#f4ff6a', '#4ac83a'] }, badminton: { ...HALL, cloud: 0, beam: [0.26, 0.2, 0.05, 0.13], lamp: [4, 1, 0.1, 1.5], c: ['#ffd0f0', '#ff4a8a'] },
@@ -24,3 +30,4 @@ module.exports = {
   wikirace: { win: 0.42, pane: [0.34, 0.3, 0.3, 0.42], dust: 0.5, bloom: 0.3, thr: 0.95, relief: 0.5, sun: [0.3, 1.1], sunC: [1, 0.86, 0.62], vig: 0.8, c: ['#fff4d8', '#3aa8a0'] },
   world: { ...OUT, cloud: 0.3, cell: 0.8, wind: 0.08, dust: 0.2, relief: 1, shake: 0, c: ['#ffd23f', '#ff6b4a'] },
 };
+for (const k in TONE) module.exports[k].tone = TONE[k];

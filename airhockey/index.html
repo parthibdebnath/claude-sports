@@ -160,7 +160,7 @@ kbd.tk{height:34px;border-radius:17px;padding:0 13px;background:radial-gradient(
 @media (max-width:760px){.coach-mid{grid-template-columns:minmax(0,1fr);gap:16px}.coach-mid section:last-child{order:-1}.coach-top p{max-width:78%}.ctl .caps{flex-basis:42%}.chip:nth-child(n+4){display:none}}
 @media (max-height:480px){.coach-top{min-height:0}.coach-top>div{padding:9px 18px 7px}.coach-top small{display:none}.coach-top h2{font-size:24px}.coach-top p{margin:3px 0 0;font-size:13.5px;line-height:1.3;max-width:76%}.coach-mid{padding:8px 18px 0;gap:4px 20px}.coach-mid h3{margin:0 0 5px;font-size:14px}.coach-mid ol li,.ctl li{font-size:12.5px;line-height:1.28}.coach-mid ol,.coach-mid ul{gap:5px}.coach-end{padding:5px 18px 7px}.coach-go{font-size:15px;padding:7px 28px}.title-wrap .tag{margin:10px 0 16px}}
 @media (prefers-reduced-motion:reduce){.logo span,.title *,.coach,.coach-card,.coach-bar,.medal-toast,.burst u,.side .list>button,.trow{animation:none!important}}
-.title-wrap{max-width:none}.title-wrap .logo{font-size:clamp(52px,min(12vw,24vh),156px)}
+.title .logo.two{font-size:clamp(44px,min(11vw,19vh),132px)}.title-wrap{max-width:none}.title-wrap .logo{font-size:clamp(52px,min(12vw,24vh),156px)}
 .coach-extra{padding:6px 24px 4px}.coach-extra table{width:100%}
 
 :root{--c1:#8affff;--c2:#ff3ad0}
@@ -646,7 +646,7 @@ const Stage = (() => {
     bloom: .09, exp: 1, con: 1.05, sat: 1.08, vig: .24, tint: [1, 1, 1], stars: 0, tilt: 0,
   };
   // ---------- a material
-  const MAT = { col: '#fff', rough: .55, metal: 0, clear: 0, sheen: 0, skin: 0, tex: null, bump: 0, rv: 0, tile: 1, tileY: 0, mirror: 0, glow: 0, flat: 0, blend: 0, add: 0, water: 0, cast: 1, recv: 1, two: 0, kind: 0, pull: 0, sway: 0, depth: 1, spec: 1 };
+  const MAT = { col: '#fff', rough: .55, metal: 0, clear: 0, sheen: 0, skin: 0, tex: null, bump: 0, rv: 0, tile: 1, tileY: 0, mirror: 0, glow: 0, flat: 0, blend: 0, add: 0, water: 0, run: 0, cast: 1, recv: 1, two: 0, kind: 0, pull: 0, sway: 0, depth: 1, spec: 1 };
   const VERT = `#version 300 es
 precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;layout(location=3)in vec3 aC;
 layout(location=4)in vec4 i0;layout(location=5)in vec4 i1;layout(location=6)in vec4 i2;layout(location=7)in vec4 iC;layout(location=8)in vec4 iU;
@@ -671,7 +671,7 @@ for(int i=0;i<4;i++){if(bxC[i].w<=0.)continue;float k=dot(d,bxD[i].xyz);if(k<=.0
 return c;}`;
   const FRAG = `#version 300 es
 precision highp float;precision highp sampler2DShadow;in vec3 vP,vN;in vec2 vU;in vec4 vC;layout(location=0)out vec4 o;
-uniform sampler2D tex,mir,top;uniform sampler2DShadow shd;uniform mat4 SM,TM;uniform vec3 eye,mcol,fogC;uniform vec2 px,topZ;uniform vec4 fog;uniform float T,rough,metal,clear,sheen,skin,bump,rv,mirror,glow,flatK,water,soft,ao,aoR,aoH,shOn,topOn,mirOn,recv,spc;uniform vec2 tile;uniform int hasTex,Lk;uniform vec4 lpP[6],lpC[6];uniform float clipZ;
+uniform sampler2D tex,mir,top;uniform sampler2DShadow shd;uniform mat4 SM,TM;uniform vec3 eye,mcol,fogC;uniform vec2 px,topZ;uniform vec4 fog;uniform float T,rough,metal,clear,sheen,skin,bump,rv,mirror,glow,flatK,water,run,soft,ao,aoR,aoH,shOn,topOn,mirOn,recv,spc;uniform vec2 tile;uniform int hasTex,Lk;uniform vec4 lpP[6],lpC[6];uniform float clipZ;
 ${NOISE}
 ${ENV}
 float shade(vec3 p,vec3 n,float nl){if(shOn<.5||recv<.5)return 1.;vec4 q=SM*vec4(p+n*(.012+.03*(1.-nl))*soft,1.);q.xyz=q.xyz*.5+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.)return 1.;vec2 t=soft/vec2(textureSize(shd,0));float s=0.,a=h1(gl_FragCoord.xy)*6.28,c=cos(a),e=sin(a);mat2 R=mat2(c,e,-e,c);q.z-=.0006;
@@ -680,7 +680,7 @@ return texture(shd,q.xyz);
 #endif
 s+=texture(shd,vec3(q.xy+R*vec2(.2,.1)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-.7,.4)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(.6,-.8)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(.9,.7)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-.3,-1.1)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-1.3,-.4)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-.2,1.4)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(1.5,-.1)*t,q.z));return s*.125;}
 float roof(vec3 p,vec3 n){if(topOn<.5||recv<.5)return 1.;vec4 q=TM*vec4(p,1.);vec2 u=q.xy*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 1.;vec2 r=aoR*vec2(TM[0][0],TM[1][1])*.5;float a=h1(gl_FragCoord.yx+3.)*6.28,s=0.;for(int i=0;i<10;i++){float f=float(i)+.5,g=sqrt(f/10.),b=a+f*2.4;float z=mix(topZ.x,topZ.y,texture(top,u+vec2(cos(b),sin(b))*g*r).r),d=z-p.z-.015;s+=step(0.,d)*(1.-smoothstep(0.,aoH,d))*(1.15-g*.6);}return 1.-ao*clamp(s*.125,0.,1.)*clamp(n.z*.7+.5,0.,1.);}
-void main(){if(vP.z<clipZ)discard;vec2 uv=vU*tile;vec4 t=hasTex==1?texture(tex,uv):vec4(1.,1.,1.,.5);vec3 c=mcol*vC.rgb;if(hasTex==1)c*=t.rgb;float ta=1.;if(hasTex==2){vec4 q=texture(tex,uv);ta=q.a;if(ta<.01)discard;if(flatK<.5)c*=q.rgb;}
+void main(){if(vP.z<clipZ)discard;vec2 uv=vU*tile;if(run!=0.)uv.y-=fract(T*run);vec4 t=hasTex==1?texture(tex,uv):vec4(1.,1.,1.,.5);vec3 c=mcol*vC.rgb;if(hasTex==1)c*=t.rgb;float ta=1.;if(hasTex==2){vec4 q=texture(tex,uv);ta=q.a;if(ta<.01)discard;if(flatK<.5)c*=q.rgb;}
 if(flatK>.5){float a=vC.a*(hasTex==2?texture(tex,uv).a:1.);if(hasTex==2)c*=texture(tex,uv).rgb;if(Lk==4)a*=pow(max(0.,1.-length(vU*2.-1.)),1.4);else if(Lk==6)a*=smoothstep(0.,.35,vU.x)*smoothstep(0.,.5,1.-abs(vU.y*2.-1.));if(a<.004)discard;vec3 f=c*(1.+glow);if(fog.w>0.)f=mix(f,fogC,smoothstep(fog.x,fog.y,distance(eye,vP))*(1.-glow*.2));o=vec4(f*a,Lk==4&&glow<0.?0.:a);return;}
 vec3 V=normalize(eye-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;float R=rough;
 if(hasTex==1&&bump!=0.){vec2 du=dFdx(uv),dv=dFdy(uv);float h=t.a,hx=texture(tex,uv+du).a-h,hy=texture(tex,uv+dv).a-h;vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,N),r2=cross(N,sx);float dt=dot(sx,r1);vec3 g=sign(dt)*(hx*r1+hy*r2)*bump;g=abs(dt)*N-g;float gl=length(g);if(gl>1e-14&&gl<1e6)N=g/gl;}
@@ -721,7 +721,7 @@ void main(){vec2 u=v;for(int i=0;i<2;i++)if(wv[i].w>0.){vec2 q=(v-wv[i].xy)*vec2
 vec3 c=texture(s,u).rgb,B=texture(b,u).rgb;float t=clamp(blur+tilt*smoothstep(.12,.5,abs(v.y-.46)),0.,1.);if(t>0.)c=mix(c,texture(b1,u).rgb,t);c=mix(c,B,bloom+blur*.25);c*=ex*tint;c=tone(c);c=pow(max(c,0.),vec3(1./2.2));
 float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.);vec2 q=(v-.5)*vec2(1.,.92);c*=1.-vig*smoothstep(.12,.62,dot(q,q)*1.9);c=mix(c,flashC,flash);c+=(h1(v*px+fract(T))-.5)/220.;o=vec4(c,1.);}`;
 
-  let full_, lite_, gl = null, cv = null, over = null, W = 1, H = 1, bw = 0, bh = 0, S = null, t = 0, main, dep, sky, down, up, fin, FB = {}, hdr = true, blankT = null;
+  let PA = null, full_, lite_, gl = null, cv = null, over = null, W = 1, H = 1, bw = 0, bh = 0, S = null, t = 0, main, dep, sky, down, up, fin, FB = {}, hdr = true, blankT = null;
   const mats = [], stills = [], live = new Map(), one = new F([0, 0, 1, 1]), waves = [new F(4), new F(4)];
   // ---------- quality. scale: of the canvas's pixels. msaa, size of the sun's shadow map, contact shade, mirror floors, bloom
   const Q = [
@@ -747,7 +747,8 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
     // ---------- things
     mesh(g) {
       const n = g.p.length / 3, a = new F(n * 11); for (let i = 0; i < n; i++) { a.set([g.p[i * 3], g.p[i * 3 + 1], g.p[i * 3 + 2], g.n[i * 3], g.n[i * 3 + 1], g.n[i * 3 + 2], g.u[i * 2], g.u[i * 2 + 1], g.c[i * 3], g.c[i * 3 + 1], g.c[i * 3 + 2]], i * 11); }
-      const vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(g.i), gl.STATIC_DRAW); return { vb, ib, n: g.i.length };
+      const vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(g.i), gl.STATIC_DRAW);
+      const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (let i = 0; i < n * 3; i++) { const v = g.p[i], k = i % 3; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } const c = lo.map((v, k) => (v + hi[k]) / 2); let q = 0; for (let i = 0; i < n; i++) q = Math.max(q, (g.p[i * 3] - c[0]) ** 2 + (g.p[i * 3 + 1] - c[1]) ** 2 + (g.p[i * 3 + 2] - c[2]) ** 2); return { vb, ib, n: g.i.length, c, r: Math.sqrt(q) };
     },
     mat(o) { const m = Object.assign({}, MAT, o); m.c3 = rgb(m.col); m.id = mats.length; if (m.add || m.flat && m.blend) m.cast = 0; mats.push(m); return m; },
     // a picture painted in code: paint(g, w, h) for the colour and height(g, w, h) in greys for the relief (which also moves the shine, see rv). o.clear: keeps see-through parts (for flat signs)
@@ -759,7 +760,9 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
       }; T.paint(); const P = (a, b) => gl.texParameteri(gl.TEXTURE_2D, a, b), R = o.edge ? gl.CLAMP_TO_EDGE : gl.REPEAT; P(gl.TEXTURE_WRAP_S, R); P(gl.TEXTURE_WRAP_T, R); P(gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); P(gl.TEXTURE_MAG_FILTER, gl.LINEAR); const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, me.q > 1 ? 8 : 2); return T;
     },
     // never move. Returns the batch: .on = false hides it, drop(batch) removes it
-    still(mesh, mat, list = [[0, 0, 0]]) { const a = new F(list.length * IN); list.forEach((e, i) => { let m = e, col = null, gl_ = 0, uv = one; if (Array.isArray(e)) { if (e[0] && e[0].length === 12) { m = e[0]; col = e[1]; gl_ = e[2] || 0; if (e[3]) uv = e[3]; } else { X.at(e[0], e[1], e[2]).rz(e[4] || 0); Array.isArray(e[3]) ? X.sc(...e[3]) : X.sc(e[3] == null ? 1 : e[3]); m = X.m; col = e[5]; gl_ = e[6] || 0; } } a.set(m, i * IN); const c = col ? rgb(col) : [1, 1, 1]; a.set([c[0], c[1], c[2], 1 + gl_], i * IN + 12); a.set(uv, i * IN + 16); }); const b = batch(mesh, mat); b.n = list.length; b.on = true; b.a = a; upload(b, a, gl.STATIC_DRAW); stills.push(b); return b; },
+    still(mesh, mat, list = [[0, 0, 0]]) { const a = new F(list.length * IN); list.forEach((e, i) => { let m = e, col = null, gl_ = 0, uv = one; if (Array.isArray(e)) { if (e[0] && e[0].length === 12) { m = e[0]; col = e[1]; gl_ = e[2] || 0; if (e[3]) uv = e[3]; } else { X.at(e[0], e[1], e[2]).rz(e[4] || 0); Array.isArray(e[3]) ? X.sc(...e[3]) : X.sc(e[3] == null ? 1 : e[3]); m = X.m; col = e[5]; gl_ = e[6] || 0; } } a.set(m, i * IN); const c = col ? rgb(col) : [1, 1, 1]; a.set([c[0], c[1], c[2], 1 + gl_], i * IN + 12); a.set(uv, i * IN + 16); }); const b = batch(mesh, mat); b.n = list.length; b.on = true; b.a = a; upload(b, a, gl.STATIC_DRAW); ball(b); stills.push(b); return b; },
+    // many of one thing over a wide place, in blocks of `cell` metres that are left out while nobody can see them, or while they are further off than `far`
+    scatter(mesh, mat, list, cell = 60, far = 0) { const m = new Map(); for (const e of list) { const p = e[0] && e[0].length === 12 ? [e[0][3], e[0][7]] : e, k = Math.floor(p[0] / cell) + ':' + Math.floor(p[1] / cell); m.has(k) ? m.get(k).push(e) : m.set(k, [e]); } return [...m.values()].map(l => { const b = me.still(mesh, mat, l); b.far = far; return b; }); },
     get stills() { return stills; }, lives: () => [...live.values()],
     drop(b) { const i = stills.indexOf(b); if (i >= 0) { stills.splice(i, 1); gl.deleteBuffer(b.b); gl.deleteVertexArray(b.va); } },
     clear() { while (stills.length) me.drop(stills[0]); },
@@ -781,7 +784,7 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
     // ---------- the camera
     look(ex, ey, ez, tx, ty, tz, fov = 35, sx = 0, sy = 0, roll = 0) {
       const E = me.eye; E[0] = ex; E[1] = ey; E[2] = ez; let fx = tx - ex, fy = ty - ey, fz = tz - ez, l = Math.hypot(fx, fy, fz) || 1; fx /= l; fy /= l; fz /= l; let rx = fy, ry = -fx; l = Math.hypot(rx, ry); if (l < 1e-5) { rx = 1; ry = 0; } else { rx /= l; ry /= l; } let ux = ry * fz, uy = -rx * fz, uz = rx * fy - ry * fx, rz = 0; if (roll) { const c = Math.cos(roll), s = Math.sin(roll), a = rx, b = ry; rx = a * c + ux * s; ry = b * c + uy * s; rz = uz * s; ux = ux * c - a * s; uy = uy * c - b * s; uz *= c; }
-      const f = 1 / Math.tan(fov * Math.PI / 360), as = W / H, n = me.near || .1, far = me.far || 400, V = me.V; V.set([rx, ux, -fx, 0, ry, uy, -fy, 0, rz, uz, -fz, 0, -(rx * ex + ry * ey + rz * ez), -(ux * ex + uy * ey + uz * ez), fx * ex + fy * ey + fz * ez, 1]);
+      const f = 1 / Math.tan(fov * Math.PI / 360), as = PA ? PA[2] / PA[3] : W / H, n = me.near || .1, far = me.far || 400, V = me.V; V.set([rx, ux, -fx, 0, ry, uy, -fy, 0, rz, uz, -fz, 0, -(rx * ex + ry * ey + rz * ez), -(ux * ex + uy * ey + uz * ez), fx * ex + fy * ey + fz * ez, 1]);
       PJ.fill(0); PJ[0] = f / as; PJ[5] = f; PJ[8] = -sx; PJ[9] = -sy; PJ[10] = (far + n) / (n - far); PJ[11] = -1; PJ[14] = 2 * far * n / (n - far); mul(me.VP, PJ, V); me.f = f; me.R = [rx, ry, rz]; me.U = [ux, uy, uz]; me.D = [fx, fy, fz]; me.shift = [sx, sy]; me.fov = fov;
     },
     // stands the camera so that all pts [[x, y, z], …] fit in the screen less the margins (CSS px: left, top, right, bottom), looking along pitch (down) and yaw
@@ -791,19 +794,26 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
       for (let i = 0; i < 40; i++) { const d = (lo + hi) / 2; b = bound(d); if (b && b[1] - b[0] <= aw && b[3] - b[2] <= ah) hi = d; else lo = d; } b = bound(hi); const mx = (L - R) / W, my = (B - T) / H; me.look(c[0] - F_[0] * hi, c[1] - F_[1] * hi, c[2] - F_[2] * hi, c[0], c[1], c[2], fov, mx - (b[0] + b[1]) / 2, my - (b[2] + b[3]) / 2); return hi;
     },
     // world to screen (CSS px): SP.x, SP.y, SP.k (px per metre there), SP.ok (in front of the camera)
-    on(x, y, z) { const m = me.VP, w = m[3] * x + m[7] * y + m[11] * z + m[15]; SP.ok = w > .01; SP.x = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * W; SP.y = (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * H; SP.k = me.f * H / 2 / w; return SP; },
+    on(x, y, z) { const m = me.VP, w = m[3] * x + m[7] * y + m[11] * z + m[15]; SP.ok = w > .01; SP.x = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5; SP.y = .5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5; if (PA) { SP.x = PA[0] + SP.x * PA[2]; SP.y = PA[1] + SP.y * PA[3]; SP.k = me.f * PA[3] / 2 / w; } else { SP.x *= W; SP.y *= H; SP.k = me.f * H / 2 / w; } return SP; },
+    // several cameras in one picture (split screen). For each: part(x, y, w, h) in CSS pixels, then look(), then add(box): what casts shadows there. use(i) goes back to one for on().
+    // They last for one draw(), except that on() keeps answering for the last one used. part() alone means the whole picture again
+    cams: [], part(x, y, w, h) { PA = w ? [x, y, w, h] : null; },
+    add(box) { me.cams.push({ V: me.V.slice(), VP: me.VP.slice(), eye: [...me.eye], R: me.R, U: me.U, D: me.D, f: me.f, shift: me.shift, fov: me.fov, PJ: PJ.slice(), PA, box: box || S.box }); },
+    use(i) { const c = me.cams[i]; if (!c) return; me.V.set(c.V); me.VP.set(c.VP); for (let k = 0; k < 3; k++) me.eye[k] = c.eye[k]; me.R = c.R; me.U = c.U; me.D = c.D; me.f = c.f; me.shift = c.shift; me.fov = c.fov; PJ.set(c.PJ); PA = c.PA; S.box = c.box; },
     // screen to the ground at height z: GP.x, GP.y
     ground(px, py, z = 0) { const a = (px / W * 2 - 1 - me.shift[0]) * (W / H) / me.f, b = (1 - py / H * 2 - me.shift[1]) / me.f, d = [0, 1, 2].map(i => me.D[i] + me.R[i] * a + me.U[i] * b), k = (z - me.eye[2]) / (Math.abs(d[2]) < 1e-5 ? -1e-5 : d[2]); GP.x = me.eye[0] + d[0] * k; GP.y = me.eye[1] + d[1] * k; return GP; },
     // a wave through the picture from a place on the screen (CSS px): goals, crashes
     hit(x, y, k = 1) { const w = waves[0][3] > 0 ? waves[1] : waves[0]; w[0] = x / W; w[1] = 1 - y / H; w[2] = .02; w[3] = k; },
     // ---------- one frame
     draw(dt) {
-      if (!me.ready || me.blind) { reset(); return; } t += dt; if (W !== innerWidth || H !== innerHeight) me.resize(); me.pace(dt); const q = Q[me.q]; me.frames++; me.tris = 0; for (const b of live.values()) if (b.n) { if (b.up !== b.cap) { b.up = b.cap; gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferData(gl.ARRAY_BUFFER, b.a.byteLength, gl.DYNAMIC_DRAW); } gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.a, 0, b.n * IN); }
+      if (!me.ready || me.blind) { reset(); me.cams.length = 0; return; } t += dt; if (W !== innerWidth || H !== innerHeight) me.resize(); me.pace(dt); const q = Q[me.q]; me.frames++; me.tris = 0; for (const b of live.values()) if (b.n) { if (b.up !== b.cap) { b.up = b.cap; gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferData(gl.ARRAY_BUFFER, b.a.byteLength, gl.DYNAMIC_DRAW); } gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.a, 0, b.n * IN); }
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+      const cams = me.cams.length; for (let vi = 0; vi < (cams || 1); vi++) { if (cams) me.use(vi);
       sunView(); pass(FB.sun, FB.sunS, FB.sunS); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(dep.p); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); paintAll(dep, SM, 0); gl.disable(gl.POLYGON_OFFSET_FILL);
       if (q.top) { pass(FB.top, q.top, q.top); gl.clear(gl.DEPTH_BUFFER_BIT); paintAll(dep, TM, 0); }
-      const mir = q.mir && S.mirror !== undefined && S.mirror !== null; if (mir) { const z0 = S.mirror, E = me.eye, V = me.V, M = MV; M.set(V); for (let i = 0; i < 3; i++) { M[12 + i] = V[12 + i] + V[8 + i] * 2 * z0; M[8 + i] = -V[8 + i]; } mul(MP, PJ, M); pass(FB.mir, FB.mirW, FB.mirH); gl.clearColor(0, 0, 0, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.frontFace(gl.CW); const e = [E[0], E[1], 2 * z0 - E[2]]; skyPass(MP, e); shaded(MP, e, z0 - .002, 0); gl.frontFace(gl.CCW); gl.bindTexture(gl.TEXTURE_2D, FB.mirT); gl.generateMipmap(gl.TEXTURE_2D); }
-      pass(FB.main, bw, bh); gl.clearColor(0, 0, 0, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); skyPass(me.VP, me.eye); shaded(me.VP, me.eye, -1e6, mir ? 1 : 0); veils();
+      const mir = !cams && q.mir && S.mirror !== undefined && S.mirror !== null; if (mir) { const z0 = S.mirror, E = me.eye, V = me.V, M = MV; M.set(V); for (let i = 0; i < 3; i++) { M[12 + i] = V[12 + i] + V[8 + i] * 2 * z0; M[8 + i] = -V[8 + i]; } mul(MP, PJ, M); pass(FB.mir, FB.mirW, FB.mirH); gl.clearColor(0, 0, 0, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.frontFace(gl.CW); const e = [E[0], E[1], 2 * z0 - E[2]]; skyPass(MP, e); shaded(MP, e, z0 - .002, 0); gl.frontFace(gl.CCW); gl.bindTexture(gl.TEXTURE_2D, FB.mirT); gl.generateMipmap(gl.TEXTURE_2D); }
+      pass(FB.main, bw, bh); if (!vi) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); } if (PA) gl.viewport(Math.round(PA[0] / W * bw), Math.round((H - PA[1] - PA[3]) / H * bh), Math.round(PA[2] / W * bw), Math.round(PA[3] / H * bh)); skyPass(me.VP, me.eye); shaded(me.VP, me.eye, -1e6, mir ? 1 : 0); veils(); gl.enable(gl.CULL_FACE);
+      } if (cams) { gl.viewport(0, 0, bw, bh); me.cams.length = 0; }
       if (q.msaa) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, FB.main); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, FB.res); gl.blitFramebuffer(0, 0, bw, bh, 0, 0, bw, bh, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(FB.va); const B = FB.b; let src = FB.resT, sw = bw, sh = bh;
       if (q.bloom || me.blur > 0) { gl.useProgram(down.p); gl.uniform1i(down.u.s, 0); for (let i = 0; i < B.length; i++) { pass(B[i].f, B[i].w, B[i].h); bind(0, src); gl.uniform2f(down.u.d, 1 / sw, 1 / sh); gl.uniform1f(down.u.cut, i ? 1e4 : 14); gl.drawArrays(gl.TRIANGLES, 0, 3); src = B[i].t; sw = B[i].w; sh = B[i].h; }
@@ -851,23 +861,28 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
     const w = (x1 - x0) / 2, h = (y1 - y0) / 2, k = (z1 - z0) / 2 + .01; TM.set([1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -1 / k, 0, -c[0] / w, -c[1] / h, c[2] / k, 1]); S.tz = [c[2] + k, c[2] - k]; S.pxm = 2 * Math.max(hw, hh) / FB.sunS;
   }
   // depth only. Things that cast nothing are left out
-  function paintAll(P, vp, z) { const u = P.u; gl.useProgram(P.p); gl.uniformMatrix4fv(u.VP, false, vp); gl.uniform1f(u.T, t); gl.uniform1f(u.cheer, me.cheer); gl.uniform1f(u.pull, 0); for (const L of [stills, live.values()]) for (const b of L) { if (!b.on || !b.n || !b.mat.cast || b.mat.blend) continue; b.mat.two ? gl.disable(gl.CULL_FACE) : gl.enable(gl.CULL_FACE); gl.uniform1i(u.K, b.K); gl.uniform1f(u.sway, b.mat.sway); go(b); } }
+  // the ball round everything in a still batch, and whether a camera (or the sun, which only looks sideways) can see it
+  function ball(b) { const a = b.a, [cx, cy, cz] = b.mesh.c, n = b.n, q = []; let x = 0, y = 0, z = 0; for (let i = 0; i < n; i++) { const o = i * IN, p = [0, 4, 8].map(k => a[o + k] * cx + a[o + k + 1] * cy + a[o + k + 2] * cz + a[o + k + 3]); let s = 0; for (let k = 0; k < 3; k++) s = Math.max(s, a[o + k] ** 2 + a[o + 4 + k] ** 2 + a[o + 8 + k] ** 2); p.push(Math.sqrt(s) * b.mesh.r); q.push(p); x += p[0]; y += p[1]; z += p[2]; } x /= n; y /= n; z /= n; let r = 0; for (const p of q) r = Math.max(r, Math.hypot(p[0] - x, p[1] - y, p[2] - z) + p[3]); b.s = [x, y, z, r + (b.mat.kind === 3 ? 1 : 0) + b.mat.sway * 40]; }
+  const FR = new F(24); let frN = 6;
+  function planes(m, n) { frN = n; for (let i = 0; i < n; i++) { const k = i >> 1, s = i & 1 ? -1 : 1, a = m[3] + s * m[k], b = m[7] + s * m[4 + k], c = m[11] + s * m[8 + k], d = m[15] + s * m[12 + k], l = Math.hypot(a, b, c) || 1; FR[i * 4] = a / l; FR[i * 4 + 1] = b / l; FR[i * 4 + 2] = c / l; FR[i * 4 + 3] = d / l; } }
+  const seen = b => { const s = b.s; if (!s) return true; if (b.far) { const E = me.eye; if (Math.hypot(s[0] - E[0], s[1] - E[1], s[2] - E[2]) - s[3] > b.far) return false; } for (let i = 0; i < frN; i++) if (FR[i * 4] * s[0] + FR[i * 4 + 1] * s[1] + FR[i * 4 + 2] * s[2] + FR[i * 4 + 3] < -s[3]) return false; return true; };
+  function paintAll(P, vp, z) { planes(vp, 4); const u = P.u; gl.useProgram(P.p); gl.uniformMatrix4fv(u.VP, false, vp); gl.uniform1f(u.T, t); gl.uniform1f(u.cheer, me.cheer); gl.uniform1f(u.pull, 0); for (const L of [stills, live.values()]) for (const b of L) { if (!b.on || !b.n || !b.mat.cast || b.mat.blend || !seen(b)) continue; b.mat.two ? gl.disable(gl.CULL_FACE) : gl.enable(gl.CULL_FACE); gl.uniform1i(u.K, b.K); gl.uniform1f(u.sway, b.mat.sway); go(b); } }
   const go = b => { gl.bindVertexArray(b.va); gl.drawElementsInstanced(gl.TRIANGLES, b.mesh.n, gl.UNSIGNED_INT, 0, b.n); me.tris += b.mesh.n / 3 * b.n; };
   function air(u) { const f3 = (n, c) => u[n] && gl.uniform3fv(u[n], c); f3('sky', rgb(S.sky)); f3('hor', rgb(S.hor)); f3('gnd', rgb(S.gnd)); f3('sunD', S.sunN); const c = rgb(S.sunC); gl.uniform3f(u.sunC, c[0] * S.sunI, c[1] * S.sunI, c[2] * S.sunI); gl.uniform1f(u.amb, S.amb); if (u.stars) gl.uniform1f(u.stars, S.stars); BX.fill(0); S.bx.slice(0, 4).forEach((b, i) => { BX.set([...b.d, b.w], i * 4); BX.set([...b.r, b.h], 16 + i * 4); BX.set([...b.c, b.k], 32 + i * 4); }); if (u.bxD) { gl.uniform4fv(u.bxD, BX.subarray(0, 16)); gl.uniform4fv(u.bxR, BX.subarray(16, 32)); gl.uniform4fv(u.bxC, BX.subarray(32, 48)); } }
   const BX = new F(48), LP = new F(48);
   function skyPass(vp, eye) { const u = sky.u; gl.useProgram(sky.p); air(u); inv(IVM, vp); gl.uniformMatrix4fv(u.IV, false, IVM); gl.uniform3fv(u.eye, eye); const b = S.back ? rgb(S.back) : [0, 0, 0]; gl.uniform4f(u.back, b[0], b[1], b[2], S.back ? 1 : 0); gl.uniform1f(u.T, t); gl.uniform1f(u.cloud, me.clouds); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(FB.va); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true); }
   let last = -1;
   function shaded(vp, eye, clip, mir) {
-    main = me.q ? full_ || (full_ = prog(VERT, FRAG)) : lite_ || (lite_ = prog(VERT, FRAG.replace('es', 'es\n#define LITE'))); const u = main.u, q = Q[me.q]; gl.useProgram(main.p); last = -1; air(u); gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.SM, false, SM); gl.uniformMatrix4fv(u.TM, false, TM); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.camR, me.R); gl.uniform3fv(u.camU, me.U); gl.uniform1f(u.T, t); gl.uniform1f(u.cheer, me.cheer); gl.uniform1f(u.soft, S.soft * FB.sunS / 1024); gl.uniform1f(u.ao, S.ao); gl.uniform1f(u.aoR, S.aoR); gl.uniform1f(u.aoH, S.aoH); gl.uniform1f(u.shOn, 1); gl.uniform1f(u.topOn, q.top ? 1 : 0); gl.uniform2f(u.topZ, S.tz[0], S.tz[1]); gl.uniform1f(u.mirOn, mir); gl.uniform1f(u.clipZ, clip); gl.uniform2f(u.px, bw, bh);
+    main = me.q ? full_ || (full_ = prog(VERT, FRAG)) : lite_ || (lite_ = prog(VERT, FRAG.replace('es', 'es\n#define LITE'))); const u = main.u, q = Q[me.q]; gl.useProgram(main.p); last = -1; planes(vp, 6); air(u); gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.SM, false, SM); gl.uniformMatrix4fv(u.TM, false, TM); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.camR, me.R); gl.uniform3fv(u.camU, me.U); gl.uniform1f(u.T, t); gl.uniform1f(u.cheer, me.cheer); gl.uniform1f(u.soft, S.soft * FB.sunS / 1024); gl.uniform1f(u.ao, S.ao); gl.uniform1f(u.aoR, S.aoR); gl.uniform1f(u.aoH, S.aoH); gl.uniform1f(u.shOn, 1); gl.uniform1f(u.topOn, q.top ? 1 : 0); gl.uniform2f(u.topZ, S.tz[0], S.tz[1]); gl.uniform1f(u.mirOn, mir); gl.uniform1f(u.clipZ, clip); gl.uniform2f(u.px, bw, bh);
     const f = S.fog; gl.uniform4f(u.fog, f ? f[1] + (me.haze || 0) : 0, f ? f[2] + (me.haze || 0) : 1, 0, f ? (f[3] == null ? 1 : f[3]) : 0); gl.uniform3fv(u.fogC, f ? rgb(f[0]) : [0, 0, 0]); LP.fill(0); S.lamps.slice(0, 6).forEach((l, i) => { LP.set(l.slice(0, 4), i * 4); LP.set([...rgb(l[4]), l[5]], 24 + i * 4); }); gl.uniform4fv(u.lpP, LP.subarray(0, 24)); gl.uniform4fv(u.lpC, LP.subarray(24)); gl.uniform1i(u.tex, 0); gl.uniform1i(u.shd, 1); gl.uniform1i(u.top, 2); gl.uniform1i(u.mir, 3); bind(1, FB.sunT); bind(2, FB.topT); bind(3, mir ? FB.mirT : blankT);
-    const one_ = b => { if (!b.on || !b.n || b.mat.blend || clip > -1e5 && b.mat.mirror) return; dress(b); go(b); }; for (let i = stills.length; i--;) one_(stills[i]); live.forEach(one_);   // last laid first: what covers a floor hides it before it is worked out
+    const one_ = b => { if (!b.on || !b.n || b.mat.blend || clip > -1e5 && b.mat.mirror || !seen(b)) return; dress(b); go(b); }; for (let i = stills.length; i--;) one_(stills[i]); live.forEach(one_);   // last laid first: what covers a floor hides it before it is worked out
   }
   function dress(b) {
-    const u = main.u, m = b.mat; gl.uniform1i(u.K, b.K); if (last === m.id) return; last = m.id; m.two ? gl.disable(gl.CULL_FACE) : gl.enable(gl.CULL_FACE); gl.uniform3fv(u.mcol, m.c3); gl.uniform1f(u.rough, m.rough); gl.uniform1f(u.metal, m.metal); gl.uniform1f(u.clear, m.clear); gl.uniform1f(u.sheen, m.sheen); gl.uniform1f(u.skin, m.skin); gl.uniform1f(u.bump, m.bump); gl.uniform1f(u.rv, m.rv); gl.uniform1f(u.mirror, m.mirror); gl.uniform1f(u.glow, m.glow); gl.uniform1f(u.flatK, m.flat); gl.uniform1f(u.water, m.water); gl.uniform1f(u.sway, m.sway); gl.uniform1f(u.pull, m.pull); gl.uniform1f(u.recv, m.recv); gl.uniform1f(u.spc, m.spec);
+    const u = main.u, m = b.mat; gl.uniform1i(u.K, b.K); if (last === m.id) return; last = m.id; m.two ? gl.disable(gl.CULL_FACE) : gl.enable(gl.CULL_FACE); gl.uniform3fv(u.mcol, m.c3); gl.uniform1f(u.rough, m.rough); gl.uniform1f(u.metal, m.metal); gl.uniform1f(u.clear, m.clear); gl.uniform1f(u.sheen, m.sheen); gl.uniform1f(u.skin, m.skin); gl.uniform1f(u.bump, m.bump); gl.uniform1f(u.rv, m.rv); gl.uniform1f(u.mirror, m.mirror); gl.uniform1f(u.glow, m.glow); gl.uniform1f(u.flatK, m.flat); gl.uniform1f(u.water, m.water); gl.uniform1f(u.run, m.run); gl.uniform1f(u.sway, m.sway); gl.uniform1f(u.pull, m.pull); gl.uniform1f(u.recv, m.recv); gl.uniform1f(u.spc, m.spec);
     gl.uniform2f(u.tile, m.tile, m.tileY || m.tile); gl.uniform1i(u.hasTex, m.tex ? (m.tex.clear ? 2 : 1) : 0); gl.uniform1i(u.Lk, m.kind === 3 ? 0 : m.blend && !m.flat ? 7 : m.kind); bind(0, m.tex ? m.tex.t : blankT);
   }
   // see-through things, after everything solid: first those that cover, then those that add light
-  function veils() { gl.enable(gl.BLEND); gl.depthMask(false); for (let k = 0; k < 2; k++) { gl.blendFunc(gl.ONE, k ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); for (const L of [stills, live.values()]) for (const b of L) { if (!b.on || !b.n || !b.mat.blend || !!b.mat.add !== !!k) continue; b.mat.depth ? gl.enable(gl.DEPTH_TEST) : gl.disable(gl.DEPTH_TEST); dress(b); go(b); } } gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); }
+  function veils() { gl.enable(gl.BLEND); gl.depthMask(false); for (let k = 0; k < 2; k++) { gl.blendFunc(gl.ONE, k ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); for (const L of [stills, live.values()]) for (const b of L) { if (!b.on || !b.n || !b.mat.blend || !!b.mat.add !== !!k || !seen(b)) continue; b.mat.depth ? gl.enable(gl.DEPTH_TEST) : gl.disable(gl.DEPTH_TEST); dress(b); go(b); } } gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); }
   return me;
 })();
 // what shared/core.js and the menus ask of the light in games without a stage
@@ -1237,7 +1252,7 @@ Object.assign(Art, (() => {
 
 // shared/people.js: people on the 3D stage (load shared/art.js, figure.js and stage.js first). The rig is shared/figure.js: Art.person makes somebody, Art.solve works
 // out the joints, and Cast.draw(f) puts them on the stage. look: {skin, hair, style (short, pony, bun, long, curls, bald, cap, crop, bob), band, glasses, beard}
-// kit: as in figure.js {shirt, shorts, sock, shoe, trim, num, numCol, pat, second, arm, glove, long, sleeve, cap} plus {hat: 'helmet' 'bucket' 'visor' 'scrum', hatCol, hatTrim, skirt, pads}
+// kit: as in figure.js {shirt, shorts, sock, shoe, trim, num, numCol, pat, second, arm, glove, long, sleeve, cap} plus {bulk: 1.2 (heavier build or padding), hat: 'helmet' 'bucket' 'visor' 'scrum', hatCol, hatTrim, skirt, pads}
 // f.mood: 0 calm, 1 glad, 2 effort, 3 sad. f.big: how heavy (sumo 1.5). Crowd(list, o) fills stands with people that sway and jump (Stage.cheer)
 const Cast = (() => {
   const T = Math.PI * 2, S = Stage, G = Geo; let M = null; const mix = (a, b, t) => a + (b - a) * t, sm = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
@@ -1283,11 +1298,11 @@ const Cast = (() => {
   const keep = new Float32Array(12), save = () => keep.set(X.m), back = () => X.m.set(keep), R = { hx: 0, hy: 0, hz: 0, r: 0 };
   const darker = (() => { const C = new Map(); return c => { let d = C.get(c); if (!d) { const v = rgb(c); C.set(c, d = [v[0] * .5, v[1] * .46, v[2] * .5]); } return d; }; })();
   function draw(f) {
-    if (!M) build(); const J = f.J, k = f.s, L = f.look, K = f.kit, m = M.K, g = f.big || 1, A = (i, c) => J[i * 3 + c], bar = (mat, i, ra, j, rb, col, u = 0, v = 1, w = 1) => { const a = i * 3, b = j * 3; S.limb(mat, mix(J[a], J[b], u), mix(J[a + 1], J[b + 1], u), mix(J[a + 2], J[b + 2], u), ra * k, mix(J[a], J[b], v), mix(J[a + 1], J[b + 1], v), mix(J[a + 2], J[b + 2], v), rb * k, col, w); };
+    if (!M) build(); const J = f.J, k = f.s, L = f.look, K = f.kit, m = M.K, g = f.big || 1, bk = K.bulk || 1, A = (i, c) => J[i * 3 + c], bar = (mat, i, ra, j, rb, col, u = 0, v = 1, w = 1) => { const a = i * 3, b = j * 3; S.limb(mat, mix(J[a], J[b], u), mix(J[a + 1], J[b + 1], u), mix(J[a + 2], J[b + 2], u), ra * k, mix(J[a], J[b], v), mix(J[a + 1], J[b + 1], v), mix(J[a + 2], J[b + 2], v), rb * k, col, w); };
     // which way the body faces, from the hips and the shoulders
     let hx = J[9] - J[0], hy = J[10] - J[1], hz = J[11] - J[2], sx = J[27] - J[18], sy = J[28] - J[19], sz = J[29] - J[20]; const hl = Math.hypot(hx, hy, hz) || 1, sl = Math.hypot(sx, sy, sz) || 1; hx /= hl; hy /= hl; hz /= hl; sx /= sl; sy /= sl; sz /= sl;
     let zx = J[36] - J[48], zy = J[37] - J[49], zz = J[38] - J[50]; const zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
-    const cx = hy * sz - hz * sy, cy = hz * sx - hx * sz, cz = hx * sy - hy * sx, twist = Math.atan2(cx * zx + cy * zy + cz * zz, hx * sx + hy * sy + hz * sz), legW = g > 1.2 ? 1.5 : 1;
+    const cx = hy * sz - hz * sy, cy = hz * sx - hx * sz, cz = hx * sy - hy * sx, twist = Math.atan2(cx * zx + cy * zy + cz * zz, hx * sx + hy * sy + hz * sz), legW = (g > 1.2 ? 1.5 : 1) * (1 + (bk - 1) * 0.7);
     // legs
     for (let n = 0; n < 2; n++) {
       const o = n * 3; if (K.long) { bar(m.cloth, o, .088 * legW, o + 1, .068 * legW, K.shorts); bar(m.cloth, o + 1, .067 * legW, o + 2, .055 * legW, K.shorts, 0, .93); }
@@ -1298,11 +1313,11 @@ const Cast = (() => {
       const qx = fx * cs + ux * sn, qy = fy * cs + uy * sn, qz = fz * cs + uz * sn, vx = ux * cs - fx * sn, vy = uy * cs - fy * sn, vz = uz * cs - fz * sn; frame(A(o + 2, 0), A(o + 2, 1), A(o + 2, 2), qx, qy, qz, vx, vy, vz, k * (legW > 1 ? 1.2 : 1.04)); f.feet3 && f.feet3(n); if (K.bare) S.putX(M.shoe, m.skin, L.skin); else S.putX(M.shoe, m.shoe, K.shoe || '#f4efe6');
     }
     // hips, shirt, neck
-    const dn = .1 * k, dp = g > 1.2 ? 1.05 : 1; S.loft(K.skirt ? M.skirt : M.hips, m.cloth, A(16, 0) - zx * dn * (K.skirt ? 1.9 : .75), A(16, 1) - zy * dn * (K.skirt ? 1.9 : .75), A(16, 2) - zz * dn * (K.skirt ? 1.9 : .75), A(16, 0) + zx * dn * .9, A(16, 1) + zy * dn * .9, A(16, 2) + zz * dn * .9, hx, hy, hz, 0, k * (g > 1.2 ? 1.45 : 1.02), 1, K.skirt || K.shorts);
-    const lift = K.shirt ? .1 : .02; if (K.shirt) S.loft(g > 1.2 ? M.big : K.pads ? M.pads : M.torso, m.shirt, A(16, 0) + zx * .02 * k, A(16, 1) + zy * .02 * k, A(16, 2) + zz * .02 * k, A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp, 1, null, tile(K)); else S.loft(g > 1.2 ? M.big : M.torso, m.skin, A(16, 0), A(16, 1), A(16, 2), A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp, 1, L.skin);
+    const dn = .1 * k, dp = g > 1.2 ? 1.05 : 1; S.loft(K.skirt ? M.skirt : M.hips, m.cloth, A(16, 0) - zx * dn * (K.skirt ? 1.9 : .75), A(16, 1) - zy * dn * (K.skirt ? 1.9 : .75), A(16, 2) - zz * dn * (K.skirt ? 1.9 : .75), A(16, 0) + zx * dn * .9, A(16, 1) + zy * dn * .9, A(16, 2) + zz * dn * .9, hx, hy, hz, 0, k * (g > 1.2 ? 1.45 : 1.02 * bk), 1, K.skirt || K.shorts);
+    const lift = K.shirt ? .1 : .02; if (K.shirt) S.loft(g > 1.2 ? M.big : K.pads ? M.pads : M.torso, m.shirt, A(16, 0) + zx * .02 * k, A(16, 1) + zy * .02 * k, A(16, 2) + zz * .02 * k, A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp * bk, 1, null, tile(K)); else S.loft(g > 1.2 ? M.big : M.torso, m.skin, A(16, 0), A(16, 1), A(16, 2), A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp, 1, L.skin);
     bar(m.skin, 12, .058 * (g > 1.2 ? 1.4 : 1), 13, .055 * (g > 1.2 ? 1.3 : 1), L.skin, -.15, .6);
     // arms and hands. The hand goes on a little in line with the forearm
-    const armW = g > 1.2 ? 1.45 : 1, sleeve = K.sleeve || .55, sc = K.bare3 ? K.shirt : K.arm || K.shirt; for (let n = 0; n < 2; n++) {
+    const armW = g > 1.2 ? 1.45 : bk, sleeve = K.sleeve || .55, sc = K.bare3 ? K.shirt : K.arm || K.shirt; for (let n = 0; n < 2; n++) {
       const o = 6 + n * 3; if (sleeve > .9) { bar(m.cloth, o, .068 * armW, o + 1, .055 * armW, sc); bar(m.cloth, o + 1, .055 * armW, o + 2, .046 * armW, sc, 0, .9); } else { bar(m.skin, o, .054 * armW, o + 1, .043 * armW, L.skin); bar(m.skin, o + 1, .045 * armW, o + 2, .031 * armW, L.skin); if (sc) bar(m.cloth, o, .067 * armW, o + 1, .063 * armW, sc, 0, sleeve); } if (K.band3) bar(m.cloth, o + 1, .042, o + 2, .038, K.band3, .72, .86);
       if (K.glove === 'boxy') bar(m.shoe, o + 1, .062, o + 2, .072, K.gloveCol || K.shorts, .74, 1.16); else bar(K.glove ? m.cloth : m.skin, o + 1, .04 * armW, o + 2, .044 * armW, K.glove || L.skin, .99, 1.13);
     }
@@ -1338,7 +1353,12 @@ const Cast = (() => {
     for (const [x, y, z, a] of list) { const s = k * (.92 + r() * .16); X.at(x, y, z).rz(a + (r() - .5) * .3).sc(s); base.set(X.m); const m = Float32Array.from(base); (r() < .4 ? A : B).push([m, cols[r() * cols.length | 0]]); C.push([m, skins[r() * skins.length | 0]]); D.push([m, hairs[r() * hairs.length | 0]]); }
     const out = []; if (A.length) out.push(S.still(CM.a, CM.m, A)); if (B.length) out.push(S.still(CM.b, CM.m, B)); out.push(S.still(CM.hd2, CM.s, C), S.still(CM.hr2, CM.m, D)); return out;
   }
-  return { draw, ready, crowd, frame, get mats() { if (!M) build(); return M.K; }, get parts() { if (!M) build(); return M; }, R };
+  // bends the arm of shoulder joint i (6 left, 9 right) so that the hand is at T. (ex, ey, ez): where the elbow points. After Art.solve, before draw. s: the size of the person
+  function reach(J, i, T, ex, ey, ez, s = 1) {
+    const a = i * 3, dx = T[0] - J[a], dy = T[1] - J[a + 1], dz = T[2] - J[a + 2], d = Math.hypot(dx, dy, dz) || 1, U = .3 * s, F = .29 * s, k = Math.max(1, d / (U + F) * 1.001), u = U * k, f = F * k, x = (u * u - f * f + d * d) / (2 * d), h = Math.sqrt(Math.max(0, u * u - x * x)), q = (ex * dx + ey * dy + ez * dz) / (d * d); ex -= dx * q; ey -= dy * q; ez -= dz * q; const l = Math.hypot(ex, ey, ez) || 1;
+    J[a + 3] = J[a] + dx / d * x + ex / l * h; J[a + 4] = J[a + 1] + dy / d * x + ey / l * h; J[a + 5] = J[a + 2] + dz / d * x + ez / l * h; J[a + 6] = T[0]; J[a + 7] = T[1]; J[a + 8] = T[2];
+  }
+  return { draw, ready, crowd, frame, reach, get mats() { if (!M) build(); return M.K; }, get parts() { if (!M) build(); return M; }, R };
 })();
 
 // base.js: Air Hockey on top of shared/core.js: storage, settings, key map, input and the game's sounds

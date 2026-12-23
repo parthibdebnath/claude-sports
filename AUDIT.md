@@ -60,6 +60,7 @@ The cause in Air Hockey: the CPU chose a new target from exact puck data every s
 | Skiing | measured, fine | done | done: a real slope above a sea of clouds, camera behind the skier, a screen half each for two, Expert |
 | Water Slides | measured, fine | done | done: a real flume down a jungle island, a volcano at dusk and a night city, the camera inside the pipe, split screen, Expert |
 | Athletics | measured, fine | done | done: one marble stadium among cypress trees for all four events, a camera that reads the way ahead, follows the javelin and turns to the winner, Expert |
+| Disc Golf | measured, fine | done | done: one day in a deep spruce forest, dawn mist to dusk over the nine holes; camera over the shoulder, after the disc and round the basket; hole map, 3D guide, real chain basket; Expert. Every game's menus now have the colour of their own place |
 | Tennis | carries on with its last move while it reads the shot, runs as hard as the ball asks, walks back to its mark; the shot solver is ten times faster | done | done: the centre court of a garden club in the afternoon, on all three surfaces |
 | Badminton | the same | done | done: a market hall on a rainy night |
-| the other 3 | measured, not changed | to do | to do |
+| the other 2 | measured, not changed | to do | to do |

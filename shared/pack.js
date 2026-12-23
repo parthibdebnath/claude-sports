@@ -17,12 +17,23 @@ function cardArt(id, src) {
   // made on first use, because the kit it draws with is declared by the game's own script further down
   return `const CardArt = () => CardArt.v = CardArt.v || (() => {\n${kit}${fig}${js}\nreturn { ${fns.map(([i, f]) => `'${i}': ${f}`).join(', ')} }; })();`;
 }
+// ui.css is drawn in violet. For a game it is turned to that game's own hue: every violet keeps its brightness as the eye sees it, other colours stay
+function toned(css, [hue, str]) {
+  const lum = c => 0.2126 * (c[0] / 255) ** 2.2 + 0.7152 * (c[1] / 255) ** 2.2 + 0.0722 * (c[2] / 255) ** 2.2;
+  const turn = c => {
+    const a = Math.max(...c), b = Math.min(...c), d = a - b, l = (a + b) / 510; if (d < 6) return c; const h = 60 * (a === c[0] ? ((c[1] - c[2]) / d + 6) % 6 : a === c[1] ? 2 + (c[2] - c[0]) / d : 4 + (c[0] - c[1]) / d); if (h < 235 || h > 285) return c;
+    const s = Math.min(1, d / 255 / (1 - Math.abs(2 * l - 1))) * str, H = (h - 262 + hue + 360) % 360, make = L => [0, 8, 4].map(n => { const k = (n + H / 30) % 12; return 255 * (L - s * Math.min(L, 1 - L) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }), Y = lum(c); let lo = 0, hi = 1; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; lum(make(m)) < Y ? lo = m : hi = m; }
+    const e = l * 0.35 + hi * 0.65; return make(e).map(Math.round);
+  };
+  return css.replace(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/g, x => { const q = x.length === 4 ? x.replace(/[0-9a-f]/g, '$&$&') : x, c = [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16)), t = turn(c); return t === c ? x : '#' + t.map(v => v.toString(16).padStart(2, '0')).join(''); })
+    .replace(/(rgba\(|--night:)(\d+),(\d+),(\d+)/g, (m, a, r, g, b) => a + turn([+r, +g, +b]).join(','));
+}
 // id: the game's folder. src: its scripts joined, to see which parts of the drawing kit it brings itself
 function parts(id, src) {
-  const look = Object.assign({}, LOOKS[id]), L = Object.fromEntries(ids(id).filter(i => LESSONS[i]).map(i => [i, LESSONS[i]])), w = id === 'world'; if (id === 'courts') look.by = { tennis: LOOKS.tennis, badminton: LOOKS.badminton };
+  const look = Object.assign({}, LOOKS[id]), tone = look.tone || [262, 1], L = Object.fromEntries(ids(id).filter(i => LESSONS[i]).map(i => [i, LESSONS[i]])), w = id === 'world'; if (id === 'courts') look.by = { tennis: LOOKS.tennis, badminton: LOOKS.badminton };
   return {
-    js: [`window.LOOK = ${JSON.stringify(look)};\nwindow.GAME_ID = '${id}';\nwindow.LESSONS = ${JSON.stringify(L)};`, ...(w ? [] : [cardArt(id, src)]), ...(w ? ['post', 'pass'] : [...(/^const Stage = /m.test(src) ? [] : ['post']), 'coach', 'pass']).map(f => slim(rd(f + '.js')))].join('\n'),
-    css: slim(rd('ui.css').replace(/\/\*[^]*?\*\/\n?/g, '')) + `\n:root{--c1:${look.c[0]};--c2:${look.c[1]}}`,
+    js: [`window.LOOK = ${JSON.stringify({ ...look, tone: undefined })};\nwindow.GAME_ID = '${id}';\nwindow.LESSONS = ${JSON.stringify(L)};`, ...(w ? [] : [cardArt(id, src)]), ...(w ? ['post', 'pass'] : [...(/^const Stage = /m.test(src) ? [] : ['post']), 'coach', 'pass']).map(f => slim(rd(f + '.js')))].join('\n'),
+    css: toned(slim(rd('ui.css').replace(/\/\*[^]*?\*\/\n?/g, '')), tone) + `\n:root{--c1:${look.c[0]};--c2:${look.c[1]}}`,
   };
 }
 // shell: the page with /*__GAME__*/ in its script tag. js: the game's scripts joined. Gives the finished page

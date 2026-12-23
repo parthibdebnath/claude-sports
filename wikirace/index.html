@@ -157,7 +157,7 @@ kbd.tk{height:34px;border-radius:17px;padding:0 13px;background:radial-gradient(
 .chip .caps em,.chip .caps em~*{display:none}.chip .cross kbd{min-width:18px;height:17px;font-size:10px;margin-bottom:3px;padding:0 3px}
 .chip.ok{background:rgba(36,130,84,.9);border-color:#7cf2a0;transform:translateY(-4px);opacity:.62}
 .chip.ok::after{content:"✓";font-weight:900;color:#c8ffd8}
-.medal{display:inline-block;position:relative;width:46px;height:58px;flex:none;--m:#ffd23f;--n:#b8741a}.medal.m1{--m:#f0a878;--n:#8a4a26}.medal.m2{--m:#f0f4ff;--n:#8a90b4}
+.medal{display:inline-block;position:relative;width:46px;height:58px;flex:none;--m:#ffd23f;--n:#b8741a}.medal.m1{--m:#f0a878;--n:#8a4a26}.medal.m2{--m:#f0f4ff;--n:#8a90b4}.medal.m4{--m:#a8f4ff;--n:#2a86c8}
 .medal::before{content:"";position:absolute;left:11px;top:0;width:24px;height:26px;background:linear-gradient(90deg,#ff5a6a 33%,#fff 33% 66%,#3a7ae0 66%);clip-path:polygon(0 0,100% 0,72% 100%,28% 100%)}
 .medal i{position:absolute;left:3px;bottom:0;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 66% 28%,#fff 0 8%,transparent 26%),radial-gradient(circle,var(--m) 50%,var(--n) 53% 60%,var(--m) 63%);box-shadow:0 0 0 2px #1c0f33,0 3px 0 2px #1c0f33}
 .medal i::after{content:"★";position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-style:normal;color:var(--n)}
@@ -170,7 +170,7 @@ kbd.tk{height:34px;border-radius:17px;padding:0 13px;background:radial-gradient(
 @media (max-width:760px){.coach-mid{grid-template-columns:minmax(0,1fr);gap:16px}.coach-mid section:last-child{order:-1}.coach-top p{max-width:78%}.ctl .caps{flex-basis:42%}.chip:nth-child(n+4){display:none}}
 @media (max-height:480px){.coach-top{min-height:0}.coach-top>div{padding:9px 18px 7px}.coach-top small{display:none}.coach-top h2{font-size:24px}.coach-top p{margin:3px 0 0;font-size:13.5px;line-height:1.3;max-width:76%}.coach-mid{padding:8px 18px 0;gap:4px 20px}.coach-mid h3{margin:0 0 5px;font-size:14px}.coach-mid ol li,.ctl li{font-size:12.5px;line-height:1.28}.coach-mid ol,.coach-mid ul{gap:5px}.coach-end{padding:5px 18px 7px}.coach-go{font-size:15px;padding:7px 28px}.title-wrap .tag{margin:10px 0 16px}}
 @media (prefers-reduced-motion:reduce){.logo span,.title *,.coach,.coach-card,.coach-bar,.medal-toast,.burst u,.side .list>button,.trow{animation:none!important}}
-.title-wrap{max-width:none}.title-wrap .logo{font-size:clamp(52px,min(12vw,24vh),156px)}
+.title .logo.two{font-size:clamp(44px,min(11vw,19vh),132px)}.title-wrap{max-width:none}.title-wrap .logo{font-size:clamp(52px,min(12vw,24vh),156px)}
 .coach-extra{padding:6px 24px 4px}.coach-extra table{width:100%}
 
 :root{--c1:#fff4d8;--c2:#3aa8a0}
@@ -373,11 +373,11 @@ return C;
 })();
 
 const Pass = {
-NAMES: ['', 'Bronze', 'Silver', 'Gold'], q: [], busy: false,
+NAMES: ['', 'Bronze', 'Silver', 'Gold', 'Diamond'], q: [], busy: false,
 all() { try { return JSON.parse(localStorage.getItem('resort.medals')) || {}; } catch (e) { return {}; } },
 tier(id) { return this.all()[id] | 0; },
-award(id, tier, why) { tier = Math.min(3, tier | 0); if (tier < 1) return false; const a = this.all(); if ((a[id] | 0) >= tier) return false; a[id] = tier; try { localStorage.setItem('resort.medals', JSON.stringify(a)); } catch (e) { } this.q.push([tier, why]); this.next(); return true; },
-line(id, names) { const t = this.tier(id); return t >= 3 ? 'Gold medal won' : `Next medal: ${this.NAMES[t + 1].toLowerCase()}, ${names[t]}`; },
+award(id, tier, why) { tier = Math.min(4, tier | 0); if (tier < 1) return false; const a = this.all(); if ((a[id] | 0) >= tier) return false; a[id] = tier; try { localStorage.setItem('resort.medals', JSON.stringify(a)); } catch (e) { } this.q.push([tier, why]); this.next(); return true; },
+line(id, names) { const t = this.tier(id); return t >= names.length ? `${this.NAMES[t]} medal won` : `Next medal: ${this.NAMES[t + 1].toLowerCase()}, ${names[t]}`; },
 medal: t => `<span class="medal m${t}"><i></i></span>`,
 next() {
 if (this.busy || !this.q.length) return; this.busy = true; const [t, why] = this.q.shift(), e = document.createElement('div'); e.className = 'medal-toast'; e.setAttribute('role', 'status'); let bits = ''; for (let i = 0; i < 26; i++) bits += `<u style="--a:${i * 14 + Math.random() * 10}deg;--d:${70 + Math.random() * 150}px;--c:${['#ffd23f', '#ff5a6a', '#3ec6ff', '#7cf25a', '#ff8ad8'][i % 5]}"></u>`;
@@ -1209,7 +1209,8 @@ class Match {
 // The game's ui.js gives Game: { m, start(setup, watch), startDemo(), update(dt), draw(dt), result(M) → {head, rows, won}, tap(x, y)? (true: a tap on the canvas was used) } and a debug object
 
 const mod = (a, n) => ((a % n) + n) % n;
-const LEVEL_NAMES = ['Easy', 'Medium', 'Hard'];
+const LEVEL_NAMES = ['Easy', 'Medium', 'Hard', 'Expert'];
+const SOLID = typeof Stage !== 'undefined';   // on the 3D stage (shared/stage.js, shared/arena.js): the game's canvas lies over it for words and marks
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 // ---------- canvas
 let cv, ctx, W = 0, H = 0, DPR = 1;
@@ -1217,9 +1218,9 @@ let cv, ctx, W = 0, H = 0, DPR = 1;
 // second for a second), the picture drops once from 1.5 to 1 pixel per CSS pixel. pace() is told of each frame of play
 const View = {
   still: false, onResize: null, cap: DPR_CAP, avg: 16, last: 0,
-  pace() { const t = performance.now(), d = t - this.last; this.last = t; if (Post.on || d > 200 || this.cap <= 1 || DPR <= 1) return; this.avg += (d - this.avg) * 0.05; if (this.avg > 27.5) { this.cap = 1; resize(); } },
+  pace() { if (SOLID) return; const t = performance.now(), d = t - this.last; this.last = t; if (Post.on || d > 200 || this.cap <= 1 || DPR <= 1) return; this.avg += (d - this.avg) * 0.05; if (this.avg > 27.5) { this.cap = 1; resize(); } },
 };
-function resize() { const r = fitCanvas(cv, View.cap); W = r.w; H = r.h; DPR = r.dpr; View.still = false; if (View.onResize) View.onResize(); }
+function resize() { const r = fitCanvas(cv, View.cap); W = r.w; H = r.h; DPR = r.dpr; View.still = false; if (SOLID && Stage.ready) Stage.resize(); if (View.onResize) View.onResize(); }
 
 // ---------- input: actions up, down, left, right, act, alt, back, pause, and the same with a 2 for the second person
 const Input = createInput(GAME.keys);
@@ -1263,6 +1264,8 @@ const lab = a => Input.label(a), soloLab = (a, code) => Input.keys[code] === a ?
 const hint = (a, n = 0) => Input.last === 'touch' ? GAME[a] : Input.last === 'pad' ? (a === 'act' ? 'A' : 'B') : n === 2 ? lab(a + '2') : a === 'alt' && !n ? soloLab('alt', 'KeyK') : lab(a);
 
 // ---------- menus
+// a long name stands on two lines of the title
+const LOGO = GAME.name.length > 11 ? GAME.name.split(' ') : [GAME.name];
 const UI = {
   screen: 'title', paused: false, watching: false, el: null, sel: 0, setup: null,
   init() {
@@ -1292,12 +1295,12 @@ const UI = {
   },
   row(k, n, v) { return `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`; },
   list(it) { return `<nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav>`; },
-  render_title() { return `<div class="title-wrap"><h1 class="logo"><span>${GAME.name}</span></h1><p class="tag">${GAME.tag}</p><button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}<p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`; },
+  render_title() { return `<div class="title-wrap"><h1 class="logo${LOGO.length > 1 ? ' two' : ''}">${LOGO.map(t => `<span>${t}</span>`).join('')}</h1><p class="tag">${GAME.tag}</p><button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}<p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`; },
   act_play() { Sfx.unlock(); this.show('main'); },
   render_main() {
     const it = [['setup', 'Play', GAME.playSub || 'Against the CPU, or two players'], ['watch', 'Watch', GAME.watchSub || 'Two CPU teams play'], ['help', 'How to play', 'Controls and rules'], ['settings', 'Settings', GAME.toggles.map(t => t.name).join(', ')]], st = load('stats', { played: 0, won: 0 });
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
-    return `<div class="side"><h1 class="logo small"><span>${GAME.name}</span></h1>${this.list(it)}<p class="foot">${Pass.line(GAME_ID, GAME.medals || LEVEL_NAMES.map(n => `beat the ${n} CPU`))}. ${GAME.best ? GAME.best() : st.played ? `Won against the CPU on this device: ${st.won} of ${st.played}` : 'No games against the CPU yet on this device'}</p></div>`;
+    return `<div class="side"><h1 class="logo small"><span>${GAME.name}</span></h1>${this.list(it)}<p class="foot">${Pass.line(GAME_ID, GAME.medals || (GAME.rows.find(r => r.k === 'level') || { opts: LEVEL_NAMES }).opts.map(n => `beat the ${n} CPU`))}. ${GAME.best ? GAME.best() : st.played ? `Won against the CPU on this device: ${st.won} of ${st.played}` : 'No games against the CPU yet on this device'}</p></div>`;
   },
   back_main() { this.show('title'); },
   act_resort() { location.href = window.RESORT; },   // spelled out so that it also works from disk
@@ -1352,24 +1355,24 @@ const Touch = {
 const attract = () => !GAME.still && !!Game.demo && Loop.attract();
 function playDemo(dt) { const over = Game.st.run(dt, () => { const D = Game.demo; if (GAME.moving) GAME.moving(D, Blend.keep); D.tick(); D.ev.length = 0; return D.phase === 'over'; }); if (Game.demo.phase === 'over') Game.startDemo(); return over; }
 // GAME.moving(M, f) calls f for everything that moves in a game whose drawing does not blend steps by itself
-function drawNow(dt) { const M = Game.m || Game.demo, f = GAME.moving; if (f) { Blend.a = Game.st.alpha; f(M, Blend.show); } try { Game.draw(dt); } finally { if (f) f(M, Blend.hide); } }
+function drawNow(dt) { const M = Game.m || Game.demo, f = GAME.moving; if (f) { Blend.a = Game.st.alpha; f(M, Blend.show); } if (SOLID) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); Stage.blur = UI.screen && UI.screen !== 'title' ? 0.8 : 0; Cast.ready(); } try { Game.draw(dt); if (SOLID) Stage.draw(dt); } finally { if (f) f(M, Blend.hide); } }
 function frame(dt) {
   Input.poll(dt); const T = Input.tb;
   if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
   if (UI.screen) {
     T.tact = T.talt = false; if (attract()) { View.still = false; playDemo(dt); drawNow(dt); return; } if (View.still) return; View.still = true; drawNow(0);
-    if (UI.screen === 'title') return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return;
+    if (UI.screen === 'title' || SOLID) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return;
   }
   if (GAME.light) View.pace(); Game.update(dt); T.tact = T.talt = false; drawNow(dt); Touch.draw();
   if (Game.m && Game.m.phase === 'over') UI.finish();
 }
 // gives people's input to the match's controllers and runs its fixed steps. ctl: [{n, in}]
 function runMatch(M, st, dt) {
-  const solo = M.ctl.length === 1; for (const c of M.ctl) playerInput(c.n, solo, c.in);
+  const solo = M.ctl.length === 1; for (const c of M.ctl) { playerInput(c.n, solo, c.in); if (Game.turn) Game.turn(M, c.in); }   // turn: a camera behind the player turns the stick with it
   st.run(dt, () => { if (GAME.moving) GAME.moving(M, Blend.keep); M.tick(); for (const c of M.ctl) clearIn(c.in); return M.phase === 'over'; });
 }
 function boot(debug) {
-  cv = document.getElementById('game'); ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize);
+  cv = document.getElementById('game'); ctx = cv.getContext('2d', { alpha: SOLID }); if (SOLID && Stage.open(cv) && Game.build) Game.build(); resize(); addEventListener('resize', resize);
   Input.init(); Touch.init(); if (isTouch) Input.last = 'touch'; Game.startDemo(); UI.init();
   window[GAME.hook] = Object.assign({ Game, UI, SETTINGS, Input, View, Touch, playerInput, Fx }, debug);
   Loop.start({ frame, busy: () => !UI.screen && !(Game.rest && Game.rest()), hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
@@ -1378,15 +1381,21 @@ function boot(debug) {
 // ---------- drawing the three games share
 // the broadcast scoreboard: names left and right, the scores in the lit block, small text under it. cols: per team. mark: which team has a yellow dot
 const NUM = Array.from({ length: 100 }, (_, i) => String(i));
+// Its make-up belongs to the game: GAME.board = {bg, ink, num, numInk, mid, midInk, low, line, r: corners, skew: -0.2 leans like a jersey number}
+const BOARD = Object.assign({ bg: '#16183a', ink: '#fff', num: '#2b2f72', num2: '#22265a', numInk: '#fff', mid: '#0f1130', midInk: '#ffd23f', low: '#aeb2e6', mark: '#ffd23f', line: '', r: 0, skew: 0 }, GAME.board);
+// dark letters on paper need no outline
+function boardText(t, x, y, s, col, al, it, wt = 800) { const n = parseInt(col.slice(1, 3) || 'ff', 16); if (col.length < 5 || n > 110) return Art.txt(ctx, t, x, y, s, col, al, it, wt); ctx.font = `${it === false ? '' : 'italic '}${wt} ${s}px ${Art.FONT}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(t, x, y); }
 function scoreboard(names, cols, score, mid, mark = -1, low = '') {
-  const u = clamp(Math.min(W, H) / 22, 12, 21), top = W < 560 ? 64 : Math.max(10, H * 0.02), sw = u * 2.3, mw = mid ? u * 4.6 : 0, pw = Math.min((W - mw) / 2 - sw - 10, u * 8), ph = u * 2.3, cx = W / 2;
-  ctx.fillStyle = 'rgba(10,6,30,.35)'; Art.rr(ctx, cx - pw - sw - mw / 2 - 2, top + 4, (pw + sw) * 2 + mw + 4, ph, 8); ctx.fill();
+  const B = BOARD, u = clamp(Math.min(W, H) / 22, 12, 21), top = W < 560 ? 64 : Math.max(10, H * 0.02), sw = u * 2.3, mw = mid ? u * 4.6 : 0, pw = Math.min((W - mw) / 2 - sw - 10, u * 8), ph = u * 2.3, cx = W / 2, all = (pw + sw) * 2 + mw, x0 = cx - all / 2, k = B.skew * ph;
+  const shape = (x, y, w, h, r) => { ctx.beginPath(); if (k) { ctx.moveTo(x - k / 2, y); ctx.lineTo(x + w - k / 2, y); ctx.lineTo(x + w + k / 2, y + h); ctx.lineTo(x + k / 2, y + h); ctx.closePath(); } else if (r) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+  ctx.fillStyle = 'rgba(10,6,30,.35)'; shape(x0 - 2, top + 4, all + 4, ph, B.r); ctx.fill(); ctx.save(); shape(x0, top, all, ph, B.r * u / 21); ctx.fillStyle = B.bg; ctx.fill(); ctx.clip();
   for (let t = 0; t < 2; t++) {
-    const x = t ? cx + mw / 2 + sw : cx - mw / 2 - sw - pw, sx = t ? cx + mw / 2 : cx - mw / 2 - sw; ctx.fillStyle = '#16183a'; ctx.fillRect(x, top, pw, ph); ctx.fillStyle = cols[t]; ctx.fillRect(t ? x + pw - u * 0.35 : x, top, u * 0.35, ph);
-    Art.txt(ctx, names[t], t ? x + pw - u * 0.8 : x + u * 0.8, top + ph / 2, u * 0.85, '#fff', t ? 'right' : 'left', false); if (mark === t) { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(t ? x + u * 0.6 : x + pw - u * 0.6, top + ph / 2, u * 0.22, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = t ? '#22265a' : '#2b2f72'; ctx.fillRect(sx, top, sw, ph); Art.txt(ctx, NUM[Math.min(99, score[t])], sx + sw / 2, top + ph / 2, u * 1.35, '#fff', 'center', true, 900);
+    const x = t ? cx + mw / 2 + sw : x0, sx = t ? cx + mw / 2 : cx - mw / 2 - sw; ctx.fillStyle = cols[t]; shape(t ? x + pw - u * 0.45 : x, top, u * 0.45, ph); ctx.fill();
+    ctx.fillStyle = B.num === 'team' ? cols[t] : t ? B.num2 : B.num; shape(sx, top, sw, ph); ctx.fill(); boardText(NUM[Math.min(99, score[t])], sx + sw / 2, top + ph / 2, u * 1.35, B.numInk, 'center', B.numInk === '#fff', 900);
+    boardText(names[t], t ? x + pw - u * 0.95 : x + u * 0.95, top + ph / 2, u * 0.85, B.ink, t ? 'right' : 'left', false); if (mark === t) { ctx.fillStyle = B.mark; ctx.beginPath(); ctx.arc(t ? x + u * 0.6 : x + pw - u * 0.6, top + ph / 2, u * 0.22, 0, TAU); ctx.fill(); }
   }
-  if (mid) { ctx.fillStyle = '#0f1130'; ctx.fillRect(cx - mw / 2, top, mw, ph); Art.txt(ctx, mid, cx, top + ph * 0.4, u * 1.02, '#ffd23f', 'center', false); if (low) Art.txt(ctx, low, cx, top + ph * 0.8, u * 0.56, '#aeb2e6', 'center', false, 700); }
+  if (mid) { ctx.fillStyle = B.mid; shape(cx - mw / 2, top, mw, ph); ctx.fill(); boardText(mid, cx, top + ph * 0.4, u * 1.02, B.midInk, 'center', false); if (low) boardText(low, cx, top + ph * 0.8, u * 0.56, B.low, 'center', false, 700); }
+  ctx.restore(); if (B.line) { ctx.strokeStyle = B.line; ctx.lineWidth = Math.max(2, u * 0.16); shape(x0, top, all, ph, B.r * u / 21); ctx.stroke(); }
   return top + ph;
 }
 // a strip across the top of the screen, h high, painted by f() (which returns a number, like scoreboard) only when key changes. Text and arcs are slow
@@ -1426,7 +1435,7 @@ function cropped(w, h, d, f) {
 // pitch's long axis, sx, sy: the shake. TY and TZ: how much depth and height show on screen
 const TY = 0.62, TZ = 0.86, PT = [0, 0, 0, 1];
 const Cam = { x: 0, k: 40, y0: 0, sh: 0, sx: 0, sy: 0 };
-function proj(x, y, z) { PT[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; PT[1] = Cam.y0 + y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; return PT; }
+function proj(x, y, z) { if (SOLID) { Stage.on(x, -y, z); PT[0] = SP.x; PT[1] = SP.y; PT[3] = SP.k; Cam.k = SP.k; return PT; } PT[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; PT[1] = Cam.y0 + y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; return PT; }
 // the same for the figure kit, whose y runs up the screen, and for the effects, whose y runs down
 const fpt = (x, y, z, o) => { o[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; o[1] = Cam.y0 - y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; o[2] = y; o[3] = Cam.k; };
 const wpt = (x, y, z, o) => fpt(x, -y, z, o);

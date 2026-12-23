@@ -236,6 +236,7 @@ const CPU_LEVELS = [
   { name: 'Easy', aim: 0.07, pow: 0.115, cur: 0.26 },
   { name: 'Medium', aim: 0.04, pow: 0.072, cur: 0.15 },
   { name: 'Hard', aim: 0.025, pow: 0.05, cur: 0.09 },
+  { name: 'Expert', aim: 0.014, pow: 0.03, cur: 0.05 },
 ];
 // does the straight line from (x, y) to the basket pass through a tree? Bushes are low enough to throw over
 function lineBlocked(h, x, y) {

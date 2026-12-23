@@ -112,7 +112,7 @@ const N = +process.argv[2] || 6;
   const cpu = await pg.evaluate((N) => {
     const { HOLES, prepareHole, Disc, applyThrow, planNow, cpuThrow, strokeLimit } = window.__disc, out = [];
     let bad = 0;
-    for (const lv of [0, 1, 2]) {
+    for (const lv of [0, 1, 2, 3]) {
       let tot = 0;
       for (let k = 0; k < N; k++) HOLES.forEach((H, i) => {
         const h = prepareHole(H, i), d = new Disc(h); let x = h.tee[0], y = h.tee[1], n = 0;
@@ -128,9 +128,9 @@ const N = +process.argv[2] || 6;
     }
     return { out, bad };
   }, N);
-  console.log('CPU average rounds (par 30): Easy', cpu.out[0].toFixed(1), 'Medium', cpu.out[1].toFixed(1), 'Hard', cpu.out[2].toFixed(1));
+  console.log('CPU average rounds (par 30): Easy', cpu.out[0].toFixed(1), 'Medium', cpu.out[1].toFixed(1), 'Hard', cpu.out[2].toFixed(1), 'Expert', cpu.out[3].toFixed(1));
   ok(!cpu.bad, 'every CPU throw is a valid throw');
-  ok(cpu.out[0] > cpu.out[1] && cpu.out[1] > cpu.out[2], 'the levels rank in order');
+  ok(cpu.out[0] > cpu.out[1] && cpu.out[1] > cpu.out[2] && cpu.out[2] > cpu.out[3], 'the levels rank in order');
   ok(cpu.out[2] >= 21 && cpu.out[2] <= 29, 'Hard shoots a little under par');
   ok(cpu.out[1] >= 25 && cpu.out[1] <= 33, 'Medium shoots around par or a little under');
   ok(cpu.out[0] >= 33 && cpu.out[0] <= 46, 'Easy shoots well over par');
