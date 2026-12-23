@@ -4,10 +4,10 @@
 const STEP = 1 / 240;
 const G = 9.81;
 const SPORTS = {
-  // sure: how fast and steady a CPU is here against what its level says, for Easy, Medium and Hard.
+  // sure: how fast and steady a CPU is here against what its level says, for each level.
   // k: air drag (a = -k |v| v). spinA: extra dip from full topspin. reach: racket reach from the body centre
-  tennis: { id: 'tennis', name: 'Tennis', len: 23.77, hw: 4.115, dhw: 5.485, svc: 6.4, netC: 0.914, netP: 1.07, k: 0.0185, r: 0.034, spinA: 5, reach: 1.3, maxH: 2.85, speed: 6.4, acc: 30, bounce: true, sure: [1.2, 0.97, 0.84] },
-  badminton: { id: 'badminton', name: 'Badminton', len: 13.4, hw: 2.59, dhw: 3.05, svc: 1.98, netC: 1.524, netP: 1.55, k: 0.19, r: 0.04, spinA: 0, reach: 1.15, maxH: 3.0, speed: 5.0, acc: 34, bounce: false, sure: [1, 1.08, 1.45] },
+  tennis: { id: 'tennis', name: 'Tennis', len: 23.77, hw: 4.115, dhw: 5.485, svc: 6.4, netC: 0.914, netP: 1.07, k: 0.0185, r: 0.034, spinA: 5, reach: 1.3, maxH: 2.85, speed: 6.4, acc: 30, bounce: true, sure: [1.2, 0.97, 0.84, 0.8] },
+  badminton: { id: 'badminton', name: 'Badminton', len: 13.4, hw: 2.59, dhw: 3.05, svc: 1.98, netC: 1.524, netP: 1.55, k: 0.19, r: 0.04, spinA: 0, reach: 1.15, maxH: 3.0, speed: 5.0, acc: 34, bounce: false, sure: [1, 1.0, 1.45, 1.7] },
 };
 // tennis surfaces change the bounce: e is how much height survives, mu how much pace
 const SURFACES = [
@@ -19,7 +19,7 @@ const TLEN = [{ name: 'Quick: first to 2 games', sets: 1, games: 2, quick: true 
 const BLEN = [{ name: 'One game to 11', pts: 11, cap: 15, games: 1 }, { name: 'Best of 3 to 11', pts: 11, cap: 15, games: 2 }, { name: 'One game to 21', pts: 21, cap: 30, games: 1 }, { name: 'Best of 3 to 21', pts: 21, cap: 30, games: 2 }];
 // react: seconds before the CPU starts to move. speed: share of top speed. err: aim scatter in metres. wide: how near the lines it aims. away: how often
 // it plays to the empty side. short: how much of the time it plays the short balls that make a person run
-const CPU_LV = [{ name: 'Easy', react: 0.38, speed: 0.76, err: 1.3, pow: 0.22, wide: 0.55, away: 0.4, short: 0.35 }, { name: 'Medium', react: 0.22, speed: 0.9, err: 1.0, pow: 0.55, wide: 0.8, away: 0.62, short: 0.75 }, { name: 'Hard', react: 0.1, speed: 1.0, err: 0.7, pow: 0.6, wide: 0.95, away: 0.72, short: 1 }];
+const CPU_LV = [{ name: 'Easy', react: 0.38, speed: 0.76, err: 1.3, pow: 0.22, wide: 0.55, away: 0.4, short: 0.35 }, { name: 'Medium', react: 0.2, speed: 0.92, err: 0.9, pow: 0.55, wide: 0.8, away: 0.62, short: 0.75 }, { name: 'Hard', react: 0.1, speed: 1.0, err: 0.7, pow: 0.6, wide: 0.95, away: 0.72, short: 1 }, { name: 'Expert', react: 0.05, speed: 1.0, err: 0.45, pow: 0.72, wide: 1, away: 0.84, short: 1 }];
 
 const TIRE_FROM = 10, TIRE = 0.06;   // shots into a rally, and the extra scatter for each one after that
 
@@ -57,16 +57,21 @@ function flight(b, S, surf, ev) {
 }
 
 // fly a test ball with no net until it reaches the floor: where it lands along (ux, uy) and its height at the net
+// This runs hundreds of times for every shot, at the very moment of the hit, so it is written out flat with steps three times as long. A straight line
+// through the air has the same drag and dip as flight(), and the longer step moves the landing by a centimetre or two
+const SF = { dist: 0, netZ: null, netX: 0 };
 function simFlight(S, surf, x, y, z, ux, uy, v, ang, spin) {
-  const b = { x, y, z, vx: Math.cos(ang) * v * ux, vy: Math.cos(ang) * v * uy, vz: Math.sin(ang) * v, spin, roll: false };
-  let netZ = null, netX = 0;
-  for (let i = 0; i < 1600; i++) {
-    const py = b.y, pz = b.z, px = b.x;
-    flight(b, S, surf, null);
-    if (netZ === null && (py < 0) !== (b.y < 0)) { const f = py / (py - b.y); netZ = pz + (b.z - pz) * f; netX = px + (b.x - px) * f; }
-    if (b.z <= S.r) break;
+  const dt = STEP * 3, k = S.k, r = S.r, dp = S.spinA * spin; let h = 0, zz = z, vh = Math.cos(ang) * v, vz = Math.sin(ang) * v; SF.netZ = null;
+  const net = Math.abs(uy) > 1e-6 ? -y / uy : -1;   // how far along the line the net stands
+  for (let i = 0; i < 540; i++) {
+    // half a step ahead to see the drag there, then the whole step. ds: flight() moves the ball after it changes its speed, which adds half of its own step
+    let kd = k * Math.sqrt(vh * vh + vz * vz); const u = vh - kd * vh * dt * 0.5, w = vz - (G + kd * vz) * dt * 0.5; kd = k * Math.sqrt(u * u + w * w);
+    const a = -kd * u, b = -(G + kd * w + dp * Math.min(1, u / 25)), h0 = h, z0 = zz, ds = dt * (dt + STEP) * 0.5;
+    h += vh * dt + a * ds; zz += vz * dt + b * ds; vh += a * dt; vz += b * dt;
+    if (SF.netZ === null && net > 0 && h0 <= net && h > net) { const f = (net - h0) / (h - h0); SF.netZ = z0 + (zz - z0) * f; SF.netX = x + ux * net; }
+    if (zz <= r) { h = h0 + (h - h0) * (z0 - r) / (z0 - zz || 1); break; }
   }
-  return { dist: (b.x - x) * ux + (b.y - y) * uy, netZ, netX };
+  SF.dist = h; return SF;
 }
 
 // find a launch that lands on (tx, ty): bisect the speed at a fixed angle, raise the angle until the
@@ -79,7 +84,7 @@ function solveShot(S, surf, from, tx, ty, ang0, spin, vmax, clear) {
     // out of range: flatter for a steep lob (with drag, distance peaks well under 45 degrees), steeper for a flat shot
     if (top.dist < D) { if (ang > 0.55) { ang -= 0.06; if (ang < 0.5) break; } else { ang += 0.05; if (ang > 0.6) break; } continue; }
     let lo = 1, hi = vmax;
-    for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (simFlight(S, surf, from.x, from.y, from.z, ux, uy, mid, ang, spin).dist < D) lo = mid; else hi = mid; }
+    for (let k = 0; k < 13; k++) { const mid = (lo + hi) / 2; if (simFlight(S, surf, from.x, from.y, from.z, ux, uy, mid, ang, spin).dist < D) lo = mid; else hi = mid; }
     v = hi;
     const r = simFlight(S, surf, from.x, from.y, from.z, ux, uy, v, ang, spin);
     if (r.netZ !== null && r.netZ - netH(S, r.netX) < clear) { ang += 0.035; continue; }
@@ -160,7 +165,7 @@ class Player {
     this.i = i; this.side = i ? 1 : -1; this.name = name; this.color = color; this.cpu = cpu; this.devs = devs || [];
     this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.px = 0; this.py = 0;
     this.ready = null; this.cool = 0; this.swing = 0; this.swingDir = 1; this.run = 0; this.ax = 0; this.fwd = 0;
-    this.plan = null; this.planT = 0; this.net = false; this.wait = 0;
+    this.plan = null; this.planT = 0; this.net = false; this.wait = 0; this.mx = this.my = this.pace = 0;
   }
   // this frame's stick and buttons, from every device the player owns
   read() {
@@ -181,7 +186,7 @@ class Match {
     this.players = opts.players.map((p, i) => new Player(i, p.name, p.color, p.cpu, p.devs));
     this.ball = this.newBall();
     this.ev = []; this.fx = []; this.t = 0; this.pt = 0; this.acc = 0;
-    this.second = false; this.msg = null; this.shots = 0; this.lastShot = null; this.trail = [];
+    this.second = false; this.msg = null; this.shots = 0; this.lastShot = null;
     this.stats = { rally: 0, longest: 0, aces: [0, 0], winners: [0, 0], dfs: [0, 0], pts: [0, 0] };
     this.fast = false; this.assist = !!opts.assist;
     this.score.server = Math.random() < 0.5 ? 0 : 1;
@@ -206,7 +211,7 @@ class Match {
       P.tx = x; P.ty = y; P.ready = null; P.plan = null; P.net = false; P.swing = 0;
       if (now) { P.x = P.px = x; P.y = P.py = y; P.vx = P.vy = 0; }
     }
-    const b = this.ball = this.newBall(); this.trail.length = 0;
+    const b = this.ball = this.newBall();
     this.holdBall();
   }
   // the ball sits in the server's hand until the toss
@@ -235,7 +240,7 @@ class Match {
     for (const P of this.players) { P.px = P.x; P.py = P.y; }
     b.px = b.x; b.py = b.y; b.pz = b.z;
     const ph = this.phase;
-    if (ph === 'intro') { this.walkIn(dt); if (this.pt > (this.fast ? 0.05 : 1.1)) { for (const P of this.players) { P.x = P.tx; P.y = P.ty; P.vx = P.vy = 0; } this.holdBall(); this.go('serve'); } }
+    if (ph === 'intro') { this.walkIn(dt); if (this.pt > (this.fast ? 0.05 : this.again ? 0.3 : 1.1) && (this.fast || this.pt > 6 || this.players.every(P => Math.hypot(P.tx - P.x, P.ty - P.y) < 0.12))) { this.again = false; for (const P of this.players) { if (this.fast || this.pt > 6) { P.x = P.tx; P.y = P.ty; } P.vx = P.vy = 0; } this.holdBall(); this.go('serve'); } }
     else if (ph === 'serve') { this.moveAll(dt); this.holdBall(); }
     else if (ph === 'toss') {
       this.moveAll(dt); const P = this.server;
@@ -251,10 +256,11 @@ class Match {
       else { this.ev.length = 0; if (this.pt > (this.fast ? 0.02 : 1.6)) this.after(); }
       // fence: a ball far outside the court is out of reach
       if (ph === 'rally' && this.phase === 'rally' && (Math.abs(b.y) > this.half + 7 || Math.abs(b.x) > S.dhw + 5)) this.decide(b.bounces ? b.lastSide : -b.lastSide, b.bounces ? 'Winner' : 'Out');
-    } else if (ph === 'fault') { this.moveAll(dt); if (!b.dead) flight(b, S, this.surf, null); if (this.pt > (this.fast ? 0.02 : 1.1)) { this.msg = null; this.place(false); for (const P of this.players) { P.x = P.tx; P.y = P.ty; } this.holdBall(); this.go('serve'); } }
+    } else if (ph === 'fault') { this.moveAll(dt); if (!b.dead) flight(b, S, this.surf, null); if (this.pt > (this.fast ? 0.02 : 1.1)) { this.msg = null; this.shots = 0; this.place(false); this.again = true; this.go('intro'); } }
     for (const P of this.players) { if (P.swing > 0) P.swing = Math.max(0, P.swing - dt * 3.2); if (P.cool > 0) P.cool -= dt; }
   }
-  walkIn(dt) { for (const P of this.players) { const dx = P.tx - P.x, dy = P.ty - P.y, d = Math.hypot(dx, dy), v = Math.min(d / dt, 7); if (d > 0.01) { P.vx = dx / d * v; P.vy = dy / d * v; P.x += P.vx * dt; P.y += P.vy * dt; } else P.vx = P.vy = 0; P.run += Math.hypot(P.vx, P.vy) * dt * 2.4; } }
+  // back to the marks between points: an easy jog that slows down on the last steps
+  walkIn(dt) { for (const P of this.players) { const dx = P.tx - P.x, dy = P.ty - P.y, d = Math.hypot(dx, dy), v = d < 0.03 ? 0 : Math.min(5.2, 0.5 + d * 2.6), ex = (d ? dx / d * v : 0) - P.vx, ey = (d ? dy / d * v : 0) - P.vy, l = Math.hypot(ex, ey), a = Math.min(l, 13 * dt); if (l) { P.vx += ex / l * a; P.vy += ey / l * a; } P.x += P.vx * dt; P.y += P.vy * dt; P.run += Math.hypot(P.vx, P.vy) * dt * 2.4; } this.holdBall(); }
 
   // ---------- movement for everyone: humans steer, the CPU heads for its plan
   moveAll(dt) {
@@ -264,7 +270,7 @@ class Match {
       if (P.cpu >= 0) {
         top *= Math.min(1, CPU_LV[P.cpu].speed * S.sure[P.cpu]);
         const dx = P.gx - P.x, dy = P.gy - P.y, d = Math.hypot(dx, dy);
-        const v = d < 0.05 ? 0 : Math.min(top, d * 6); wx = d ? dx / d * v : 0; wy = d ? dy / d * v : 0;
+        const v = d < 0.05 ? 0 : Math.min(top, d * 6, P.pace || top); wx = d ? dx / d * v : 0; wy = d ? dy / d * v : 0;
       } else { wx = P.mx * top; wy = P.my * top; }
       // swinging: the stick now aims the shot, so with assist on the feet go to the ball by themselves instead of walking off where the shot is aimed
       if (P.ready) {
@@ -474,7 +480,7 @@ class Match {
   }
   cpuThink(P, dt) {
     const b = this.ball, S = this.S, h = this.half, lv = CPU_LV[P.cpu];
-    P.mx = P.my = 0;
+    P.mx = P.my = 0; P.pace = 0;
     if (this.phase === 'serve' && P === this.server) {
       P.gx = P.tx; P.gy = P.y; P.wait += dt;
       if (P.wait > (this.fast ? 0 : 0.9)) { P.wait = 0; this.toss(P, Math.random() < (this.second ? 0.75 : 0.15) ? 'lob' : 'hit'); }
@@ -483,13 +489,16 @@ class Match {
     if (this.phase === 'intro' || this.phase === 'toss' || this.phase === 'serve' || this.phase === 'fault') { P.gx = P.tx; P.gy = P.ty; if (this.phase !== 'intro') { P.gx = P.x; P.gy = P.y; } return; }
     const coming = b.live && b.lastSide === -P.side;
     if (coming) {
-      if (this.t - this.opHitT < lv.react) { P.gx = P.x; P.gy = P.y; return; }
+      if (this.t - this.opHitT < lv.react) return;   // it has not read the shot yet, so it carries on with what it was doing
       if (!P.plan || this.t - P.planT > 0.12) { P.plan = this.findContact(P); P.planT = this.t; }
       const c = P.plan;
       if (c) {
         // stand beside the ball's path, a forearm's length away
-        const off = (c.x >= P.x ? -1 : 1) * 0.45;
-        P.gx = c.x + off; P.gy = c.y + P.side * 0.15;
+        // which side of the ball it takes is decided once, unless the ball turns out to be well past it
+        if (P.handT !== this.opHitT || Math.abs(c.x - P.x) > 0.9) { P.handT = this.opHitT; P.hand = c.x >= P.x ? -1 : 1; }
+        P.gx = c.x + P.hand * 0.45; P.gy = c.y + P.side * 0.15;
+        // it runs as hard as the ball asks for: flat out for a wide one, a few steps for one that comes to it
+        const left = c.t - (this.t - P.planT) - 0.22; P.pace = Math.max(1.3, Math.hypot(P.gx - P.x, P.gy - P.y) / Math.max(0.05, left) * 1.2);
       }
     } else {
       // recover: tennis to the baseline (or the net after an approach), badminton to the middle of the court

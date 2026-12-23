@@ -2,18 +2,11 @@
 // Tennis and Badminton: tennis and badminton for the Claude sports resort
 // core.js: helpers, settings, input (keyboard, gamepad, touch) and synthesised audio
 
-const TAU = Math.PI * 2;
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const lerp = (a, b, t) => a + (b - a) * t;
-const rnd = (a, b) => a + Math.random() * (b - a);
-const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
-const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-
 // ---------- persistence (every access guarded: storage can be blocked)
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem('rallypoint.' + k)); return v == null ? d : v; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem('rallypoint.' + k, JSON.stringify(v)); } catch (e) { } }
 
-// sport: 0 tennis, 1 badminton. cpu: 0-2. tlen/blen: match length index. surf: tennis surface. assist: auto swing
+// sport: 0 tennis, 1 badminton. cpu: 0-3. tlen/blen: match length index. surf: tennis surface. assist: auto swing
 const SETTINGS = Object.assign({ sound: 1, sport: 0, cpu: 0, tlen: 0, blen: 0, surf: 0, assist: 1 }, load('settings', {}));
 const saveSettings = () => save('settings', SETTINGS);
 
@@ -28,8 +21,7 @@ const KEYMAPS = {
 };
 const MENU_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'back', Backspace: 'back' };
 const GAME_CODES = new Set([...Object.values(KEYMAPS).flatMap(m => Object.values(m).flat()), 'Escape', 'KeyP', 'Enter', 'Backspace', 'Tab']);
-const KEY_NAMES = { Space: 'Space', Enter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Period: '.', Slash: '/', Numpad1: 'Num 1', Numpad2: 'Num 2' };
-const keyLabel = c => KEY_NAMES[c] || (c.startsWith('Key') ? c.slice(3) : c);
+const keyLabel = keyName;
 // the first key of an action, for on-screen hints
 function keyFor(type, a) {
   if (type === 'pad') return { hit: 'A', lob: 'B' }[a] || a;
@@ -156,6 +148,7 @@ const Sfx = (() => {
   }
   return {
     unlock() { init(); if (ac && ac.state === 'suspended') ac.resume(); },
+    hold(v) { if (ac) { if (v) ac.suspend(); else ac.resume(); } },
     setOn(v) { if (out) out.gain.value = v ? 0.7 : 0; },
     blip(h = 1) { if (!live()) return; tone(ac.currentTime, 520 * h, 0.06, 0.07, 'triangle'); },
     // racket on ball: a hollow pock. Shuttle: a lighter, papery tick

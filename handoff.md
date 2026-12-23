@@ -363,10 +363,10 @@ courts/
   src/
     core.js     helpers, load/save (keys start with rallypoint.), SETTINGS, KEYMAPS (kb solo, kbA and kbB for two players), Device, Input (menus), Touch (joystick + Hit/Lob), Sfx
     sim.js      SPORTS, SURFACES, TLEN/BLEN match lengths, CPU_LV, flight(), simFlight(), solveShot(), TennisScore, BadScore, Player, Match (rules, serve, hitting, CPU)
-    render.js   camera (setCam/proj/fitCam), cached court+stadium and net layers, players, ball or shuttle, scoreboard, banners, prompts
+    render.js   buildClub (tennis: garden club, three floors) and buildHall (badminton: market hall in the rain) on shared/stage.js, camera, players and 3D rackets, ball or shuttle, scoreboard, banners, prompts
     ui.js       Game (the match and the demo match behind the menus), UI (DOM menus), the frame loop, boot()
     shell.html  HTML and CSS; build.js inlines the JS at /*__GAME__*/
-  build.js      -> index.html (single file, about 90 KB)
+  build.js      -> index.html (single file, about 330 KB with the 3D stage)
   tests/        headless.js (loads sim.js in Node), logic.js, flows.js
 ```
 
@@ -378,16 +378,16 @@ courts/
 
 **Rules.** Tennis: the serve must land in the diagonal box (`inBox`); a net cord that lands in is a let; two faults lose the point; a ball must bounce before the receiver can return a serve; volleys are allowed in the rally; a second bounce or a ball reaching the fence after a good bounce wins the point. Badminton: rally scoring, serve from the right on an even score into the diagonal court beyond the short service line (singles: up to the back line), lands in or out. Scoring: `TennisScore` (15/30/40, deuce and advantage, tiebreak at N-all with the serve changing after one point and then every two, sets) and `BadScore` (to 11 or 21, two clear, cap 15 or 30, best of 1 or 3). The ends do not change.
 
-**CPU** (`CPU_LV`: Easy, Medium, Hard). It waits its reaction time after the opponent's shot, predicts the flight with `findContact` (the same `flight()`), stands a forearm's length beside the chosen contact point, and picks a shot from the opponent's position (`cpuChoose`): away from them, lobs or passing shots against a net player, the odd drop shot, and the better CPUs come in behind short balls. `wide`, `away` and `short` say how near the lines, how often away from the opponent and how often short a level plays, and each sport's `sure` scales a level's feet and accuracy for that sport. A rally wears a CPU down (`TIRE`, `TIRE_FROM`), so none lasts for ever. A quick tennis match (`quick` in `TLEN`) ends its second deuce, or 7-all in the tie-break, with one deciding point: one match of nothing but deuces ran past 15 minutes. With swing assist on, once a person presses swing their feet go to the ball and the stick only aims: before, pointing at a corner walked them away from the ball. Tuning targets (`tests/logic.js` prints a sample): Medium-v-Medium tennis rallies average about 10–15 shots, badminton about 15–20; Hard beats Easy nearly always.
+**CPU** (`CPU_LV`: Easy, Medium, Hard, Expert; since December 2026 it goes on with its last move while it reads a shot, `P.pace` is as fast as the time to the ball asks for, and which side of the ball it takes, `P.hand`, is decided once per shot). It waits its reaction time after the opponent's shot, predicts the flight with `findContact` (the same `flight()`), stands a forearm's length beside the chosen contact point, and picks a shot from the opponent's position (`cpuChoose`): away from them, lobs or passing shots against a net player, the odd drop shot, and the better CPUs come in behind short balls. `wide`, `away` and `short` say how near the lines, how often away from the opponent and how often short a level plays, and each sport's `sure` scales a level's feet and accuracy for that sport. A rally wears a CPU down (`TIRE`, `TIRE_FROM`), so none lasts for ever. A quick tennis match (`quick` in `TLEN`) ends its second deuce, or 7-all in the tie-break, with one deciding point: one match of nothing but deuces ran past 15 minutes. With swing assist on, once a person presses swing their feet go to the ball and the stick only aims: before, pointing at a corner walked them away from the ball. Tuning targets (`tests/logic.js` prints a sample): Medium-v-Medium tennis rallies average about 10–15 shots, badminton about 15–20; Hard beats Easy nearly always.
 
 **Tests** (run from `courts/` after `node build.js`):
 
 | Script | What it checks |
 | --- | --- |
-| `logic.js [N]` | Node only: tennis calls, deuce/advantage, break/set/match point, tiebreak serve order, sets; badminton rally scoring, two clear, the cap; the solver's accuracy; serve in/fault/double fault/let, long/wide/line-is-in/net; badminton service court; every match length finishes with no NaN; Hard beats Easy. Expect `logic ok`. |
+| `logic.js [N]` | Node only: tennis calls, deuce/advantage, break/set/match point, tiebreak serve order, sets; badminton rally scoring, two clear, the cap; the solver's accuracy; serve in/fault/double fault/let, long/wide/line-is-in/net; badminton service court; every match length finishes with no NaN; each level beats the one below. Second argument: rules, tennis or badminton. Expect `logic ok`. |
 | `flows.js OUTDIR` | menus and the sport row, a keyboard serve, a real ready-and-swing that sends the ball back, pause, a fast-forwarded match to the result screen, Play again, two players on one keyboard (F does not serve for Player 2, Period does), the resort link with `window.RESORT` set and `?sport=badminton`, a phone's joystick and Hit button. Expect `flows ok`. |
 
-**Not done yet:** online play (the `shared/net.js` host model would fit: the host runs `Match`, guests send stick and buttons), doubles, changing ends, a ball-tracking line review, and sound checked by a person. It has its own `src/core.js` rather than `shared/core.js`, so it is not in the performance budget table.
+**Not done yet:** online play (the `shared/net.js` host model would fit: the host runs `Match`, guests send stick and buttons), doubles, changing ends, a ball-tracking line review, and sound checked by a person.
 
 ## Mini Golf (golf)
 

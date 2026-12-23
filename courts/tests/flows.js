@@ -79,7 +79,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok((await st()).screen === 'main', 'Quit returns to the main menu');
 
   // two players: Player 1 serves with F, Player 2 with Period, and neither key moves the other
-  await pg.evaluate(() => { __courts.SETTINGS.sport = 1; __courts.UI.act_two(); });
+  await pg.goto(url('index.html', '?sport=badminton')); await pg.waitForFunction(() => window.__courts); await wait(200); await pg.evaluate(() => __courts.UI.act_two());
   await wait(300); await pg.click('[data-act=go]'); await wait(300);
   await pg.evaluate(() => { const m = __courts.Game.m; m.score.server = 1; m.place(true); m.go('intro'); });
   await until(pg, () => __courts.Game.m.phase === 'serve', null, 5000, 'serve phase (two players)');

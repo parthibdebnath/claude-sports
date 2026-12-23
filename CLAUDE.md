@@ -264,7 +264,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### Volleyball (volleyball)
 
-- Same classic-script style on the shared core. Build order is `../shared/core.js` → `../shared/art.js` → `../shared/figure.js` → base → sim → render → ui, and `ui.js` calls `boot()` last. People are the shared figures. `render.js` still has its own earlier copy of the painting helpers.
+- Same classic-script style on the shared core. Build order is `../shared/core.js` → stage → art → figure → people → base → sim → arena → render → ui, and `ui.js` calls `boot()` last. The place is 3D (`shared/stage.js`), people are the shared figures.
 - `sim.js` has no DOM: step `1/120` s, `x` along the court with the net at 0, `y` up. The ball has no drag, so `tDown`, `lob` and `drive` are exact. Keep it that way, because the CPU, the auto-jump and the landing ring all rely on it.
 - CPU spike speed (`pace` in `LEVELS`) decides whether a person can defend. Rerun the `people` part of `tests/logic.js` after touching levels.
 - Debug hook `window.__volley`, storage prefix `volleyball.`. Details are in `handoff.md`.
@@ -290,12 +290,13 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### Tennis and Badminton (courts)
 
-- Classic scripts, build order core → sim → render → ui, and `ui.js` calls `boot()` last. `sim.js` has no DOM access, so `tests/headless.js` runs it in Node through `vm`.
-- `flight()` is the one integration step (`STEP=1/240`, drag, topspin dip, net, bounce or shuttle landing). The live ball, the CPU's prediction (`findContact`) and the shot solver (`solveShot`) all use it, so a solved shot lands where it was aimed (within centimetres) before the deliberate scatter is added. Change ball physics only inside `flight()`.
+- Classic scripts, build order `../shared/core.js` → stage → art → figure → people → `src/core.js` → sim → `../shared/arena.js` → render → ui, and `ui.js` calls `boot()` last. `render.js` builds one 3D place per page (`buildClub` for tennis with its three floors, `buildHall` for badminton) from the sport in the address, so a page cannot change sport after it loads. `sim.js` has no DOM access, so `tests/headless.js` runs it in Node through `vm`.
+- `flight()` is the one integration step (`STEP=1/240`, drag, topspin dip, net, bounce or shuttle landing). The live ball and the CPU's prediction (`findContact`) use it. The shot solver (`solveShot`) uses `simFlight()`, a flat copy with steps three times as long because it runs hundreds of times per shot: change both together. A solved shot lands where it was aimed (within centimetres) before the deliberate scatter is added. Change ball physics only inside `flight()`.
 - Humans press Hit or Lob *before* the ball arrives (`P.ready`); the stroke fires when the ball enters reach. Swing assist hits for a human who did not press. The stick at contact aims (left/right, and deep/short relative to the player's end).
 - `Match` phases: `intro`, `serve`, `toss`, `rally`, `dead`, `fault`, `over`. Scoring lives in `TennisScore` / `BadScore`.
 - Devices are polled once per frame in `Game.update`, then `Match.control()` reads them once per frame; physics runs per step. Debug hook `window.__courts`. localStorage keys start with `rallypoint.`.
-- It loads `shared/art.js` and `shared/figure.js`, but has its own `src/core.js` and does not load `shared/core.js` or `shared/net.js`.
+- `src/core.js` holds its own input and sounds on top of `shared/core.js`. It does not load `shared/net.js`.
+- Levels are Easy, Medium, Hard and Expert (`CPU_LV`, and `sure` per sport). After a fault or a point everybody walks to their marks (`walkIn`), nobody is placed there.
 
 ### Shared core (`shared/core.js`)
 

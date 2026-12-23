@@ -1,11 +1,12 @@
 // courts/tests/logic.js: scoring, line calls, serve rules, the shot solver and CPU matches, run in Node (no browser)
-// Run from courts/: node tests/logic.js [matches per check, default 4]. Expect "logic ok"
+// Run from courts/: node tests/logic.js [matches per check, default 8] [part: rules, tennis or badminton]. Expect "logic ok"
 const { loadSim, cpuMatch } = require('./headless');
-const N = +process.argv[2] || 4;
+const N = +process.argv[2] || 8, PART = process.argv[3];
 const X = loadSim(), fails = [];
 const ok = (c, msg) => { if (!c) { fails.push(msg); console.log('FAIL', msg); } };
 
 // ---------- tennis scoring
+if (!PART || PART === 'rules') {
 {
   const s = new X.TennisScore({ sets: 1, games: 6 }); s.server = 0; const names = ['Ann', 'Bo'];
   ok(s.call(names) === 'Love all', 'love all: ' + s.call(names));
@@ -99,8 +100,8 @@ function play(m, tx, ty, opt = {}) {
   ok(m.stats.aces[0] === 1 && /Ace/.test(m.msg.sub), 'counted as an ace: ' + m.msg.sub);
   m = rules('tennis'); r = play(m, 2, 4.5, { serve: true });
   ok(r.phase === 'fault' && m.second && r.msg.text === 'Fault', 'a serve into the wrong box is a fault: ' + JSON.stringify(r.msg));
-  for (let i = 0; i < 400 && m.phase === 'fault'; i++) m.step();
-  ok(m.phase === 'serve', 'the server serves again after a fault');
+  let jump = 0; for (let i = 0; i < 240 * 8 && m.phase !== 'serve'; i++) { const was = m.players.map(P => [P.x, P.y]); m.step(); m.players.forEach((P, k) => { jump = Math.max(jump, Math.hypot(P.x - was[k][0], P.y - was[k][1])); }); }
+  ok(m.phase === 'serve', 'the server serves again after a fault'); ok(jump < 0.05, 'everybody walks back to their marks, nobody jumps there: ' + jump.toFixed(3));
   r = play(m, -2, 8.5, { serve: true });
   ok(r.phase === 'dead' && r.pts[1] === 1 && m.msg.sub === 'Double fault', 'a second fault loses the point: ' + JSON.stringify(m.msg));
   m = rules('tennis'); const lv = X.solveShot(m.S, m.surf, { x: m.players[0].x, y: m.players[0].y, z: 2.6 }, -2, 4.5, 0.02, 0, 40, 0.1);
@@ -122,17 +123,19 @@ function play(m, tx, ty, opt = {}) {
   m = rules('badminton'); r = play(m, 0.5, 6.9, { z: 1.8, ang: 0.6, shots: 4 }); ok(r.pts[1] === 1 && m.msg.sub === 'Long!', 'past the back line is out: ' + (m.msg && m.msg.sub));
   m = rules('badminton'); r = play(m, -2.9, 5, { z: 1.8, ang: 0.4, shots: 4 }); ok(r.pts[1] === 1 && m.msg.sub === 'Wide!', 'between the singles and doubles lines is out in singles: ' + (m.msg && m.msg.sub));
 }
+}
 // ---------- CPU matches: every length and surface finishes, no NaN, plausible rallies, levels in order
-for (const sp of ['tennis', 'badminton']) {
+for (const sp of ['tennis', 'badminton'].filter(q => !PART || PART === q)) {
   for (let len = 0; len < 4; len++) {
     const r = cpuMatch(X, sp, [1, 1], len, len % 3);
     ok(r.over && !r.nan, `${sp} length ${len} finishes (over ${r.over}, nan ${r.nan}, ${r.secs}s)`);
     ok(r.avgRally > 2.5 && r.avgRally < 30, `${sp} length ${len} rallies average ${r.avgRally}`);
     if (sp === 'tennis' && len === 0) console.log('  sample', JSON.stringify({ whys: r.whys, kinds: r.kinds, avgRally: r.avgRally }));
   }
-  let hard = 0;
-  for (let i = 0; i < N; i++) { const flip = i % 2, r = cpuMatch(X, sp, flip ? [2, 0] : [0, 2], 1); if (r.winner === (flip ? 0 : 1)) hard++; }
-  ok(hard >= Math.ceil(N * 0.75), `${sp}: Hard beats Easy in ${hard} of ${N}`);
+  for (const [a, b, share] of [[1, 0, 0.6], [2, 1, 0.6], [3, 2, 0.5], [2, 0, 0.75]]) {
+    let won = 0; for (let i = 0; i < N; i++) { const flip = i % 2, r = cpuMatch(X, sp, flip ? [a, b] : [b, a], 0, sp === 'tennis' ? i % 3 : 0); if (r.winner === (flip ? 0 : 1)) won++; }
+    const nm = X.CPU_LV; ok(won >= Math.ceil(N * share), `${sp}: ${nm[a].name} beats ${nm[b].name} in ${won} of ${N}`); console.log(`  ${sp}: ${nm[a].name} beats ${nm[b].name} in ${won} of ${N}`);
+  }
 }
 console.log(fails.length ? `logic FAILED (${fails.length})` : 'logic ok');
 process.exit(fails.length ? 1 : 0);

@@ -46,4 +46,6 @@ The cause in Air Hockey: the CPU chose a new target from exact puck data every s
 | American Football | jogs to the mark instead of snapping there; a snap called early is remembered | done | done: a college bowl in autumn, with a view from behind the kicker |
 | Ultimate Frisbee | measured, fine | done | done: a lakeside park on a spring morning |
 | Volleyball | measured, fine; players now also walk across the court to the ball | done | done: a white beach on a coral lagoon at noon |
-| the other 19 | measured, not changed | to do | to do |
+| Tennis | carries on with its last move while it reads the shot, runs as hard as the ball asks, walks back to its mark; the shot solver is ten times faster | done | done: the centre court of a garden club in the afternoon, on all three surfaces |
+| Badminton | the same | done | done: a market hall on a rainy night |
+| the other 17 | measured, not changed | to do | to do |
