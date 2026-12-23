@@ -24,7 +24,7 @@ function buildScene() {
     // benches on the far side, and the backs of the near crowd
     for (const q of [0, 1]) for (let i = 0; i < 4; i++) { const x = X((q ? 5 : -9.5) + i * 1.5), y = Y(-LY - 0.55); g.fillStyle = 'rgba(20,8,44,.35)'; g.fillRect(x - k * 0.5, y - k * 0.08, k * 0.9, k * 0.2); g.fillStyle = '#2b2f72'; Art.rr(g, x - k * 0.36, y - k * 0.75, k * 0.72, k * 0.7, k * 0.1); g.fill(); g.fillStyle = Art.shade(TEAMS[q].col, -0.12); Art.rr(g, x - k * 0.25, y - k * 0.95, k * 0.5, k * 0.75, k * 0.14); g.fill(); g.fillStyle = Art.SKIN[(i + q * 2) % 5]; g.beginPath(); g.arc(x, y - k * 1.12, k * 0.2, 0, TAU); g.fill(); g.fillStyle = Art.HAIR[(i * 2 + q) % 5]; g.beginPath(); g.arc(x, y - k * 1.16, k * 0.21, Math.PI, TAU); g.fill(); }
     const ny = y1 + k * 1.7; for (let j = 0, y = ny; y < H + k; j++, y += k * 0.72) { g.fillStyle = Art.shade('#2a1746', -0.3); g.fillRect(0, y - k * 0.5, w, k); for (let x = r() * s * 0.4; x < w; x += s * (0.52 + r() * 0.14)) if (r() > 0.1) Art.fan(g, x, y, s * 1.05, r, 0.6); }
-  });
+  }, true);
   Pic.ball = Art.ball(Math.max(5, k * 0.21), DPR, '#e8762c', (g, R) => { g.strokeStyle = '#4a1a1c'; g.lineWidth = R * 0.11; g.beginPath(); g.moveTo(-R, 0); g.lineTo(R, 0); g.moveTo(0, -R); g.lineTo(0, R); g.stroke(); for (const s of [-1, 1]) { g.beginPath(); g.arc(s * R * 1.25, 0, R * 0.8, 0, TAU); g.stroke(); } }, 1.5);
 }
 // ---------- players

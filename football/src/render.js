@@ -25,7 +25,7 @@ function buildScene() {
     for (const q of [0, 1]) for (let i = 0; i < 6; i++) { const x = X((q ? 6 : -16) + i * 1.9), y = Y(-WY - 1.5); g.fillStyle = 'rgba(30,14,70,.3)'; g.beginPath(); g.ellipse(x - k * 0.3, y + k * 0.05, k * 0.55, k * 0.18, 0, 0, TAU); g.fill(); g.fillStyle = Art.OUT; Art.rr(g, x - k * 0.42, y - k * 1.05, k * 0.84, k * 1.1, k * 0.25); g.fill(); g.fillStyle = Art.shade(TEAMS[q].col, -0.12); Art.rr(g, x - k * 0.36, y - k, k * 0.72, k, k * 0.2); g.fill(); g.fillStyle = Art.OUT; g.beginPath(); g.arc(x, y - k * 1.25, k * 0.34, 0, TAU); g.fill(); g.fillStyle = TEAMS[q].dark; g.beginPath(); g.arc(x, y - k * 1.25, k * 0.28, 0, TAU); g.fill(); }
     if (gb < H) { g.fillStyle = '#150e30'; g.fillRect(0, gb, w, H - gb); g.fillStyle = '#2b2f72'; g.fillRect(0, gb, w, k * 0.5); stands(g, 0, w, gb + k * 1.5, H + k * 1.4, s * 1.05, r, 0.6, 0.12); }
     g.fillStyle = Art.grad(g, 0, gb - k * 2, 0, gb, 'rgba(20,10,50,0)', 'rgba(20,10,50,.35)'); g.fillRect(0, gb - k * 2, w, k * 2);
-  });
+  }, true);
   // the posts: one foot, a curved neck and two uprights, 6 yards wide
   for (const q of [0, 1]) { const s = q ? 1 : -1; Pic.post[q] = baked(k * 4, k * 13, DPR, g => { const x = u => k * 2 + u * s * k, y = (v, z) => k * 11 + v * k * TY - z * k * TZ, pipe = (c, l) => { g.strokeStyle = c; g.lineWidth = l; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x(1.4), y(0, 0)); g.lineTo(x(1.4), y(0, 2)); g.quadraticCurveTo(x(1.4), y(0, 3.3), x(0), y(0, 3.3)); g.moveTo(x(0), y(-3, 10)); g.lineTo(x(0), y(-3, 3.3)); g.lineTo(x(0), y(3, 3.3)); g.lineTo(x(0), y(3, 10)); g.stroke(); }; pipe(Art.OUT, k * 0.38); pipe('#f2b21c', k * 0.26); g.translate(k * 0.04, -k * 0.03); pipe('#ffe890', k * 0.07); }); }
   Pic.X = X;
@@ -76,7 +76,7 @@ function drawScene(G, dt) {
   for (const c of M.ctl) if (c.cur) ring(lerp(c.cur.ox, c.cur.x, a), lerp(c.cur.oy, c.cur.y, a), 0.8, PCOL[c.n - 1], 3);
   if (!b.own || b.own.down > 0) { proj(bx, by, 0); g.fillStyle = 'rgba(24,16,70,.35)'; g.beginPath(); g.ellipse(PT[0] - k * bz * 0.3, PT[1] + k * bz * 0.12, k * 0.3, k * 0.15, 0, 0, TAU); g.fill(); }
   KEY[12] = b.own ? b.own.y + (Math.sin(b.own.h) > -0.2 ? 0.03 : -0.03) : by + 0.05; KEY[13] = KEY[14] = 3; depthSort(ORDER, KEY);
-  for (let i = 0; i < 15; i++) { const o = ORDER[i]; if (o < 12) { if (Math.abs(M.pl[o].x - Cam.x) * k < W / 2 + k * 2) drawPlayer(FIG[o]); } else if (o === 12) drawBallAt(M, bx, by, bz); else { const q = o - 13, n = Pic.post[q]; proj((q ? 1 : -1) * END, 0, 0); if (PT[0] > -k * 3 && PT[0] < W + k * 3) g.drawImage(n, PT[0] - k * 2, PT[1] - k * 11, n.w, n.h); } }
+  for (let i = 0; i < 15; i++) { const o = ORDER[i]; if (o < 12) { if (Math.abs(M.pl[o].x - Cam.x) * k < W / 2 + k * 2) drawPlayer(FIG[o]); } else if (o === 12) drawBallAt(M, bx, by, bz); else { const q = o - 13, n = Pic.post[q]; proj((q ? 1 : -1) * END, 0, 0); if (PT[0] > -k * 3 && PT[0] < W + k * 3) stamp(g, n, PT[0] - k * 2, PT[1] - k * 11); } }
   Fx.draw(g, wpt, TY);
 }
 function drawBallAt(M, x, y, z) {

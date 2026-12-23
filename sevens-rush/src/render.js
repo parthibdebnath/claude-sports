@@ -17,7 +17,7 @@ function proj(x, y, z) {
 }
 function initView(cv) {
   View.cv = cv; View.ctx = cv.getContext('2d', { alpha: false });
-  makeCrowd(); View.grass = grassFor('day');
+  makeCrowd(); grassFor('day');
   resize();
   addEventListener('resize', resize);
   // the ad boards are cached as pictures: draw them again once the page font arrives
@@ -26,7 +26,7 @@ function initView(cv) {
 function resize() {
   const V = View;
   // a phone at 3x would draw 9 pixels per CSS pixel: 1.5 draws 2.25, and the pitch is a warped texture that hides the softness
-  V.dpr = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2) * V.res;
+  V.dpr = Math.min(window.devicePixelRatio || 1, 1.5) * V.res;
   const w = innerWidth, h = innerHeight;
   V.cv.width = Math.round(w * V.dpr); V.cv.height = Math.round(h * V.dpr);
   V.cv.style.width = w + 'px'; V.cv.style.height = h + 'px';
@@ -117,19 +117,26 @@ function precip(ctx, kind, dt) {
     ctx.fill();
   }
 }
-function drawGrass(ctx) {
-  const G = View.grass, N = 120, dy = (G.y1 - G.y0) / N, sh = dy * G.ppm;
-  for (let j = 0; j < N; j++) {
-    const ya = G.y0 + j * dy, yb = ya + dy;
-    proj(G.x0, yb, 0); const cy = PY, cx = PX;
-    if (cy < -2) continue;
-    proj(G.x0, ya, 0); const ax = PX, ay = PY;
-    if (ay > View.H + 2) break;
-    proj(G.x1, ya, 0); const bx = PX, by = PY;
-    ctx.setTransform((bx - ax) / G.w, (by - ay) / G.w, (cx - ax) / sh, (cy - ay) / sh, ax, ay);
-    ctx.drawImage(G.c, 0, j * sh, G.w, sh, 0, 0, G.w, sh + 0.6);
+// the pitch as the camera shows it: the turf above, stretched once to the size it has on screen (GX, GY: pixels per metre along and up it),
+// so that a frame only copies rows of it. In perspective every screen row lies at one depth, so each row is an exact, unsheared copy, and
+// at nearly 1:1 it needs no smoothing, which costs more than everything else on the pitch together
+function groundFor(kind) {
+  const V = View, G = grassFor(kind), k0 = V.F / V.D, q = Math.min(k0, Math.sqrt(6e6 / ((G.x1 - G.x0) * (G.y1 - G.y0) * V.sinT))), key = kind + q.toFixed(2) + V.sinT.toFixed(3); if (V.ground && V.ground.key === key) return V.ground;
+  const c = V.ground ? V.ground.c : document.createElement('canvas'); c.width = Math.round((G.x1 - G.x0) * q); c.height = Math.round((G.y1 - G.y0) * q * V.sinT); const g = c.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; g.drawImage(G.c, 0, 0, c.width, c.height);
+  return V.ground = { c, key, smooth: k0 > q * 1.25, x0: G.x0, y0: G.y0, x1: G.x1, y1: G.y1 };
+}
+const ROW = 3;
+function drawGrass(ctx, kind) {
+  const V = View, G = groundFor(kind), c = G.c, W = V.W, H = V.H, qx = c.width / (G.x1 - G.x0), qy = c.height / (G.y1 - G.y0), mid = H / 2 + V.yOff + V.shy;
+  // the world y that shows at screen row s, and the scale there in PK
+  const at = s => { const t = (mid - s) / V.F, ry = V.Hz * (V.uz - t * V.fz) / (V.uy - t * V.fy); PK = V.F / (ry * V.fy - V.Hz * V.fz); return ry + V.cy + V.Dy; };
+  proj(V.cx, G.y0, 0); const top = Math.max(0, Math.floor(PY)); ctx.imageSmoothingEnabled = G.smooth;
+  for (let s = top; s < H; s += ROW) {
+    const y0 = at(s), y1 = at(s + ROW); if (y0 > G.y1) { ctx.fillStyle = '#121a20'; ctx.fillRect(0, s, W, H - s); break; } at(s + ROW / 2);
+    const x = W / 2 + V.shx + (G.x0 - V.cx) * PK, w = (G.x1 - G.x0) * PK, a = Math.max(0, Math.round(x)), b = Math.min(W, Math.round(x + w)), u = c.width / w; if (b <= a) continue;
+    const sy = clamp((y0 - G.y0) * qy, 0, c.height - 1), sh = Math.max(0.5, Math.min(c.height - sy, (y1 - y0) * qy)), sx = clamp((a - x) * u, 0, c.width - 1); ctx.drawImage(c, sx, sy, Math.min(c.width - sx, (b - a) * u), sh, a, s, b - a, ROW);
   }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = true;
 }
 // the far stand as one flat picture (the slope laid out: x along the pitch, y down the steps) and a tile of crowd for the ends
 const STAND = { x0: -P.HL - 11, x1: P.HL + 11, ppm: 20, rows: 26 };
@@ -202,13 +209,9 @@ function drawWorld(m, alpha, dt) {
   const V = View, ctx = V.ctx, W = V.W, H = V.H;
   V.t += dt;
   // background
-  if (!V.sky || V.sky.h !== H) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1016'); g.addColorStop(1, '#1a2229'); V.sky = { g, h: H }; }
-  ctx.fillStyle = V.sky.g; ctx.fillRect(0, 0, W, H);
+  proj(V.cx, -P.HW - 4.6, 0); ctx.fillStyle = '#121a20'; if (PY > 0) ctx.fillRect(0, 0, W, Math.min(H, Math.ceil(PY) + 2)); proj(-P.HL - 7, V.cy, 0); if (PX > -40 * V.dpr) ctx.fillRect(0, 0, Math.max(0, Math.ceil(PX) + 90 * V.dpr), H); proj(P.HL + 7, V.cy, 0); if (PX < W + 40 * V.dpr) ctx.fillRect(Math.floor(PX) - 90 * V.dpr, 0, W, H);   // what the stands and the turf leave open
   drawStands(m);
-  ctx.fillStyle = '#2b6e31';
-  poly(ctx, [[-P.HL - 7, -P.HW - 4.6], [P.HL + 7, -P.HW - 4.6], [P.HL + 7, P.HW + 9], [-P.HL - 7, P.HW + 9]]); ctx.fill();
-  View.grass = grassFor(m.weather || 'day'); View.wx = m.weather || 'day';
-  drawGrass(ctx);
+  View.wx = m.weather || 'day'; drawGrass(ctx, View.wx);
   // lines
   proj(V.cx, V.cy, 0);
   ctx.strokeStyle = m.weather === 'snow' ? 'rgba(28,70,150,0.72)' : 'rgba(255,255,255,0.88)'; ctx.lineWidth = Math.max(1, PK * 0.12); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -279,8 +282,8 @@ function drawWorld(m, alpha, dt) {
   // weather lighting
   const wx = m.weather || 'day';
   if (wx === 'night') {
-    if (!V.nightG || V.nightG.w !== W || V.nightG.h !== H) { const g = ctx.createRadialGradient(W / 2, H * 0.52, Math.min(W, H) * 0.12, W / 2, H * 0.52, Math.max(W, H) * 0.62); g.addColorStop(0, 'rgba(8,14,40,0.24)'); g.addColorStop(0.55, 'rgba(6,10,32,0.42)'); g.addColorStop(1, 'rgba(3,6,20,0.78)'); V.nightG = { g, w: W, h: H }; }
-    ctx.fillStyle = V.nightG.g; ctx.fillRect(0, 0, W, H);
+    if (!V.nightC || V.nightC.width !== W || V.nightC.height !== H) { const c = V.nightC || (V.nightC = document.createElement('canvas')); c.width = W; c.height = H; const o = c.getContext('2d'), g = o.createRadialGradient(W / 2, H * 0.52, Math.min(W, H) * 0.12, W / 2, H * 0.52, Math.max(W, H) * 0.62); g.addColorStop(0, 'rgba(8,14,40,0.24)'); g.addColorStop(0.55, 'rgba(6,10,32,0.42)'); g.addColorStop(1, 'rgba(3,6,20,0.78)'); o.fillStyle = g; o.fillRect(0, 0, W, H); }
+    ctx.drawImage(V.nightC, 0, 0);
   }
   else if (wx === 'rain') { ctx.fillStyle = 'rgba(30,42,60,0.24)'; ctx.fillRect(0, 0, W, H); }
   else if (wx === 'snow') { ctx.fillStyle = 'rgba(190,210,235,0.08)'; ctx.fillRect(0, 0, W, H); }
@@ -330,11 +333,11 @@ function drawWorld(m, alpha, dt) {
   }
   if (m.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${m.flash * 0.25})`; ctx.fillRect(0, 0, W, H); }
   // vignette
-  if (!V.vig || V.vig.w !== W || V.vig.h !== H) {
-    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75);
-    g.addColorStop(0, 'rgba(32,14,52,0)'); g.addColorStop(1, 'rgba(32,14,52,0.46)'); V.vig = { g, w: W, h: H };
+  if (!V.vig || V.vig.width !== W || V.vig.height !== H) {   // baked: a gradient over the whole screen costs twice as much as its picture
+    const c = V.vig || (V.vig = document.createElement('canvas')); c.width = W; c.height = H; const o = c.getContext('2d'), g = o.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75);
+    g.addColorStop(0, 'rgba(32,14,52,0)'); g.addColorStop(1, 'rgba(32,14,52,0.46)'); o.fillStyle = g; o.fillRect(0, 0, W, H);
   }
-  ctx.fillStyle = V.vig.g; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(V.vig, 0, 0);
 }
 // the soft contact shadow under a person. By day the figure also casts its own shape (Art.shadow)
 function shadow(ctx, x, y, r, z) {

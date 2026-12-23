@@ -467,7 +467,7 @@ Each CPU car also has a skill factor of 1 plus or minus 1.5%. The person starts 
 
 **Stuck cars.** A car under 2 m/s on grass, against a wall or facing backwards is reset 4 m back on the centreline after 3 s (person) or 2 s (CPU). A CPU car facing the wrong way for 4 s is reset too. R resets the person's car at once.
 
-**Rendering.** `makeArt(T)` draws the whole track once to an offscreen canvas (about 4.2 million pixels at most, so about 17 MB) and a minimap. Only one track's art is kept (`releaseArt`). Cars are baked sprites. The camera is fixed north-up with a short look-ahead and zoom that eases with speed. Smoke, dust and skid marks use a pool of 90 particles and the art canvas. The device pixel ratio is capped at 1.5. The menu background is a still, blurred picture of the cars on the grid.
+**Rendering.** `makeArt(T)` draws the whole track once to an offscreen canvas (about 4.2 million pixels at most, so about 17 MB) and a minimap. Only one track's art is kept (`releaseArt`). Cars are baked sprites. The camera is fixed north-up with a short look-ahead. For one person the zoom is fixed (`camOne`) and the camera moves in whole pixels, so tiles, trees and huts are copied at their own size; the zoom that eased with speed was dropped in December 2026 because it rescaled the whole screen every frame. Two on one screen still zoom. Smoke, dust and skid marks use a pool of 90 particles and the art canvas. The device pixel ratio is capped at 1.5. The menu background is a still, blurred picture of the cars on the grid.
 
 **Known limits.**
 - The art canvas is upscaled about 1.5 to 2.3 times on large screens, so fine detail is soft.
@@ -893,13 +893,32 @@ How each game keeps the richer scenes cheap:
 
 | Game | What is cached |
 | --- | --- |
-| Bowling | The alley as one picture while the camera is still. It is painted at 0.85 of the resolution while the camera moves |
+| Bowling | The alley as one picture while the camera is still (`Still`). While it moves, `Floor` works out every floor pixel in script (each screen row is one row of the texture at a constant step) and `rack()` keeps one picture of the pins per side lane |
+| Soccer | The turf is stretched to screen scale once (`groundFor`), then copied in unsmoothed rows of 3 px (`drawGrass`) |
+| Chess | `drawRest`: board, marks and standing pieces as one picture, painted again only when something changes |
 | Mini Golf, Air Hockey, Chess | One layer per screen size (Mini Golf: per hole) |
 | Bumper Cars | Ground layer, and one sprite per car colour and heading (48 headings) |
-| Racing | `makeArt` bakes the ground once per track. `Tiles` copies 36 m squares of it at screen resolution and draws grit, kerbs, lines and barriers over them. One spare tile a frame is made just outside the view. Skid marks go through `Tiles.mark`, which draws on the tiles and on the map. `drawTall` then draws trees, huts, the stand and the gantry live, leaning away from the screen centre (`LEAN`) |
+| Racing | `makeArt` bakes the ground once per track. `propAt` keeps trees and huts at the size they are drawn. `Tiles` copies 36 m squares of it at screen resolution and draws grit, kerbs, lines and barriers over them. One spare tile a frame is made just outside the view. Skid marks go through `Tiles.mark`, which draws on the tiles and on the map. `drawTall` then draws trees, huts, the stand and the gantry live, leaning away from the screen centre (`LEAN`) |
 | Disc Golf | `buildArt` bakes the ground per hole. `Still.draw` keeps the painted scene: one picture at rest, 18 m tiles over that picture during a flight, a half-resolution repaint while the camera turns. Without it a frame took 106 ms instead of 24 in the perf test |
 
 Trap: the test machine draws canvases in software, so a full-screen pattern fill or a scaled full-screen image costs far more there than flat fills. Measure with `perf.js` before adding one to every frame.
+
+**What a full-screen copy costs** (landscape phone, 4x throttle, software canvas, main thread per frame; changing a single pixel already costs about 4 ms, so that is the floor):
+
+| Way of copying | ms |
+| --- | --- |
+| Opaque canvas, own size, whole pixels | 6 |
+| Baked vignette | 7 |
+| Scaled, smoothing off | 7.5 |
+| See-through canvas, own size | 10 |
+| A live full-screen gradient | 11 |
+| Scaled with smoothing | 15 to 17 |
+| Own size, but half a pixel off | 16.5 |
+| Slanted smooth strips | 21 |
+
+So in shared/sport.js: `baked(w, h, d, paint, true)` for a background that covers everything (opaque), `layer()` and `stamp(g, c, x, y)` to copy a picture at its own size on whole pixels, and `cropped()` for an overlay that is mostly empty. `stamp` is not called `put` because some games have a `put` of their own: a second one stops the whole script, and the page only hangs at loading.
+
+Tried and dropped: `sprites()` (Dodgeball's half-rate players) for the other team sports. It helped Basketball, but made Ultimate Frisbee slower, because small figures cost less to draw than to copy through a sheet.
 
 ## The light, first-play lessons, medals and menus
 

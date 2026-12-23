@@ -75,7 +75,7 @@ function quad(g, pts) { g.beginPath(); for (let i = 0; i < pts.length; i += 3) {
 function makeBg() {
   if (Bg.c) Bg.c.width = Bg.c.height = 0;
   const c = document.createElement('canvas'); c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
-  const g = c.getContext('2d'), k = Cam.k, r = rng(11), n1 = noise2(3), n2 = noise2(8);
+  const g = c.getContext('2d', { alpha: false }), k = Cam.k, r = rng(11), n1 = noise2(3), n2 = noise2(8);
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   proj(0, 0, 30); const hz = Math.min(PY, Cam.gy - k * 4.6);          // the horizon, far behind the court
   // sky: three stops warming to the horizon, with a little noise so the gradient does not band

@@ -293,10 +293,11 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - `KEYSET` and `stdKeys()` are the control standard (`CONTROLS.md`). Every game on the core builds its `KEYS` with `stdKeys()`.
 - Games do not load it unless they list it in their build. Soccer has its own `engine.js` and does not use it.
 - Games built on it are low power by default (bowling is the first): the backing store is capped at `DPR_CAP` (1.5), frames drop to the idle rate when `busy()` is false, a hidden page runs nothing, and per-frame gradients and `shadowBlur` are replaced by cached sprites. Budgets and the test are in `handoff.md` under "Performance budget".
+- Copy pictures at their own size on whole pixels, from an opaque canvas when they cover the screen: in games with `shared/sport.js` use `baked(..., true)`, `layer()`, `stamp()` and `cropped()`. A scaled or half-pixel copy costs two to three times as much. Costs and traps: `handoff.md`, "What a full-screen copy costs".
 
 ### The light, first-play lessons and medals (`shared/pack.js`)
 - Every build.js calls `pack(id, shell, js)`, which adds these to the page. `sevens-rush/build-web.js` uses `pack.parts`. About 45 KB a game, counted in the `--max-kb` limits
-- `post.js`: the light, a WebGL canvas over the 2D one. How each game is lit is in `looks.js`. Off on software renderers, after 1.5 s of slow frames, or in Settings (`resort.light`). `?light=on|off` forces it. Headless tests run without it, so a perf run says nothing about its GPU cost
+- `post.js`: the light, a WebGL canvas over the 2D one. How each game is lit is in `looks.js`. Off on software renderers, after 1.5 s of slow frames, or in Settings (`resort.light`). `?light=on|off` forces it. Headless tests run without it, so a perf run says nothing about its GPU cost Rays, beams, dust and cloud shade (`AIR`) are worked out at a quarter of the size and laid over in `MIX`: put new soft effects there.
 - `coach.js` + `lessons.js`: the first-play card (goal, steps, controls) and the controls checklist. A new game needs an entry in `lessons.js` and `looks.js`. `Coach.first` gates the first match, `resort.coach` remembers it
 - `pass.js`: medals, `Pass.award(id, 1..3, why)`, stored in `resort.medals`, shown on the hub, in the passport and at the island's doors
 - `ui.css`: the look of logos, menus, keycaps and cards. No `filter` or animated gradient on the logo: it cost Basketball's title 50 of its 60 fps without a GPU

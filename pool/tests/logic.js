@@ -35,8 +35,11 @@ const bot = (o, seed) => { let s = seed, aim = null, target = 0; const r = () =>
   if (!aim) { const c = M.shots(M.T, M.turn).slice(0, 4), q = c[Math.min(c.length - 1, r() < o.pick ? 0 : 1)]; aim = M.first ? { a: 0, p: 0.95 } : q ? { a: q.a + ga() * o.aim, p: Math.min(0.95, M.need(q) * (1.15 + ga() * o.pow)) } : { a: M.a + ga() * 0.02, p: 0.45 }; M.a = aim.a; I.a = I.ap = true; return; } if (M.pow >= aim.p || M.charge > 1.1) I.a = false; }; };
 if (on('people')) {
   const T = { newcomer: { aim: 0.019, pow: 0.2, pick: 0.6 }, regular: { aim: 0.0085, pow: 0.12, pick: 0.8 }, expert: { aim: 0.0035, pow: 0.07, pick: 0.95 } }, W = {}, bad = new Set();
-  const who = process.argv[4]; for (const k in T) { if (who && who !== k) continue; W[k] = []; for (let l = 0; l < 3; l++) { let w = 0; for (let i = 0; i < N; i++) { const M = play({ people: 1, level: l, nine: i % 4 === 3, seed: 300 + i }, bot(T[k], 11 + i * 71)); if (M.bad) bad.add(M.bad); w += M.winner === 0; } W[k].push(Math.round(w / N * 100)); } console.log(`     a ${k} wins ${W[k].join('%, ')}% against Easy, Medium, Hard`); }
+  // a win rate needs a good many frames before a band means anything: 16 were too few for the even game
+  const who = process.argv[4]; for (const k in T) { if (who && who !== k) continue; W[k] = []; for (let l = 0; l < 3; l++) { let w = 0; const n = k === 'regular' && l === 1 ? N * 4 : N; for (let i = 0; i < n; i++) { const M = play({ people: 1, level: l, nine: i % 4 === 3, seed: 300 + i }, bot(T[k], 11 + i * 71)); if (M.bad) bad.add(M.bad); w += M.winner === 0; } W[k].push(Math.round(w / n * 100)); } console.log(`     a ${k} wins ${W[k].join('%, ')}% against Easy, Medium, Hard`); }
   for (let i = 0; i < 4; i++) { const M = play({ people: 2, seed: 40 + i, nine: i & 1 }, bot(T.regular, 5 + i)); if (M.bad) bad.add('two people: ' + M.bad); } ok(!bad.size, 'no frame breaks with people in it ' + [...bad]);
-  if (!who) { ok(W.newcomer[0] >= 40, 'a newcomer holds their own against Easy'); ok(W.regular[1] >= 30 && W.regular[1] <= 78, 'a regular has an even game with Medium'); ok(W.expert[2] >= 20 && W.expert[2] <= 78, 'Hard is hard for an expert and can be beaten'); ok(W.regular[0] >= W.regular[2], 'the levels rank in order'); }
+  if (W.newcomer) ok(W.newcomer[0] >= 40, 'a newcomer holds their own against Easy');
+  if (W.regular) { ok(W.regular[1] >= 30 && W.regular[1] <= 78, 'a regular has an even game with Medium'); ok(W.regular[0] >= W.regular[2], 'the levels rank in order'); }
+  if (W.expert) ok(W.expert[2] >= 20 && W.expert[2] <= 78, 'Hard is hard for an expert and can be beaten');
 }
 console.log(fails.length ? `logic FAILED (${fails.length})` : 'logic ok'); process.exit(fails.length ? 1 : 0);

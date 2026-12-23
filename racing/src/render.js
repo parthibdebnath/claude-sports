@@ -11,6 +11,8 @@ const FONT = 'Rubik, system-ui, sans-serif', LEAN = 0.011;
 
 function initView(c) { cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize); }
 function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = false; }
+// one person: a fixed scale at which a tile is a whole number of pixels, so the ground is copied 1:1 (a scaled copy costs three times as much and blurs)
+const camOne = () => { const b = camBase() * 0.9, n = Math.round(TILE * b * DPR); return n / DPR / TILE; };
 const camBase = () => Math.min(H / (isTouch ? 58 : 84), W / (isTouch ? 90 : 120));
 
 // ---------- track art
@@ -193,7 +195,7 @@ function drawView(R, focus, alpha, dt, focus2) {
   const T = R.T, A = T.art, cars = R.cars, base = camBase();
   for (let k = 0; k < cars.length; k++) { const c = cars[k], p = POSES[k]; p.x = lerp(c.ox, c.x, alpha); p.y = lerp(c.oy, c.y, alpha); p.a = c.oa + wrapPI(c.a - c.oa) * alpha; }
   const pf = POSES[cars.indexOf(focus)];
-  let tx = pf.x + focus.vx * 0.3, ty = pf.y + focus.vy * 0.3, tz = base * (1 - 0.16 * clamp(focus.speed / 55, 0, 1));
+  let tx = pf.x + focus.vx * 0.34, ty = pf.y + focus.vy * 0.34, tz = camOne();
   if (focus2) {
     const p2 = POSES[cars.indexOf(focus2)], bx = p2.x + focus2.vx * 0.3, by = p2.y + focus2.vy * 0.3, m = CAM_EDGE;
     tz = clamp(Math.min(W / (Math.abs(bx - tx) + 2 * m), H / (Math.abs(by - ty) + 2 * m)), base * CAM_OUT, tz);
@@ -202,8 +204,8 @@ function drawView(R, focus, alpha, dt, focus2) {
     tx = clamp((tx + bx) / 2, tx - hw, tx + hw); ty = clamp((ty + by) / 2, ty - hh, ty + hh);
   }
   if (Cam.snap) { Cam.x = tx; Cam.y = ty; Cam.z = tz; Cam.snap = false; }
-  else { const k = 1 - Math.exp(-dt * 5); Cam.x += (tx - Cam.x) * k; Cam.y += (ty - Cam.y) * k; Cam.z += (tz - Cam.z) * (1 - Math.exp(-dt * (focus2 ? 3 : 2))); }
-  const z = Cam.z * DPR;
+  else { const k = 1 - Math.exp(-dt * 5); Cam.x += (tx - Cam.x) * k; Cam.y += (ty - Cam.y) * k; if (focus2) Cam.z += (tz - Cam.z) * (1 - Math.exp(-dt * 3)); else Cam.z = tz; }
+  const z = Cam.z * DPR; if (!focus2) { Cam.x = Math.round(Cam.x * z) / z; Cam.y = Math.round(Cam.y * z) / z; }   // whole pixels
   ctx.setTransform(z, 0, 0, z, cv.width / 2 - Cam.x * z, cv.height / 2 - Cam.y * z);
   Tiles.draw(T, A);
   const vw = W / Cam.z / 2 + 8, vh = H / Cam.z / 2 + 8;
@@ -219,19 +221,20 @@ function drawView(R, focus, alpha, dt, focus2) {
 // ---------- ground tiles: TILE metres square, kept for as long as they are near the screen
 const TILE = 36, NODASH = [], Tiles = {
   T: null, k: 0, map: new Map(), pool: [], grit: null,
-  // resolution: a little under the closest view, in steps so a resize does not redo the tiles for nothing
-  ppm() { return clamp(Math.round(camBase() * DPR * 0.92), 6, 14); },
+  // resolution: that of the view with one person. Past 21 pixels a metre (a 4K screen) the tiles are made coarser and scaled
+  ppm() { const k = camOne() * DPR; return k > 21 ? 14 : k; },
   drop() { for (const t of this.map.values()) this.pool.push(t.c); this.map.clear(); },
   draw(T, A) {
     const k = this.ppm(); if (this.T !== T || this.k !== k) { this.drop(); if (this.k !== k) this.pool.length = 0; this.T = T; this.k = k; }
-    const hw = W / Cam.z / 2, hh = H / Cam.z / 2, x0 = Math.floor((Cam.x - hw) / TILE), x1 = Math.floor((Cam.x + hw) / TILE), y0 = Math.floor((Cam.y - hh) / TILE), y1 = Math.floor((Cam.y + hh) / TILE), e = 1 / k; let made = 0;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const t = this.map.get(x * 4096 + y) || (made++, this.make(T, A, x, y)); ctx.drawImage(t.c, x * TILE - e, y * TILE - e, TILE + 2 * e, TILE + 2 * e); }
+    const hw = W / Cam.z / 2, hh = H / Cam.z / 2, x0 = Math.floor((Cam.x - hw) / TILE), x1 = Math.floor((Cam.x + hw) / TILE), y0 = Math.floor((Cam.y - hh) / TILE), y1 = Math.floor((Cam.y + hh) / TILE), e = 1 / k, one = Math.abs(Cam.z * DPR - k) < 1e-6, n = Math.round(TILE * k), ox = cv.width / 2 - Cam.x * k, oy = cv.height / 2 - Cam.y * k; let made = 0; if (one) ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const t = this.map.get(x * 4096 + y) || (made++, this.make(T, A, x, y)); if (one) ctx.drawImage(t.c, Math.round(ox + x * n) - 1, Math.round(oy + y * n) - 1); else ctx.drawImage(t.c, x * TILE - e, y * TILE - e, TILE + 2 * e, TILE + 2 * e); }
+    if (one) { const z = Cam.z * DPR; ctx.setTransform(z, 0, 0, z, ox, oy); }
     // one tile a frame of the ring outside the screen, so nothing is made at the moment it is needed. Far tiles are reused
     if (!made) for (let y = y0 - 1; y <= y1 + 1 && !made; y++) for (let x = x0 - 1; x <= x1 + 1 && !made; x++) if ((x < x0 || x > x1 || y < y0 || y > y1) && !this.map.has(x * 4096 + y)) { made++; this.make(T, A, x, y); }
     if (made) for (const [q, t] of this.map) if (t.x < x0 - 2 || t.x > x1 + 2 || t.y < y0 - 2 || t.y > y1 + 2) { this.map.delete(q); this.pool.push(t.c); }
   },
   make(T, A, x, y) {
-    const k = this.k, n = TILE * k + 2, c = this.pool.pop() || document.createElement('canvas'); if (c.width !== n) c.width = c.height = n;
+    const k = this.k, n = Math.round(TILE * k) + 2, c = this.pool.pop() || document.createElement('canvas'); if (c.width !== n) c.width = c.height = n;
     const g = c.getContext('2d', { alpha: false }), X = x * TILE, Y = y * TILE, t = { c, g, x, y }; this.map.set(x * 4096 + y, t);
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = Art.shade(T.def.theme.out, -0.1); g.fillRect(0, 0, n, n); g.setTransform(k, 0, 0, k, 1 - X * k, 1 - Y * k); g.drawImage(A.cv, A.ox, A.oy, A.w, A.h);
     if (!this.grit) { const q = document.createElement('canvas'), m = 256, h = q.getContext('2d'), r = Art.rng(4); q.width = q.height = m; for (let i = 0; i < 2600; i++) { h.fillStyle = r() < 0.5 ? `rgba(255,244,210,${0.05 + r() * 0.13})` : `rgba(28,12,60,${0.05 + r() * 0.13})`; h.fillRect(r() * m, r() * m, 1 + r() * 2, 1 + r() * 2.4); } this.grit = g.createPattern(q, 'repeat'); this.grit.setTransform(new DOMMatrix([1 / 13, 0, 0, 1 / 13, 0, 0])); }
@@ -258,14 +261,22 @@ function trackLines(g, T, A, cx, cy) {
   // barriers: a dark foot, the side, then a top in blocks of two colours with a lit edge
   for (const k of ['w0', 'w1']) { const l = L[k]; line(l, Art.OUT, 1.35, 0, 0); line(l, Art.shade(th.wallA, -0.45), 1.1, 0.2, 0); line(l, Art.OUT, 1.2, 0.5, 0); line(l, th.wallA, 0.95, 0.55, 0); line(l, th.wallB, 0.95, 0.55, 1); line(l, 'rgba(255,255,255,.4)', 0.2, 0.75, 0); }
 }
+// a prop at the size it has on screen, in steps of 3 pixels, so that a frame copies it 1:1
+const sized = new Map(); let sizedZ = 0;
+function propAt(k, v, layer, px) {
+  const n = Math.max(3, Math.round(px / 3) * 3), key = k + v + layer + '|' + n; let c = sized.get(key); if (c) return c;
+  const p = prop(k, v, layer); c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(p, 0, 0, n, n); sized.set(key, c); return c;
+}
 function drawTall(T, A) {
-  const hw = W / Cam.z / 2 + 4, hh = H / Cam.z / 2 + 4;
+  const hw = W / Cam.z / 2 + 4, hh = H / Cam.z / 2 + 4, z = Cam.z * DPR, ox = cv.width / 2, oy = cv.height / 2, one = Math.abs(z - Tiles.k) < 1e-6; if (one && sizedZ !== z) { sized.clear(); sizedZ = z; } if (one) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); }
   for (const it of A.items) {
     const dx = it.x - Cam.x, dy = it.y - Cam.y; if (Math.abs(dx) > hw || Math.abs(dy) > hh) continue;
     const k = it.h * LEAN, d = it.s * 2 * extent(it.k, 0), e = it.s * 2 * extent(it.k, 1), hut = it.k === 'hut' ? 5 : 1;
+    if (one) { const a = it.c0 && it.cz === z ? it.c0 : (it.cz = z, it.c1 = propAt(it.k, it.v, 1, e * z), it.c0 = propAt(it.k, it.v, 0, d * z)), b = it.c1; for (let j = 0; j < hut; j++) { const q = 1 + (hut > 1 ? k * j / hut : k * 0.45); ctx.drawImage(a, Math.round(ox + dx * q * z - a.width / 2), Math.round(oy + dy * q * z - a.width / 2)); } ctx.drawImage(b, Math.round(ox + dx * (1 + k) * z - b.width / 2), Math.round(oy + dy * (1 + k) * z - b.width / 2)); continue; }
     for (let j = 0; j < hut; j++) { const q = hut > 1 ? k * j / hut : k * 0.45; ctx.drawImage(prop(it.k, it.v, 0), it.x + dx * q - d / 2, it.y + dy * q - d / 2, d, d); }
     ctx.drawImage(prop(it.k, it.v, 1), it.x + dx * k - e / 2, it.y + dy * k - e / 2, e, e);
   }
+  if (one) ctx.restore();
   const s = A.stand; if (s && Math.abs(s.x - Cam.x) < hw + 25 && Math.abs(s.y - Cam.y) < hh + 25) for (let j = 0; j < 2; j++) { const k = (j ? 7 : 1.5) * LEAN; ctx.save(); ctx.translate(s.x + (s.x - Cam.x) * k, s.y + (s.y - Cam.y) * k); ctx.rotate(s.a); ctx.drawImage(s.cv[j], -23, -5.5, 46, 11); ctx.restore(); }
   const p = A.start; if (Math.abs(p.x - Cam.x) < hw + 14 && Math.abs(p.y - Cam.y) < hh + 14) { const c = gantry(T.half), h = c.height / OPX, k = 5.5 * LEAN, m = 1 + k; ctx.save(); ctx.translate(p.x + 6 * Math.cos(p.a) - 1.6, p.y + 6 * Math.sin(p.a) + 2); ctx.rotate(p.a); ctx.fillStyle = 'rgba(26,8,60,.3)'; ctx.fillRect(-1.2, -h / 2, 2.4, h); ctx.restore(); const x = p.x + 6 * Math.cos(p.a), y = p.y + 6 * Math.sin(p.a); ctx.save(); ctx.translate(x + (x - Cam.x) * k, y + (y - Cam.y) * k); ctx.rotate(p.a); ctx.scale(m, m); ctx.drawImage(c, -2, -h / 2, 4, h); ctx.restore(); }
 }

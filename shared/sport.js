@@ -208,8 +208,18 @@ function helmet(g, f, k, col, stripe, cage) {
   if (to > -0.45) { const w = r * (0.42 + 0.4 * Math.max(0, to)), cx = x + sx * r * 0.62; g.fillStyle = cage ? '#2b1a2f' : f.look.skin; g.beginPath(); g.ellipse(cx, y + r * 0.3, w, r * 0.5, 0, 0, TAU); g.fill(); if (cage) { g.strokeStyle = '#f4f1ff'; g.lineWidth = Math.max(1, r * 0.13); g.beginPath(); for (const v of [0.12, 0.45]) { g.moveTo(cx - w, y + r * v); g.lineTo(cx + w * 1.05, y + r * v); } g.stroke(); } else { g.fillStyle = 'rgba(150,215,255,.75)'; g.fillRect(cx - w, y + r * 0.02, w * 2, r * 0.3); } }
   if (r > 5) { g.fillStyle = 'rgba(255,252,240,.6)'; g.beginPath(); g.ellipse(x + r * 0.35, y - r * 0.5, r * 0.28, r * 0.16, 0.6, 0, TAU); g.fill(); }
 }
-// a canvas of w by h CSS px, painted once by f(g) at ratio d
-function baked(w, h, d, f) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * d)); c.height = Math.max(1, Math.ceil(h * d)); const g = c.getContext('2d'); g.scale(d, d); c.w = w; c.h = h; c.d = d; f(g, w, h); return c; }
+// a canvas of w by h CSS px, painted once by f(g) at ratio d. solid: f covers all of it (a background), which makes copying it about a third cheaper
+function baked(w, h, d, f, solid) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * d)); c.height = Math.max(1, Math.ceil(h * d)); const g = c.getContext('2d', { alpha: !solid }); g.scale(d, d); c.w = w; c.h = h; c.d = d; f(g, w, h); return c; }
+// a baked picture at its own size on whole pixels: half a pixel off costs twice as much and is less sharp. sx, sy: the shift g is under (a shake)
+function stamp(g, c, x, y, sx = 0, sy = 0) {
+  const q = DPR / c.d; g.setTransform(1, 0, 0, 1, 0, 0); if (q === 1) g.drawImage(c, Math.round((x + sx) * DPR), Math.round((y + sy) * DPR)); else g.drawImage(c, (x + sx) * DPR, (y + sy) * DPR, c.width * q, c.height * q); g.setTransform(DPR, 0, 0, DPR, sx * DPR, sy * DPR);
+}
+// baked() for a picture that covers little of its canvas: only the box that holds paint is kept, at c.x, c.y. Draw it with stamp(g, c, c.x, c.y)
+function cropped(w, h, d, f) {
+  const a = baked(w, h, d, f), n = a.width, p = a.getContext('2d').getImageData(0, 0, n, a.height).data; let x0 = n, x1 = 0, y0 = a.height, y1 = 0;
+  for (let i = 3, j = 0; i < p.length; i += 4, j++) if (p[i]) { const x = j % n, y = j / n | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < x0) x0 = x1 = y0 = y1 = 0; const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(a, -x0, -y0); c.d = d; c.w = c.width / d; c.h = c.height / d; c.x = x0 / d; c.y = y0 / d; return c;
+}
 // ---------- the tilted camera: a pitch seen from high on one side. Cam.x: the middle of the view, k: pixels per unit, y0: the screen y of the
 // pitch's long axis, sx, sy: the shake. TY and TZ: how much depth and height show on screen
 const TY = 0.62, TZ = 0.86, PT = [0, 0, 0, 1];
@@ -223,10 +233,10 @@ function follow(tx, lim, dt, rate, snap) {
   const c = v => lim > 0 ? clamp(v, -lim, lim) : 0; tx = c(tx); Cam.x = c(snap ? tx : Cam.x + (tx - Cam.x) * Math.min(1, dt * rate)); Cam.sh = Math.max(0, Cam.sh - dt); const q = SETTINGS.shake ? Cam.sh * 26 : 0;
   Cam.sx = (Math.random() - 0.5) * q; Cam.sy = (Math.random() - 0.5) * q; if (!q) Cam.x = Math.round(Cam.x * Cam.k * DPR) / DPR / Cam.k;
 }
-// copies the part of a wide baked layer that is on screen, pixel for pixel when the ratios match (a scaled copy costs several times more)
+// copies a wide baked layer, pixel for pixel when the ratios match: whole, because naming a part of it costs half as much again (a scaled copy, several times more)
 function layer(c, x, y) {
-  const g = ctx, q = DPR / c.d; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = q !== 1; let sx = Math.round(-x * c.d), dx = 0; if (sx < 0) { dx = Math.round(-sx * q); sx = 0; }
-  const sw = Math.min(c.width - sx, Math.ceil((cv.width - dx) / q)); if (sw > 0) g.drawImage(c, sx, 0, sw, c.height, dx, Math.round(y * DPR), Math.round(sw * q), Math.round(c.height * q)); g.imageSmoothingEnabled = true; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const g = ctx, q = DPR / c.d; g.setTransform(1, 0, 0, 1, 0, 0); if (q === 1) { g.drawImage(c, Math.round(x * DPR), Math.round(y * DPR)); g.setTransform(DPR, 0, 0, DPR, 0, 0); return; } let sx = Math.round(-x * c.d), dx = 0; if (sx < 0) { dx = Math.round(-sx * q); sx = 0; }
+  const sw = Math.min(c.width - sx, Math.ceil((cv.width - dx) / q)); if (sw > 0) g.drawImage(c, sx, 0, sw, c.height, dx, Math.round(y * DPR), Math.round(sw * q), Math.round(c.height * q)); g.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 // Art.fig for a crowd of big figures: they share one sheet with a cell each. sprites() paints half of them per frame, sprite() copies one to
 // its place, which moves every frame. f.P then holds places inside the sheet, so use onto() for the screen. r: how far a tilted figure reaches (m)

@@ -23,7 +23,7 @@ function buildScene() {
     for (let i = 0; i < 160; i++) { const x = r() * w, y = r() < 0.5 ? Y(-WY - 0.6) - r() * k * 1.6 : Y(WY + 0.6) + r() * Math.max(k, H - Y(WY)); E(x, y, k * 0.07, k * 0.05, r() < 0.7 ? '#fffdf0' : '#ffd23f'); }
     if (H - Y(WY) > k * 5) for (let i = 0; i < 12; i++) { const x = w * (i + r()) / 12, y = Y(WY) + k * (5.5 + r() * 1.5); E(x - k, y + k * 0.1, k * 1.8, k * 0.5, 'rgba(38,20,90,.28)'); Art.tree(g, x, y, k * (3 + r() * 1.5), i % 4 === 1 ? '#e2944a' : '#3f8f58', r); }
     g.fillStyle = Art.grad(g, 0, H, 0, H - k * 4, 'rgba(30,14,80,.42)', 'rgba(30,14,80,0)'); g.fillRect(0, H - k * 4, w, k * 4);
-  });
+  }, true);
 }
 // ---------- players
 const FACES = [['pony', 0, 3, '#fff4e0'], ['short', 3, 0, 0], ['curls', 2, 1, 1], ['cap', 1, 0, 0], ['bun', 4, 0, 0], ['short', 1, 2, '#ffe27a'], ['long', 4, 0, 0], ['pony', 2, 4, 1], ['curls', 3, 0, 0], ['cap', 0, 3, 0]], NUMS = ['7', '11', '23', '3', '15', '9', '42', '5', '18', '64'];

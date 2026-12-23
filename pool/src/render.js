@@ -32,7 +32,7 @@ function buildScene() {
     // the sights
     const dia = (x, y) => { g.fillStyle = '#fff4d8'; g.beginPath(); g.moveTo(x * k, (y - 0.012) * k); g.lineTo((x + 0.007) * k, y * k); g.lineTo(x * k, (y + 0.012) * k); g.lineTo((x - 0.007) * k, y * k); g.fill(); }; for (const s of [-1, 1]) { for (let i = 1; i < 8; i++) if (i !== 4) dia(-L + i * L / 4, s * (B + 0.078)); for (let i = 1; i < 4; i++) dia(s * (L + 0.078), -B + i * B / 2); }
     g.restore(); const v = g.createRadialGradient(V.cx, V.cy, k * 0.7, V.cx, V.cy, Math.max(W, H) * 0.75); v.addColorStop(0, 'rgba(24,8,44,0)'); v.addColorStop(1, 'rgba(18,6,38,.78)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
-  });
+  }, true);
   // the shade over every ball: light from the upper right, dark towards the lower left
   const b = R * k; Pic.shade = Art.ball(b, DPR, 'rgba(0,0,0,0)', null, Math.max(1, b * 0.09));
 }

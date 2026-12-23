@@ -11,7 +11,7 @@ const THEMES = [
 // L: the layout. bx, by, S: the board's playing area (8 squares of size q). land: landscape with a side panel.
 // cards: the two player cards [bottom, top]. list: the move list box (landscape only). tools: where the Undo and Hint buttons go
 const L = { bx: 0, by: 0, S: 0, q: 0, fw: 0, land: true, cards: [null, null], list: null, tools: { x: 0, y: 0 } };
-const View = { dirty: true, flip: false, bg: null, bgKey: '' };
+const View = { dirty: true, flip: false, bg: null, bgKey: '', ver: 0 };
 
 function initView(c) {
   cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize); loadPieces();
@@ -135,7 +135,7 @@ function drawBg(live) {
       g.fillText(String(rk + 1), SX + q * 0.07, SY + q * 0.22);
     }
   }
-  View.bgKey = key;
+  View.bgKey = key; View.ver++;
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
@@ -189,11 +189,17 @@ function drawPiece(pc, x, y, size, alpha = 1, h = 0) {
 }
 
 // ---------- a frame
-function drawScene(G) {
-  drawBg(!!G.live);
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(View.bg, 0, 0);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const p = G.pos, q = L.q, E = Eng;
+// the board, the marks on it and the pieces that stand still, as one picture. Painted again only when one of them changes: 32 pieces with
+// their shadows are 96 copies, and nothing moves on a chessboard but the piece in hand
+const Rest = { c: null, k: new Int32Array(136) };
+function drawRest(G) {
+  drawBg(!!G.live); const R = Rest, K = R.k, p = G.pos, q = L.q, E = Eng;
+  const an = G.anim, hideA = an ? an.to : -1, hideB = an && an.rookTo >= 0 ? an.rookTo : -1, hideD = G.drag && G.drag.on ? G.sel : -1;
+  let same = R.c && R.ver === View.ver && R.w === cv.width && R.h === cv.height && R.ready === piecesReady; const set = (i, v) => { if (K[i] !== v) { K[i] = v; same = false; } };
+  for (let s = 0; s < 128; s++) if (!(s & 0x88)) set(s, s === hideA || s === hideB || s === hideD ? 0 : p.b[s]);
+  set(128, G.last | 0); set(129, G.sel); set(130, G.checkSq); if (same) return;
+  if (!R.c) R.c = document.createElement('canvas'); if (R.c.width !== cv.width || R.c.height !== cv.height) { R.c.width = cv.width; R.c.height = cv.height; } R.ver = View.ver; R.w = cv.width; R.h = cv.height; R.ready = piecesReady;
+  const main = ctx; ctx = R.c.getContext('2d', { alpha: false }); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(View.bg, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // the last move, the picked piece, a king in check
   if (G.last) for (const s of [E.mFrom(G.last), E.mTo(G.last)]) { sqXY(s); ctx.fillStyle = 'rgba(255,205,60,0.42)'; ctx.fillRect(SX, SY, q, q); ctx.strokeStyle = 'rgba(255,236,150,.55)'; ctx.lineWidth = Math.max(1.5, q * 0.03); ctx.strokeRect(SX + ctx.lineWidth / 2, SY + ctx.lineWidth / 2, q - ctx.lineWidth, q - ctx.lineWidth); }
   if (G.sel >= 0) { sqXY(G.sel); ctx.fillStyle = 'rgba(255,200,60,0.55)'; ctx.fillRect(SX, SY, q, q); }
@@ -202,12 +208,18 @@ function drawScene(G) {
     cg.addColorStop(0, 'rgba(255,40,30,0.85)'); cg.addColorStop(1, 'rgba(255,40,30,0)'); ctx.fillStyle = cg; ctx.fillRect(SX, SY, q, q);
   }
   // the pieces, except those sliding or being dragged
-  const an = G.anim, hideA = an ? an.to : -1, hideB = an && an.rookTo >= 0 ? an.rookTo : -1, hideD = G.drag && G.drag.on ? G.sel : -1;
   for (let s = 0; s < 128; s++) {
     if (s & 0x88) { s += 7; continue; }
     const pc = p.b[s]; if (!pc || s === hideA || s === hideB || s === hideD) continue;
     sqXY(s); drawPiece(pc, SX, SY, q, 1, 0.05);
   }
+  ctx = main;
+}
+function drawScene(G) {
+  drawRest(G); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(Rest.c, 0, 0);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const p = G.pos, q = L.q, E = Eng;
+  const an = G.anim, hideA = an ? an.to : -1, hideB = an && an.rookTo >= 0 ? an.rookTo : -1, hideD = G.drag && G.drag.on ? G.sel : -1;
   // where the picked piece can go: a dot on an empty square, a ring round a piece it can take
   if (G.sel >= 0 && SETTINGS.dots) {
     for (const m of G.targets) {

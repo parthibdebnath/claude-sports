@@ -36,7 +36,7 @@ function buildScene() {
     const o = outline(0), q = (a, b, z0, z1, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(X(a[0]), Y(a[1], z0)); g.lineTo(X(b[0]), Y(b[1], z0)); g.lineTo(X(b[0]), Y(b[1], z1)); g.lineTo(X(a[0]), Y(a[1], z1)); g.fill(); };
     for (let i = 1; i < o.length; i++) { const a = o[i - 1], b = o[i], c = (a[2] + b[2]) / 2; q(a, b, 0, 1.1, Art.shade('#f1eef8', -0.1 + c * -0.18)); q(a, b, 0, 0.18, '#ffd23f'); q(a, b, 1.02, 1.14, '#2b2f72'); q(a, b, 1.14, 2.05, 'rgba(190,225,255,.17)'); g.strokeStyle = 'rgba(235,245,255,.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(b[0]), Y(b[1], 1.14)); g.lineTo(X(b[0]), Y(b[1], 2.05)); g.stroke(); }
     g.font = `italic 900 ${k * 0.62}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; ['RESORT ICE', 'PUCK CLUB', 'BEACH OPEN', 'STARDUST LANES', 'PINE DISC CO', 'NIGHT LEAGUE'].forEach((t, i) => { g.fillStyle = ['#e23a48', '#2f6fd0', '#2b2f72'][i % 3]; g.fillText(t, X(-14 + i * 5.6), Y(-HY, 0.6)); });
-  });
+  }, true);
   // the near boards from outside, see-through so that the puck shows behind them
   Pic.fgY = Math.round((Y(HY - CR) - k) * d) / d; Pic.fg = baked(w, Y(HY) + 4 - Pic.fgY, d, g => { g.translate(0, -Pic.fgY); const o = outline(1); g.beginPath(); for (const p of o) g.lineTo(X(p[0]), Y(p[1], 1.1)); for (const p of o.slice().reverse()) g.lineTo(X(p[0]), Y(p[1])); g.closePath(); g.fillStyle = 'rgba(38,32,92,.42)'; g.fill(); for (const [z, c, l] of [[0, '#120c2c', 3], [1.1, '#f1eef8', k * 0.13], [1.02, '#2b2f72', k * 0.07]]) { g.beginPath(); for (const p of o) g.lineTo(X(p[0]), Y(p[1], z)); g.strokeStyle = c; g.lineWidth = l; g.stroke(); } });
   // the nets: a back part behind whoever stands in front, and the near side and crossbar over them
@@ -100,7 +100,7 @@ function drawScene(G, dt) {
   for (const c of M.ctl) { const P = c.cur; if (!P) continue; proj(lerp(P.ox, P.x, a), lerp(P.oy, P.y, a), 0); g.strokeStyle = PCOL[c.n - 1]; g.lineWidth = 3; g.beginPath(); g.ellipse(PT[0], PT[1], k * 0.74, k * 0.74 * TY, 0, 0, TAU); g.stroke(); }
   KEY[8] = p.own ? p.own.y + (Math.sin(p.own.h) > -0.2 ? 0.02 : -0.02) : p.y; KEY[9] = KEY[10] = -GW - 0.1; KEY[11] = KEY[12] = GW + 0.02;
   depthSort(ORDER, KEY);
-  for (let i = 0; i < 13; i++) { const o = ORDER[i]; if (o < 8) { const x = (M.sk[o].x - Cam.x) * k; if (Math.abs(x) < W / 2 + k * 2) drawSkater(FIG[o]); } else if (o === 8) drawPuck(M, a); else { const n = Pic.net[o - 9], s = (o & 1) ? -1 : 1; proj(s * (GX + GD / 2), 0, 0); g.drawImage(n, PT[0] - n.w / 2, PT[1] - k * (GH * TZ + 0.25 + GW * TY), n.w, n.h); } }
+  for (let i = 0; i < 13; i++) { const o = ORDER[i]; if (o < 8) { const x = (M.sk[o].x - Cam.x) * k; if (Math.abs(x) < W / 2 + k * 2) drawSkater(FIG[o]); } else if (o === 8) drawPuck(M, a); else { const n = Pic.net[o - 9], s = (o & 1) ? -1 : 1; proj(s * (GX + GD / 2), 0, 0); stamp(g, n, PT[0] - n.w / 2, PT[1] - k * (GH * TZ + 0.25 + GW * TY)); } }
   Fx.draw(g, wpt, TY); layer(Pic.fg, bx, Pic.fgY + Cam.sy);
 }
 function drawPuck(M, a) {

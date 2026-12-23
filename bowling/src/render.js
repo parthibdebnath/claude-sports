@@ -40,6 +40,21 @@ function laneTex() {
     Art.grain(g, 0, 0, w, h, 1, (x, y) => (n(x / 3, y / 40) - 0.5) * 0.7 + (n2(x / 40, y / 90) - 0.5) * 0.5, '#fff0cd', '#4a1c3a', 0.3);
   });
 }
+// a lane at the sides with everything flat on it: gutters, the capping between the lanes, the foul line, arrows and dots. LANE_GAP wide, so
+// lanes side by side leave no seam.
+function sideTex() {
+  return sprite('side', 392, 1024, (g, w, h) => {
+    const X = y => (y / LANE_GAP + 0.5) * w, V = x => h - (x - T_X0) / (T_X1 - T_X0) * h, hw = L.hw, gw = L.gut, box = (x0, x1, y0, y1, c) => { g.fillStyle = c; g.fillRect(X(Math.min(y0, y1)), V(x1), Math.abs(X(y1) - X(y0)), V(x0) - V(x1)); };
+    g.drawImage(laneTex(), X(-hw - 0.03), 0, X(hw + 0.03) - X(-hw - 0.03), h); const m = LANE_GAP / 2, D = T_X1;
+    for (const s of [-1, 1]) {
+      const e = s * hw, f = s * (hw + gw), q = u => e + (f - e) * u; box(0, D, e, f, '#2a1c3c'); box(0, D, q(0.12), q(0.6), s > 0 ? '#170d26' : '#3d2a52'); box(0, D, q(0.6), q(0.9), s > 0 ? '#4d3866' : '#1d1130'); box(0, D, e - s * 0.012, e + s * 0.012, 'rgba(255,226,170,.55)');
+      box(T_X0, 0, e - s * 0.01, s * m, '#a8683c'); box(T_X0, 0, e, e + s * 0.02, 'rgba(70,24,40,.5)'); box(0, D, f, s * m, s > 0 ? '#6b3a34' : '#8c5140'); if (s < 0) box(0, D, f - 0.02, f, 'rgba(255,214,160,.6)');
+    }
+    box(-0.03, 0.03, -hw, hw, '#3a1030'); box(-0.012, 0.012, -hw, hw, '#ff5a72'); const at = b => -hw + (b - 0.5) * (2 * hw / 39);
+    for (let a = 1; a <= 7; a++) { const y = at(a * 5), x = 4.42 + (4 - Math.abs(a - 4)) * 0.155; g.fillStyle = a === 4 ? '#c22a4a' : '#5c1f3c'; g.beginPath(); g.moveTo(X(y), V(x + 0.2)); g.lineTo(X(y - 0.019), V(x - 0.06)); g.lineTo(X(y), V(x)); g.lineTo(X(y + 0.019), V(x - 0.06)); g.fill(); }
+    const spot = (x, y, r) => { g.beginPath(); g.ellipse(X(y), V(x), r * w / LANE_GAP, Math.max(0.7, r * h / (T_X1 - T_X0)), 0, 0, TAU); g.fill(); }; g.fillStyle = '#5c1f3c'; for (const b of [3, 5, 8, 11, 14, 25, 28, 31, 34, 36]) { spot(2.13, at(b), 0.012); spot(-4, at(b), 0.016); } g.fillStyle = 'rgba(90,40,40,.3)'; for (const q of SPOTS) spot(q[0], q[1], 0.03);
+  });
+}
 // the wall over the pins: a sunset over the bay painted across all the lanes, with a lit sign for each lane and a row of bulbs
 const WY = 6.05, WZ0 = 0.6, WZ1 = 3.5, WS = 140;
 function wallTex() {
@@ -83,7 +98,9 @@ const pinSprite = () => sprite('pin', 100, PIN_H + 8, (g, w) => {
   g.fillStyle = Art.grad(g, 0, PIN_H * 0.6, 0, PIN_H, 'rgba(120,60,120,0)', 'rgba(110,50,110,.42)'); g.fillRect(0, 0, w, PIN_H + 8); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(w / 2 + 15, PIN_H * 0.62, 5, 26, 0.08, 0, TAU); g.ellipse(w / 2 + 8, PIN_H * 0.11, 4, 9, 0.2, 0, TAU); g.fill(); g.restore();
 });
 const pinSmall = () => sprite('pin2', 25, (PIN_H + 8) / 4, (g, w, h) => { g.imageSmoothingQuality = 'high'; g.drawImage(pinSprite(), 0, 0, w, h); });
-const vignette = () => sprite('vig', 160, 90, (g, w, h) => Art.vignette(g, w, h, 0.62, 0.5));
+// at screen size: a small one stretched over the screen costs five times as much to copy
+let vigC = null;
+const vignette = () => { if (!vigC || vigC.width !== cv.width || vigC.height !== cv.height) { vigC = vigC || document.createElement('canvas'); vigC.width = cv.width; vigC.height = cv.height; Art.vignette(vigC.getContext('2d'), cv.width, cv.height, 0.62, 0.5); } return vigC; };
 // a one-pixel-wide gradient, stretched over the floor
 const sheen = () => sprite('sheen', 1, 128, g => { g.fillStyle = Art.grad(g, 0, 0, 0, 128, 'rgba(255,170,130,.34)', 'rgba(255,120,170,.1)', 'rgba(40,10,70,.12)', 'rgba(30,8,60,.42)'); g.fillRect(0, 0, 1, 128); });
 // camera looks along +x, tilted down by pitch. Returns depth (<= 0 means behind the camera)
@@ -132,44 +149,58 @@ function line3(x0, y0, x1, y1, z) {
 }
 
 // ---------- the alley
-// While the camera stands still the alley is copied from a cached picture. While it moves it is painted afresh from the same
-// textures at a lower resolution (MOVE_RES of a CSS pixel), with the ball and pins drawn over it at full sharpness
-const Still = { c: null, m: null, key: '', n: 0 }, MOVE_RES = 0.85;
+// While the camera stands still the alley is copied from a cached picture. While it moves it is painted straight onto the screen: the floor
+// row by row (Floor), the pins of the other lanes as one picture a lane (rack)
+const Still = { c: null, key: '' }, SEEN = { x: 0, z: 0 };
 const FULL = Array(10).fill(true);
 function drawAlley(t, lane, party) {
-  const key = W + '|' + H + '|' + DPR + '|' + Cam.x + '|' + Cam.z, main = ctx, d = DPR, moving = key !== Still.key; let c;
-  if (moving) { Still.key = key; Still.n = 0; }
-  if (moving || !Still.n) {
-    c = moving ? Still.m || (Still.m = document.createElement('canvas')) : Still.c || (Still.c = document.createElement('canvas')); if (!moving) Still.n = 1;
-    const k = moving ? MOVE_RES : d, w = Math.round(W * k), h = Math.round(H * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    ctx = c.getContext('2d', { alpha: false }); DPR = k; ctx.setTransform(k, 0, 0, k, 0, 0); paintAlley(); ctx = main; DPR = d;
-  } else c = Still.c;
-  ctx.drawImage(c, 0, 0, W, H);
+  const moving = SEEN.x !== Cam.x || SEEN.z !== Cam.z; SEEN.x = Cam.x; SEEN.z = Cam.z;
+  if (moving) { paintAlley(true); Still.key = ''; }
+  else {
+    const c = Still.c || (Still.c = document.createElement('canvas')), key = W + '|' + H + '|' + DPR;
+    if (Still.key !== key) { Still.key = key; const main = ctx; if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } ctx = c.getContext('2d', { alpha: false }); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); paintAlley(); ctx = main; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
   // a strike sets the lights over the lanes running
   if (party) for (let i = 0; i < 28; i++) { const on = (i + (t * 9 | 0)) % 3; if (on) continue; proj(L.back - 0.75, (i - 13.5) * 0.43, 1.62); const r = PK * 0.3; ctx.drawImage(glowSprite(NEON[i % 5]), PX - r, PY - r, r * 2, r * 2); }
 }
-function paintAlley() {
-  ctx.fillStyle = '#140a2c'; ctx.fillRect(0, 0, W, H);
-  proj(L.pit, 0, 0); const top = PY, tex = laneTex(), th = tex.height;
-  // the floor: every screen row lies at one depth, so the boards are copied in bands, sheared to follow the perspective
-  const row = y => { const q = (H / 2 - y) / Cam.F; return -Cam.z * (Cam.cp + q * Cam.sp) / (q * Cam.cp - Cam.sp); };   // metres ahead of the camera
-  const v = x => (1 - (x - T_X0) / (T_X1 - T_X0)) * th;
-  ctx.fillStyle = '#1b1030'; ctx.fillRect(0, top, W, H - top);
-  for (let y = top; y < H;) {
-    const st = y - top < 60 ? 2 : 6, x1 = Cam.x + row(y), x0 = Cam.x + row(y + st), v0 = clamp(v(x1), 0, th - 1), v1 = clamp(v(x0), v0 + 0.5, th);
-    proj(x1, 0, 0); const ka = PK; proj(x0, 0, 0); const kb = PK, km = (ka + kb) / 2;
-    for (let k = -3; k <= 3; k++) {
-      const oy = k * LANE_GAP, cx = W / 2 + (oy - Cam.y) * km, hw = (L.hw + 0.03) * km; if (cx + hw < 0 || cx - hw > W) continue;
-      const sh = (oy - Cam.y) * (kb - ka) / st;   // sideways drift per pixel down
-      ctx.setTransform(DPR, 0, sh * DPR, DPR, (cx - sh * (y + st / 2)) * DPR, 0); ctx.drawImage(tex, 0, v0, tex.width, v1 - v0, -hw, y, hw * 2, st + 0.7);
+// the whole floor for a moving camera, one pixel at a time: every screen row lies at one depth, so it is a walk along one row of the floor
+// texture with a constant step. That is exact, and several times cheaper than some 500 slanted strips of an image. lv: the texture at 1, 1/2 and 1/4
+const Floor = {
+  lv: null, img: null,
+  make() { this.lv = [1, 2, 4].map(q => { const w = 2744 / q, h = 1024 / q, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { alpha: false, willReadFrequently: true }); g.imageSmoothingQuality = 'high'; for (let k = 0; k < 7; k++) g.drawImage(sideTex(), k * w / 7, 0, w / 7, h); return { w, h, m: w / (LANE_GAP * 7), px: new Uint32Array(g.getImageData(0, 0, w, h).data.buffer) }; }); },
+  draw(top, moving) {
+    if (!this.lv) this.make(); const w = cv.width, y0 = clamp(Math.floor(top * DPR), 0, cv.height - 1), n = cv.height - y0; let I = this.img; if (!I || I.width !== w || I.height < n) { I = this.img = new ImageData(w, Math.min(cv.height, n + 40)); I.u = new Uint32Array(I.data.buffer); }
+    const out = I.u, half = LANE_GAP * 3.5, F = Cam.F; out.fill(0xff30101b, 0, n * w);
+    for (let j = 0; j < n; j++) {
+      const q = (H / 2 - (y0 + j + 0.5) / DPR) / F, a = -Cam.z * (Cam.cp + q * Cam.sp) / (q * Cam.cp - Cam.sp); if (!(a > 0)) continue; const x = Cam.x + a, k = F / (a * Cam.cp + Cam.z * Cam.sp) * DPR; if (x > T_X1) continue;
+      const T = this.lv[k > 150 ? 0 : k > 75 ? 1 : 2], t = T.px, row = clamp((1 - (x - T_X0) / (T_X1 - T_X0)) * T.h | 0, 0, T.h - 1) * T.w, l = w / 2 + (-half - Cam.y) * k, i0 = Math.max(0, Math.ceil(l)), i1 = Math.min(w, Math.floor(l + 2 * half * k)), d = T.m / k * 65536 | 0; let u = (i0 + 0.5 - l) * T.m / k * 65536 | 0;
+      const e = j * w + i1; let i = j * w + i0; if (moving && k < T.m * 2.2) for (; i < e; i++) { out[i] = t[row + (u >> 16)]; u += d; }
+      // up close or at rest: blended between two texels
+      else for (u = Math.max(0, u - 32768); i < e; i++) { const o = row + (u >> 16), f = u >> 8 & 255, p = t[o], q = t[o + 1], r = 256 - f; out[i] = ((p & 0xff00ff) * r + (q & 0xff00ff) * f >>> 8 & 0xff00ff) | ((p >> 8 & 0xff) * r + (q >> 8 & 0xff) * f & 0xff00) | 0xff000000; u += d; }
     }
-    y += st;
+    ctx.putImageData(I, 0, y0, 0, 0, w, n);
+  },
+};
+// the ten pins of a lane at the sides, as seen from here. Painted again once they show 5% larger or smaller, else the last picture is scaled a little
+const RACK = {};
+function rack(k) {
+  const y = k * LANE_GAP; if (SPOTS[0][0] < nearX() + 0.5) return; proj(SPOTS[0][0], y, 0); const x0 = PX, y0 = PY, z = PK, w = 1.1 * z, up = 0.75 * z, dn = 0.35 * z; if (x0 + w < 0 || x0 - w > W) return;
+  const R = RACK[k] || (RACK[k] = { c: document.createElement('canvas'), z: 0, d: 0 });
+  if (Math.abs(z / R.z - 1) > 0.05 || R.d !== DPR) {
+    R.z = z; R.d = DPR; const c = R.c, n = Math.ceil(w * 2 * DPR), m = Math.ceil((up + dn) * DPR), main = ctx; if (c.width < n || c.height < m || c.width > n * 2) { c.width = Math.ceil(n * 1.3); c.height = Math.ceil(m * 1.3); } ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.setTransform(DPR, 0, 0, DPR, (w - x0) * DPR, (up - y0) * DPR);
+    for (let i = 9; i >= 0; i--) { const s = SPOTS[i]; REST.x = s[0]; REST.y = y + s[1]; drawPin(REST); } ctx = main;
   }
+  const q = z / R.z; ctx.drawImage(R.c, x0 - 1.1 * R.z * q, y0 - 0.75 * R.z * q, R.c.width / DPR * q, R.c.height / DPR * q);
+}
+function paintAlley(moving) {
+  proj(L.pit, 0, 0); const top = PY; ctx.fillStyle = '#140a2c'; ctx.fillRect(0, 0, W, top + 1);
+  Floor.draw(top, moving);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // the polish: the wall and the pins mirrored in the boards, then light falling off towards the bowler
   const wall = wallTex(), wx = L.back - 0.75; proj(wx, -WY, 0); ctx.globalAlpha = 0.42; ctx.drawImage(reflTex(), PX - WY * 0.3 * PK, top, WY * 2.6 * PK, 2.6 * PK); ctx.globalAlpha = 1;
   ctx.drawImage(sheen(), 0, top, W, H - top);
-  for (let k = -3; k <= 3; k++) drawLane(k * LANE_GAP, k);
+  for (let k = -3; k <= 3; k++) drawLane(k * LANE_GAP, k, moving);
   // side walls with a strip of neon
   for (const s of [-1, 1]) {
     const y = s * WY, lit = s < 0; wallY(y, -6, L.back, 0, 3.5, lit ? '#371a58' : '#241040'); wallY(y, -6, L.back, 0, 0.75, lit ? '#5a2a52' : '#3a1a40'); wallY(y, -6, L.back, 0.72, 0.8, '#d9994a');
@@ -178,24 +209,23 @@ function paintAlley() {
   }
   // the lane signs hang in front of the pits, with light pouring down from behind them
   proj(wx, -WY, WZ1); ctx.drawImage(wall, PX, PY, WY * 2 * PK, (WZ1 - WZ0) * PK);
-  for (let k = -3; k <= 3; k++) if (k) for (let i = 9; i >= 0; i--) { const s = SPOTS[i]; REST.x = s[0]; REST.y = k * LANE_GAP + s[1]; drawPin(REST); }
+  for (let k = -3; k <= 3; k++) if (k) rack(k);
   for (let k = -3; k <= 3; k++) { proj(18.7, k * LANE_GAP, 0.42); const r = PK * 1.05; ctx.globalAlpha = 0.34; ctx.drawImage(glowSprite('#ffe2b0'), PX - r, PY - r * 0.75, r * 2, r * 1.5); ctx.globalAlpha = 1; }
-  ctx.drawImage(vignette(), 0, 0, W, H);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(vignette(), 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 const REST = { x: 0, y: 0, state: 'up', tilt: 0, dx: 1, dy: 0, wob: 0, z: 0 };
-function drawLane(oy, k) {
-  const hw = L.hw, gw = L.gut, main = k === 0;
+function drawLane(oy, k, moving) {
+  const hw = L.hw, gw = L.gut, main = k === 0 && !moving;
+  if (main) {
   // gutters: a dark channel with a lit far side. Then the walnut capping between the lanes
   for (const s of [-1, 1]) {
     const e = oy + s * hw, f = oy + s * (hw + gw), m = q => e + (f - e) * q;
     quad(0, L.back, e, f, 0.001, '#2a1c3c'); quad(0, L.back, m(0.12), m(0.6), 0.0015, s > 0 ? '#170d26' : '#3d2a52'); quad(0, L.back, m(0.6), m(0.9), 0.0015, s > 0 ? '#4d3866' : '#1d1130'); quad(0, L.back, e - s * 0.012, e + s * 0.012, 0.002, 'rgba(255,226,170,.55)');
     quad(-6, 0, e - s * 0.01, oy + s * (LANE_GAP / 2), 0.001, '#a8683c'); quad(-6, 0, e, e + s * 0.02, 0.0015, 'rgba(70,24,40,.5)');
   }
-  const c = oy + hw + gw, d = oy + LANE_GAP - hw - gw; if (k < 3) { quad(0, L.back, c, d, 0.03, '#6b3a34'); quad(0, L.back, c + (d - c) * 0.5, d, 0.03, '#8c5140'); quad(0, L.back, d - 0.02, d, 0.031, 'rgba(255,214,160,.6)'); }
-  // board joints, only where they can be seen
-  if (Math.abs(k) < 2) {
-    ctx.strokeStyle = 'rgba(96,40,34,.2)'; ctx.lineWidth = 1; ctx.beginPath(); for (let b = 2; b < 39; b += main ? 2 : 4) { const y = oy - hw + b * (2 * hw / 39); line3(-6, y, L.pit, y, 0.005); } ctx.stroke();
-  }
+  const c = oy + hw + gw, d = oy + LANE_GAP - hw - gw; { quad(0, L.back, c, d, 0.001, '#6b3a34'); quad(0, L.back, c + (d - c) * 0.5, d, 0.001, '#8c5140'); quad(0, L.back, d - 0.02, d, 0.001, 'rgba(255,214,160,.6)'); }
+  // board joints
+  ctx.strokeStyle = 'rgba(96,40,34,.2)'; ctx.lineWidth = 1; ctx.beginPath(); for (let b = 2; b < 39; b += 2) { const y = oy - hw + b * (2 * hw / 39); line3(-6, y, L.pit, y, 0.005); } ctx.stroke();
   // foul line, arrows and dots
   quad(-0.03, 0.03, oy - hw, oy + hw, 0.006, '#3a1030'); quad(-0.012, 0.012, oy - hw, oy + hw, 0.007, '#ff5a72');
   for (let a = 1; a <= 7; a++) {
@@ -204,6 +234,7 @@ function drawLane(oy, k) {
   }
   ctx.fillStyle = '#5c1f3c'; for (const b of [3, 5, 8, 11, 14, 25, 28, 31, 34, 36]) { const y = oy - hw + (b - 0.5) * (2 * hw / 39); dot(2.13, y, 0.012); dot(-4.0, y, 0.016); }
   ctx.fillStyle = 'rgba(90,40,40,0.3)'; for (const s of SPOTS) dot(s[0], oy + s[1], 0.03);
+  }
   // the pit, its curtain, and the walls either side of the pins: the one on the left catches the light
   quad(L.pit, L.back, oy - hw - gw, oy + hw + gw, 0.002, '#0d0618');
   proj(L.back, oy - hw - gw, 0.75); ctx.drawImage(pitTex(), PX, PY, (hw + gw) * 2 * PK, 0.75 * PK);
