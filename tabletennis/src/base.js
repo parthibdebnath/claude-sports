@@ -4,10 +4,11 @@ const SETTINGS = ST.settings({ sound: 1, ring: 1, shake: 1 });
 const TEAMS = [{ name: 'Rhea', col: '#ff6a3d', dark: '#a8351f' }, { name: 'Tomas', col: '#2f9fe0', dark: '#1c4fa0' }];
 const GAME = {
   moving(M, f) { M.pl.forEach(f); f(M.ball); f(M); },   // see drawNow() in shared/sport.js
-  name: 'Table Tennis', hook: '__table', act: 'Swing', alt: 'Chop', tag: 'Quick hands, heavy spin and a crowd right behind the barriers.', watchSub: 'Two CPU players',
+  name: 'Table Tennis', hook: '__table', act: 'Swing', alt: 'Chop', tag: 'Quick hands and heavy spin on a Saturday morning at the loft.', watchSub: 'Two CPU players',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You against the CPU', humans: [0], names: ['You', 'CPU'] }, { name: '2 players', sub: 'Against each other', humans: [0, 1], names: ['P1', 'P2'] }],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['One game to 11', 'Best of 3', 'Best of 5'], def: 0 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'len', name: 'Length', opts: ['One game to 11', 'Best of 3', 'Best of 5'], def: 0 }],
+  board: { bg: '#fff3dc', ink: '#4a2418', num: 'team', numInk: '#fff', mid: '#1d5a5c', midInk: '#ffe9c8', low: '#ffd08a', mark: '#e8a23a', line: '#1d5a5c', r: 8 },
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'ring', name: 'Timing ring' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     `<b>Timing.</b> Move behind the ball and press ${lab('act')} just before it reaches you: when the ring closes on the ball. A clean hit is low and fast. An early or late one floats up, sprays wide or finds the net.`,

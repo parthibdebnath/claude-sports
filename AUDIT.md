@@ -47,6 +47,7 @@ The cause in Air Hockey: the CPU chose a new target from exact puck data every s
 | Ultimate Frisbee | measured, fine | done | done: a lakeside park on a spring morning |
 | Volleyball | measured, fine; players now also walk across the court to the ball | done | done: a white beach on a coral lagoon at noon |
 | Soccer | measured, fine | done (it had it) | done: an old brick town ground, in sun, under floodlights, in rain and in snow |
+| Table Tennis | measured, fine | done | done: a club in a warehouse loft on a Saturday morning, sun through tall windows, members on the benches |
 | Tennis | carries on with its last move while it reads the shot, runs as hard as the ball asks, walks back to its mark; the shot solver is ten times faster | done | done: the centre court of a garden club in the afternoon, on all three surfaces |
 | Badminton | the same | done | done: a market hall on a rainy night |
-| the other 16 | measured, not changed | to do | to do |
+| the other 15 | measured, not changed | to do | to do |
