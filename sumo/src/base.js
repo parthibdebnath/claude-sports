@@ -10,6 +10,7 @@ const GAME = {
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You against the CPU', humans: [0], names: ['You', 'CPU'] }, { name: '2 players', sub: 'Against each other', humans: [0, 1], names: ['P1', 'P2'] }],
   rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'len', name: 'Length', opts: ['First to 2', 'First to 3', 'First to 5'], def: 1 }],
+  board: { bg: '#fbf1dc', ink: '#2a1a18', num: '#8a1f1f', num2: '#8a1f1f', numInk: '#fff', mid: '#2a1a18', midInk: '#ffd98a', low: '#d8b890', line: '#8a1f1f', r: 3 },
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'bars', name: 'Bars at the feet' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     '<b>Win a bout</b> by getting your rival out of the ring or off their feet. The first to win enough bouts takes the match.',

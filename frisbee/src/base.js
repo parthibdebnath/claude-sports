@@ -13,7 +13,8 @@ const GAME = {
     { name: '2 players, one team', sub: 'Two people against the CPU', humans: [0, 0], names: ['P1 & P2', 'CPU'] },
     { name: '2 players, head to head', sub: 'Two people against each other', humans: [0, 1], names: ['P1', 'P2'] },
   ],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['First to 5', 'First to 7', 'First to 11'], def: 0 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'len', name: 'Length', opts: ['First to 5', 'First to 7', 'First to 11'], def: 0 }],
+  board: { bg: '#fffaf0', ink: '#2c4a3a', num: 'team', numInk: '#fff', mid: '#e6f4d8', midInk: '#2c6a4a', low: '#5a8a6a', mark: '#ff7a3d', r: 24 },
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'assist', name: 'Steady throws' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     '<b>The aim.</b> Catch the disc in the far end zone for a point. You cannot run while you hold it, so pass it up the field.',

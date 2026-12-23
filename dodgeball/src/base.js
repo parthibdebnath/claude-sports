@@ -10,6 +10,7 @@ const GAME = {
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You and three team-mates against the CPU', humans: [[0, 1]], names: ['You', 'CPU'] }, { name: '2 together', sub: 'Two people on one side against the CPU', humans: [[0, 1], [0, 2]], names: ['You', 'CPU'] }, { name: '2 against each other', sub: 'One person on each side', humans: [[0, 1], [1, 1]], names: ['P1', 'P2'] }],
   rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'len', name: 'Length', opts: ['1 round', 'First to 2', 'First to 3'], def: 1 }],
+  board: { bg: '#160d2c', ink: '#f4e8ff', num: '#2a1650', num2: '#2a1650', numInk: '#fff', mid: '#0e0820', midInk: '#5af0e0', low: '#c8a0ff', line: '#ff4fb0', skew: 0.24 },
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'ring', name: 'Timing ring' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     '<b>Win a round</b> by getting all four rivals out. After a minute the side with more players left takes it.',

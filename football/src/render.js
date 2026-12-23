@@ -1,38 +1,49 @@
-// render.js: a stadium under lights from a camera high on one side. Turf, painted end zones and stands are one baked picture. Players are
-// shared/figure.js people with pads and helmets. The play cards and the kicking meter are drawn here too
-const EDGE = 5, Pic = { bg: null, post: [null, null] };
-const Fx = Object.assign(Art.puffs(110), { grav: 6 });
-View.onResize = () => { Pic.bg = null; };
+// render.js: a college bowl on a golden autumn afternoon, on the 3D stage. The camera follows the play from the near sideline, stands behind the kicker for a field
+// goal, and drops to the grass on the title. Stage y is minus the game's y. The play cards and the kicking meter are drawn on the flat canvas over it
+const Fx = Object.assign(puffs3(110), { grav: 6 }), Trail = trail3(14);
+let S3 = null;
 function buildScene() {
-  const k = Cam.k = clamp(Math.min(H / 22, W / 19), 14, 70); Cam.y0 = Math.min(H * 0.555, H * 0.3 + k * 9);
-  const w = (END + EDGE) * 2 * k, d = Math.min(DPR, Math.sqrt(5e6 / (w * H))), X = x => (x + END + EDGE) * k, Y = (y, z = 0) => Cam.y0 + y * k * TY - z * k * TZ, r = Art.rng(11);
-  Pic.bg = baked(w, H, d, g => {
-    g.fillStyle = Art.grad(g, 0, 0, 0, H, '#171035', '#2b1c55', '#150e30'); g.fillRect(0, 0, w, H);
-    const s = k * 1.05, wall = Y(-WY - 3.4), top = wall - k * 1.1; for (let y = top - Math.ceil(top / (s * 0.82)) * s * 0.82; y <= top + 1; y += s * 0.82) { g.fillStyle = Art.shade('#4a3d78', -Math.min(0.7, (top - y) / k * 0.12)); g.fillRect(0, y - k * 0.1, w, k * 1.1); stands(g, 0, w, y + k * 0.35, y + k * 0.35, s, r, Math.min(0.66, 0.1 + (top - y) / k * 0.1)); }
-    // grass right up to the walls, mown in five-yard bands, with worn patches and blades
-    const gy = wall, gb = Y(WY + 3); g.fillStyle = Art.grad(g, 0, gb, w, gy, '#2c6b3a', '#3f8f45', '#63b04f'); g.fillRect(0, gy, w, gb - gy); const n = Art.noise(4), m = Art.noise(17); for (let i = -7; i < 7; i++) if (i & 1) { g.fillStyle = 'rgba(12,60,40,.2)'; g.fillRect(X(i * 5), gy, 5 * k, gb - gy); }
-    Art.grain(g, 0, gy, w, gb - gy, 2.2, (x, y) => (n(x / 80, y / 40) - 0.5) * 0.34 + (m(x / 3, y / 5) - 0.5) * 0.3, '#d8f08a', '#0c3a3a', 0.42);
-    for (let i = 0; i < 26; i++) { const x = X((r() - 0.5) * 46), y = Y((r() + r() - 1) * 7), q = k * (0.8 + r() * 1.6); g.save(); g.translate(x, y); g.scale(1, 0.5); Art.glow(g, 0, 0, q, '#a4824a', 0.3); g.restore(); }
-    for (const x of [-26, -4, 18]) { g.save(); g.translate(X(x), Y(-5)); g.scale(1, 0.45); Art.glow(g, 0, 0, k * 13, '#fff6c0', 0.2); g.restore(); }
-    // paint: end zones in the team colours with their names, sidelines, yard lines, numbers and hashes
-    for (const q of [0, 1]) { const x0 = q ? GOAL : -END; g.globalAlpha = 0.82; g.fillStyle = Art.grad(g, X(x0), Y(WY), X(x0 + 8), Y(-WY), TEAMS[q].dark, TEAMS[q].col); g.fillRect(X(x0), Y(-WY), 8 * k, WY * 2 * k * TY); g.globalAlpha = 1; g.save(); g.translate(X(x0 + 4), Y(0)); g.scale(1, TY); g.rotate(q ? Math.PI / 2 : -Math.PI / 2); g.font = `italic 900 ${k * 5}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,250,235,.88)'; const t = TEAMS[q].name.toUpperCase(), z = Math.min(1, WY * 1.8 * k / g.measureText(t).width); g.scale(z, z); g.fillText(t, 0, k * 0.2); g.restore(); }
-    g.fillStyle = 'rgba(255,252,240,.9)'; for (let x = -GOAL; x <= GOAL; x += 5) g.fillRect(X(x) - k * 0.07, Y(-WY), k * (Math.abs(x) === GOAL ? 0.26 : 0.14), WY * 2 * k * TY); for (let x = -GOAL + 1; x < GOAL; x++) if (x % 5) for (const y of [-WY + 0.2, -4.3, 4, WY - 0.6]) g.fillRect(X(x) - k * 0.04, Y(y), k * 0.09, k * TY * 0.5);
-    g.strokeStyle = 'rgba(255,252,240,.95)'; g.lineWidth = k * 0.32; g.strokeRect(X(-END), Y(-WY) - k * 0.16, END * 2 * k, WY * 2 * k * TY + k * 0.32);
-    for (const x of [-15, -5, 5, 15]) for (const y of [-WY + 3.2, WY - 2.4]) { g.save(); g.translate(X(x), Y(y)); g.scale(1, TY); g.font = `800 ${k * 2.7}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,252,240,.82)'; g.fillText(Math.abs(x) === 15 ? '1' : '2', -k * 1.05, 0); g.fillText('0', k * 1.05, 0); g.restore(); }
-    g.save(); g.translate(X(0), Y(0)); g.scale(1, TY); g.globalAlpha = 0.85; g.fillStyle = '#ffd23f'; g.beginPath(); g.ellipse(0, 0, k * 2.9, k * 2.9, 0, 0, TAU); g.fill(); g.fillStyle = '#2b2f72'; g.beginPath(); g.ellipse(0, 0, k * 2.55, k * 2.55, 0, 0, TAU); g.fill(); g.font = `italic 900 ${k * 2.6}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('CS', -k * 0.15, k * 0.1); g.restore();
-    // the wall with its boards, benches in front of it, and the near side in the dark
-    g.fillStyle = 'rgba(30,14,70,.28)'; g.fillRect(0, wall, w, k * 0.7); g.fillStyle = Art.grad(g, 0, wall - k * 1.1, 0, wall, '#3a3f92', '#22265a'); g.fillRect(0, wall - k * 1.1, w, k * 1.1); g.fillStyle = '#ffd23f'; g.fillRect(0, wall - k * 1.1, w, k * 0.1); g.font = `italic 900 ${k * 0.78}px ${Art.FONT}`; g.textBaseline = 'middle'; g.textAlign = 'center'; ['RESORT BOWL', 'PUCK CLUB', 'BEACH OPEN', 'STARDUST LANES', 'PINE DISC CO', 'NIGHT LEAGUE', 'TIDE COLA'].forEach((t, i) => { g.fillStyle = ['#fff', '#ffd23f', '#9fd0ff'][i % 3]; g.fillText(t, X(-29 + i * 9.8), wall - k * 0.5); });
-    for (const q of [0, 1]) for (let i = 0; i < 6; i++) { const x = X((q ? 6 : -16) + i * 1.9), y = Y(-WY - 1.5); g.fillStyle = 'rgba(30,14,70,.3)'; g.beginPath(); g.ellipse(x - k * 0.3, y + k * 0.05, k * 0.55, k * 0.18, 0, 0, TAU); g.fill(); g.fillStyle = Art.OUT; Art.rr(g, x - k * 0.42, y - k * 1.05, k * 0.84, k * 1.1, k * 0.25); g.fill(); g.fillStyle = Art.shade(TEAMS[q].col, -0.12); Art.rr(g, x - k * 0.36, y - k, k * 0.72, k, k * 0.2); g.fill(); g.fillStyle = Art.OUT; g.beginPath(); g.arc(x, y - k * 1.25, k * 0.34, 0, TAU); g.fill(); g.fillStyle = TEAMS[q].dark; g.beginPath(); g.arc(x, y - k * 1.25, k * 0.28, 0, TAU); g.fill(); }
-    if (gb < H) { g.fillStyle = '#150e30'; g.fillRect(0, gb, w, H - gb); g.fillStyle = '#2b2f72'; g.fillRect(0, gb, w, k * 0.5); stands(g, 0, w, gb + k * 1.5, H + k * 1.4, s * 1.05, r, 0.6, 0.12); }
-    g.fillStyle = Art.grad(g, 0, gb - k * 2, 0, gb, 'rgba(20,10,50,0)', 'rgba(20,10,50,.35)'); g.fillRect(0, gb - k * 2, w, k * 2);
-  }, true);
-  // the posts: one foot, a curved neck and two uprights, 6 yards wide
-  for (const q of [0, 1]) { const s = q ? 1 : -1; Pic.post[q] = baked(k * 4, k * 13, DPR, g => { const x = u => k * 2 + u * s * k, y = (v, z) => k * 11 + v * k * TY - z * k * TZ, pipe = (c, l) => { g.strokeStyle = c; g.lineWidth = l; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x(1.4), y(0, 0)); g.lineTo(x(1.4), y(0, 2)); g.quadraticCurveTo(x(1.4), y(0, 3.3), x(0), y(0, 3.3)); g.moveTo(x(0), y(-3, 10)); g.lineTo(x(0), y(-3, 3.3)); g.lineTo(x(0), y(3, 3.3)); g.lineTo(x(0), y(3, 10)); g.stroke(); }; pipe(Art.OUT, k * 0.38); pipe('#f2b21c', k * 0.26); g.translate(k * 0.04, -k * 0.03); pipe('#ffe890', k * 0.07); }); }
-  Pic.X = X;
+  const G = Geo, S = Stage, put = Place.still, M = o => S.mat(o);
+  S.scene({
+    box: [-END - 7, -WY - 6, 0, END + 7, WY + 7, 9], sun: [0.62, -0.42, 0.62], sunC: '#ffdca8', sunI: 3.5, soft: 1.2, sky: '#3a8cec', hor: '#fbf0dc', gnd: '#7a7a48', amb: 0.8,
+    mirror: 0, ao: 0.55, aoR: 0.6, aoH: 2, bloom: 0.14, vig: 0.28, con: 1.06, sat: 1.12, fog: ['#f3e4cc', 70, 260],
+  });
+  // the field: mown in five-yard bands, end zones in the teams' colours
+  Place.floor('grass', 190, 130, { z: -0.03, y: 24, col: '#b9b878' });
+  Place.floor('turf', GOAL * 2, WY * 2, { bands: ['#e6dcc0', '#fffbe6'], step: 5 }); for (const q of [0, 1]) Place.floor('painted', END - GOAL, WY * 2, { x: (q ? 1 : -1) * (END + GOAL) / 2, col: q ? '#2f62c8' : '#cc3440' });
+  Place.floor('turf', END * 2 + 10, WY * 2 + 9, { z: -0.015, col: '#a8b878' });
+  const L = Place.lines(0.006), X0 = GOAL; for (const y of [-WY - 0.25, WY + 0.25]) L.line(-END - 0.5, y, END + 0.5, y, 0.5); for (const x of [-END - 0.25, END + 0.25]) L.line(x, -WY - 0.5, x, WY + 0.5, 0.5); for (let x = -X0; x <= X0; x += 5) L.line(x, -WY, x, WY, Math.abs(x) === X0 ? 0.24 : 0.12); for (let x = -X0 + 1; x < X0; x++) if (x % 5) for (const y of [-WY + 0.5, -4.2, 4.2, WY - 0.5]) L.line(x, y - 0.28, x, y + 0.28, 0.09); L.done(M({ col: '#fbf8ea', rough: 0.9, cast: 0 }));
+  const ink = { rough: 0.95 }; for (const x of [-20, -15, -10, -5, 0, 5, 10, 15, 20]) for (const s of [-1, 1]) Place.decal(NUMS_[(25 - Math.abs(x)) / 5], 3.4, 2.1, { x, y: s * (WY - 3.1), z: 0.008, turn: s > 0 ? 0 : 0, col: 'rgba(251,248,234,.92)', mat: ink });
+  for (const q of [0, 1]) Place.decal(TEAMS[q].name.toUpperCase(), 22, 5.2, { x: (q ? 1 : -1) * (END + GOAL) / 2, y: 0, z: 0.008, turn: q ? -Math.PI / 2 : Math.PI / 2, font: `italic 900 230px ${Art.FONT}`, px: 1024, col: 'rgba(255,250,235,.95)', mat: ink });
+  Place.decal((g, w, h) => { const c = w / 2; g.translate(c, h / 2); g.fillStyle = '#fbf8ea'; g.beginPath(); g.ellipse(0, 0, c * 0.96, c * 0.62, 0, 0, TAU); g.fill(); g.fillStyle = '#8a4a26'; g.beginPath(); g.ellipse(0, 0, c * 0.88, c * 0.54, 0, 0, TAU); g.fill(); g.strokeStyle = '#fbf8ea'; g.lineWidth = w * 0.03; g.beginPath(); g.moveTo(-c * 0.36, 0); g.lineTo(c * 0.36, 0); for (let i = -3; i <= 3; i++) { g.moveTo(i * c * 0.1, -c * 0.12); g.lineTo(i * c * 0.1, c * 0.12); } g.stroke(); }, 6.4, 6.4, { z: 0.009, px: 512, mat: ink });
+  // goal posts with a padded foot, and pylons on the corners of the end zones
+  const gold = M({ col: '#ffc21f', rough: 0.3, clear: 0.8 }), pad = M({ rough: 0.6, clear: 0.2 }); for (const s of [-1, 1]) { const x = s * END, b = x + s * 1.9; put(G.tube([[b, 0, 0], [b, 0, 2.1], [b - s * 0.12, 0, 2.75], [b - s * 0.6, 0, 3.2], [b - s * 1.2, 0, 3.3], [x, 0, 3.3]], 0.13, 14), gold); put(G.tube([[x, -3, 3.3], [x, 3, 3.3]], 0.1, 12), gold); for (const y of [-3, 3]) { put(G.tube([[x, y, 3.22], [x, y, 10]], 0.085, 10), gold); put(G.move(G.grid(0.5, 0.16, 6, 1), X.at(x - 0.28, y, 9.85).rx(Math.PI / 2).copy()), M({ col: '#ff7a2a', two: 1, sway: 0.004 })); } put(G.tube([[b, 0, 0], [b, 0, 1.8]], 0.36, 16), pad, [[X.copy(X.at(0, 0, 0)), s > 0 ? TEAMS[1].col : TEAMS[0].col]]); }
+  const py = []; for (const a of [-1, 1]) for (const b of [-1, 1]) for (const x of [GOAL, END]) py.push([a * x, b * (WY + 0.25), 0.23]); put(G.box(0.18, 0.18, 0.46, 0.03), M({ col: '#ff6a1a', rough: 0.5 }), py);
+  // the far stand: brick front, wooden benches, a crowd in the colours of its half. Ropes, benches and substitutes on the sideline
+  const far = [[33, WY + 6], [-33, WY + 6]], half = q => ({ rows: 13, z0: 1.7, rise: 0.48, run: 0.86, col: '#b9aa98', seat: '#8a5a38', aisle: 8, seed: 5 + q, wall: 1.1, wallCol: '#9a5a42', cols: q ? ['#2f6fd0', '#f4f1ff', '#2f6fd0', '#1c2f7a', '#ffd9a0', '#c9d2ea', '#7a4a34'] : ['#d8404e', '#fff4e0', '#ffd23f', '#d8404e', '#7a1730', '#e8a04a', '#3a4a6a'] });
+  Place.bowl([[0, WY + 6], [-33, WY + 6]], half(0)); Place.bowl([[33, WY + 6], [0, WY + 6]], half(1));
+  Place.boards(far, 1.05, (g, w, h) => { const T_ = ['RESORT BOWL', 'HOMECOMING', 'GO COMETS', 'HARVEST CUP', 'GO STORM', 'SATURDAY FOOTBALL'], C = ['#7a2f1e', '#f4ead6', '#d8404e', '#f4ead6', '#2f6fd0', '#7a2f1e']; T_.forEach((t, i) => { const x = i * w / 6; g.fillStyle = C[i]; g.fillRect(x, 0, w / 6, h); g.fillStyle = C[i] === '#f4ead6' ? '#7a2f1e' : '#fff6e2'; g.font = `900 ${h * 0.62}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 12, h * 0.54, w / 6 - 40); }); }, { z: 0.25, len: 33, px: 2048 });
+  const seat = M({ col: '#d8d2c4', rough: 0.5, clear: 0.3 }); for (const q of [0, 1]) { const x = q ? 9 : -9, y = WY + 3.4, l = []; put(G.join([[G.box(9, 0.5, 0.08, 0.02), X.at(0, 0, 0.5).copy()], [G.box(9, 0.07, 0.5, 0.02), X.at(0, 0.26, 0.85).copy()], ...[-4, 0, 4].map(u => [G.box(0.08, 0.5, 0.5, 0.01), X.at(u, 0, 0.25).copy()])]), seat, [[x, y, 0]]); for (let i = 0; i < 8; i++) l.push([x - 3.9 + i * 1.12, y - 0.05, 0.42, Math.PI]); Cast.crowd(l, { cols: [TEAMS[q].col, TEAMS[q].col, TEAMS[q].dark], seed: 31 + q, scale: 1.45 }); put(G.lathe([[0, 0], [0.26, 0], [0.28, 0.5], [0.24, 0.62], [0, 0.66]], 18), M({ col: '#ff8a1f', rough: 0.4, clear: 0.5 }), [[x + 5.4, y - 0.1, 0.72]]); put(G.box(1, 0.7, 0.72, 0.04), seat, [[x + 5.4, y, 0.36]]); }
+  // a press box on the roof line, flags along it, lamp masts, the board behind one end
+  const top = 1.7 + 13 * 0.48, by = WY + 6 + 0.4 + 13 * 0.86; put(G.box(18, 3, 2.8, 0.1), M({ col: '#a4604a', rough: 0.85 }), [[0, by + 1.4, top + 1.5]]); put(G.box(17, 0.1, 1.3, 0.02), M({ col: '#ffe2a8', rough: 0.15, clear: 1, glow: 0.35 }), [[0, by - 0.12, top + 1.7]]); put(G.box(19, 3.8, 0.22, 0.05), M({ col: '#f1e6d0', rough: 0.6 }), [[0, by + 1.3, top + 3]]);
+  Place.flags([-30, -24, -18, -12, 12, 18, 24, 30].map((x, i) => [x, by + 0.2, top + 1, x < 0 ? TEAMS[0].col : TEAMS[1].col]), { s: 1.25 });
+  S3 = { scr: Place.screen(11, 4.2, 1024, { glow: 0.22 }), ball: S.mesh(ballGeo()), skin: M({ rough: 0.5, clear: 0.25, sheen: 0.2 }), pole: M({ rough: 0.4, clear: 0.6 }) };
+  for (const s of [-1, 1]) { const m = X.at(s * (END + 13), 9, 6.6).rz(-s * 0.95).rx(Math.PI / 2).copy(); S3.scr.show([m]); X.at(s * (END + 13.18), 9.26, 6.6).rz(-s * 0.95); put(G.box(12, 0.5, 5.4, 0.12), M({ col: '#7a3f2c', rough: 0.8 }), [[X.copy()]]); put(G.join([-3.4, 3.4].map(x => G.tube([[x, 0, 0], [x, 0, 5]], 0.22, 10))), M({ col: '#5a4a48', rough: 0.6 }), [[s * (END + 13.2), 9.28, 0, 1, -s * 0.95]]); }
+  // autumn: maples in every colour behind the ends and over the stand, a white chapel tower, hills
+  const r = Art.rng(8), maple = ['#e8742a', '#d8482a', '#f2a62c', '#c83a30', '#e89a34', '#a8a83a'], T1 = []; for (let i = 0; i < 130; i++) { const a = r() * Math.PI, q = 1 + r() * 0.75, x = Math.cos(a) * 52 * q, y = 6 + Math.sin(a) * 42 * q; if (Math.abs(x) < 38 && y < by + 6) continue; T1.push([x, y, 2 + r() * 1.7]); } for (const s of [-1, 1]) for (let i = 0; i < 9; i++) T1.push([s * (44 + r() * 10), -16 + i * 4.4 + r() * 2, 1.7 + r() * 1.2]);
+  Place.trees(T1, 'round', { cols: maple }); const fall = []; for (let i = 0; i < 260; i++) { const s = r() < 0.5 ? -1 : 1; fall.push([X.at(s * (END + 1.5 + r() * 12), (r() - 0.4) * 34, 0.02).rz(r() * 6).sc(0.16 + r() * 0.12).copy(), maple[r() * 6 | 0]]); } put(G.poly([[0, -1], [0.7, -0.2], [0.35, 0.5], [0, 1], [-0.35, 0.5], [-0.7, -0.2]], 0, 1), M({ rough: 0.9, two: 1, cast: 0 }), fall);
+  put(G.join([[G.box(4, 4, 12, 0.05), X.at(0, 0, 6).copy()], [G.box(4.6, 4.6, 0.5, 0.05), X.at(0, 0, 12).copy()], [G.box(2.8, 2.8, 4, 0.05), X.at(0, 0, 14.2).copy()]]), M({ col: '#f6efe0', rough: 0.7 }), [[-26, 62, 2]]); put(G.lathe([[2.4, 0], [0.9, 2.6], [0, 8]], 8), M({ col: '#4a6a6a', rough: 0.5 }), [[-26, 62, 18.2]]);
+  Place.hills(95, 180, 26, '#c08a4a', { seed: 3 }); Place.hills(80, 130, 11, '#b0793a', { seed: 9 }); S.clouds = 0.12;
+}
+const NUMS_ = ['G', '5', '10', '15', '20', '25'];
+// a leather ball, 1 long along z, with white laces and two white rings
+function ballGeo() {
+  const G = Geo, p = []; for (let i = 0; i <= 20; i++) { const u = i / 20 * 2 - 1; p.push([0.3 * Math.pow(Math.max(0, 1 - u * u), 0.72), u * 0.5]); } const at = z => 0.3 * Math.pow(1 - z * z * 4, 0.72), L = [[G.lathe(p, 28), null, '#8f4a24']]; for (const z of [-0.31, 0.31]) { const w = []; for (let i = 0; i <= 3; i++) { const q = z - 0.022 + i * 0.0147; w.push([at(q) + 0.006, q]); } L.push([G.lathe(w, 28), null, '#fff6e4']); }
+  const seam = []; for (let i = 0; i <= 8; i++) { const z = -0.17 + i * 0.0425; seam.push([0, at(z) + 0.006, z]); } L.push([G.tube(seam, 0.014, 6), null, '#fff6e4']); for (let i = 0; i < 6; i++) { const z = -0.14 + i * 0.056; L.push([G.tube([[-0.06, at(z) - 0.004, z], [0, at(z) + 0.012, z], [0.06, at(z) - 0.004, z]], 0.012, 6), null, '#fff6e4']); } return G.join(L);
 }
 // ---------- players
 const FACES = [['short', 0, 1], ['curls', 3, 2], ['pony', 2, 0], ['short', 4, 0], ['bald', 1, 0], ['short', 5, 2], ['short', 1, 4], ['bun', 4, 0], ['short', 2, 1], ['curls', 0, 3], ['bald', 3, 0], ['short', 0, 2]], NUMS = ['12', '84', '18', '27', '66', '71', '52', '24', '31', '20', '90', '97'];
-const FIG = FACES.map(([style, s, h], i) => { const T = TEAMS[i / 6 | 0], big = i % 6 > 3, f = Art.person({ skin: Art.SKIN[s % Art.SKIN.length], hair: Art.HAIR[h % Art.HAIR.length], style }, { shirt: T.col, arm: T.col, shorts: T.pants, sock: T.col, shoe: '#2b2438', trim: T.trim, num: NUMS[i], numCol: '#fff', second: T.trim, sleeve: 0.45, long: true, glove: big ? '#f4f1ff' : '' }, big ? 1.72 : 1.58); f.col = T; f.big = big; f.jx = 0; return f; });
+const FIG = FACES.map(([style, s, h], i) => { const T = TEAMS[i / 6 | 0], big = i % 6 > 3, f = Art.person({ skin: Art.SKIN[s % Art.SKIN.length], hair: Art.HAIR[h % Art.HAIR.length], style }, { shirt: T.col, arm: T.col, shorts: T.pants, sock: T.col, shoe: '#2b2438', trim: T.trim, num: NUMS[i], numCol: '#fff', second: T.trim, sleeve: 0.5, long: true, pads: 1, bulk: big ? 1.32 : 1.14, glove: big ? '#f4f1ff' : i % 3 ? T.dark : '', hat: 'helmet', hatCol: T.col, hatTrim: T.trim }, big ? 1.72 : 1.58); f.col = T; f.big = big; f.jx = 0; return f; });
 const pose = new Float32Array(20), setPose = (...a) => { for (let i = 0; i < 20; i++) pose[i] = a[i] || 0; }, put = a => { for (let i = 0; i < 20; i++) pose[i] = a[i]; };
 function posePlayer(M, P, f, dt, a) {
   const v = Math.hypot(P.vx, P.vy), b = M.ball, O = b.own === P, R = M.result, over = M.phase === 'dead' && M.pt > 0.25; let rate = 15, tilt = 0; f.phase += v * dt * 1.35; f.run = clamp((v - 0.6) / 3.5, 0, 1); f.hold = 0; f.x = lerp(P.ox, P.x, a); f.y = -lerp(P.oy, P.y, a); f.h = -P.h; f.z = 0; f.roll = 0;
@@ -46,43 +57,46 @@ function posePlayer(M, P, f, dt, a) {
   else if (O) { setPose(0.25, 0, 0, 0.2, 0.1, -0.2, 0, 0.1, -0.3, 0.2, 0.2, 1.3, 0, 0.9, 0.12, 2.1, -0.5, 0, 0, 0); f.hold = 0; if (P.juke > 0) { f.roll = P.jy * (P.team ? -1 : 1) * 0.3; f.run = 0.5; } }
   else if (M.phase === 'set' || M.phase === 'live' && f.run < 0.1) { if (f.big) setPose(0.95, 0, 0, 1.15, 0.3, -0.75, 1, 0.35, -0.8, 1.2, 0.1, 0.9, 0, 0.6, 0.2, 1.3, 0, 0, 0, 0); else if (P.i === 0 && P.team === M.off) setPose(0.3, 0, 0, 0.45, 0.2, -0.3, 0.45, 0.2, -0.3, 0.9, 0.05, 1.5, -0.25, 0.9, 0.05, 1.5, -0.25, 0, 0, 0); else setPose(0.45, 0, 0, 0.7, 0.2, -0.3, 0.1, 0.2, -0.8, 0.4, 0.25, 0.9, 0, 0.3, 0.25, 0.8, 0, 0, 0, 0); }
   else if (over && R.why === 'incomplete' && P === R.to) put(Art.POSE.sad); else put(Art.POSE.stand);
-  f.tilt += (tilt - f.tilt) * Math.min(1, dt * 9 || 1); f.ex = O ? NaN : b.x; f.ey = -b.y; f.pose = pose; Art.solve(f, dt, rate);
+  f.tilt += (tilt - f.tilt) * Math.min(1, dt * 9 || 1); f.ex = O ? NaN : b.x; f.ey = -b.y; f.pose = pose; f.mood = over ? (R.why === 'td' ? (P.team === R.team ? 1 : 3) : R.why === 'kick' && M.kick ? (M.kick.good === (P.team === M.off) ? 1 : 3) : 0) : P.block || P.dive > 0 ? 2 : 0; Art.solve(f, dt, rate);
 }
-function drawPlayer(f) {
-  const g = ctx, k = Cam.k * f.s; Art.fig(g, f, fpt); const P = f.P, side = -Math.sin(f.h);
-  // pads: a yoke over the shoulders that makes the silhouette
-  const x = (P[8 * 4 - 8] + P[9 * 4]) / 2; helmet(g, f, k * 1.12, f.col.dark, f.col.trim, true);
+// ---------- the ball. (dx, dy, dz) is where its nose points, spin turns the laces
+function drawBall(x, y, z, dx, dy, dz, spin = 0, s = 0.62) {
+  const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l; let ax = dy, ay = -dx, az = 0, q = Math.hypot(ax, ay); if (q < 0.01) { ax = 1; ay = 0; q = 1; } ax /= q; ay /= q; const bx = -dz * ay, by = dz * ax, bz = dx * ay - dy * ax, c = Math.cos(spin), n = Math.sin(spin);
+  Cast.frame(x, y, z, ax * c + bx * n, ay * c + by * n, az * c + bz * n, dx, dy, dz, s); Stage.putX(S3.ball, S3.skin);
 }
-function drawBall(x, y, z, a, big = 1) {
-  const g = ctx, r = Math.max(5, Cam.k * 0.3) * big; proj(x, y, z); g.save(); g.translate(PT[0], PT[1]); g.rotate(a); g.beginPath(); g.moveTo(-r, 0); g.quadraticCurveTo(0, -r * 1.15, r, 0); g.quadraticCurveTo(0, r * 1.15, -r, 0); g.closePath(); g.lineWidth = Math.max(1.5, r * 0.22); g.strokeStyle = Art.OUT; g.stroke(); g.fillStyle = '#a4522e'; g.fill();
-  g.fillStyle = 'rgba(255,190,120,.5)'; g.beginPath(); g.ellipse(r * 0.1, -r * 0.24, r * 0.5, r * 0.13, 0, 0, TAU); g.fill(); g.strokeStyle = '#fff8ea'; g.lineWidth = Math.max(1, r * 0.12); g.beginPath(); g.moveTo(-r * 0.32, -r * 0.05); g.lineTo(r * 0.32, -r * 0.05); g.moveTo(-r * 0.62, -r * 0.3); g.lineTo(-r * 0.62, r * 0.3); g.moveTo(r * 0.62, -r * 0.3); g.lineTo(r * 0.62, r * 0.3); g.stroke(); g.restore();
+function drawBallAt(M, x, y, z, dt) {
+  const b = M.ball, O = b.own; if (O) { Trail.clear(); const f = FIG[O.team * 6 + O.i], J = f.J; if (O.down <= 0) { const two = O.i === 0 && !M.crossed && O.team === M.off; if (two) drawBall((J[24] + J[33]) / 2, (J[25] + J[34]) / 2, (J[26] + J[35]) / 2 + 0.05, f.fy, -f.fx, 0.5, 0.4); else drawBall(J[33] + f.fx * 0.06, J[34] + f.fy * 0.06, J[35] + 0.08, f.fx * 0.8, f.fy * 0.8, 0.5, 1.2); return; } drawBall(x, y, 0.26, 1, 0.3, 0.1, 1); return; }
+  if (b.air) { const A = b.air, vx = (A.x1 - A.x0) / A.T, vy = -(A.y1 - A.y0) / A.T, vz = A.vz - G * A.t; if (dt) Trail.add(x, y, z); Trail.draw(0.16, A.lob ? '#ffffff' : '#ffe2a0', 0.55); drawBall(x, y, z, vx, vy, vz, M.t * 26); return; }
+  if (M.kick && M.kick.at >= 0) { if (dt) Trail.add(x, y, z); Trail.draw(0.2, '#ffffff', 0.5); const t = M.t * 13; drawBall(x, y, z, Math.cos(t) * dirOf(M.off), 0, Math.sin(t)); return; }
+  Trail.clear(); if (b.loose) { const t = M.t * 9; drawBall(x, y, Math.max(0.2, z), Math.cos(t), 0.4, Math.sin(t)); } else if (M.phase === 'kick') drawBall(x, y, 0.33, 0, 0, 1, 1.5); else drawBall(x, y, Math.max(0.2, z), 1, 0, 0, 1.5);
 }
 // ---------- the frame
-const ORDER = Array.from({ length: 15 }, (_, i) => i), KEY = new Float32Array(15);   // 0..11 players, 12 the ball, 13, 14 the posts
-const openCol = o => o > 2.6 ? '#7cf25a' : o > 1.5 ? '#ffd23f' : '#ff5a5a';
-function ground(x, w, c) { proj(x, -WY, 0); const x0 = PT[0], y0 = PT[1]; proj(x, WY, 0); ctx.fillStyle = c; ctx.fillRect(x0 - w / 2, y0, w, PT[1] - y0); }
-function ring(x, y, r, col, lw, dash) { proj(x, y, 0); const g = ctx, k = Cam.k; g.strokeStyle = col; g.lineWidth = lw; if (dash) g.setLineDash([6, 5]); g.beginPath(); g.ellipse(PT[0], PT[1], k * r, k * r * TY, 0, 0, TAU); g.stroke(); if (dash) g.setLineDash([]); }
+function camera(M, dt, snap) {
+  const b = M.ball, tall = H > W, d = dirOf(M.off), fov = 28, w = tall ? 15 : 27, pitch = tall ? 0.85 : 0.5, D = Math.max(Eye.dist(w, tall ? 26 : 15, pitch, fov), 22), live = M.phase === 'live', R = M.result;
+  if (UI.screen === 'title') { const t = Eye.t * 0.12; Eye.shot({ x: clamp(b.x + d * 2, -18, 18), y: -b.y * 0.5, z: 1.5, d: 13, pitch: 0.13 + 0.03 * Math.sin(t), yaw: 0.35 + 0.22 * Math.sin(t * 0.7), fov: 42, ease: 1.4, sx: tall ? 0 : 0.24, sy: -0.06 }, dt || 0.001, snap); return; }
+  if (M.phase === 'kick' || R && R.why === 'kick' && M.kick) { const f = M.kick.at >= 0; Eye.shot({ x: M.los + d * (f ? 7 : 3), y: 0, z: f ? 4.6 : 3.6, d: tall ? 21 : 16, pitch: 0.17, yaw: d * 1.5, fov: tall ? 46 : 38, ease: 3, slow: 3.4, sy: -0.04 }, dt, snap); return; }
+  const back = b.own && b.own.team !== M.off ? -1 : 1, tx = clamp(b.x + d * back * (tall ? 2.6 : 5), -END + w * 0.32, END - w * 0.32), td = R && R.why === 'td' && M.phase === 'dead';
+  Eye.shot({ x: td ? b.x : tx, y: td ? -b.y : tall ? -b.y * 0.35 : -b.y * 0.45 - 0.4, z: 0.8, d: td ? D * 0.62 : M.phase === 'call' ? D * 1.06 : D, pitch: td ? 0.32 : pitch, yaw: td ? d * 0.4 : clamp(-b.x * 0.004, -0.1, 0.1), fov, ease: live ? 3.8 : 2.4, slow: 1.8, sy: M.phase === 'call' && M.ctl.length ? -0.26 : tall ? 0.04 : 0 }, dt, snap);
+}
+const openCol = o => o > 2.6 ? '#7cf25a' : o > 1.5 ? '#ffd23f' : '#ff5a5a', LN = new Float32Array(6);
+// a line of light across the grass at x
+function ground(x, w, c, al) { LN[0] = LN[3] = x; LN[1] = -WY; LN[4] = WY; LN[2] = LN[5] = 0.014; Stage.ribbon(LN, 2, w, c, al); }
+// the way a pass would go, in dashes
+function lob(x0, y0, z0, x1, y1, z1, up, col) { for (let i = 0; i < 12; i++) { const a = i / 12, b = a + 0.045, h = u => lerp(z0, z1, u) + up * 4 * u * (1 - u); LN[0] = lerp(x0, x1, a); LN[1] = lerp(y0, y1, a); LN[2] = h(a); LN[3] = lerp(x0, x1, b); LN[4] = lerp(y0, y1, b); LN[5] = h(b); Stage.ribbon(LN, 2, 0.1, col, 0.8); } }
 function drawScene(G, dt) {
-  const M = G.m || G.demo, a = G.m && M.phase !== 'over' ? G.st.alpha : 0, g = ctx, b = M.ball; if (!Pic.bg) buildScene(); const k = Cam.k, d = dirOf(M.off), live = M.phase === 'live', bx = lerp(b.ox, b.x, a), by = lerp(b.oy, b.y, a), bz = lerp(b.oz, b.z, a);
-  const back = b.own && b.own.team !== M.off ? -1 : 1, tx = M.phase === 'kick' && M.kick.at >= 0 ? b.x : M.phase === 'kick' ? M.los + d * Math.max(0, Math.min(END - M.los * d - W / k * 0.42, W / k * 0.4)) : bx + d * back * Math.min(6, W / k * 0.17); follow(tx, END + EDGE - W / 2 / k, dt, live ? 4 : 3, !dt && G.fresh); if (!dt) G.fresh = false;
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); const ox = W / 2 - (Cam.x + END + EDGE) * k + Cam.sx; if (ox > 0 || Cam.sx) { g.fillStyle = '#171035'; g.fillRect(0, 0, W, H); } layer(Pic.bg, ox, Cam.sy);
-  if (M.phase !== 'over' && M.phase !== 'kick') { ground(M.los, Math.max(3, k * 0.13), 'rgba(90,190,255,.85)'); if (Math.abs(M.line) < GOAL) ground(M.line, Math.max(3, k * 0.16), 'rgba(255,214,60,.9)'); }
-  for (let i = 0; i < 12; i++) { const P = M.pl[i], f = FIG[i]; posePlayer(M, P, f, dt || (G.first ? 1 : 0), a); if (dt && Math.hypot(P.vx, P.vy) > 6 && Math.random() < 0.05) Fx.burst(P.x, P.y, 0.05, 1, 1.5, ['#6fae4a', '#8a6a3a'], 1.6, 0.35); Art.shadow(g, f, fpt, 0.3, -0.35, 'rgba(24,16,70,.26)'); KEY[i] = P.y; }
-  G.first = false;
+  const M = G.m || G.demo, a = M.phase !== 'over' ? G.st.alpha : 0, S = Stage, b = M.ball, live = M.phase === 'live', bx = lerp(b.ox, b.x, a), by = -lerp(b.oy, b.y, a), bz = lerp(b.oz, b.z, a), R = M.result; camera(M, dt, G.fresh); G.fresh = false;
+  S.cheer = M.phase === 'dead' && R && (R.why === 'td' || R.why === 'kick' && M.kick && M.kick.good || R.why === 'pick') ? 1 : live && M.crossed ? Math.min(0.45, S.cheer + (dt || 0) * 0.5) : Math.max(0, S.cheer - (dt || 0) * 0.6);
+  if (M.phase !== 'over' && M.phase !== 'kick') { ground(M.los, 0.2, '#3f9dff', 0.85); if (Math.abs(M.line) < GOAL) ground(M.line, 0.24, '#ffd21f', 0.95); }
+  // the down marker and the stake at the first down, on the far sideline
+  if (M.phase !== 'over') { S.limb(S3.pole, M.los, WY + 1, 0, 0.05, M.los, WY + 1, 2.3, 0.05, '#ff7a1a'); S.limb(S3.pole, M.los, WY + 1, 2.2, 0.32, M.los, WY + 1, 2.6, 0.32, '#ff7a1a', 0.3); if (Math.abs(M.line) < GOAL) { S.limb(S3.pole, M.line, WY + 1, 0, 0.05, M.line, WY + 1, 2.2, 0.05, '#ff7a1a'); S.limb(S3.pole, M.line, WY + 1, 2.25, 0.2, M.line, WY + 1, 2.3, 0.2, '#1b1626'); } }
+  for (let i = 0; i < 12; i++) { const P = M.pl[i], f = FIG[i]; posePlayer(M, P, f, dt || (G.first ? 1 : 0), a); if (dt && Math.hypot(P.vx, P.vy) > 6 && Math.random() < 0.07) Fx.burst(P.x, P.y, 0.05, 1, 1.5, ['#6fae4a', '#8a6a3a'], 1.6, 0.35); Cast.draw(f); } G.first = false;
   // rings: receivers by how open they are, and the people's own players
   const c0 = M.ctl.find && b.own && b.own.i === 0 && live && !M.crossed && !M.cur.run ? M.person(M.off) : null;
-  if (c0) for (let i = 1; i < 4; i++) { const Q = M.T(M.off, i), o = M.open(Q, false), sel = c0.tgt === i, col = openCol(o); if (sel) { const p = M.lead(b.own, Q, c0.held > HOLD), x0 = proj(b.own.x, b.own.y, 0)[0], y0 = PT[1]; proj(p[0], p[1], 0); g.strokeStyle = col; g.globalAlpha = 0.55; g.lineWidth = 3; g.setLineDash([9, 8]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(PT[0], PT[1]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; ring(p[0], p[1], 0.5, col, 2); } ring(Q.x, Q.y, sel ? 1.15 : 0.85, col, sel ? 5 : 2.5); }
-  if (b.air) { const A = b.air, u = 1 - A.t / A.T; ring(A.x1, A.y1, 0.55 + u * 1.2, '#ffffff', 2.5); ring(A.x1, A.y1, 0.35, '#ffd23f', 3); }
-  for (const c of M.ctl) if (c.cur) ring(lerp(c.cur.ox, c.cur.x, a), lerp(c.cur.oy, c.cur.y, a), 0.8, PCOL[c.n - 1], 3);
-  if (!b.own || b.own.down > 0) { proj(bx, by, 0); g.fillStyle = 'rgba(24,16,70,.35)'; g.beginPath(); g.ellipse(PT[0] - k * bz * 0.3, PT[1] + k * bz * 0.12, k * 0.3, k * 0.15, 0, 0, TAU); g.fill(); }
-  KEY[12] = b.own ? b.own.y + (Math.sin(b.own.h) > -0.2 ? 0.03 : -0.03) : by + 0.05; KEY[13] = KEY[14] = 3; depthSort(ORDER, KEY);
-  for (let i = 0; i < 15; i++) { const o = ORDER[i]; if (o < 12) { if (Math.abs(M.pl[o].x - Cam.x) * k < W / 2 + k * 2) drawPlayer(FIG[o]); } else if (o === 12) drawBallAt(M, bx, by, bz); else { const q = o - 13, n = Pic.post[q]; proj((q ? 1 : -1) * END, 0, 0); if (PT[0] > -k * 3 && PT[0] < W + k * 3) stamp(g, n, PT[0] - k * 2, PT[1] - k * 11); } }
-  Fx.draw(g, wpt, TY);
-}
-function drawBallAt(M, x, y, z) {
-  const b = M.ball, O = b.own; if (O) { const f = FIG[O.team * 6 + O.i], J = f.J; if (O.down <= 0) { const two = O.i === 0 && !M.crossed && O.team === M.off; drawBall(two ? (J[24] + J[33]) / 2 : J[33], -(two ? (J[25] + J[34]) / 2 : J[34]), (two ? (J[26] + J[35]) / 2 : J[35]) + 0.1, two ? -0.9 : Math.cos(f.h) > 0 ? -0.35 : 0.35); return; } drawBall(x, y, 0.3, 0.2); return; }
-  if (b.air) { const A = b.air, vx = (A.x1 - A.x0) / A.T, vy = (A.y1 - A.y0) / A.T, vz = A.vz - G * A.t, r = Math.atan2(vy * TY - vz * TZ, vx); if (!A.lob) { proj(x - vx * 0.07, y - vy * 0.07, z - vz * 0.07); const x0 = PT[0], y0 = PT[1]; proj(x, y, z); ctx.strokeStyle = 'rgba(255,240,200,.45)'; ctx.lineWidth = Cam.k * 0.22; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(PT[0], PT[1]); ctx.stroke(); } drawBall(x, y, z, r, 1.15); return; }
-  drawBall(x, y, Math.max(0.2, z), M.kick && M.kick.at >= 0 ? M.t * 14 : M.phase === 'kick' ? Math.PI / 2 : b.loose ? M.t * 9 : 0);
+  if (c0) for (let i = 1; i < 4; i++) { const Q = M.T(M.off, i), o = M.open(Q, false), sel = c0.tgt === i, col = openCol(o); if (sel) { const long = c0.held > HOLD, p = M.lead(b.own, Q, long), n = Math.hypot(p[0] - b.own.x, p[1] - b.own.y); lob(b.own.x, -b.own.y, 1.7, p[0], -p[1], 1.2, long ? n * 0.22 : n * 0.045, col); S.ring(p[0], -p[1], 0.03, 0.5, 0.06, col, 0.95); } S.ring(Q.x, -Q.y, 0.03, sel ? 1.15 : 0.85, sel ? 0.14 : 0.07, col, 0.95); }
+  if (b.air) { const A = b.air, u = 1 - A.t / A.T; S.ring(A.x1, -A.y1, 0.03, 0.55 + u * 1.4, 0.07, '#ffffff', 0.9); S.ring(A.x1, -A.y1, 0.03, 0.35, 0.09, '#ffd23f', 1); }
+  underfoot(M, a, 0.78, 0.09); drawBallAt(M, bx, by, bz, dt);
+  const lv = G.m, sub = !lv ? '' : M.phase === 'dead' && R && R.why === 'td' ? 'TOUCHDOWN' : downTxt; S3.scr.paint([M.score[0], M.score[1], sub, lv ? 1 : 0].join(), (g, w, h) => { g.fillStyle = '#1a1210'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; if (!lv) { g.fillStyle = '#ffd28a'; g.font = `900 ${h * 0.34}px ${Art.FONT}`; g.fillText('RESORT BOWL', w / 2, h * 0.52, w * 0.9); return; } for (const t of [0, 1]) { const x = t ? w * 0.76 : w * 0.24; g.fillStyle = TEAMS[t].col; g.fillRect(t ? w * 0.54 : w * 0.02, h * 0.05, w * 0.44, h * 0.2); g.fillStyle = '#fff'; g.font = `900 ${h * 0.15}px ${Art.FONT}`; g.fillText(TEAMS[t].name.toUpperCase(), x, h * 0.16); g.fillStyle = '#ffc24a'; g.font = `900 ${h * 0.42}px ${Art.FONT}`; g.fillText(M.score[t], x, h * 0.5); } g.fillStyle = '#ffe9c0'; g.font = `800 ${h * 0.19}px ${Art.FONT}`; g.fillText(sub, w / 2, h * 0.86, w * 0.94); });
+  Fx.draw3();
 }
 // ---------- the cards. One person gets a row across the bottom, two get half the screen each
 const CARDS = [];   // what is on screen now, for taps: {c, i, x, y, w, h}
@@ -105,7 +119,7 @@ function card(M, P, off, x, y, w, h, on, dim, c) {
   g.restore(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2b1a2f'; g.font = `italic 900 ${Math.min(w * 0.13, h * 0.17)}px ${Art.FONT}`; g.fillText(P.name, cx, y + h * 0.77); if (h > 62) { g.fillStyle = '#5a4a6a'; g.font = `700 ${Math.min(w * 0.078, h * 0.1)}px ${Art.FONT}`; g.fillText(P.sub, cx, y + h * 0.92); } g.globalAlpha = 1;
 }
 function kickMeter(M) {
-  const K = M.kick, w = Math.min(420, W * 0.7), x = W / 2 - w / 2, y = H * 0.8, g = ctx, q = M.width(), n = K.at >= 0 ? K.off : M.needle(); Art.plate(g, x - 10, y - 10, w + 20, 44, '', 10); g.fillStyle = '#ff5a5a'; g.fillRect(x, y, w, 24); g.fillStyle = '#ffd23f'; g.fillRect(x + w / 2 * (1 - q * 1.7), y, w * q * 1.7, 24); g.fillStyle = '#7cf25a'; g.fillRect(x + w / 2 * (1 - q), y, w * q, 24); g.fillStyle = '#fff'; g.strokeStyle = Art.OUT; g.lineWidth = 3; g.beginPath(); g.rect(x + w / 2 * (1 + clamp(n, -1, 1)) - 4, y - 7, 8, 38); g.stroke(); g.fill(); Art.txt(g, (K.y | 0) + ' yards', W / 2, y - 26, 20, '#fff', 'center');
+  const K = M.kick, w = Math.min(420, W * 0.7), x = W / 2 - w / 2, y = H * 0.87, g = ctx, q = M.width(), n = K.at >= 0 ? K.off : M.needle(); Art.plate(g, x - 10, y - 10, w + 20, 44, '', 10); g.fillStyle = '#ff5a5a'; g.fillRect(x, y, w, 24); g.fillStyle = '#ffd23f'; g.fillRect(x + w / 2 * (1 - q * 1.7), y, w * q * 1.7, 24); g.fillStyle = '#7cf25a'; g.fillRect(x + w / 2 * (1 - q), y, w * q, 24); g.fillStyle = '#fff'; g.strokeStyle = Art.OUT; g.lineWidth = 3; g.beginPath(); g.rect(x + w / 2 * (1 + clamp(n, -1, 1)) - 4, y - 7, 8, 38); g.stroke(); g.fill(); Art.txt(g, (K.y | 0) + ' yards', W / 2, y - 26, 20, '#fff', 'center');
 }
 let downKey = '', downTxt = '', driveKey = -1, driveTxt = '';
 function hud(G) {

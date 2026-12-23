@@ -14,6 +14,7 @@ const GAME = {
     { name: '2 players, head to head', sub: 'Two people against each other', humans: [0, 1], names: ['P1', 'P2'] },
   ],
   rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'len', name: 'Length', opts: ['2 minutes', '3 minutes', '4 minutes'], def: 0 }],
+  board: { bg: '#1d1420', ink: '#fff2dc', num: '#2c1c30', num2: '#2c1c30', numInk: '#ffb347', mid: '#120b16', midInk: '#ff7a4a', low: '#d8b8a0', line: '#ff8a5a', r: 14 },
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'assist', name: 'Shot help' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     '<b>The aim.</b> Score more than the other side before the clock runs out. A basket is 2 points, or 3 from outside the arc. Level at the horn means a minute of overtime.',

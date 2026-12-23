@@ -12,6 +12,7 @@ const LEVELS = [
   { name: 'Easy', rk: 0, speed: 0.87, react: 0.44, think: 0.5, tackle: 0.55, shed: 3.9, err: 1.5, pick: 0.13, read: 1.5, kick: 0.62 },
   { name: 'Medium', rk: 1, speed: 0.92, react: 0.32, think: 0.36, tackle: 0.67, shed: 3, err: 1.05, pick: 0.2, read: 1.9, kick: 0.78 },
   { name: 'Hard', rk: 2, speed: 0.95, react: 0.27, think: 0.27, tackle: 0.73, shed: 2.5, err: 0.75, pick: 0.27, read: 2.2, kick: 0.9 },
+  { name: 'Expert', rk: 2, speed: 0.985, react: 0.2, think: 0.2, tackle: 0.8, shed: 2.2, err: 0.5, pick: 0.32, read: 2.4, kick: 0.97 },
   { name: 'Team', rk: 1, speed: 0.95, react: 0.26, think: 0.3, tackle: 0.75, shed: 2.7, err: 0.9, pick: 0.27, read: 2, kick: 0.8 },   // a person's team-mates
 ];
 // offence: 0 passer, 1 and 2 wide receivers, 3 runner, 4 and 5 line. Where they line up behind the ball (x back, y), and each play's routes as
@@ -42,7 +43,7 @@ class Player {
 class Match {
   // o: { humans: [team per person], level, drives, seed, levels: [per team], assist }
   constructor(o) {
-    this.level = o.level || 0; this.rnd = rng(o.seed || 1); this.ev = []; this.assist = o.assist !== false; this.levels = o.levels ? o.levels.slice() : [this.level, this.level]; if (!o.levels) for (const t of o.humans || []) this.levels[t] = 3;
+    this.level = o.level || 0; this.rnd = rng(o.seed || 1); this.ev = []; this.assist = o.assist !== false; this.levels = o.levels ? o.levels.slice() : [this.level, this.level]; if (!o.levels) for (const t of o.humans || []) this.levels[t] = 4;
     this.pl = []; for (let t = 0; t < 2; t++) for (let i = 0; i < 6; i++) this.pl.push(new Player(t, i));
     this.ball = { x: 0, y: 0, z: 0.3, ox: 0, oy: 0, oz: 0.3, own: null, air: null };
     this.ctl = (o.humans || []).map((team, k) => ({ team, n: k + 1, cur: null, sel: 0, held: 0, tgt: 1, in: typeof newIn === 'function' ? newIn() : { x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false } }));
@@ -84,15 +85,15 @@ class Match {
   lineUp() { this.phase = 'set'; this.pt = 0; this.flip = this.rnd() < 0.5 ? 1 : -1; this.snapAt = 0.9 + this.rnd() * 0.7; for (const c of this.ctl) c.tgt = PLAYS[this.play].first || 1; this.emit('set'); }
   // everyone jogs to their mark, then the snap: the person on offence presses, the CPU goes when it is ready
   walk(ready) {
-    let all = true; for (const P of this.pl) { const [x, y] = this.spot(P), dx = x - P.x, dy = y - P.y, m = Math.hypot(dx, dy); if (m > 0.15) { const v = Math.min(m / STEP, clamp(m * 4, 3, 16)); P.vx = dx / m * v; P.vy = dy / m * v; P.x += P.vx * STEP; P.y += P.vy * STEP; P.h = Math.atan2(dy, dx); if (m > 0.4) all = false; } else { P.vx = P.vy = 0; const w = P.team ? Math.PI : 0; P.h = wrap(P.h + clamp(wrap(w - P.h), -9 * STEP, 9 * STEP)); } P.down = Math.max(0, P.down - STEP); }
+    let all = true; for (const P of this.pl) { const [x, y] = this.spot(P), dx = x - P.x, dy = y - P.y, m = Math.hypot(dx, dy); if (m > 0.15) { const v = clamp(m * 3.6, 1.4, 14), ex = dx / m * v - P.vx, ey = dy / m * v - P.vy, e = Math.hypot(ex, ey), s = e ? Math.min(1, 34 * STEP / e) : 0; P.vx += ex * s; P.vy += ey * s; P.x += P.vx * STEP; P.y += P.vy * STEP; P.h = wrap(P.h + clamp(wrap(Math.atan2(dy, dx) - P.h), -10 * STEP, 10 * STEP)); if (m > 0.4) all = false; } else { P.vx = P.vy = 0; const w = P.team ? Math.PI : 0; P.h = wrap(P.h + clamp(wrap(w - P.h), -9 * STEP, 9 * STEP)); } P.down = Math.max(0, P.down - STEP); }
     const b = this.ball; b.x += (this.los - b.x) * 0.08; b.y += (this.by - b.y) * 0.08; b.z += (0.25 - b.z) * 0.1; return all;
   }
   setStep() {
-    const all = this.walk() || this.pt > 2.2, c = this.person(this.off); if (!all) { this.snapAt = Math.max(this.snapAt, this.pt + 0.35); return; }
-    if (c ? c.in.ap || this.pt > 12 : this.pt > this.snapAt) this.snap();
+    const all = this.walk() || this.pt > 2.2, c = this.person(this.off); if (c && c.in.ap && this.pt > 0.25) this.ask = true; if (!all) { this.snapAt = Math.max(this.snapAt, this.pt + 0.35); return; }
+    if (c ? this.ask || this.pt > 12 : this.pt > this.snapAt) this.snap();
   }
   snap() {
-    const b = this.ball; for (const P of this.pl) { const [x, y] = this.spot(P), h = P.team ? Math.PI : 0; P.place(x, y); P.h = h; P.shed = 0; }
+    this.ask = false; const b = this.ball; for (const P of this.pl) { const [x, y] = this.spot(P), h = P.team ? Math.PI : 0; P.place(x, y); P.h = h; P.shed = 0; }
     this.cur = PLAYS[this.play]; this.phase = 'live'; this.pt = 0; this.thrown = false; this.stats.plays++; this.start = this.los; this.crossed = false; for (const c of this.ctl) { c.held = 0; c.in.ap = c.in.ar = c.in.bp = false; c.wait = c.in.a; }
     b.own = this.T(this.off, 0); b.air = null; this.emit('snap'); for (let i = 4; i < 6; i++) this.T(1 - this.off, i).shed = this.shedTime(1 - this.off);
     if (this.cur.kick) { this.phase = 'kick'; this.kick = { y: this.kickYards(), at: -1, off: 0 }; if (!this.person(this.off)) { this.kick.cpu = 0.9 + this.rnd() * 0.8; } }

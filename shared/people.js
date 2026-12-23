@@ -1,6 +1,6 @@
 // shared/people.js: people on the 3D stage (load shared/art.js, figure.js and stage.js first). The rig is shared/figure.js: Art.person makes somebody, Art.solve works
 // out the joints, and Cast.draw(f) puts them on the stage. look: {skin, hair, style (short, pony, bun, long, curls, bald, cap, crop, bob), band, glasses, beard}
-// kit: as in figure.js {shirt, shorts, sock, shoe, trim, num, numCol, pat, second, arm, glove, long, sleeve, cap} plus {hat: 'helmet' 'bucket' 'visor' 'scrum', hatCol, hatTrim, skirt, pads}
+// kit: as in figure.js {shirt, shorts, sock, shoe, trim, num, numCol, pat, second, arm, glove, long, sleeve, cap} plus {bulk: 1.2 (heavier build or padding), hat: 'helmet' 'bucket' 'visor' 'scrum', hatCol, hatTrim, skirt, pads}
 // f.mood: 0 calm, 1 glad, 2 effort, 3 sad. f.big: how heavy (sumo 1.5). Crowd(list, o) fills stands with people that sway and jump (Stage.cheer)
 const Cast = (() => {
   const T = Math.PI * 2, S = Stage, G = Geo; let M = null; const mix = (a, b, t) => a + (b - a) * t, sm = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
@@ -46,11 +46,11 @@ const Cast = (() => {
   const keep = new Float32Array(12), save = () => keep.set(X.m), back = () => X.m.set(keep), R = { hx: 0, hy: 0, hz: 0, r: 0 };
   const darker = (() => { const C = new Map(); return c => { let d = C.get(c); if (!d) { const v = rgb(c); C.set(c, d = [v[0] * .5, v[1] * .46, v[2] * .5]); } return d; }; })();
   function draw(f) {
-    if (!M) build(); const J = f.J, k = f.s, L = f.look, K = f.kit, m = M.K, g = f.big || 1, A = (i, c) => J[i * 3 + c], bar = (mat, i, ra, j, rb, col, u = 0, v = 1, w = 1) => { const a = i * 3, b = j * 3; S.limb(mat, mix(J[a], J[b], u), mix(J[a + 1], J[b + 1], u), mix(J[a + 2], J[b + 2], u), ra * k, mix(J[a], J[b], v), mix(J[a + 1], J[b + 1], v), mix(J[a + 2], J[b + 2], v), rb * k, col, w); };
+    if (!M) build(); const J = f.J, k = f.s, L = f.look, K = f.kit, m = M.K, g = f.big || 1, bk = K.bulk || 1, A = (i, c) => J[i * 3 + c], bar = (mat, i, ra, j, rb, col, u = 0, v = 1, w = 1) => { const a = i * 3, b = j * 3; S.limb(mat, mix(J[a], J[b], u), mix(J[a + 1], J[b + 1], u), mix(J[a + 2], J[b + 2], u), ra * k, mix(J[a], J[b], v), mix(J[a + 1], J[b + 1], v), mix(J[a + 2], J[b + 2], v), rb * k, col, w); };
     // which way the body faces, from the hips and the shoulders
     let hx = J[9] - J[0], hy = J[10] - J[1], hz = J[11] - J[2], sx = J[27] - J[18], sy = J[28] - J[19], sz = J[29] - J[20]; const hl = Math.hypot(hx, hy, hz) || 1, sl = Math.hypot(sx, sy, sz) || 1; hx /= hl; hy /= hl; hz /= hl; sx /= sl; sy /= sl; sz /= sl;
     let zx = J[36] - J[48], zy = J[37] - J[49], zz = J[38] - J[50]; const zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
-    const cx = hy * sz - hz * sy, cy = hz * sx - hx * sz, cz = hx * sy - hy * sx, twist = Math.atan2(cx * zx + cy * zy + cz * zz, hx * sx + hy * sy + hz * sz), legW = g > 1.2 ? 1.5 : 1;
+    const cx = hy * sz - hz * sy, cy = hz * sx - hx * sz, cz = hx * sy - hy * sx, twist = Math.atan2(cx * zx + cy * zy + cz * zz, hx * sx + hy * sy + hz * sz), legW = (g > 1.2 ? 1.5 : 1) * (1 + (bk - 1) * 0.7);
     // legs
     for (let n = 0; n < 2; n++) {
       const o = n * 3; if (K.long) { bar(m.cloth, o, .088 * legW, o + 1, .068 * legW, K.shorts); bar(m.cloth, o + 1, .067 * legW, o + 2, .055 * legW, K.shorts, 0, .93); }
@@ -61,11 +61,11 @@ const Cast = (() => {
       const qx = fx * cs + ux * sn, qy = fy * cs + uy * sn, qz = fz * cs + uz * sn, vx = ux * cs - fx * sn, vy = uy * cs - fy * sn, vz = uz * cs - fz * sn; frame(A(o + 2, 0), A(o + 2, 1), A(o + 2, 2), qx, qy, qz, vx, vy, vz, k * (legW > 1 ? 1.2 : 1.04)); f.feet3 && f.feet3(n); if (K.bare) S.putX(M.shoe, m.skin, L.skin); else S.putX(M.shoe, m.shoe, K.shoe || '#f4efe6');
     }
     // hips, shirt, neck
-    const dn = .1 * k, dp = g > 1.2 ? 1.05 : 1; S.loft(K.skirt ? M.skirt : M.hips, m.cloth, A(16, 0) - zx * dn * (K.skirt ? 1.9 : .75), A(16, 1) - zy * dn * (K.skirt ? 1.9 : .75), A(16, 2) - zz * dn * (K.skirt ? 1.9 : .75), A(16, 0) + zx * dn * .9, A(16, 1) + zy * dn * .9, A(16, 2) + zz * dn * .9, hx, hy, hz, 0, k * (g > 1.2 ? 1.45 : 1.02), 1, K.skirt || K.shorts);
-    const lift = K.shirt ? .1 : .02; if (K.shirt) S.loft(g > 1.2 ? M.big : K.pads ? M.pads : M.torso, m.shirt, A(16, 0) + zx * .02 * k, A(16, 1) + zy * .02 * k, A(16, 2) + zz * .02 * k, A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp, 1, null, tile(K)); else S.loft(g > 1.2 ? M.big : M.torso, m.skin, A(16, 0), A(16, 1), A(16, 2), A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp, 1, L.skin);
+    const dn = .1 * k, dp = g > 1.2 ? 1.05 : 1; S.loft(K.skirt ? M.skirt : M.hips, m.cloth, A(16, 0) - zx * dn * (K.skirt ? 1.9 : .75), A(16, 1) - zy * dn * (K.skirt ? 1.9 : .75), A(16, 2) - zz * dn * (K.skirt ? 1.9 : .75), A(16, 0) + zx * dn * .9, A(16, 1) + zy * dn * .9, A(16, 2) + zz * dn * .9, hx, hy, hz, 0, k * (g > 1.2 ? 1.45 : 1.02 * bk), 1, K.skirt || K.shorts);
+    const lift = K.shirt ? .1 : .02; if (K.shirt) S.loft(g > 1.2 ? M.big : K.pads ? M.pads : M.torso, m.shirt, A(16, 0) + zx * .02 * k, A(16, 1) + zy * .02 * k, A(16, 2) + zz * .02 * k, A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp * bk, 1, null, tile(K)); else S.loft(g > 1.2 ? M.big : M.torso, m.skin, A(16, 0), A(16, 1), A(16, 2), A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp, 1, L.skin);
     bar(m.skin, 12, .058 * (g > 1.2 ? 1.4 : 1), 13, .055 * (g > 1.2 ? 1.3 : 1), L.skin, -.15, .6);
     // arms and hands. The hand goes on a little in line with the forearm
-    const armW = g > 1.2 ? 1.45 : 1, sleeve = K.sleeve || .55, sc = K.bare3 ? K.shirt : K.arm || K.shirt; for (let n = 0; n < 2; n++) {
+    const armW = g > 1.2 ? 1.45 : bk, sleeve = K.sleeve || .55, sc = K.bare3 ? K.shirt : K.arm || K.shirt; for (let n = 0; n < 2; n++) {
       const o = 6 + n * 3; if (sleeve > .9) { bar(m.cloth, o, .068 * armW, o + 1, .055 * armW, sc); bar(m.cloth, o + 1, .055 * armW, o + 2, .046 * armW, sc, 0, .9); } else { bar(m.skin, o, .054 * armW, o + 1, .043 * armW, L.skin); bar(m.skin, o + 1, .045 * armW, o + 2, .031 * armW, L.skin); if (sc) bar(m.cloth, o, .067 * armW, o + 1, .063 * armW, sc, 0, sleeve); } if (K.band3) bar(m.cloth, o + 1, .042, o + 2, .038, K.band3, .72, .86);
       if (K.glove === 'boxy') bar(m.shoe, o + 1, .062, o + 2, .072, K.gloveCol || K.shorts, .74, 1.16); else bar(K.glove ? m.cloth : m.skin, o + 1, .04 * armW, o + 2, .044 * armW, K.glove || L.skin, .99, 1.13);
     }

@@ -170,7 +170,7 @@ kbd.tk{height:34px;border-radius:17px;padding:0 13px;background:radial-gradient(
 @media (max-width:760px){.coach-mid{grid-template-columns:minmax(0,1fr);gap:16px}.coach-mid section:last-child{order:-1}.coach-top p{max-width:78%}.ctl .caps{flex-basis:42%}.chip:nth-child(n+4){display:none}}
 @media (max-height:480px){.coach-top{min-height:0}.coach-top>div{padding:9px 18px 7px}.coach-top small{display:none}.coach-top h2{font-size:24px}.coach-top p{margin:3px 0 0;font-size:13.5px;line-height:1.3;max-width:76%}.coach-mid{padding:8px 18px 0;gap:4px 20px}.coach-mid h3{margin:0 0 5px;font-size:14px}.coach-mid ol li,.ctl li{font-size:12.5px;line-height:1.28}.coach-mid ol,.coach-mid ul{gap:5px}.coach-end{padding:5px 18px 7px}.coach-go{font-size:15px;padding:7px 28px}.title-wrap .tag{margin:10px 0 16px}}
 @media (prefers-reduced-motion:reduce){.logo span,.title *,.coach,.coach-card,.coach-bar,.medal-toast,.burst u,.side .list>button,.trow{animation:none!important}}
-.title-wrap{max-width:none}.title-wrap .logo{font-size:clamp(52px,min(12vw,24vh),156px)}
+.title .logo.two{font-size:clamp(44px,min(11vw,19vh),132px)}.title-wrap{max-width:none}.title-wrap .logo{font-size:clamp(52px,min(12vw,24vh),156px)}
 .coach-extra{padding:6px 24px 4px}.coach-extra table{width:100%}
 
 :root{--c1:#e0f6ff;--c2:#3a9aff}
@@ -1256,7 +1256,7 @@ Object.assign(Art, (() => {
 
 // shared/people.js: people on the 3D stage (load shared/art.js, figure.js and stage.js first). The rig is shared/figure.js: Art.person makes somebody, Art.solve works
 // out the joints, and Cast.draw(f) puts them on the stage. look: {skin, hair, style (short, pony, bun, long, curls, bald, cap, crop, bob), band, glasses, beard}
-// kit: as in figure.js {shirt, shorts, sock, shoe, trim, num, numCol, pat, second, arm, glove, long, sleeve, cap} plus {hat: 'helmet' 'bucket' 'visor' 'scrum', hatCol, hatTrim, skirt, pads}
+// kit: as in figure.js {shirt, shorts, sock, shoe, trim, num, numCol, pat, second, arm, glove, long, sleeve, cap} plus {bulk: 1.2 (heavier build or padding), hat: 'helmet' 'bucket' 'visor' 'scrum', hatCol, hatTrim, skirt, pads}
 // f.mood: 0 calm, 1 glad, 2 effort, 3 sad. f.big: how heavy (sumo 1.5). Crowd(list, o) fills stands with people that sway and jump (Stage.cheer)
 const Cast = (() => {
   const T = Math.PI * 2, S = Stage, G = Geo; let M = null; const mix = (a, b, t) => a + (b - a) * t, sm = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
@@ -1302,11 +1302,11 @@ const Cast = (() => {
   const keep = new Float32Array(12), save = () => keep.set(X.m), back = () => X.m.set(keep), R = { hx: 0, hy: 0, hz: 0, r: 0 };
   const darker = (() => { const C = new Map(); return c => { let d = C.get(c); if (!d) { const v = rgb(c); C.set(c, d = [v[0] * .5, v[1] * .46, v[2] * .5]); } return d; }; })();
   function draw(f) {
-    if (!M) build(); const J = f.J, k = f.s, L = f.look, K = f.kit, m = M.K, g = f.big || 1, A = (i, c) => J[i * 3 + c], bar = (mat, i, ra, j, rb, col, u = 0, v = 1, w = 1) => { const a = i * 3, b = j * 3; S.limb(mat, mix(J[a], J[b], u), mix(J[a + 1], J[b + 1], u), mix(J[a + 2], J[b + 2], u), ra * k, mix(J[a], J[b], v), mix(J[a + 1], J[b + 1], v), mix(J[a + 2], J[b + 2], v), rb * k, col, w); };
+    if (!M) build(); const J = f.J, k = f.s, L = f.look, K = f.kit, m = M.K, g = f.big || 1, bk = K.bulk || 1, A = (i, c) => J[i * 3 + c], bar = (mat, i, ra, j, rb, col, u = 0, v = 1, w = 1) => { const a = i * 3, b = j * 3; S.limb(mat, mix(J[a], J[b], u), mix(J[a + 1], J[b + 1], u), mix(J[a + 2], J[b + 2], u), ra * k, mix(J[a], J[b], v), mix(J[a + 1], J[b + 1], v), mix(J[a + 2], J[b + 2], v), rb * k, col, w); };
     // which way the body faces, from the hips and the shoulders
     let hx = J[9] - J[0], hy = J[10] - J[1], hz = J[11] - J[2], sx = J[27] - J[18], sy = J[28] - J[19], sz = J[29] - J[20]; const hl = Math.hypot(hx, hy, hz) || 1, sl = Math.hypot(sx, sy, sz) || 1; hx /= hl; hy /= hl; hz /= hl; sx /= sl; sy /= sl; sz /= sl;
     let zx = J[36] - J[48], zy = J[37] - J[49], zz = J[38] - J[50]; const zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
-    const cx = hy * sz - hz * sy, cy = hz * sx - hx * sz, cz = hx * sy - hy * sx, twist = Math.atan2(cx * zx + cy * zy + cz * zz, hx * sx + hy * sy + hz * sz), legW = g > 1.2 ? 1.5 : 1;
+    const cx = hy * sz - hz * sy, cy = hz * sx - hx * sz, cz = hx * sy - hy * sx, twist = Math.atan2(cx * zx + cy * zy + cz * zz, hx * sx + hy * sy + hz * sz), legW = (g > 1.2 ? 1.5 : 1) * (1 + (bk - 1) * 0.7);
     // legs
     for (let n = 0; n < 2; n++) {
       const o = n * 3; if (K.long) { bar(m.cloth, o, .088 * legW, o + 1, .068 * legW, K.shorts); bar(m.cloth, o + 1, .067 * legW, o + 2, .055 * legW, K.shorts, 0, .93); }
@@ -1317,11 +1317,11 @@ const Cast = (() => {
       const qx = fx * cs + ux * sn, qy = fy * cs + uy * sn, qz = fz * cs + uz * sn, vx = ux * cs - fx * sn, vy = uy * cs - fy * sn, vz = uz * cs - fz * sn; frame(A(o + 2, 0), A(o + 2, 1), A(o + 2, 2), qx, qy, qz, vx, vy, vz, k * (legW > 1 ? 1.2 : 1.04)); f.feet3 && f.feet3(n); if (K.bare) S.putX(M.shoe, m.skin, L.skin); else S.putX(M.shoe, m.shoe, K.shoe || '#f4efe6');
     }
     // hips, shirt, neck
-    const dn = .1 * k, dp = g > 1.2 ? 1.05 : 1; S.loft(K.skirt ? M.skirt : M.hips, m.cloth, A(16, 0) - zx * dn * (K.skirt ? 1.9 : .75), A(16, 1) - zy * dn * (K.skirt ? 1.9 : .75), A(16, 2) - zz * dn * (K.skirt ? 1.9 : .75), A(16, 0) + zx * dn * .9, A(16, 1) + zy * dn * .9, A(16, 2) + zz * dn * .9, hx, hy, hz, 0, k * (g > 1.2 ? 1.45 : 1.02), 1, K.skirt || K.shorts);
-    const lift = K.shirt ? .1 : .02; if (K.shirt) S.loft(g > 1.2 ? M.big : K.pads ? M.pads : M.torso, m.shirt, A(16, 0) + zx * .02 * k, A(16, 1) + zy * .02 * k, A(16, 2) + zz * .02 * k, A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp, 1, null, tile(K)); else S.loft(g > 1.2 ? M.big : M.torso, m.skin, A(16, 0), A(16, 1), A(16, 2), A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp, 1, L.skin);
+    const dn = .1 * k, dp = g > 1.2 ? 1.05 : 1; S.loft(K.skirt ? M.skirt : M.hips, m.cloth, A(16, 0) - zx * dn * (K.skirt ? 1.9 : .75), A(16, 1) - zy * dn * (K.skirt ? 1.9 : .75), A(16, 2) - zz * dn * (K.skirt ? 1.9 : .75), A(16, 0) + zx * dn * .9, A(16, 1) + zy * dn * .9, A(16, 2) + zz * dn * .9, hx, hy, hz, 0, k * (g > 1.2 ? 1.45 : 1.02 * bk), 1, K.skirt || K.shorts);
+    const lift = K.shirt ? .1 : .02; if (K.shirt) S.loft(g > 1.2 ? M.big : K.pads ? M.pads : M.torso, m.shirt, A(16, 0) + zx * .02 * k, A(16, 1) + zy * .02 * k, A(16, 2) + zz * .02 * k, A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp * bk, 1, null, tile(K)); else S.loft(g > 1.2 ? M.big : M.torso, m.skin, A(16, 0), A(16, 1), A(16, 2), A(12, 0) + zx * .03 * k, A(12, 1) + zy * .03 * k, A(12, 2) + zz * .03 * k, hx, hy, hz, twist, k * dp, 1, L.skin);
     bar(m.skin, 12, .058 * (g > 1.2 ? 1.4 : 1), 13, .055 * (g > 1.2 ? 1.3 : 1), L.skin, -.15, .6);
     // arms and hands. The hand goes on a little in line with the forearm
-    const armW = g > 1.2 ? 1.45 : 1, sleeve = K.sleeve || .55, sc = K.bare3 ? K.shirt : K.arm || K.shirt; for (let n = 0; n < 2; n++) {
+    const armW = g > 1.2 ? 1.45 : bk, sleeve = K.sleeve || .55, sc = K.bare3 ? K.shirt : K.arm || K.shirt; for (let n = 0; n < 2; n++) {
       const o = 6 + n * 3; if (sleeve > .9) { bar(m.cloth, o, .068 * armW, o + 1, .055 * armW, sc); bar(m.cloth, o + 1, .055 * armW, o + 2, .046 * armW, sc, 0, .9); } else { bar(m.skin, o, .054 * armW, o + 1, .043 * armW, L.skin); bar(m.skin, o + 1, .045 * armW, o + 2, .031 * armW, L.skin); if (sc) bar(m.cloth, o, .067 * armW, o + 1, .063 * armW, sc, 0, sleeve); } if (K.band3) bar(m.cloth, o + 1, .042, o + 2, .038, K.band3, .72, .86);
       if (K.glove === 'boxy') bar(m.shoe, o + 1, .062, o + 2, .072, K.gloveCol || K.shorts, .74, 1.16); else bar(K.glove ? m.cloth : m.skin, o + 1, .04 * armW, o + 2, .044 * armW, K.glove || L.skin, .99, 1.13);
     }
@@ -1376,6 +1376,7 @@ const GAME = {
     { name: '2 players, head to head', sub: 'Two people against each other', humans: [0, 1], names: ['P1', 'P2'] },
   ],
   rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'len', name: 'Length', opts: ['3 × 1 minute', '3 × 2 minutes', '3 × 3 minutes'], def: 0 }],
+  board: { bg: '#0a1230', ink: '#dff0ff', num: 'team', mid: '#050a1c', midInk: '#ff4a5a', low: '#8fb8e8', mark: '#7ad8ff', skew: -0.28 },
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'assist', name: 'Aim help' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     `<b>With the puck.</b> ${lab('act')} passes to the team-mate you point at. Hold ${soloLab('alt', 'KeyK')} to wind up a shot and let go. Point up or down as you let go to pick a corner. A longer wind-up is harder and higher, and gives defenders more time.`,
@@ -1753,6 +1754,8 @@ const lab = a => Input.label(a), soloLab = (a, code) => Input.keys[code] === a ?
 const hint = (a, n = 0) => Input.last === 'touch' ? GAME[a] : Input.last === 'pad' ? (a === 'act' ? 'A' : 'B') : n === 2 ? lab(a + '2') : a === 'alt' && !n ? soloLab('alt', 'KeyK') : lab(a);
 
 // ---------- menus
+// a long name stands on two lines of the title
+const LOGO = GAME.name.length > 11 ? GAME.name.split(' ') : [GAME.name];
 const UI = {
   screen: 'title', paused: false, watching: false, el: null, sel: 0, setup: null,
   init() {
@@ -1782,7 +1785,7 @@ const UI = {
   },
   row(k, n, v) { return `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`; },
   list(it) { return `<nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav>`; },
-  render_title() { return `<div class="title-wrap"><h1 class="logo"><span>${GAME.name}</span></h1><p class="tag">${GAME.tag}</p><button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}<p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`; },
+  render_title() { return `<div class="title-wrap"><h1 class="logo${LOGO.length > 1 ? ' two' : ''}">${LOGO.map(t => `<span>${t}</span>`).join('')}</h1><p class="tag">${GAME.tag}</p><button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}<p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`; },
   act_play() { Sfx.unlock(); this.show('main'); },
   render_main() {
     const it = [['setup', 'Play', GAME.playSub || 'Against the CPU, or two players'], ['watch', 'Watch', GAME.watchSub || 'Two CPU teams play'], ['help', 'How to play', 'Controls and rules'], ['settings', 'Settings', GAME.toggles.map(t => t.name).join(', ')]], st = load('stats', { played: 0, won: 0 });
@@ -1868,15 +1871,21 @@ function boot(debug) {
 // ---------- drawing the three games share
 // the broadcast scoreboard: names left and right, the scores in the lit block, small text under it. cols: per team. mark: which team has a yellow dot
 const NUM = Array.from({ length: 100 }, (_, i) => String(i));
+// Its make-up belongs to the game: GAME.board = {bg, ink, num, numInk, mid, midInk, low, line, r: corners, skew: -0.2 leans like a jersey number}
+const BOARD = Object.assign({ bg: '#16183a', ink: '#fff', num: '#2b2f72', num2: '#22265a', numInk: '#fff', mid: '#0f1130', midInk: '#ffd23f', low: '#aeb2e6', mark: '#ffd23f', line: '', r: 0, skew: 0 }, GAME.board);
+// dark letters on paper need no outline
+function boardText(t, x, y, s, col, al, it, wt = 800) { const n = parseInt(col.slice(1, 3) || 'ff', 16); if (col.length < 5 || n > 110) return Art.txt(ctx, t, x, y, s, col, al, it, wt); ctx.font = `${it === false ? '' : 'italic '}${wt} ${s}px ${Art.FONT}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(t, x, y); }
 function scoreboard(names, cols, score, mid, mark = -1, low = '') {
-  const u = clamp(Math.min(W, H) / 22, 12, 21), top = W < 560 ? 64 : Math.max(10, H * 0.02), sw = u * 2.3, mw = mid ? u * 4.6 : 0, pw = Math.min((W - mw) / 2 - sw - 10, u * 8), ph = u * 2.3, cx = W / 2;
-  ctx.fillStyle = 'rgba(10,6,30,.35)'; Art.rr(ctx, cx - pw - sw - mw / 2 - 2, top + 4, (pw + sw) * 2 + mw + 4, ph, 8); ctx.fill();
+  const B = BOARD, u = clamp(Math.min(W, H) / 22, 12, 21), top = W < 560 ? 64 : Math.max(10, H * 0.02), sw = u * 2.3, mw = mid ? u * 4.6 : 0, pw = Math.min((W - mw) / 2 - sw - 10, u * 8), ph = u * 2.3, cx = W / 2, all = (pw + sw) * 2 + mw, x0 = cx - all / 2, k = B.skew * ph;
+  const shape = (x, y, w, h, r) => { ctx.beginPath(); if (k) { ctx.moveTo(x - k / 2, y); ctx.lineTo(x + w - k / 2, y); ctx.lineTo(x + w + k / 2, y + h); ctx.lineTo(x + k / 2, y + h); ctx.closePath(); } else if (r) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+  ctx.fillStyle = 'rgba(10,6,30,.35)'; shape(x0 - 2, top + 4, all + 4, ph, B.r); ctx.fill(); ctx.save(); shape(x0, top, all, ph, B.r * u / 21); ctx.fillStyle = B.bg; ctx.fill(); ctx.clip();
   for (let t = 0; t < 2; t++) {
-    const x = t ? cx + mw / 2 + sw : cx - mw / 2 - sw - pw, sx = t ? cx + mw / 2 : cx - mw / 2 - sw; ctx.fillStyle = '#16183a'; ctx.fillRect(x, top, pw, ph); ctx.fillStyle = cols[t]; ctx.fillRect(t ? x + pw - u * 0.35 : x, top, u * 0.35, ph);
-    Art.txt(ctx, names[t], t ? x + pw - u * 0.8 : x + u * 0.8, top + ph / 2, u * 0.85, '#fff', t ? 'right' : 'left', false); if (mark === t) { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(t ? x + u * 0.6 : x + pw - u * 0.6, top + ph / 2, u * 0.22, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = t ? '#22265a' : '#2b2f72'; ctx.fillRect(sx, top, sw, ph); Art.txt(ctx, NUM[Math.min(99, score[t])], sx + sw / 2, top + ph / 2, u * 1.35, '#fff', 'center', true, 900);
+    const x = t ? cx + mw / 2 + sw : x0, sx = t ? cx + mw / 2 : cx - mw / 2 - sw; ctx.fillStyle = cols[t]; shape(t ? x + pw - u * 0.45 : x, top, u * 0.45, ph); ctx.fill();
+    ctx.fillStyle = B.num === 'team' ? cols[t] : t ? B.num2 : B.num; shape(sx, top, sw, ph); ctx.fill(); boardText(NUM[Math.min(99, score[t])], sx + sw / 2, top + ph / 2, u * 1.35, B.numInk, 'center', B.numInk === '#fff', 900);
+    boardText(names[t], t ? x + pw - u * 0.95 : x + u * 0.95, top + ph / 2, u * 0.85, B.ink, t ? 'right' : 'left', false); if (mark === t) { ctx.fillStyle = B.mark; ctx.beginPath(); ctx.arc(t ? x + u * 0.6 : x + pw - u * 0.6, top + ph / 2, u * 0.22, 0, TAU); ctx.fill(); }
   }
-  if (mid) { ctx.fillStyle = '#0f1130'; ctx.fillRect(cx - mw / 2, top, mw, ph); Art.txt(ctx, mid, cx, top + ph * 0.4, u * 1.02, '#ffd23f', 'center', false); if (low) Art.txt(ctx, low, cx, top + ph * 0.8, u * 0.56, '#aeb2e6', 'center', false, 700); }
+  if (mid) { ctx.fillStyle = B.mid; shape(cx - mw / 2, top, mw, ph); ctx.fill(); boardText(mid, cx, top + ph * 0.4, u * 1.02, B.midInk, 'center', false); if (low) boardText(low, cx, top + ph * 0.8, u * 0.56, B.low, 'center', false, 700); }
+  ctx.restore(); if (B.line) { ctx.strokeStyle = B.line; ctx.lineWidth = Math.max(2, u * 0.16); shape(x0, top, all, ph, B.r * u / 21); ctx.stroke(); }
   return top + ph;
 }
 // a strip across the top of the screen, h high, painted by f() (which returns a number, like scoreboard) only when key changes. Text and arcs are slow
@@ -1971,6 +1980,8 @@ const Eye = {
 const Roof = [];
 // rings under the people's players. f: how wide. cur(c): the player of controller c
 function underfoot(M, a, r = 0.6, w = 0.07) { for (const c of M.ctl) { const P = c.cur; if (P) Stage.ring(lerp(P.ox, P.x, a), -lerp(P.oy, P.y, a), 0.025, r, w, PCOL[c.n - 1], 0.95); } }
+// part of a ring on the ground, from angle a0 to a1
+function arc3(x, y, r, w, a0, a1, col, z = 0.03) { const m = Place.mat('arc', { col: '#ffffff', flat: 1, cast: 0 }), n = Math.max(2, Math.ceil((a1 - a0) * 8)); let px = x + Math.cos(a0) * r, py = y + Math.sin(a0) * r; for (let i = 1; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, qx = x + Math.cos(a) * r, qy = y + Math.sin(a) * r; Stage.limb(m, px, py, z, w / 2, qx, qy, z, w / 2, col, 1); px = qx; py = qy; } }
 // the last n places of something quick, drawn as a ribbon
 function trail3(n) { const b = new Float32Array(n * 3); let k = 0; return { add(x, y, z) { b.copyWithin(0, 3); b[n * 3 - 3] = x; b[n * 3 - 2] = y; b[n * 3 - 1] = z; if (k < n) k++; }, cut() { k = Math.max(0, k - 2); }, clear() { k = 0; }, draw(w, col, al) { if (k > 1) Stage.ribbon(b.subarray((n - k) * 3), k, w, col, al); } }; }
 // a ball with a painted skin that rolls and spins by itself from the way it moves. paint(g, w, h): the map of its surface, 2 wide by 1 high
@@ -2000,6 +2011,7 @@ const Place = (() => {
     tatami: { size: 2, mat: { rough: 0.8, bump: 0.003, sheen: 0.2 }, paint(g, w, r) { g.fillStyle = '#cdbf7e'; g.fillRect(0, 0, w, w); for (let j = 0; j < w; j += 4) for (let i = 0; i < w; i += 8) { g.fillStyle = Art.mix('#b3a765', '#e0d496', r()); g.globalAlpha = 0.6; g.fillRect(i + (j / 4 % 2) * 4, j, 7, 3); } g.globalAlpha = 1; }, height(g, w) { g.fillStyle = grey(60); g.fillRect(0, 0, w, w); g.fillStyle = grey(190); for (let j = 0; j < w; j += 4) for (let i = 0; i < w; i += 8) g.fillRect(i + (j / 4 % 2) * 4, j, 7, 3); } },
     asphalt: { size: 5, mat: { rough: 0.88, bump: 0.006 }, paint(g, w, r) { g.fillStyle = '#5b5c66'; g.fillRect(0, 0, w, w); dots(g, w, r, 30000, 2, v => v < 0.5 ? 'rgba(40,40,50,.35)' : v < 0.92 ? 'rgba(130,130,142,.3)' : 'rgba(200,196,190,.35)'); }, height(g, w, r) { g.fillStyle = grey(110); g.fillRect(0, 0, w, w); dots(g, w, r, 30000, 2.4, v => `rgba(${v * 255 | 0},${v * 255 | 0},${v * 255 | 0},.4)`); } },
   };
+  FLOOR.painted = Object.assign({}, FLOOR.grass, { paint(g, w, r) { g.fillStyle = '#e4e2da'; g.fillRect(0, 0, w, w); for (let i = 0; i < 26000; i++) { const v = r(), x = r() * w, y = r() * w; g.strokeStyle = v < 0.45 ? '#c6c8bc' : v < 0.93 ? '#f4f2ea' : '#a8b890'; g.globalAlpha = 0.5; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y - 3 - r() * 7); g.stroke(); } g.globalAlpha = 1; } });   // grass under white paint: give it a colour
   FLOOR.turf = Object.assign({}, FLOOR.grass, { mat: { rough: 0.95, sheen: 0.2, bump: 0.01 } });
   const texs = {}, tex = k => texs[k] || (texs[k] = Stage.tex(1024, 1024, (g, w) => FLOOR[k].paint(g, w, Art.rng(11)), (g, w) => FLOOR[k].height(g, w, Art.rng(12)))), floorMat = (kind, o = {}) => { const F = FLOOR[kind]; return Stage.mat(Object.assign({ tex: tex(kind) }, F.mat, o)); };
   const P = {
@@ -2043,11 +2055,12 @@ const Place = (() => {
     screen(w, h, px, o = {}) { const t = Stage.tex(px, Math.round(px * h / w), () => { }, null, { edge: 1, sharp: 1 }), m = Stage.mat({ tex: t, flat: 1, glow: o.glow == null ? 0.3 : o.glow, cast: 0 }); return { mat: m, tex: t, key: '', show(ms) { still(G.grid(w, h), m, ms.map(q => [q])); return this; }, paint(key, f) { if (this.key === key) return; this.key = key; t.paint(f); } }; },
     // things that grow. list: [[x, y, size, turn], …]
     trees(list, kind = 'round', o = {}) {
+      if (window.STAGE_LITE) list = list.filter((_, i) => i % 3 === 0); if (kind === 'round' && !o.res) { const far = list.filter(q => Math.hypot(q[0], q[1]) > (o.lod || 48)); if (far.length > 8) { P.trees(far, kind, Object.assign({ res: 8 }, o, { seed: (o.seed || 9) + 1 })); list = list.filter(q => !far.includes(q)); if (!list.length) return; } }   // far trees get by with a quarter of the corners
       const r = Art.rng(o.seed || 9), cols = o.cols || (kind === 'pine' ? ['#2f6a44', '#3a7a4a', '#28603e'] : kind === 'palm' ? ['#4f9a3c', '#62ac44'] : ['#5a9a3a', '#6fae44', '#4c8a38', '#84b84a']), bark = one('bark', { col: '#7a5238', rough: 0.95 }), leaf = one('leaf' + kind, { rough: 0.85, sheen: 0.5, sway: kind === 'palm' ? 0.0016 : 0.0011, two: kind === 'palm' ? 1 : 0 });
       const lump = (s, k) => G.ball(s, (x, y, z) => 1 + k * Math.sin(x * 5 + z * 3) * Math.sin(y * 6 + x * 2) + k * 0.6 * Math.sin(z * 9 + y * 4)); let trunk, top;
       if (kind === 'pine') { trunk = G.tube([[0, 0, 0], [0, 0, 1.2]], 0.14, 8); top = G.join([[1.0, 0.7, 1.5], [0.82, 1.6, 1.35], [0.6, 2.4, 1.2], [0.36, 3.1, 1.1]].map(([w, z, h]) => { const c = G.lathe([[0.02, z + 0.12], [w * 0.7, z + 0.02], [w, z - 0.12], [w * 0.62, z + h * 0.4], [w * 0.2, z + h * 0.82], [0, z + h]], 14); for (let i = 0; i < c.p.length; i += 3) { const a = Math.atan2(c.p[i + 1], c.p[i]), q = 1 + 0.09 * Math.sin(a * 7 + z * 3); c.p[i] *= q; c.p[i + 1] *= q; } return G.shade(c, (x, y, zz) => clamp(0.55 + (zz - z + 0.12) * 0.7, 0.5, 1)); })); }
       else if (kind === 'palm') { const p = Array.from({ length: 9 }, (_, i) => [0.5 * (i / 8) ** 2, 0, i / 8 * 4.6]); trunk = G.tube(p, u => 0.15 - 0.07 * u + 0.012 * Math.sin(u * 90), 9); const fr = []; for (let i = 0; i < 11; i++) { const a = i / 11 * T, dn = i % 2 ? 0.5 : 0.1, g = G.make(); for (let j = 0; j <= 9; j++) { const u = j / 9, l = u * 2.1, z = 0.62 * Math.sin(u * 2.0) - u * u * (1.1 + dn), w = 0.3 * Math.sin(Math.min(1, u * 1.15 + 0.08) * Math.PI) ** 0.7; for (const s of [-1, 0, 1]) G.vert(g, l * Math.cos(a) - s * w * Math.sin(a), l * Math.sin(a) + s * w * Math.cos(a), z - Math.abs(s) * w * 0.55, 0, 0, 1, u, s, 0.72 + 0.28 * u); } G.quads(g, 0, 2, 9); fr.push([G.smooth(g), X.at(0.5, 0, 4.58).copy()]); } for (const [x, y] of [[0.12, 0.1], [-0.12, 0.06], [0.02, -0.14]]) fr.push([G.ball(10), X.at(0.5 + x, y, 4.45).sc(0.11).copy(), '#8a5a30']); top = G.join(fr); }
-      else { trunk = G.join([G.tube([[0, 0, 0], [0.03, 0, 0.8], [0, 0.02, 1.7]], u => 0.17 - 0.05 * u, 8), G.tube([[0, 0, 1.1], [0.35, 0.1, 1.7]], 0.06, 6), G.tube([[0, 0, 1.0], [-0.3, -0.1, 1.6]], 0.06, 6)]); top = G.shade(G.join([[0, 0, 2.5, 1.0], [0.62, 0.2, 2.15, 0.72], [-0.58, 0.28, 2.2, 0.74], [0.1, -0.6, 2.1, 0.72], [-0.25, 0.1, 3.05, 0.7], [0.35, -0.15, 2.95, 0.62]].map(([x, y, z, q]) => [lump(16, 0.07), X.at(x, y, z).sc(q, q, q * 0.88).copy()])), (x, y, z) => clamp(0.5 + (z - 1.5) * 0.34, 0.45, 1)); }
+      else { trunk = G.join([G.tube([[0, 0, 0], [0.03, 0, 0.8], [0, 0.02, 1.7]], u => 0.17 - 0.05 * u, 8), G.tube([[0, 0, 1.1], [0.35, 0.1, 1.7]], 0.06, 6), G.tube([[0, 0, 1.0], [-0.3, -0.1, 1.6]], 0.06, 6)]); top = G.shade(G.join([[0, 0, 2.5, 1.0], [0.62, 0.2, 2.15, 0.72], [-0.58, 0.28, 2.2, 0.74], [0.1, -0.6, 2.1, 0.72], [-0.25, 0.1, 3.05, 0.7], [0.35, -0.15, 2.95, 0.62]].map(([x, y, z, q]) => [lump(o.res || 14, 0.07), X.at(x, y, z).sc(q, q, q * 0.88).copy()])), (x, y, z) => clamp(0.5 + (z - 1.5) * 0.34, 0.45, 1)); }
       still(trunk, bark, list.map(([x, y, s = 1, a = r() * T]) => [x, y, o.z || 0, s, a])); return still(top, leaf, list.map(([x, y, s = 1, a = r() * T]) => [x, y, o.z || 0, s, a, cols[r() * cols.length | 0]]));
     },
     bushes(list, o = {}) { const r = Art.rng(o.seed || 4), c = o.cols || ['#5a9a3a', '#6fae44', '#4c8a38']; return still(G.shade(G.join([[0, 0, 0.3, 0.42], [0.36, 0.05, 0.24, 0.3], [-0.34, 0.08, 0.22, 0.3], [0.08, -0.25, 0.2, 0.28]].map(([x, y, z, q]) => [G.ball(14, (a, b, d) => 1 + 0.07 * Math.sin(a * 6 + d * 4) * Math.sin(b * 7)), X.at(x, y, z).sc(q).copy()])), (x, y, z) => clamp(0.5 + z * 0.9, 0.45, 1)), one('leafround', { rough: 0.85, sheen: 0.5, sway: 0.0011 }), list.map(([x, y, s = 1]) => [x, y, o.z || 0, s, r() * T, c[r() * c.length | 0]])); },

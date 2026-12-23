@@ -64,6 +64,8 @@ const lab = a => Input.label(a), soloLab = (a, code) => Input.keys[code] === a ?
 const hint = (a, n = 0) => Input.last === 'touch' ? GAME[a] : Input.last === 'pad' ? (a === 'act' ? 'A' : 'B') : n === 2 ? lab(a + '2') : a === 'alt' && !n ? soloLab('alt', 'KeyK') : lab(a);
 
 // ---------- menus
+// a long name stands on two lines of the title
+const LOGO = GAME.name.length > 11 ? GAME.name.split(' ') : [GAME.name];
 const UI = {
   screen: 'title', paused: false, watching: false, el: null, sel: 0, setup: null,
   init() {
@@ -93,7 +95,7 @@ const UI = {
   },
   row(k, n, v) { return `<div class="srow" data-i data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div>`; },
   list(it) { return `<nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav>`; },
-  render_title() { return `<div class="title-wrap"><h1 class="logo"><span>${GAME.name}</span></h1><p class="tag">${GAME.tag}</p><button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}<p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`; },
+  render_title() { return `<div class="title-wrap"><h1 class="logo${LOGO.length > 1 ? ' two' : ''}">${LOGO.map(t => `<span>${t}</span>`).join('')}</h1><p class="tag">${GAME.tag}</p><button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}<p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`; },
   act_play() { Sfx.unlock(); this.show('main'); },
   render_main() {
     const it = [['setup', 'Play', GAME.playSub || 'Against the CPU, or two players'], ['watch', 'Watch', GAME.watchSub || 'Two CPU teams play'], ['help', 'How to play', 'Controls and rules'], ['settings', 'Settings', GAME.toggles.map(t => t.name).join(', ')]], st = load('stats', { played: 0, won: 0 });
@@ -179,15 +181,21 @@ function boot(debug) {
 // ---------- drawing the three games share
 // the broadcast scoreboard: names left and right, the scores in the lit block, small text under it. cols: per team. mark: which team has a yellow dot
 const NUM = Array.from({ length: 100 }, (_, i) => String(i));
+// Its make-up belongs to the game: GAME.board = {bg, ink, num, numInk, mid, midInk, low, line, r: corners, skew: -0.2 leans like a jersey number}
+const BOARD = Object.assign({ bg: '#16183a', ink: '#fff', num: '#2b2f72', num2: '#22265a', numInk: '#fff', mid: '#0f1130', midInk: '#ffd23f', low: '#aeb2e6', mark: '#ffd23f', line: '', r: 0, skew: 0 }, GAME.board);
+// dark letters on paper need no outline
+function boardText(t, x, y, s, col, al, it, wt = 800) { const n = parseInt(col.slice(1, 3) || 'ff', 16); if (col.length < 5 || n > 110) return Art.txt(ctx, t, x, y, s, col, al, it, wt); ctx.font = `${it === false ? '' : 'italic '}${wt} ${s}px ${Art.FONT}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(t, x, y); }
 function scoreboard(names, cols, score, mid, mark = -1, low = '') {
-  const u = clamp(Math.min(W, H) / 22, 12, 21), top = W < 560 ? 64 : Math.max(10, H * 0.02), sw = u * 2.3, mw = mid ? u * 4.6 : 0, pw = Math.min((W - mw) / 2 - sw - 10, u * 8), ph = u * 2.3, cx = W / 2;
-  ctx.fillStyle = 'rgba(10,6,30,.35)'; Art.rr(ctx, cx - pw - sw - mw / 2 - 2, top + 4, (pw + sw) * 2 + mw + 4, ph, 8); ctx.fill();
+  const B = BOARD, u = clamp(Math.min(W, H) / 22, 12, 21), top = W < 560 ? 64 : Math.max(10, H * 0.02), sw = u * 2.3, mw = mid ? u * 4.6 : 0, pw = Math.min((W - mw) / 2 - sw - 10, u * 8), ph = u * 2.3, cx = W / 2, all = (pw + sw) * 2 + mw, x0 = cx - all / 2, k = B.skew * ph;
+  const shape = (x, y, w, h, r) => { ctx.beginPath(); if (k) { ctx.moveTo(x - k / 2, y); ctx.lineTo(x + w - k / 2, y); ctx.lineTo(x + w + k / 2, y + h); ctx.lineTo(x + k / 2, y + h); ctx.closePath(); } else if (r) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+  ctx.fillStyle = 'rgba(10,6,30,.35)'; shape(x0 - 2, top + 4, all + 4, ph, B.r); ctx.fill(); ctx.save(); shape(x0, top, all, ph, B.r * u / 21); ctx.fillStyle = B.bg; ctx.fill(); ctx.clip();
   for (let t = 0; t < 2; t++) {
-    const x = t ? cx + mw / 2 + sw : cx - mw / 2 - sw - pw, sx = t ? cx + mw / 2 : cx - mw / 2 - sw; ctx.fillStyle = '#16183a'; ctx.fillRect(x, top, pw, ph); ctx.fillStyle = cols[t]; ctx.fillRect(t ? x + pw - u * 0.35 : x, top, u * 0.35, ph);
-    Art.txt(ctx, names[t], t ? x + pw - u * 0.8 : x + u * 0.8, top + ph / 2, u * 0.85, '#fff', t ? 'right' : 'left', false); if (mark === t) { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(t ? x + u * 0.6 : x + pw - u * 0.6, top + ph / 2, u * 0.22, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = t ? '#22265a' : '#2b2f72'; ctx.fillRect(sx, top, sw, ph); Art.txt(ctx, NUM[Math.min(99, score[t])], sx + sw / 2, top + ph / 2, u * 1.35, '#fff', 'center', true, 900);
+    const x = t ? cx + mw / 2 + sw : x0, sx = t ? cx + mw / 2 : cx - mw / 2 - sw; ctx.fillStyle = cols[t]; shape(t ? x + pw - u * 0.45 : x, top, u * 0.45, ph); ctx.fill();
+    ctx.fillStyle = B.num === 'team' ? cols[t] : t ? B.num2 : B.num; shape(sx, top, sw, ph); ctx.fill(); boardText(NUM[Math.min(99, score[t])], sx + sw / 2, top + ph / 2, u * 1.35, B.numInk, 'center', B.numInk === '#fff', 900);
+    boardText(names[t], t ? x + pw - u * 0.95 : x + u * 0.95, top + ph / 2, u * 0.85, B.ink, t ? 'right' : 'left', false); if (mark === t) { ctx.fillStyle = B.mark; ctx.beginPath(); ctx.arc(t ? x + u * 0.6 : x + pw - u * 0.6, top + ph / 2, u * 0.22, 0, TAU); ctx.fill(); }
   }
-  if (mid) { ctx.fillStyle = '#0f1130'; ctx.fillRect(cx - mw / 2, top, mw, ph); Art.txt(ctx, mid, cx, top + ph * 0.4, u * 1.02, '#ffd23f', 'center', false); if (low) Art.txt(ctx, low, cx, top + ph * 0.8, u * 0.56, '#aeb2e6', 'center', false, 700); }
+  if (mid) { ctx.fillStyle = B.mid; shape(cx - mw / 2, top, mw, ph); ctx.fill(); boardText(mid, cx, top + ph * 0.4, u * 1.02, B.midInk, 'center', false); if (low) boardText(low, cx, top + ph * 0.8, u * 0.56, B.low, 'center', false, 700); }
+  ctx.restore(); if (B.line) { ctx.strokeStyle = B.line; ctx.lineWidth = Math.max(2, u * 0.16); shape(x0, top, all, ph, B.r * u / 21); ctx.stroke(); }
   return top + ph;
 }
 // a strip across the top of the screen, h high, painted by f() (which returns a number, like scoreboard) only when key changes. Text and arcs are slow

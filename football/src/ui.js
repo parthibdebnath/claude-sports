@@ -1,6 +1,6 @@
 // ui.js: the match flow for shared/sport.js: starting, banners, sounds, sparks, taps on the cards and the hints for the moment
 const Game = {
-  m: null, demo: null, st: new Stepper(STEP, 14), names: ['', ''], banner: null, help: '', mode: -1, fresh: true, first: true,
+  m: null, demo: null, st: new Stepper(STEP, 14), names: ['', ''], banner: null, help: '', mode: -1, fresh: true, first: true, build() { buildScene(); },
   start(s, watch) {
     const md = GAME.modes[s.mode]; this.demo = null; this.mode = watch ? -1 : s.mode; this.names = watch ? TEAMS.map(t => t.name) : md.names; this.m = new Match({ humans: watch ? [] : md.humans, level: s.level, drives: LENGTHS[s.len], seed: (Math.random() * 1e9) | 0, assist: !!SETTINGS.assist }); this.st.acc = 0; this.banner = null; this.fresh = this.first = true; Cam.sh = 0;
     // players start on their marks
@@ -31,7 +31,7 @@ const Game = {
     else if (e.k === 'end') { Sfx.whistle(0); const R = e, y = Math.round(R.gain); if (R.why === 'incomplete') { Sfx.groan(); this.say({ tipped: 'TIPPED', broken: 'BROKEN UP', dropped: 'DROPPED' }[R.how] || 'INCOMPLETE', '', '#ff8a5a', 1.4); } else if (this.sack && y < 0) this.say('SACKED!', `${-y} yards lost`, '#ff5a5a', 1.5); else if (R.next === 'first') { Sfx.crowd(0.5); this.say('FIRST DOWN', `${y} yards`, '#ffd23f', 1.5); } else this.say(y > 0 ? `+${y} YARD${y === 1 ? '' : 'S'}` : y ? `${y} YARD${y === -1 ? '' : 'S'}` : 'NO GAIN', '', y >= 6 ? '#7cf25a' : '#ffffff', 1.2); this.sack = false; }
     else if (e.k === 'drive' && M.ot && M.idx === M.drives * 2) this.say('OVERTIME', 'A drive each from fifteen yards', '#ffd23f', 1.8); else if (e.k === 'over' && (M.winner === 0 && this.mode >= 0 || this.mode === 2)) Sfx.fanfare();
   },
-  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); else Art.vignette(ctx, W, H, 0.3); },
+  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); },
   result(M) { const w = M.winner, n = this.names[w], S = M.stats, o = this.mode === 0 || this.mode === 1 ? 0 : -1, r = a => a.map(Math.round).join('–'); return { won: o < 0 ? null : w === o, head: n === 'You' ? 'You win!' : o === 0 && w ? 'The CPU wins' : n + ' win!', rows: [0, 1].map(t => ({ name: this.names[t], col: TEAMS[t].col, score: M.score[t] })), foot: `Yards ${r(S.yards)}, touchdowns ${r(S.tds)}, interceptions ${r(S.picks)}${M.ot ? '. Won in overtime' : ''}. CPU: ${LEVELS[M.level].name}.` }; },
 };
-boot({ Match, LEVELS, STEP, PLAYS, DEFS, Cam, Pic, FIG, CARDS });
+boot({ Match, LEVELS, STEP, PLAYS, DEFS, Cam, FIG, CARDS });

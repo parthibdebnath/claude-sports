@@ -1,7 +1,7 @@
 // ui.js: the match flow for shared/sport.js: starting, banners, sounds, sparks and the hints for the moment
 const Game = {
-  m: null, demo: null, st: new Stepper(STEP, 14), names: ['', ''], banner: null, help: '', mode: -1, fresh: true, first: true,
-  start(s, watch) { const md = GAME.modes[s.mode]; this.demo = null; this.mode = watch ? -1 : s.mode; this.names = watch ? TEAMS.map(t => t.name) : md.names; this.m = new Match({ humans: watch ? [] : md.humans, level: s.level, to: LENGTHS[s.len], seed: (Math.random() * 1e9) | 0, assist: !!SETTINGS.assist }); this.st.acc = 0; this.banner = null; this.fresh = this.first = true; Cam.sh = 0; Cam.x = this.m.disc.x; },
+  m: null, demo: null, st: new Stepper(STEP, 14), names: ['', ''], banner: null, help: '', mode: -1, fresh: true, first: true, build() { buildScene(); },
+  start(s, watch) { const md = GAME.modes[s.mode]; this.demo = null; this.mode = watch ? -1 : s.mode; this.names = watch ? TEAMS.map(t => t.name) : md.names; this.m = new Match({ humans: watch ? [] : md.humans, level: s.level, to: LENGTHS[s.len], seed: (Math.random() * 1e9) | 0, assist: !!SETTINGS.assist }); this.st.acc = 0; this.banner = null; this.fresh = this.first = true; Cam.sh = 0; },
   startDemo() { this.m = null; this.banner = null; this.fresh = this.first = true; const D = this.demo = new Match({ level: 1, seed: (Math.random() * 1e9) | 0 }); for (let i = 0; i < 120 * 60 && !(D.phase === 'live' && D.disc.air && !D.pulling && D.disc.air.t > 0.4 && D.t > 8 && Math.abs(D.disc.x) < 14); i++) D.tick(); D.ev.length = 0; },
   setting(k) { if (k === 'assist' && this.m) this.m.assist = !!SETTINGS.assist; },
   update(dt) {
@@ -17,7 +17,7 @@ const Game = {
     else if (e.k === 'block') { Sfx.knock(); Fx.ring(D.x, D.y, D.z, 1, '#ff8a5a', 0.3); Cam.sh = 0.1; this.word = 'KNOCKED DOWN'; } else if (e.k === 'steal') { Sfx.crowd(0.5); this.say('INTERCEPTED!', this.whose(P.team), TEAMS[P.team].col, 1.1); } else if (e.k === 'out') { Sfx.groan(); this.word = 'OUT'; } else if (e.k === 'drop') { Sfx.groan(); this.word = 'DROPPED'; } else if (e.k === 'stall') { Sfx.groan(); this.word = 'TOO SLOW'; } else if (e.k === 'turn') this.say(this.word || 'TURNOVER', this.whose(e.t), TEAMS[e.t].col, 1.2);
     else if (e.k === 'count') { if (D.own && D.own.human) Sfx.count(e.n); } else if (e.k === 'goal') { Sfx.fanfare(); Sfx.crowd(1); Cam.sh = 0.15; for (const x of [-1, 0, 1]) Fx.burst(P.x + x, P.y, 1.2, 14, 6, [TEAMS[e.t].col, TEAMS[e.t].trim, '#ffffff'], 3, 1); this.say(e.dive ? 'DIVING POINT!' : 'POINT!', `${M.score[0]}–${M.score[1]}`, TEAMS[e.t].col, 2.1); } else if (e.k === 'over' && (M.winner === 0 && this.mode >= 0 || this.mode === 2)) Sfx.fanfare();
   },
-  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); else Art.vignette(ctx, W, H, 0.3); },
+  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); },
   result(M) { const w = M.winner, n = this.names[w], S = M.stats, o = this.mode === 0 || this.mode === 1 ? 0 : -1, pc = t => Math.round(S.caught[t] / Math.max(1, S.throws[t]) * 100) + '%'; return { won: o < 0 ? null : w === o, head: n === 'You' ? 'You win!' : o === 0 && w ? 'The CPU wins' : n + ' win!', rows: [0, 1].map(t => ({ name: this.names[t], col: TEAMS[t].col, score: M.score[t] })), foot: `Throws caught ${pc(0)}–${pc(1)}, longest run of passes ${S.best.join('–')}, blocks ${S.blocks.join('–')}. CPU: ${LEVELS[M.level].name}.` }; },
 };
-boot({ Match, LEVELS, STEP, THROWS, Cam, Pic, FIG });
+boot({ Match, LEVELS, STEP, THROWS, Cam, FIG });

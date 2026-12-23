@@ -14,6 +14,7 @@ const LEVELS = [
   { name: 'Easy', rk: 0, speed: 0.87, react: 0.55, think: 0.6, block: 0.26, err: 1.5, read: 1.7, dive: 0.06 },
   { name: 'Medium', rk: 1, speed: 0.91, react: 0.48, think: 0.5, block: 0.3, err: 1.1, read: 1.9, dive: 0.12 },
   { name: 'Hard', rk: 2, speed: 0.935, react: 0.42, think: 0.4, block: 0.35, err: 0.85, read: 2.1, dive: 0.16 },
+  { name: 'Expert', rk: 2, speed: 0.965, react: 0.33, think: 0.3, block: 0.42, err: 0.6, read: 2.2, dive: 0.22 },
   { name: 'Team', rk: 1, speed: 0.97, react: 0.34, think: 0.34, block: 0.42, err: 0.9, read: 2, dive: 0.18 },   // a person's team-mates
 ];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -27,7 +28,7 @@ class Player {
 class Match {
   // o: { humans: [team per person], level, to (points to win), seed, levels: [per team], assist }
   constructor(o) {
-    this.level = o.level || 0; this.rnd = rng(o.seed || 1); this.ev = []; this.assist = o.assist !== false; this.levels = o.levels ? o.levels.slice() : [this.level, this.level]; if (!o.levels) for (const t of o.humans || []) this.levels[t] = 3;
+    this.level = o.level || 0; this.rnd = rng(o.seed || 1); this.ev = []; this.assist = o.assist !== false; this.levels = o.levels ? o.levels.slice() : [this.level, this.level]; if (!o.levels) for (const t of o.humans || []) this.levels[t] = 4;
     this.pl = []; for (let t = 0; t < 2; t++) for (let i = 0; i < N5; i++) this.pl.push(new Player(t, i));
     this.disc = { x: 0, y: 0, z: 1, ox: 0, oy: 0, oz: 1, own: null, air: null, rest: false, vx: 0, vy: 0 };
     this.ctl = (o.humans || []).map((team, k) => ({ team, n: k + 1, cur: null, held: 0, kind: 0, tgt: null, in: typeof newIn === 'function' ? newIn() : { x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false } }));
