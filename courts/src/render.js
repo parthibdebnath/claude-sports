@@ -255,7 +255,7 @@ function posePlayer(m, P, a, dt) {
   f.ex = b.x; f.ey = b.y; Art.solve(f, dt, P.swing > 0 ? 34 : 13); return f;
 }
 
-const Fx = Art.puffs(48); let shake = 0, lastDraw = 0;
+const Fx = Art.puffs(48); let shake = 0;
 // what the player sees for each of the match's events (ui.js passes them in)
 function seeFx(m, f) {
   const b = m.ball, cl = m.S.bounce && m.surf.name === 'Clay';
@@ -284,8 +284,9 @@ function drawBall(m, a) {
 }
 
 // ---------- the frame
-function drawWorld(m, a, still) {
-  ensureLayers(m); const now = performance.now(), dt = still ? 0 : Math.min(0.05, (now - lastDraw) / 1000); lastDraw = now;
+// dt is the frame's own, so people's legs and their way over the court run on one clock
+function drawWorld(m, a, still, step) {
+  ensureLayers(m); const dt = still ? 0 : step;
   let ox = 0, oy = 0; if (shake > 0) { shake -= dt; ox = (Math.random() - 0.5) * shake * 40; oy = (Math.random() - 0.5) * shake * 40; }
   Fx.step(dt); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bgLayer, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, ox * DPR, oy * DPR);
   // the bounce mark stays until the next point (a clay court keeps every mark longer)

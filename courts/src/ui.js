@@ -204,7 +204,7 @@ function frame(now) {
   // behind the menus a muted CPU match keeps playing (when no real match is paused there)
   const show = m || Game.demo;
   if (!m) { const d = Game.demo; d.update(dt); Game.effects(d, false); Game.trail(d); }
-  drawWorld(show, UI.paused ? 1 : show.acc / STEP, UI.paused);
+  drawWorld(show, UI.paused ? 1 : show.acc / STEP, UI.paused, dt);
   if (m && !UI.screen) hud(m);
   Post.tick(dt);
 }

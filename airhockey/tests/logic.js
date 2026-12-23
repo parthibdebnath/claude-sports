@@ -2,7 +2,7 @@
 // Run from airhockey/: node tests/logic.js [matches per pairing, default 16]. Expect "logic ok"
 // The CPU levels are measured against two human-like bots (the same CPU code with a person's reaction time and speed)
 const { chromium, url, checker } = require('../../shared/tests/pw');
-const N = +process.argv[2] || 16;
+const N = +process.argv[2] || 60;   // 16 unseeded matches failed one run in five by luck
 (async () => {
   const br = await chromium.launch(), pg = await br.newPage(), errs = [], ok = checker();
   pg.on('pageerror', e => errs.push(e.message));
@@ -101,6 +101,7 @@ const N = +process.argv[2] || 16;
 
   // ---------- the CPU levels against two human-like bots
   const bal = await pg.evaluate((N) => {
+    let s = 7; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647;   // the same matches every time
     const { Match, Cpu, STEP, HL, GW, PR, fold } = window.__puck;
     const HUM = { casual: { think: 0.35, speed: 6, err: 0.1, aggr: 0.5 }, avg: { think: 0.22, speed: 9, err: 0.06, aggr: 0.6 } };
     const out = {};
