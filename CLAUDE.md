@@ -99,6 +99,10 @@ node tests/online_modes.js OUTDIR  # online shoot-out, training, cup and a guest
 ```
 # the first-play card, checklist, medals, light and the sport split, all 27 games (about 90 s; name games to run some)
 node shared/tests/coach.js OUTDIR [GAME ...]
+# load time and the longest freeze at the start of play, all games (about 130 s, on a quiet machine); expect "stall ok"
+node shared/tests/stall.js [GAME ...]
+# is this build faster than commit REV? Old and new timed in turn, because machine speed drifts (about 20 s a game)
+node shared/tests/compare.js REV GAME [GAME ...]
 ```
 
 ### Bowling, online play and the resort

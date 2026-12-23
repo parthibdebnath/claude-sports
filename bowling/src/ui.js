@@ -341,6 +341,7 @@ function busy() {
   if (Net.role || Game.camMoving || Input.active) return true;
   return !STILL.has(Game.phase) && !(Game.phase === 'power' && Game.meterT < 0);
 }
+const Rest = { k: '', n: 0 };
 function frame(dt) {
   Input.poll(dt);
   if (UI.screen) UI.nav();
@@ -352,6 +353,9 @@ function frame(dt) {
   // it is drawn once, then again after a resize, a change of players or phase (a quit, a new game) or while confetti falls
   const still = !!UI.screen && !Net.role && !Loop.attract(), sk = Game.players.length + Game.phase;
   if (still && Cam.still === sk && !Confetti.list.length) return;
+  // a person lining up in thought: nothing moves, so after a few quiet frames the picture is left alone but for once a second. Any key or change draws at once
+  const P = Game.P, rk = P && !UI.screen && !(Game.notice && Game.notice.t > 0) && !Puffs.live() && !busy() && performance.now() > Loop.until ? Game.phase + Game.cur + '|' + P.y0 + '|' + P.ang + '|' + P.spin + '|' + Input.last + W + '|' + H + '|' + DPR : '';
+  Rest.n = rk && rk === Rest.k ? Rest.n + 1 : 0; Rest.k = rk; if (Rest.n > 8 && Rest.n % 15) return;
   Cam.still = still ? sk : null;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (Game.players.length) Game.draw(dt);

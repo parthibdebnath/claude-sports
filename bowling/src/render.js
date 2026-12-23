@@ -10,7 +10,7 @@ const NEON = ['#ff4fd8', '#46e6ff', '#ffd23f', '#7dff7a', '#ff8a3d'];
 
 // alpha false: every frame repaints the whole canvas, so the browser can skip blending it with the page
 function initView(c) { cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize); }
-function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = null; }
+function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = null; Rest.k = ''; }
 
 // ---------- cached art (kit: shared/art.js). Every texture is baked once, the first time it is needed
 const sprites = {};
