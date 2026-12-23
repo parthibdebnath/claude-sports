@@ -1054,23 +1054,17 @@ function fieldOf(h) {
     cost[j * nx + i] = !onCourse(h, x, y) || inWater(h, x, y) ? 0 : sandAt(h, x, y) ? 1.8 : 1;
     const dc = Math.hypot(x - h.cx, y - h.cy); if (dc < CUP && cost[j * nx + i]) d[j * nx + i] = dc;
   }
-  const N8 = [[-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1], [-1, -1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [1, 1, 1.4142]];
-  const relax = (i, j) => {
-    const c = cost[j * nx + i]; if (!c) return false;
-    let best = d[j * nx + i], ch = false;
-    for (const [di, dj, l] of N8) {
-      const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
-      if (di && dj && (!cost[j * nx + ii] || !cost[jj * nx + i])) continue; // no cutting a wall corner
-      const v = d[jj * nx + ii] + l * CELL * c; if (v < best) { best = v; ch = true; }
+  // spread out from the cup, cell by cell: a queue of the cells that got nearer (the sweeps over the whole grid this replaced froze the game for a second)
+  const N = nx * ny, Q = new Int32Array(N + 1), inQ = new Uint8Array(N); let qh = 0, qt = 0;
+  for (let p = 0; p < N; p++) if (d[p] < 1e9) { Q[qt++] = p; inQ[p] = 1; }
+  while (qh !== qt) {
+    const p = Q[qh]; if (++qh > N) qh = 0; inQ[p] = 0; const i = p % nx, j = (p - i) / nx, dp = d[p];
+    for (let dj = -1; dj < 2; dj++) for (let di = -1; di < 2; di++) {
+      const ii = i + di, jj = j + dj; if (!di && !dj || ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+      const q = jj * nx + ii, c = cost[q]; if (!c || di && dj && (!cost[j * nx + ii] || !cost[jj * nx + i])) continue; // no cutting a wall corner
+      const v = Math.fround(dp + (di && dj ? 1.4142 : 1) * CELL * c); if (v < d[q]) { d[q] = v; if (!inQ[q]) { inQ[q] = 1; Q[qt] = q; if (++qt > N) qt = 0; } }
     }
-    d[j * nx + i] = best; return ch;
-  };
-  let ch, it = 0;
-  do {
-    ch = false;
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (relax(i, j)) ch = true;
-    for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) if (relax(i, j)) ch = true;
-  } while (ch && ++it < 300);
+  }
   return h.field = { x0, y0, nx, ny, d };
 }
 function fieldAt(h, x, y) {

@@ -35,7 +35,8 @@ const PRESETS = {
   sevens: {
     file: path.join(root, 'sevens-rush/index.html'),
     ready: '!!window.__game',
-    start: '__game.UI.startMatch({ home: 0, away: 1, ctrls: [], mode: "exhibition" })',
+    // always at night: random weather made two runs of one build differ by a third
+    start: '__game.SETTINGS.weather = 2; __game.UI.startMatch({ home: 0, away: 1, ctrls: [], mode: "exhibition" })',
     idle: [
       '__game.UI.show("main")',
       '(() => { const u = __game.UI; u.startMatch({ home: 0, away: 1, ctrls: [], mode: "exhibition" }); u.pause(); })()',
@@ -280,6 +281,7 @@ const PRESETS = {
   },
 };
 
+module.exports = { PRESETS }; if (require.main !== module) return;   // stall.js borrows the presets
 const argv = process.argv.slice(2), opt = { idle: [] }, pos = [];
 for (let i = 0; i < argv.length; i++) {
   if (!argv[i].startsWith('--')) { pos.push(argv[i]); continue; }

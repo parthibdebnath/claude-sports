@@ -19,15 +19,16 @@ const Bg = { c: null, key: '' };
 function initView(c) {
   cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize);
   // the art has text in it, so it is drawn again once the web font is ready
-  if (document.fonts) document.fonts.ready.then(() => { Pic.ppm = 0; makeArt(); Cam.still = false; });
+  if (document.fonts) document.fonts.ready.then(() => { makeArt(true); });
 }
 function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = false; Cam.snap = true; makeArt(); }
 
 // ---------- platform and fairground art (kit: shared/art.js). Redrawn only when the needed resolution or the screen's shape changes
-function makeArt() {
+// again: the floor only, once the font for its lettering is there
+function makeArt(again) {
   const ppm = Math.min(Math.sqrt(ART_MAX_PX) / (2 * R0), Math.max(8, Math.min(W, H) * DPR / (2 * VIEW_MIN))), z = Math.min(W, H * 0.94) / (2 * (R0 + 3.5)), hx = W / 2 / z + 1.5, hy = H * 0.53 / z + 1.5;
-  if (Pic.floor && Math.abs(ppm / Pic.ppm - 1) < 0.15 && Math.abs(hx - Pic.hx) < 0.5 && Math.abs(hy - Pic.hy) < 0.5) return;
-  if (Pic.floor) { Pic.floor.width = Pic.floor.height = 0; Pic.pit.width = Pic.pit.height = 0; }
+  if (!again && Pic.floor && Math.abs(ppm / Pic.ppm - 1) < 0.15 && Math.abs(hx - Pic.hx) < 0.5 && Math.abs(hy - Pic.hy) < 0.5) return;
+  if (Pic.floor) { Pic.floor.width = Pic.floor.height = 0; if (!again) Pic.pit.width = Pic.pit.height = 0; }
   Pic.ppm = ppm; Pic.hx = hx; Pic.hy = hy;
   const r = rng(7), n1 = Art.noise(3), n2 = Art.noise(8), S = Art.shade, disc = (g, x, y, q, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, q, 0, TAU); g.fill(); };
   // ---- the floor: a disc of radius R0 with the world origin in the middle. Bolted steel plates, painted and worn
@@ -50,6 +51,7 @@ function makeArt() {
   // the kerb: hazard stripes with a lit lip
   for (let k = 0; k < 64; k++) { const a0 = k * TAU / 64; g.strokeStyle = k & 1 ? '#2a1c3c' : '#ffc93c'; g.lineWidth = 0.75; g.beginPath(); g.arc(0, 0, R0 - 0.6, a0, a0 + TAU / 64 + 0.002); g.stroke(); }
   for (const [d, c, w] of [[1.0, 'rgba(20,6,50,.5)', 0.14], [0.2, '#efe6ff', 0.24], [0.04, '#8f80c8', 0.1]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, R0 - d, 0, TAU); g.stroke(); }
+  if (again) { Pic.floor = f; Cam.still = false; Bg.key = ''; return; }
   // ---- everything round it: grass and paths, stalls, the padded wall and the ball pit
   const pp = Math.min(ppm * 0.8, Math.sqrt(2.4e6 / (4 * hx * hy))), p = document.createElement('canvas'); p.width = Math.ceil(2 * hx * pp); p.height = Math.ceil(2 * hy * pp);
   g = p.getContext('2d'); g.setTransform(pp, 0, 0, pp, p.width / 2, p.height / 2);
@@ -66,7 +68,7 @@ function makeArt() {
   // people round the edge, seen from above
   for (let k = 0; k < 118; k++) { const a = r() * TAU, d = FENCE + 2 + Math.pow(r(), 1.6) * 3, x = Math.cos(a) * d, y = Math.sin(a) * d, c = Art.SHIRT[r() * 10 | 0]; disc(g, x - 0.22, y + 0.3, 0.44, 'rgba(20,6,50,.36)'); g.fillStyle = S(c, -0.3); g.beginPath(); g.ellipse(x, y, 0.5, 0.3, a + Math.PI / 2, 0, TAU); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(x + 0.05, y - 0.05, 0.42, 0.24, a + Math.PI / 2, 0, TAU); g.fill(); disc(g, x, y - 0.16, 0.25, Art.HAIR[r() * 5 | 0]); disc(g, x + 0.07, y - 0.24, 0.11, 'rgba(255,240,210,.3)'); }
   g.save(); g.beginPath(); g.arc(0, 0, FENCE, 0, TAU); g.clip(); g.fillStyle = '#2a1450'; g.fillRect(-FENCE, -FENCE, 2 * FENCE, 2 * FENCE);
-  const cols = ['#ff5a7f', '#2ea8e0', '#ffc93c', '#5fce7a', '#a06be8', '#ff9340']; for (let k = 0; k < 3600; k++) { const a = r() * TAU, d = Math.sqrt(lerp((R0 - 3) ** 2, FENCE * FENCE, r())), x = Math.cos(a) * d, y = Math.sin(a) * d, c = cols[r() * 6 | 0]; disc(g, x, y, 0.36, S(c, -0.62)); disc(g, x + 0.03, y - 0.04, 0.31, S(c, -0.28)); disc(g, x + 0.1, y - 0.12, 0.1, S(c, 0.45)); }
+  const cols = ['#ff5a7f', '#2ea8e0', '#ffc93c', '#5fce7a', '#a06be8', '#ff9340'], balls = cols.map(c => { const b = document.createElement('canvas'); b.width = b.height = Math.ceil(0.8 * pp); const q = b.getContext('2d'); q.setTransform(b.width / 0.8, 0, 0, b.width / 0.8, b.width / 2, b.width / 2); disc(q, 0, 0, 0.36, S(c, -0.62)); disc(q, 0.03, -0.04, 0.31, S(c, -0.28)); disc(q, 0.1, -0.12, 0.1, S(c, 0.45)); return b; }); for (let k = 0; k < 3600; k++) { const a = r() * TAU, d = Math.sqrt(lerp((R0 - 3) ** 2, FENCE * FENCE, r())), x = Math.cos(a) * d, y = Math.sin(a) * d, c = balls[r() * 6 | 0]; g.drawImage(c, x - 0.4, y - 0.4, 0.8, 0.8); }
   // the pit is in shade: the platform's shadow falls down and left, the wall's from the upper right
   g.fillStyle = 'rgba(24,8,66,.34)'; g.fillRect(-FENCE, -FENCE, 2 * FENCE, 2 * FENCE); for (let i = 0; i < 4; i++) { disc(g, -1.5 + i * 0.12, 2.9 - i * 0.2, R0 + 0.6 - i * 0.25, 'rgba(18,4,54,.24)'); g.fillStyle = 'rgba(18,4,54,.2)'; g.beginPath(); g.rect(-40, -40, 80, 80); g.arc(-0.35 * i, 0.4 * i, FENCE - 0.4, 0, TAU); g.fill('evenodd'); } g.restore();
   for (let k = 0; k < 40; k++) { const a = k * TAU / 40, b = a + TAU / 40, m = Math.cos(a + TAU / 80 + Math.PI / 4), c = ['#ff5a7f', '#fff3dc', '#2ea8e0', '#fff3dc'][k & 3]; for (const [w, q, e] of [[1.9, -0.45, 0], [1.5, -0.05 + m * 0.12, 0.1], [0.5, 0.4 + m * 0.15, 0.32]]) { g.strokeStyle = S(c, q); g.lineWidth = w; g.beginPath(); g.arc(e, -e - 0.05, FENCE, a + 0.012, b - 0.012); g.stroke(); } }

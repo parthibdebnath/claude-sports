@@ -46,6 +46,13 @@ function setCamera() {
   V.F = Math.max(V.W * V.D / wv, V.H * V.D / (portrait ? 46 : 30) / V.sinT * 0.62);
   V.yOff = V.H * 0.04;
 }
+// blades and flecks: one tile of them, repeated. Painted one by one over a whole pitch they were 100,000 rectangles, and kick-off froze for seconds
+function flecks(g, w, h, n, each) {
+  const c = document.createElement('canvas'), q = c.getContext('2d'), z = c.width = c.height = 512, r = mulberry32(3);
+  for (let i = z * z / n; i > 0; i--) { const x = r() * z, y = r() * z; const [a, b] = each(q, r); q.fillRect(x, y, a, b); if (x + a > z) q.fillRect(x - z, y, a, b); if (y + b > z) q.fillRect(x, y - z, a, b); }
+  g.fillStyle = g.createPattern(c, 'repeat'); g.fillRect(0, 0, w, h); c.width = 0;
+}
+const tints = (rgb, a, d) => Array.from({ length: 8 }, (_, i) => `rgba(${rgb},${(a + d * (i + 0.5) / 8).toFixed(3)})`), pick = (T, r) => T[r() * 8 | 0];
 function makeGrass(kind = 'day') {
   const ppm = 20, x0 = -P.HL - 7, x1 = P.HL + 7, y0 = -P.HW - 4.6, y1 = P.HW + 9;
   const w = Math.round((x1 - x0) * ppm), h = Math.round((y1 - y0) * ppm);
@@ -59,7 +66,7 @@ function makeGrass(kind = 'day') {
   // broad patches, then the lay of the blades
   Art.grain(g, 0, 0, w, h, 3, (x, y) => (n1(x / 130, y / 90) - .5) * .7 + (n2(x / 9, y / 22) - .5) * .5, '#f3ee9a', '#0c2c48', .26);
   const r = mulberry32(3);
-  for (let i = 0; i < w * h / 14; i++) { const x = r() * w, y = r() * h, d = r(); g.fillStyle = d < 0.5 ? `rgba(10,40,10,${0.05 + r() * 0.07})` : `rgba(200,255,170,${0.03 + r() * 0.05})`; g.fillRect(x, y, 1 + r() * 2.5, 1 + r() * 1.5); }
+  { const D = tints('10,40,10', 0.05, 0.07), L = tints('200,255,170', 0.03, 0.05); flecks(g, w, h, 14, (q, r) => { q.fillStyle = pick(r() < 0.5 ? D : L, r); return [1 + r() * 2.5, 1 + r() * 1.5]; }); }
   const wear = (x, y, rx, ry, a) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, ppm); gr.addColorStop(0, `rgba(150,130,70,${a})`); gr.addColorStop(1, 'rgba(150,130,70,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, ppm, 0, TAU); g.fill(); g.restore(); };
   for (const s of [-1, 1]) { wear(s * (P.HL - 1.2), 0, 2.5, 4, 0.35); wear(s * (P.HL - P.PEN), 0, 1.2, 1.2, 0.25); wear(s * (P.HL - 5), 0, 5, 6, 0.12); }
   wear(0, 0, 2.5, 2.5, 0.18);
@@ -73,7 +80,7 @@ function makeGrass(kind = 'day') {
   }
   if (kind === 'snow') {
     g.fillStyle = 'rgba(238,244,250,0.9)'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < w * h / 10; i++) { const x = r() * w, y = r() * h; g.fillStyle = r() < 0.6 ? `rgba(180,200,225,${0.08 + r() * 0.12})` : `rgba(255,255,255,${0.3 + r() * 0.4})`; g.fillRect(x, y, 1 + r() * 3, 1 + r() * 2); }
+    const D = tints('180,200,225', 0.08, 0.12), L = tints('255,255,255', 0.3, 0.4); flecks(g, w, h, 10, (q, r) => { q.fillStyle = pick(r() < 0.6 ? D : L, r); return [1 + r() * 3, 1 + r() * 2]; });
     const mud = (x, y, rx, ry, a) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, ppm); gr.addColorStop(0, `rgba(70,120,60,${a})`); gr.addColorStop(0.6, `rgba(110,150,100,${a * 0.5})`); gr.addColorStop(1, 'rgba(110,150,100,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, ppm, 0, TAU); g.fill(); g.restore(); };
     for (const s of [-1, 1]) { mud(s * (P.HL - 1.5), 0, 3, 5, 0.55); mud(s * (P.HL - 6), 0, 6, 7, 0.22); }
     mud(0, 0, 4, 4, 0.3);
@@ -281,12 +288,14 @@ function drawWorld(m, alpha, dt) {
   drawBoards(P.HW + 2.8, true);
   // weather lighting
   const wx = m.weather || 'day';
-  if (wx === 'night') {
-    if (!V.nightC || V.nightC.width !== W || V.nightC.height !== H) { const c = V.nightC || (V.nightC = document.createElement('canvas')); c.width = W; c.height = H; const o = c.getContext('2d'), g = o.createRadialGradient(W / 2, H * 0.52, Math.min(W, H) * 0.12, W / 2, H * 0.52, Math.max(W, H) * 0.62); g.addColorStop(0, 'rgba(8,14,40,0.24)'); g.addColorStop(0.55, 'rgba(6,10,32,0.42)'); g.addColorStop(1, 'rgba(3,6,20,0.78)'); o.fillStyle = g; o.fillRect(0, 0, W, H); }
-    ctx.drawImage(V.nightC, 0, 0);
+  // the night, rain or snow light and the dark edges, baked into one picture: a full-screen copy is among the dearest things in a frame
+  if (!V.shade || V.shade.width !== W || V.shade.height !== H || V.shadeW !== wx) {
+    const c = V.shade || (V.shade = document.createElement('canvas')), o = c.getContext('2d'); c.width = W; c.height = H; V.shadeW = wx; let g;
+    if (wx === 'night') { g = o.createRadialGradient(W / 2, H * 0.52, Math.min(W, H) * 0.12, W / 2, H * 0.52, Math.max(W, H) * 0.62); g.addColorStop(0, 'rgba(8,14,40,0.24)'); g.addColorStop(0.55, 'rgba(6,10,32,0.42)'); g.addColorStop(1, 'rgba(3,6,20,0.78)'); o.fillStyle = g; o.fillRect(0, 0, W, H); }
+    else if (wx !== 'day') { o.fillStyle = wx === 'rain' ? 'rgba(30,42,60,0.24)' : 'rgba(190,210,235,0.08)'; o.fillRect(0, 0, W, H); }
+    g = o.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75); g.addColorStop(0, 'rgba(32,14,52,0)'); g.addColorStop(1, 'rgba(32,14,52,0.46)'); o.fillStyle = g; o.fillRect(0, 0, W, H);
   }
-  else if (wx === 'rain') { ctx.fillStyle = 'rgba(30,42,60,0.24)'; ctx.fillRect(0, 0, W, H); }
-  else if (wx === 'snow') { ctx.fillStyle = 'rgba(190,210,235,0.08)'; ctx.fillRect(0, 0, W, H); }
+  ctx.drawImage(V.shade, 0, 0);
   if (wx === 'rain' || wx === 'snow') precip(ctx, wx, m.phase === 'replay' ? dt * 0.55 : dt);
   // who a pass would go to
   if (m.phase === 'play') for (const c of m.ctrls) {
@@ -332,12 +341,6 @@ function drawWorld(m, alpha, dt) {
     }
   }
   if (m.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${m.flash * 0.25})`; ctx.fillRect(0, 0, W, H); }
-  // vignette
-  if (!V.vig || V.vig.width !== W || V.vig.height !== H) {   // baked: a gradient over the whole screen costs twice as much as its picture
-    const c = V.vig || (V.vig = document.createElement('canvas')); c.width = W; c.height = H; const o = c.getContext('2d'), g = o.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75);
-    g.addColorStop(0, 'rgba(32,14,52,0)'); g.addColorStop(1, 'rgba(32,14,52,0.46)'); o.fillStyle = g; o.fillRect(0, 0, W, H);
-  }
-  ctx.drawImage(V.vig, 0, 0);
 }
 // the soft contact shadow under a person. By day the figure also casts its own shape (Art.shadow)
 function shadow(ctx, x, y, r, z) {
