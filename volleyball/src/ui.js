@@ -29,14 +29,14 @@ const WHY = {
 const Game = {
   m: null, demo: null, banner: null, help: '', helpT: 0, names: TEAM_NAME, mode: null, st: new Stepper(STEP, 14),
   start(s, watch) {
-    Sfx.unlock(); this.demo = null; Fx.clear();
+    Sfx.unlock(); this.demo = null; Fx.clear(); this.fresh = true;
     const md = watch ? WATCH : MODES[s.mode];
     this.mode = watch ? -1 : s.mode; this.names = md.names;
     this.m = new Match({ humans: md.humans, level: s.level, len: s.len, seed: (Math.random() * 1e9) | 0, sfx: true, assist: !!SETTINGS.assist });
     this.banner = null; this.help = watch ? '' : helpText(md.humans.length > 1); this.helpT = watch ? 0 : 2; this.st.acc = 0; clearHeld();
   },
   startDemo() {
-    this.m = null; Fx.clear(); this.names = TEAM_NAME;
+    this.m = null; Fx.clear(); this.fresh = true; this.names = TEAM_NAME;
     const D = this.demo = new Match({ humans: [], level: 2, len: 1, seed: (Math.random() * 1e9) | 0 });
     // a few seconds in, stopped while the ball is in the air
     for (let i = 0; i < 120 * 30 && !(D.phase === 'rally' && D.t > 6 && D.ball.y > 2.6); i++) D.tick();
@@ -66,7 +66,7 @@ const Game = {
     else if (e.k === 'touch') { if (e.kind === 'spike') { Sfx.smack(1); Fx.hit(M.ball.x, M.ball.y, true); } else if (e.kind === 'set') Sfx.set(); else Sfx.bump(e.kind === 'shank' ? 1 : 0.6); }
     else if (e.k === 'block') { Sfx.block(); Fx.hit(M.ball.x, M.ball.y, false); }
     else if (e.k === 'net' || e.k === 'tape') Sfx.net();
-    else if (e.k === 'land') { Sfx.sand(); Fx.puff(e.x, 0.05, 16, 4); if (M.lastKind === 'spike' && Math.abs(e.x) <= COURT) Cam.shake = 0.18; }
+    else if (e.k === 'land') { Sfx.sand(); Fx.puff(e.x, 0.05, 16, 4); if (M.lastKind === 'spike' && Math.abs(e.x) <= COURT) Cam.sh = 0.22; }
     else if (e.k === 'point') {
       Sfx.whistle(1);
       const w = WHY[e.why] || WHY.in, team = this.names[e.team];
@@ -81,8 +81,9 @@ const Game = {
   },
   draw(dt) {
     const M = this.m || this.demo;
-    drawView(M, this.m ? this.st.alpha : 0, dt);
+    drawView(M, this.st.alpha, dt);
     if (this.m && !UI.screen) hud(this);
+    if (Stage.ready) Stage.draw(dt);
   },
 };
 
@@ -253,7 +254,7 @@ const Touch = {
 // ---------- main loop
 // behind a menu the scene is a still picture with a light blur (the demo match, or the paused or finished one), drawn once
 // busy() is false behind a menu, so the loop drops to the idle rate (Loop in shared/core.js)
-Coach.wire(UI, { id: () => GAME_ID, two: () => MODES[UI.setup.mode].name[0] === '2', medals: ['beat the Easy CPU', 'beat the Medium CPU', 'beat the Hard CPU'] });
+Coach.wire(UI, { id: () => GAME_ID, two: () => MODES[UI.setup.mode].name[0] === '2', medals: ['beat the Easy CPU', 'beat the Medium CPU', 'beat the Hard CPU', 'beat the Expert CPU'] });
 function frame(dt) {
   Input.poll(dt);
   // touch taps are latched until the step loop has seen them
@@ -264,7 +265,6 @@ function frame(dt) {
     if (Loop.attract() && Game.demo) { Game.st.run(dt, () => { Game.demo.tick(); Game.demo.ev.length = 0; return Game.demo.phase === 'over'; }); if (Game.demo.phase === 'over') Game.startDemo(); Game.draw(dt); Cam.still = false; return; }
     if (Cam.still) return;
     Game.draw(0); Cam.still = true;
-    if (UI.screen !== 'title') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
     return;
   }
   Cam.still = false;

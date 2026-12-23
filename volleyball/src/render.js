@@ -1,284 +1,111 @@
-// render.js: the beach in a three-quarter view, lit by a late-afternoon sun from the upper right.
-// Art direction (the resort's, see notes.md §7): one light direction for everything, shadows hue-shifted cool, highlights warm,
-// a warm dark outline on characters, texture at two scales on every surface, and depth from haze, overlap and framing.
-// The sim is one-dimensional (x along the court, y up). The view adds a depth z for looks only: the court is 8 m deep and each
-// player stands a little in front of or behind the centre line. Everything still is baked once per screen size into Bg.
-// A frame is one copy of Bg, the people, the net and the ball drawn back to front, then sand, flashes and the HUD
-
-let cv, ctx, W = 0, H = 0, DPR = 1;
+// render.js: a white beach on a coral lagoon at noon, on the 3D stage (shared/stage.js, shared/arena.js). The rules in sim.js know one line along the court (x) and a height
+// (y). Here everybody also has a place across the court: `Lanes` sends the ball from one player's lane to the next and lets people walk there in time. It is for looks alone
+// and changes nothing in the rules. Stage: x along the court, y away from the camera, z up. Words, markers and the scoreboard are drawn on the flat canvas over it
+let cv, ctx, W = 0, H = 0, DPR = 1, PX = 0, PY = 0, PS = 1, S3 = null;
 const FONT = 'Rubik, system-ui, sans-serif';
-const TEAM_COL = [['#ff6a3d', '#ff9a3d'], ['#1fb5e8', '#6d7bff']];   // per team: the two players' shirts
-const TEAM_NAME = ['Coral', 'Lagoon'];
-const OUTLINE = '#2b1a1f';
-// the four players' looks: skin, hair colour, hair style, extras
+const TEAM_COL = [['#ff6a4d', '#ff9a5a'], ['#12a5c4', '#2fc3b4']];   // per team: the two players' shirts
+const TEAM_NAME = ['Coral', 'Lagoon'], INK = '#12384a', CREAM = '#fffaf0';
 const LOOK = [
   { skin: '#e9b48a', hair: '#3b2416', style: 'cap', name: 'Mara', glasses: false, num: '7' },
   { skin: '#a8673f', hair: '#1c120c', style: 'bun', name: 'Teo', glasses: true, num: '11' },
   { skin: '#f0c9a0', hair: '#d9a441', style: 'pony', name: 'Juno', glasses: false, num: '3' },
   { skin: '#7a4a2c', hair: '#141010', style: 'curls', name: 'Kai', glasses: false, num: '9' },
 ];
-const DEPTH = 4, SHEAR = 0.42, RISE = 0.34, PERSP = 0.035;   // the court's half depth, and how depth shows on screen
-const Z_OF = [-0.7, 0.55];                                    // each team's player 0 and 1 depth
-// k: CSS pixels per metre at z = 0. x0, gy: the screen point of (0, 0, 0). still: the picture behind a menu is drawn. shake: seconds left
-const Cam = { k: 40, x0: 0, gy: 0, still: false, shake: 0, sx: 0, sy: 0 };
-const Bg = { c: null, ball: null, br: 0 };
-// PX, PY: screen position of the last projected point, PS: pixels per metre there
-let PX = 0, PY = 0, PS = 1;
-function proj(x, y, z) { const f = 1 / (1 + PERSP * z); PX = Cam.x0 + Cam.sx + (x + z * SHEAR) * Cam.k * f; PY = Cam.gy + Cam.sy - (y + z * RISE) * Cam.k * f; PS = Cam.k * f; }
+const DEPTH = 4, BR = 0.19;   // half the court's width; the ball is drawn a little larger than it is
+const Cam = { sh: 0, k: 40, still: false };
+const Fx = Object.assign(puffs3(110, 0.02), {
+  grav: 8, puff(x, z, n, sp) { this.burst(x, -Lanes.ball, z, n, sp * 0.55, ['#fff2d4', '#ead2a2', '#f8e4bc'], 2.6, 0.6); },
+  hit(x, z, big) { this.burst(x, -Lanes.ball, z, big ? 9 : 5, big ? 3.4 : 2, ['#ffffff', '#fff0b0'], 1.5, 0.22); },
+});
+function proj(x, z, y) { Stage.on(x, y, z); PX = SP.x; PY = SP.y; PS = SP.k; }
+function initView(c) { cv = c; ctx = cv.getContext('2d'); if (Stage.open(cv)) buildScene(); resize(); addEventListener('resize', resize); }
+function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; if (Stage.ready) Stage.resize(); Cam.still = false; Eye.on = false; }
 
-// sand spray and impact rings, fixed pools so a frame allocates nothing
-const Fx = {
-  p: Array.from({ length: 64 }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, t: 1, life: 1, r: 2, c: '' })), n: 0,
-  ring: Array.from({ length: 6 }, () => ({ x: 0, y: 0, t: 1, big: false })), rn: 0,
-  clear() { for (const q of this.p) q.t = q.life = 1; for (const q of this.ring) q.t = 1; },
-  puff(x, y, n, sp) {
-    for (let i = 0; i < n; i++) {
-      const q = this.p[this.n = (this.n + 1) % this.p.length];
-      q.x = x; q.y = y; q.z = (Math.random() - 0.5) * 0.8; q.vx = (Math.random() - 0.5) * sp; q.vy = (0.3 + Math.random()) * sp * 0.55;
-      q.t = 0; q.life = 0.45 + Math.random() * 0.5; q.r = 1.2 + Math.random() * 2.4; q.c = Math.random() < 0.5 ? '#f3d9a4' : '#d8b173';
+// ---------- the place, built once
+function buildScene() {
+  const G = Geo, S = Stage, put = Place.still, M = o => S.mat(o), r = Art.rng(17), PI = Math.PI;
+  S.scene({
+    box: [-13, -7, 0, 13, 13, 7], sun: [0.46, -0.3, 0.84], sunC: '#fff4dc', sunI: 3.6, soft: 1.3, sky: '#2f9be6', hor: '#d8f4fa', gnd: '#e8cf9c', amb: 1.0,
+    ao: 0.5, aoR: 0.5, aoH: 1.8, bloom: 0.14, vig: 0.18, con: 1.05, sat: 1.16, tint: [1, 1.01, 1], fog: ['#d4f0f6', 60, 330],
+  });
+  S.clouds = 0.2;
+  // sand down to the waterline, wet at the edge, and a lagoon that goes from glass to turquoise to blue
+  const line = [], shoreY = x => 19 + 1.7 * Math.sin(x * 0.07 + 0.6) + 0.8 * Math.sin(x * 0.19); for (let i = 0; i <= 80; i++) line.push([-90 + i * 2.25, shoreY(-90 + i * 2.25)]);
+  put(G.poly([[-90, -30], [90, -30], ...line.slice().reverse()], -0.02, 6), Place.floorMat('sand', { col: '#fff4e0' }));
+  put(G.sweep(line.slice().reverse(), [[-1.6, -0.01], [0, -0.03], [2.4, -0.34], [6, -0.9]], false), Place.floorMat('sand', { col: '#e6cda4', rough: 0.35, two: 1 }));
+  const strips = [], far = ['#a8f0e0', '#74e4d8', '#3fd2d0', '#22b8cc', '#1a9ac4', '#1c7fb8', '#1f6cab']; let y0 = 16; for (let i = 0; i < 22; i++) { const h = 1.2 * 1.26 ** i, u = Math.min(0.999, i / 17) * (far.length - 1), a = u | 0; strips.push([G.grid(420, h, 24, 2), X.at(0, y0 + h / 2, -0.24).copy(), Art.mix(far[a], far[a + 1], u - a)]); y0 += h; }
+  put(G.join(strips), M({ water: 1.2, rough: 0.1, spec: 1.2, clear: 0.6, cast: 0 }));
+  const foam = M({ col: '#ffffff', rough: 0.9, blend: 1, cast: 0, tex: S.tex(512, 64, (g, w, h) => { const q = Art.rng(5); for (let i = 0; i < 420; i++) { const x = q() * w, v = q(), y = h * (0.25 + 0.5 * v); g.fillStyle = `rgba(255,255,255,${0.25 + 0.6 * (1 - Math.abs(v - 0.4))})`; g.beginPath(); g.ellipse(x, y, 4 + q() * 16, 1.5 + q() * 4, 0, 0, TAU); g.fill(); } }, null, { clear: 1 }) });
+  for (const [o, w, z] of [[1.5, 0.9, -0.2], [4.2, 0.6, -0.215], [9.5, 0.7, -0.22]]) { const g = G.make(); line.forEach(([x, y], i) => { const e = y + o + Math.sin(x * 0.31 + o) * 0.35; G.vert(g, x, e - w / 2, z, 0, 0, 1, i * 0.37, 0); G.vert(g, x, e + w / 2, z, 0, 0, 1, i * 0.37, 1); if (i) g.i.push(i * 2 - 2, i * 2, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2 - 1); }); put(g, foam); }
+  // the court: a raked square of finer sand, webbing for lines pegged at the corners, prints of feet
+  Place.floor('sand', COURT * 2 + 6, DEPTH * 2 + 4, { z: 0, col: '#fffaf0', mat: { bump: 0.045 } });
+  const L = Place.lines(0.02); L.rect(-COURT, -DEPTH, COURT, DEPTH, 0.09); L.done(M({ col: '#1878c0', rough: 0.7 })); put(G.lathe([[0.09, 0], [0.09, 0.03], [0.05, 0.06], [0, 0.06]], 12), M({ col: '#ffd23f', rough: 0.4 }), [[-COURT, -DEPTH, 0.01], [COURT, -DEPTH, 0.01], [-COURT, DEPTH, 0.01], [COURT, DEPTH, 0.01]]);
+  // the net: posts in padding, ropes to the sand, mesh, white tapes and two striped aerials
+  const e = DEPTH + 0.75, pole = M({ col: '#dfe8ee', metal: 0.6, rough: 0.3 }), mesh = M({ tex: S.tex(128, 128, (g, w) => { g.strokeStyle = '#1b2a3a'; g.lineWidth = 9; g.strokeRect(0, 0, w, w); }, null, { clear: 1 }), blend: 1, two: 1, cast: 0, rough: 0.9 });
+  put(G.tube([[0, 0, 0], [0, 0, NET_H + 0.12]], 0.055, 12), pole, [[0, -e, 0], [0, e, 0]]); put(G.lathe([[0.15, 0.05], [0.16, 0.1], [0.16, 1.7], [0.13, 1.76], [0, 1.76]], 20), M({ rough: 0.55, sheen: 0.3 }), [[0, -e, 0, 1, 0, '#ffd23f'], [0, e, 0, 1, 0, '#ffd23f']]);
+  const ng = G.make(); [[-e, NET_H - 0.95], [e, NET_H - 0.95], [e, NET_H], [-e, NET_H]].forEach(([y, z], i) => G.vert(ng, 0, y, z, 1, 0, 0, i % 3 ? e * 2 / 0.13 : 0, i > 1 ? 0.95 / 0.13 : 0)); ng.i.push(0, 1, 2, 0, 2, 3); put(ng, mesh); put(G.join([[G.box(0.035, e * 2, 0.085, 0.01), X.at(0, 0, NET_H - 0.03).copy()], [G.box(0.03, e * 2, 0.05, 0.01), X.at(0, 0, NET_H - 0.95).copy()]]), M({ col: '#ffffff', rough: 0.7 }));
+  const rod = []; for (const y of [-DEPTH, DEPTH]) for (let i = 0; i < 9; i++) rod.push([0.03, y, NET_H - 0.9 + i * 0.2, 1, 0, i & 1 ? '#ffffff' : '#e8344a']); put(G.tube([[0, 0, 0], [0, 0, 0.2]], 0.014, 6), M({ rough: 0.4 }), rod); const rope = []; for (const y of [-e, e]) for (const s of [-1, 1]) rope.push(G.tube([[0, y, NET_H - 0.05], [s * 1.3, y + Math.sign(y) * 0.9, 0]], 0.012, 5)); put(G.join(rope), M({ col: '#f4e6c4', rough: 0.9 }));
+  // the umpire on a tall white chair under a parasol
+  const white = M({ col: '#fffdf6', rough: 0.5, clear: 0.2 }), wood = M({ col: '#b98352', rough: 0.85 }), dark = M({ col: '#7d5538', rough: 0.9 }), ch = []; for (const x of [-0.4, 0.4]) for (const y of [-0.4, 0.4]) ch.push(G.tube([[x * 1.35, y * 1.35, 0], [x * 0.8, y * 0.8, 1.7]], 0.045, 8)); for (let i = 1; i < 5; i++) ch.push(G.tube([[-0.5 + i * 0.03, -0.5 + i * 0.04, i * 0.34], [0.5 - i * 0.03, -0.5 + i * 0.04, i * 0.34]], 0.032, 6)); ch.push([G.box(0.8, 0.8, 0.07, 0.02), X.at(0, 0, 1.72).copy()], [G.box(0.8, 0.06, 0.8, 0.02), X.at(0, 0.38, 2.1).copy()]); put(G.join(ch), white, [[0, 6.3, 0]]);
+  const sunshade = (n, a, b) => G.join([...Array.from({ length: n }, (_, i) => { const g = G.make(), t0 = i / n * TAU, t1 = (i + 1) / n * TAU; for (const [q, z] of [[0, 0.52], [0.55, 0.42], [1.05, 0.2], [1.35, 0]]) for (const t of [t0, t1]) G.vert(g, Math.cos(t) * q, Math.sin(t) * q, z, 0, 0, 1); g.i.push(0, 2, 3, 2, 4, 5, 2, 5, 3, 4, 6, 7, 4, 7, 5); return [G.smooth(g), null, i & 1 ? a : b]; })]);
+  const cloth = M({ rough: 0.75, two: 1, sheen: 0.3 }), staff = G.tube([[0, 0, 0], [0, 0, 2.4]], 0.03, 7), P1 = [[0.35, 6.75, 1.9, 0.9], [-12.6, 7.6, 0.1, 1.2], [13.2, 8.4, 0.1, 1.25], [-19, 11, 0.1, 1.3], [20.5, 12.6, 0.1, 1.3]], P2 = [[-15.6, 9.6, 0.1, 1.2], [16.4, 6.4, 0.1, 1.2], [-23.6, 7.4, 0.1, 1.3]];
+  put(sunshade(10, '#ffffff', '#ff6a4d'), cloth, P1.map(([x, y, z, s]) => [X.at(x, y, z + 1.9 * s).rx(0.08).rz(x).sc(s).copy()])); put(sunshade(10, '#ffe27a', '#12a5c4'), cloth, P2.map(([x, y, z, s]) => [X.at(x, y, z + 1.9 * s).rx(-0.08).rz(x).sc(s).copy()])); put(staff, white, [...P1, ...P2].map(([x, y, z, s]) => [x, y, z - 0.1, s]));
+  // friends of both sides on low painted steps, more on towels and deck chairs
+  for (const s of [-1, 1]) Place.bowl([[s > 0 ? 11.2 : -2.6, 7.6], [s > 0 ? 2.6 : -11.2, 7.6]], { rows: 3, z0: 0.3, rise: 0.4, run: 0.85, back: 0.1, col: s < 0 ? '#ff8468' : '#27a9bc', seat: 0, wall: 0, fill: 0.85, gap: 0.78, cols: s < 0 ? ['#ff6a4d', '#fff4e0', '#ffc24a', '#ff9ab0', '#ffffff'] : ['#12a5c4', '#fff4e0', '#7fe0d0', '#2f6fd8', '#ffffff'], seed: s + 5, scale: 1.05 });
+  const towels = [], sit = [[0, 6.35, 1.7, PI]]; for (const [x, y, a, c, n] of [[-13.4, 6.4, 0.2, '#ff7a90', 1], [-16.6, 8.4, -0.3, '#ffd23f', 2], [14.2, 7, -0.2, '#7a6ae0', 1], [17.6, 9.6, 0.4, '#ff8a4a', 2], [-20, 9.6, 0.1, '#2fc3b4', 1], [21.2, 11, -0.4, '#ff6a90', 1], [-11, -5.9, 0.35, '#2fa0e0', 0], [11.6, -5.8, -0.3, '#ff7a60', 0]]) { towels.push([X.at(x, y, 0.03).rz(a).copy(), c]); for (let i = 0; i < n; i++) sit.push([x - 0.4 + i * 0.9, y, -0.1, PI + a]); }
+  put(G.grid(2, 1.1, 4, 3), M({ rough: 0.95, sheen: 0.5, cast: 0, tex: S.tex(256, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(120,90,110,.28)'; for (let i = 0; i < 8; i += 2) g.fillRect(i * w / 8, 0, w / 8, h); }) }), towels); Cast.crowd(sit, { cols: ['#ffffff', '#ffd23f', '#ff8a9a', '#8fe0d8'], seed: 21, scale: 1.15 });
+  // a bar under thatch with stools and lights, boards for hire, a canoe on the sand
+  const straw = M({ rough: 1, sheen: 0.4, bump: 0.03, tex: S.tex(256, 256, (g, w) => { const q = Art.rng(8); g.fillStyle = '#d9b26a'; g.fillRect(0, 0, w, w); for (let i = 0; i < 3800; i++) { g.strokeStyle = q() < 0.5 ? '#b98c48' : q() < 0.6 ? '#f0d294' : '#96703a'; g.globalAlpha = 0.6; g.lineWidth = 1.3; const x = q() * w, y = q() * w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (q() - 0.5) * 7, y + 12 + q() * 22); g.stroke(); } g.globalAlpha = 1; }), two: 1, tile: 5, tileY: 2 });
+  const thatch = (n = 28) => G.join([G.lathe([[1.62, -0.16], [1.66, 0.02], [1.08, 0.5], [0.5, 1.02], [0.1, 1.42], [0, 1.44]], n), G.lathe([[1.0, 0.46], [1.13, 0.52], [0.5, 1.08], [0.1, 1.5], [0, 1.52]], n)]);
+  const bx = 21, by = 15; put(thatch(36), straw, [[bx, by, 2.6, [2.3, 1.7, 1.25]]]); const posts = []; for (const x of [-2.4, 2.4]) for (const y of [-1.5, 1.5]) posts.push([bx + x, by + y, -0.1]); put(G.tube([[0, 0, 0], [0, 0, 2.9]], 0.09, 8), dark, posts); put(G.join([[G.box(5, 0.5, 1, 0.04), X.at(0, -1.7, 0.5).copy(), '#22a8b0'], [G.box(5.3, 0.75, 0.09, 0.03), X.at(0, -1.7, 1.06).copy(), '#e8c48c'], [G.box(4.4, 0.3, 0.06, 0.01), X.at(0, 1.1, 1.5).copy(), '#e8c48c'], [G.box(4.4, 0.3, 0.06, 0.01), X.at(0, 1.1, 2.0).copy(), '#e8c48c']]), M({ rough: 0.75 }), [[bx, by, 0]]); const jars = []; for (let i = 0; i < 18; i++) jars.push([bx - 2 + (i % 9) * 0.5, by + 1.1, i < 9 ? 1.53 : 2.03, 1, 0, ['#ff6a4d', '#ffd23f', '#2fc3b4', '#ffffff', '#c86ae0'][r() * 5 | 0]]); put(G.lathe([[0.09, 0], [0.09, 0.22], [0.04, 0.28], [0.04, 0.36], [0, 0.36]], 10), M({ rough: 0.15, clear: 0.9 }), jars); put(G.join([G.lathe([[0.2, 0.68], [0.22, 0.74], [0, 0.76]], 14), G.tube([[0, 0, 0], [0, 0, 0.7]], 0.05, 7)]), wood, [-1.8, -0.6, 0.6, 1.8].map(x => [bx + x, by - 2.6, 0]));
+  Place.bulbs([[bx - 2.6, by - 1.9, 2.75, bx + 2.6, by - 1.9, 2.75]], { cols: ['#ffe2a0', '#ff9a7a', '#9ff0e0'], n: 10, sag: 0.25 });
+  const board = G.shade(G.slab(Array.from({ length: 40 }, (_, i) => { const a = i / 40 * TAU, y = Math.sin(a); return [Math.cos(a) * 0.29 * (1 - 0.25 * y * y * (y > 0 ? 1.5 : 0.4)), y * 1.15]; }), 0.06, 0.025), (x, y) => Math.abs(x) < 0.02 ? 0.55 : Math.abs(y - 0.35) < 0.1 ? 0.7 : 1), rack = []; ['#ff6a4d', '#ffe27a', '#2fc3b4', '#ffffff', '#ff9ab8', '#4a8ff0'].forEach((c, i) => rack.push([X.at(-18.6 + i * 0.82, 13.6, 1.12).rz(0.06 * (i % 3 - 1)).rx(PI / 2 - 0.14).copy(), c])); put(board, M({ rough: 0.2, clear: 0.9 }), rack); put(G.join([[G.box(5.4, 0.1, 0.12, 0.03), X.at(-16.5, 13.8, 1.3).copy()], [G.box(0.12, 0.12, 1.5, 0.03), X.at(-19.1, 13.85, 0.7).copy()], [G.box(0.12, 0.12, 1.5, 0.03), X.at(-13.9, 13.85, 0.7).copy()]]), wood);
+  const hull = G.ball(24, (x, y, z) => 1 - 0.25 * Math.max(0, z)), canoe = G.join([[hull, X.at(0, 0, 0.3).sc(2.7, 0.42, 0.36).copy(), '#e2563c'], [G.ball(20), X.at(0, 0, 0.5).sc(2.2, 0.3, 0.17).copy(), '#5a3324'], [G.ball(14), X.at(0.1, 1.5, 0.12).sc(1.7, 0.13, 0.13).copy(), '#ffe9c0'], ...[-0.9, 0.9].map(x => [G.tube([[x, -0.2, 0.55], [x, 0.8, 0.62], [x, 1.5, 0.16]], 0.05, 7), null, '#c99a62'])]); put(canoe, M({ rough: 0.4, clear: 0.5 }), [[9.6, 17.2, -0.05, 1, 0.5], [-34, 38, -0.32, 1.5, 0.3], [24, 58, -0.32, 1.8, -0.4]]);
+  // huts on stilts out in the lagoon with a boardwalk to them
+  const plank = [], pile = []; for (let i = 0; i < 70; i++) { const y = 17 + i * 0.62; plank.push([-27 - i * 0.12, y, 0.55, 1, 0.19]); if (i % 5 === 0) for (const q of [-0.9, 0.9]) pile.push([-27 - i * 0.12 + q, y, 0.55]); } const huts = [[-38, 44, 1.7], [-31.5, 59, 1.7], [-46, 56, 1.8], [-40, 72, 1.8], [-55, 70, 1.9], [-25, 74, 1.7]];
+  for (const [a, b] of [[0, 1], [0, 2], [1, 3], [2, 4], [1, 5]]) { const [x0, y0] = huts[a], [x1, y1] = huts[b], n = Math.hypot(x1 - x0, y1 - y0) / 0.62 | 0; for (let i = 0; i < n; i++) plank.push([lerp(x0, x1, i / n), lerp(y0, y1, i / n), 0.55, 1, Math.atan2(y1 - y0, x1 - x0) - PI / 2]); }
+  put(G.box(2.1, 0.54, 0.08, 0.01), wood, plank); put(G.tube([[0, 0, -1.6], [0, 0, 0]], 0.1, 7), dark, pile); const legs = []; for (const [x, y, s] of huts) for (const a of [-1.5, 1.5]) for (const b of [-1.3, 1.3]) legs.push([x + a * s, y + b * s, 0.5]); put(G.tube([[0, 0, -1.6], [0, 0, 0]], 0.14, 7), dark, legs);
+  put(G.join([[G.box(4, 3.6, 0.14, 0.03), X.at(0, 0, 0.05).copy(), '#d8a870'], [G.box(2.6, 2.3, 1.7, 0.05), X.at(0, 0.3, 0.95).copy(), '#fff0d4'], [G.box(0.8, 0.08, 1.35, 0.02), X.at(-0.5, -0.88, 0.8).copy(), '#1f8f9c'], [G.box(0.7, 0.08, 0.6, 0.02), X.at(0.6, -0.88, 1.1).copy(), '#5a3a2a']]), M({ rough: 0.85 }), huts.map(([x, y, s]) => [x, y, 0.55, s, 0.15])); put(thatch(20), straw, huts.map(([x, y, s]) => [x, y, 0.55 + 1.75 * s, [s * 1.35, s * 1.25, s * 1.15], 0.4]));
+  // tall green-topped rocks across the water, a low island behind them
+  const stack = (sd, top) => G.ball(44, (x, y, z) => { const w = 1 + 0.045 * Math.sin(Math.atan2(y, x) * 13 + sd * 3 + Math.sin(z * 5) * 0.8) + 0.03 * Math.sin(Math.atan2(y, x) * 29 + z * 4) + 0.13 * Math.sin(x * 4 + sd) * Math.sin(y * 5 + sd * 2) + 0.07 * Math.sin(z * 9 + x * 6 + sd); return z > 0.55 && top ? w * 1.03 : w * (1 - 0.16 * Math.max(0, -z)); }), rock = M({ col: '#c4b2a0', rough: 0.95 }), jungle = M({ rough: 0.95, sheen: 0.5 }), far1 = [[34, 122, 9, 21], [47, 138, 12, 31], [60, 128, 8, 17], [8, 178, 14, 36], [-16, 188, 11, 24], [-70, 150, 13, 30], [-88, 142, 9, 19], [92, 160, 14, 27]];
+  far1.forEach(([x, y, w, h], i) => { put(stack(i, 0), rock, [[X.at(x, y, h * 0.32).sc(w, w * 0.8, h * 0.72).copy()]]); const tufts = []; for (let j = 0; j < 58; j++) { const a = r() * TAU, q = Math.sqrt(r()) * 0.9; tufts.push([x + Math.cos(a) * q * w, y + Math.sin(a) * q * w * 0.8, h * (0.32 + 0.72 * Math.sqrt(1 - q * q)) - 0.3, w * (0.1 + r() * 0.13), r() * 6, ['#4f9a4a', '#6ab254', '#3d8648', '#84c060'][r() * 4 | 0]]); } put(G.ball(9, (a, b, c) => 1 + 0.12 * Math.sin(a * 6 + c * 5) * Math.sin(b * 7)), jungle, tufts); });
+  Place.hills(230, 330, 40, '#7fb8a8', { seed: 8, a0: 0.2, a1: 2.9, z: -1 });
+  // palms that lean over the beach, sea grape at their feet, shells and stones
+  Place.trees([[-14.6, 12.6, 1.75, 2.7], [-20.6, 14.4, 2, 0.6], [-24.4, 10.8, 1.8, 3.4], [14.6, 13.4, 1.8, 0.5], [17.2, 16.6, 2.05, 3.5], [26, 11.8, 1.95, 2.6], [28.4, 16.4, 2.1, 0.9], [-30.6, 13, 2.1, 0.2], [34, 13, 2, 3], [-36, 9, 2.1, 1]], 'palm', { z: -0.1, cols: ['#4fa840', '#6abb48', '#3f9444'] });
+  Place.bushes([[-22, 13.2, 1.3], [-23.6, 15, 1.6], [16.2, 14.4, 1.1], [27.2, 13.6, 1.5], [25, 17.4, 1.2], [-13.2, 13.4, 0.9], [31, 15, 1.6], [-31, 11, 1.5]], { cols: ['#58a84c', '#72b850', '#4a9450', '#ff8fb0'] }); Place.rocks([[13.2, 14.6, 0.7], [-26, 17.6, 1], [31, 18.2, 1.2], [12.4, 18.8, 0.6], [-9.8, 19.6, 0.5]], { col: '#d8c4aa' });
+  const shells = []; for (let i = 0; i < 90; i++) { const x = (r() - 0.5) * 60, y = r() < 0.3 ? -5.8 - r() * 5 : 12 + r() * 6; shells.push([X.at(x, y, 0.02).rz(r() * 6).rx(r() - 0.5).sc(0.5 + r() * 0.8).copy(), ['#fff0e4', '#ffc8b4', '#ffffff', '#f0b8c8'][r() * 4 | 0]]); } put(G.lathe([[0.09, 0], [0.07, 0.04], [0.03, 0.07], [0, 0.075]], 9), M({ rough: 0.35, clear: 0.5, cast: 0 }), shells);
+  // an icebox and a bag by the near side, flags on the corners
+  put(G.join([[G.box(0.8, 0.5, 0.42, 0.05), X.at(0, 0, 0.21).copy(), '#e8503c'], [G.box(0.84, 0.54, 0.14, 0.05), X.at(0, 0, 0.5).copy(), '#ffffff']]), M({ rough: 0.35, clear: 0.5 }), [[-3.2, 6.9, 0, 1, 0.3], [9.8, -5.9, 0, 1, -0.3]]);
+  S3 = {
+    ball: ball3(BR, { rough: 0.42, clear: 0.35, bump: 0.002 }, (g, w, h) => { g.fillStyle = '#fffdf4'; g.fillRect(0, 0, w, h); for (let k = 0; k < 6; k++) { g.fillStyle = ['#ff6a4d', '#fffdf4', '#12a5c4', '#fffdf4', '#ffd23f', '#fffdf4'][k]; g.beginPath(); for (let i = 0; i <= 24; i++) { const v = i / 24; g.lineTo((k + 0.55 * Math.sin(v * Math.PI * 2)) * w / 6, v * h); } for (let i = 24; i >= 0; i--) { const v = i / 24; g.lineTo((k + 1 + 0.55 * Math.sin(v * Math.PI * 2)) * w / 6, v * h); } g.fill(); } g.drawImage(g.canvas, w - 60, 0, 60, h, 0, 0, 0, 0); g.strokeStyle = 'rgba(60,50,70,.5)'; g.lineWidth = 4; for (let k = -1; k <= 6; k++) { g.beginPath(); for (let i = 0; i <= 24; i++) { const v = i / 24; g.lineTo((k + 0.55 * Math.sin(v * Math.PI * 2)) * w / 6, v * h); } g.stroke(); } }),
+    tr: trail3(14), flag: S.mesh(G.grid(0.7, 0.45, 8, 4)), cloth: M({ rough: 0.8, two: 1, sway: 0.05 }), gull: S.mesh(G.poly([[0, -0.12], [1, 0.05], [0, 0.12]], 0, 1)), wing: M({ col: '#ffffff', rough: 0.8, two: 1, cast: 0 }),
+  };
+}
+
+// ---------- where everybody and the ball are across the court. The ball travels from the lane it was struck in to the lane of whoever takes it next
+const HOME = [-1.35, 1.45, 1.35, -1.45];
+const Lanes = {
+  y: HOME.slice(), v: [0, 0, 0, 0], ball: 0, d0: 0, d1: 0, t0: 0, T: 1, key: '', n: 0,
+  set(M) { for (let i = 0; i < 4; i++) { this.y[i] = HOME[i]; this.v[i] = 0; } this.key = ''; this.ball = this.d0 = this.d1 = 0; },
+  step(M, dt) {
+    const b = M.ball, key = M.phase === 'serve' ? -1 : M.rallyTouches * 2 + (b.live ? 0 : 1);
+    if (M.phase === 'serve') { this.ball = this.d1 = this.d0 = this.y[M.sv.team * 2 + M.sv.i]; this.key = key; }
+    else if (key !== this.key) {
+      this.key = key; this.d0 = this.ball; this.t0 = M.t; const t = tDown(b, 1), q = Math.sin(++this.n * 12.9898 + M.rallyTouches * 4.1) * 43758.5453, u = q - Math.floor(q), lx = b.x + b.vx * (t < Infinity ? t : 0.4), P = M.lastP; this.T = t < Infinity ? Math.max(0.12, t) : 0.5;
+      if (P && lx * side(P.team) > 0 && M.touches < 3) this.d1 = lerp(this.y[P.team * 2 + 1 - P.i], this.d0, 0.45) + (u - 0.5); else this.d1 = (u - 0.5) * 5.2;
+      this.d1 = clamp(this.d1, this.d0 - this.T * 3.4, this.d0 + this.T * 3.4);
+    } else this.ball = lerp(this.d0, this.d1, Math.min(1.5, (M.t - this.t0) / this.T));
+    this.ball = clamp(this.ball, -DEPTH - 1, DEPTH + 1);
+    for (let i = 0; i < 4; i++) {
+      const t = i >> 1, P = M.p[i], pl = M.plan[t], mate = this.y[t * 2 + 1 - (i & 1)]; let w = HOME[i];
+      if (M.phase === 'rally') { if (pl && pl.p === P) w = this.d1; else if (pl) w = Math.abs(this.d1 - HOME[i]) < 1.5 ? this.d1 + (this.d1 > 0 ? -2 : 2) : HOME[i]; else if (Math.abs(P.x) < 1.6) w = lerp(HOME[i], this.d1, 0.7); }
+      if (P.air || P.down > 0) w = this.y[i] + this.v[i] * 0.1; if (dt) { const a = clamp((w - this.y[i]) * 26 - this.v[i] * 8.5, -16, 16); this.v[i] = clamp(this.v[i] + a * dt, -3.8, 3.8); this.y[i] += this.v[i] * dt; }
+      if (Math.abs(P.x - M.p[i ^ 1].x) < 0.7 && Math.abs(this.y[i] - mate) < 0.7 && dt) this.y[i] += Math.sign(this.y[i] - mate || 1) * dt * 0.8;
     }
   },
-  hit(x, y, big) { const q = this.ring[this.rn = (this.rn + 1) % this.ring.length]; q.x = x; q.y = y; q.t = 0; q.big = big; },
-  step(dt) {
-    for (const q of this.p) if (q.t < q.life) { q.t += dt; q.vy -= 9 * dt; q.x += q.vx * dt; q.y = Math.max(0, q.y + q.vy * dt); }
-    for (const q of this.ring) if (q.t < 1) q.t += dt / 0.22;
-    if (Cam.shake > 0) Cam.shake -= dt;
-  },
-  live() { for (const q of this.p) if (q.t < q.life) return true; for (const q of this.ring) if (q.t < 1) return true; return Cam.shake > 0; },
 };
 
-function initView(c) {
-  cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize);
-  if (document.fonts) document.fonts.ready.then(() => { Bg.c = null; Cam.still = false; });
-}
-function resize() {
-  const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = false;
-  const portrait = H > W;
-  // the court with sand either side and the shear of its depth, and about 6.5 m of air above it, under the scoreboard
-  Cam.k = Math.min(W / (portrait ? 19 : 25), H * (portrait ? 0.5 : 0.78) / 8.2);
-  Cam.x0 = W / 2 - Cam.k * 0.2;
-  Cam.gy = Math.round(portrait ? H * 0.56 : H - Cam.k * (DEPTH * RISE + 0.9));
-  Bg.c = null;
-}
-
-// ---------- small drawing helpers
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-// value noise for textures, baked only
-function noise2(seed) {
-  const r = rng(seed), N = 64, v = new Float32Array(N * N); for (let i = 0; i < v.length; i++) v[i] = r();
-  const at = (i, j) => v[((j & (N - 1)) * N) + (i & (N - 1))], sm = t => t * t * (3 - 2 * t);
-  return (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j); return lerp(lerp(at(i, j), at(i + 1, j), fx), lerp(at(i, j + 1), at(i + 1, j + 1), fx), fy); };
-}
-function quad(g, pts) { g.beginPath(); for (let i = 0; i < pts.length; i += 3) { proj(pts[i], pts[i + 1], pts[i + 2]); if (i) g.lineTo(PX, PY); else g.moveTo(PX, PY); } g.closePath(); }
-
-// ---------- the scenery, drawn once per size
-function makeBg() {
-  if (Bg.c) Bg.c.width = Bg.c.height = 0;
-  const c = document.createElement('canvas'); c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
-  const g = c.getContext('2d', { alpha: false }), k = Cam.k, r = rng(11), n1 = noise2(3), n2 = noise2(8);
-  g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  proj(0, 0, 30); const hz = Math.min(PY, Cam.gy - k * 4.6);          // the horizon, far behind the court
-  // sky: three stops warming to the horizon, with a little noise so the gradient does not band
-  let gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, '#2f7fd0'); gr.addColorStop(0.55, '#7cc2ec'); gr.addColorStop(0.9, '#ffd9a8'); gr.addColorStop(1, '#ffc58c');
-  g.fillStyle = gr; g.fillRect(0, 0, W, hz + 1);
-  const sunX = W * 0.82, sunY = hz - (hz) * 0.42, sr = k * 0.9; window.SUN_AT = [sunX, sunY];
-  gr = g.createRadialGradient(sunX, sunY, sr * 0.6, sunX, sunY, sr * 7); gr.addColorStop(0, 'rgba(255,244,214,0.95)'); gr.addColorStop(0.2, 'rgba(255,226,170,0.45)'); gr.addColorStop(1, 'rgba(255,214,150,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, W, hz);
-  g.fillStyle = '#fff8e6'; g.beginPath(); g.arc(sunX, sunY, sr, 0, TAU); g.fill();
-  // clouds: a cool shadowed base with warm lit puffs on top, facing the sun
-  for (let i = 0; i < 6; i++) {
-    const cx = (i + 0.3 + r() * 0.5) * W / 6, cy = hz * (0.18 + r() * 0.42), s = k * (0.55 + r() * 0.6) * (1 - cy / hz * 0.3), np = 5 + (r() * 4 | 0);
-    g.fillStyle = 'rgba(176,170,214,0.85)';
-    for (let j = 0; j < np; j++) { g.beginPath(); g.ellipse(cx + (j - np / 2) * s * 0.75, cy + s * 0.25, s * 0.9, s * 0.45, 0, 0, TAU); g.fill(); }
-    for (let j = 0; j < np; j++) {
-      const px = cx + (j - np / 2) * s * 0.75 + s * 0.1, py = cy - (Math.sin(j / (np - 1) * Math.PI)) * s * 0.55, pr = s * (0.55 + 0.35 * Math.sin(j / (np - 1) * Math.PI));
-      gr = g.createRadialGradient(px + pr * 0.35, py - pr * 0.4, pr * 0.1, px, py, pr); gr.addColorStop(0, '#fffdf6'); gr.addColorStop(1, '#e9e1f2');
-      g.fillStyle = gr; g.beginPath(); g.arc(px, py, pr, 0, TAU); g.fill();
-    }
-  }
-  // distant land in haze: two ridges, the far one paler, a lighthouse on the near one
-  const ridge = (y0, amp, col, seed, x0, x1) => { const nn = noise2(seed); g.fillStyle = col; g.beginPath(); g.moveTo(x0, hz + 1); for (let x = x0; x <= x1; x += 6) { const t = (x - x0) / (x1 - x0); g.lineTo(x, y0 - Math.sin(t * Math.PI) * amp * (0.6 + 0.6 * nn(x / 40, seed))); } g.lineTo(x1, hz + 1); g.fill(); };
-  ridge(hz, k * 1.3, '#a9b9c6', 21, -W * 0.05, W * 0.42); ridge(hz, k * 0.8, '#7f9aa3', 22, W * 0.02, W * 0.3);
-  // the sea, deep at the horizon, turquoise near the shore, with the sun's glitter and waves in perspective
-  proj(0, 0, DEPTH + 6); const shore = PY;
-  gr = g.createLinearGradient(0, hz, 0, shore); gr.addColorStop(0, '#2a7fb8'); gr.addColorStop(0.6, '#2fa6c4'); gr.addColorStop(1, '#5fd1cf');
-  g.fillStyle = gr; g.fillRect(0, hz, W, shore - hz + 2);
-  for (let i = 0; i < 160; i++) {
-    const t = r(), y = hz + 2 + t * t * (shore - hz - 6), w = (0.15 + t) * k * (0.4 + r() * 0.6);
-    const x = r() * W, near = Math.abs(x - sunX) < (0.3 + t * 2) * k * 1.6;
-    g.fillStyle = near ? 'rgba(255,246,214,0.85)' : 'rgba(255,255,255,0.22)';
-    g.fillRect(x, y, w, Math.max(1, t * 2.5));
-  }
-  // a few sails for life
-  for (const [sx, s] of [[0.56, 0.5], [0.66, 0.32]]) { const x = W * sx, y = hz + (shore - hz) * 0.18; g.fillStyle = '#f7f3ea'; g.beginPath(); g.moveTo(x, y - k * s); g.lineTo(x + k * s * 0.6, y); g.lineTo(x, y); g.fill(); g.fillStyle = '#58606b'; g.fillRect(x - k * s * 0.15, y, k * s * 0.85, k * s * 0.12); }
-  // the shore: foam lace, then wet sand that darkens and mirrors a little of the sky
-  g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.moveTo(0, shore);
-  for (let x = 0; x <= W; x += 8) g.lineTo(x, shore + Math.sin(x * 0.05) * 2 + n1(x / 30, 1) * 4); g.lineTo(W, shore + 7); g.lineTo(0, shore + 7); g.fill();
-  // the beach: warm lit sand that falls to a deeper tone in the foreground
-  gr = g.createLinearGradient(0, shore + 5, 0, H); gr.addColorStop(0, '#d9b57e'); gr.addColorStop(0.08, '#f2d6a0'); gr.addColorStop(0.55, '#ebc88a'); gr.addColorStop(1, '#c99a5c');
-  g.fillStyle = gr; g.fillRect(0, shore + 5, W, H - shore);
-  // texture at two scales: soft blotches and fine grain, then wind ripples
-  const step = Math.max(3, k * 0.12);
-  for (let y = shore + 6; y < H; y += step) for (let x = 0; x < W; x += step) {
-    const v = n1(x / (k * 1.6), y / (k * 0.7)) * 0.7 + n2(x / (k * 0.35), y / (k * 0.18)) * 0.3 - 0.5;
-    if (Math.abs(v) < 0.08) continue;
-    g.fillStyle = v > 0 ? `rgba(255,240,205,${(v * 0.35).toFixed(3)})` : `rgba(150,96,48,${(-v * 0.3).toFixed(3)})`; g.fillRect(x, y, step, step);
-  }
-  g.lineCap = 'round';
-  for (let i = 0; i < 90; i++) {
-    const y = shore + 10 + r() * (H - shore), x = r() * W, w = k * (0.4 + r() * 1.1), depthK = (y - shore) / (H - shore);
-    g.strokeStyle = 'rgba(150,100,55,0.18)'; g.lineWidth = 1 + depthK * 1.5; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 2 - depthK * 2, x + w, y); g.stroke();
-    g.strokeStyle = 'rgba(255,244,215,0.35)'; g.beginPath(); g.moveTo(x, y - 1.5); g.quadraticCurveTo(x + w / 2, y - 3.5 - depthK * 2, x + w, y - 1.5); g.stroke();
-  }
-  // the crowd on low stands behind the far sideline, softened by distance
-  crowd(g, r);
-  // the court: raked sand inside the lines, a little lighter, with footprint scuffs
-  g.fillStyle = 'rgba(255,238,200,0.3)'; quad(g, [-COURT, 0, -DEPTH, COURT, 0, -DEPTH, COURT, 0, DEPTH, -COURT, 0, DEPTH]); g.fill();
-  for (let i = 0; i < 70; i++) { const x = (r() - 0.5) * 2 * COURT, z = (r() - 0.5) * 2 * DEPTH * 0.9; proj(x, 0, z); g.fillStyle = 'rgba(140,92,50,0.16)'; g.beginPath(); g.ellipse(PX, PY, PS * 0.1, PS * 0.05, 0, 0, TAU); g.fill(); }
-  // tape lines: blue ribbons with a thin shadow, pinned at the corners
-  const tape = 0.06;
-  const line = (x0, z0, x1, z1) => {
-    const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), nx = -dz / l * tape, nz = dx / l * tape;
-    g.fillStyle = 'rgba(80,50,20,0.28)'; quad(g, [x0 + nx - 0.03, 0, z0 + nz - 0.05, x1 + nx - 0.03, 0, z1 + nz - 0.05, x1 - nx - 0.03, 0, z1 - nz - 0.05, x0 - nx - 0.03, 0, z0 - nz - 0.05]); g.fill();
-    g.fillStyle = '#2468d8'; quad(g, [x0 + nx, 0, z0 + nz, x1 + nx, 0, z1 + nz, x1 - nx, 0, z1 - nz, x0 - nx, 0, z0 - nz]); g.fill();
-  };
-  line(-COURT, -DEPTH, COURT, -DEPTH); line(-COURT, DEPTH, COURT, DEPTH); line(-COURT, -DEPTH, -COURT, DEPTH); line(COURT, -DEPTH, COURT, DEPTH);
-  // a palm on each side in the middle distance
-  proj(-COURT - 3.2, 0, DEPTH + 2.5); palm(g, PX, PY, PS, 0.12, r, 1);
-  proj(COURT + 2.8, 0, DEPTH + 3.5); palm(g, PX, PY, PS * 0.95, -0.1, r, 1);
-  // props on the sand: a cooler, a ball bag and towels near the near corners
-  proj(-COURT - 1.4, 0, -DEPTH - 0.4); cooler(g, PX, PY, PS);
-  proj(COURT + 1.6, 0, -DEPTH + 0.6); towel(g, PX, PY, PS, '#ff6a3d', '#fff1d6');
-  // the far post (the near one is drawn with the net every frame, in front of the far-side players)
-  post(g, -DEPTH - 0.6);
-  // the umpire on a stand beside the far post
-  proj(0.2, 0, DEPTH + 1.3); umpire(g, PX, PY, PS);
-  // foreground framing: big dark fronds in the top corners and a cool vignette
-  fronds(g, -k * 0.6, -k * 0.4, k * 1.2, 1); fronds(g, W + k * 0.6, -k * 0.2, k * 1.05, -1);
-  gr = g.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.8); gr.addColorStop(0, 'rgba(40,20,60,0)'); gr.addColorStop(1, 'rgba(40,20,60,0.32)');
-  g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  Bg.c = c;
-  makeBall();
-}
-function crowd(g, r) {
-  const zb = DEPTH + 2.2;
-  // the stands: three steps of painted wood
-  for (let row = 0; row < 3; row++) {
-    const z = zb + row * 0.9, y = row * 0.45;
-    g.fillStyle = row % 2 ? '#c06a4a' : '#d77c55'; quad(g, [-9.5, y + 0.45, z, 9.5, y + 0.45, z, 9.5, y, z, -9.5, y, z]); g.fill();
-    g.fillStyle = '#e9a27c'; quad(g, [-9.5, y + 0.45, z, 9.5, y + 0.45, z, 9.5, y + 0.45, z + 0.9, -9.5, y + 0.45, z + 0.9]); g.fill();
-  }
-  const shirts = ['#ff6a3d', '#1fb5e8', '#ffd23f', '#ffffff', '#6d7bff', '#3ccf8e', '#ff8fb1', '#f4efe6'], skins = ['#e9b48a', '#a8673f', '#f0c9a0', '#7a4a2c', '#c98b5e'];
-  // people, back rows first, each with a shirt, a head and sometimes a hat or a raised arm
-  for (let row = 2; row >= 0; row--) for (let x = -9.2; x < 9.2; x += 0.42 + r() * 0.25) {
-    if (r() < 0.18) continue;
-    const z = zb + row * 0.9 + 0.4, y = row * 0.45 + 0.45;
-    proj(x, y, z); const s = PS, bx = PX, by = PY;
-    g.fillStyle = shirts[r() * shirts.length | 0]; rr2(g, bx - s * 0.17, by - s * 0.62, s * 0.34, s * 0.5, s * 0.12); g.fill();
-    g.fillStyle = skins[r() * skins.length | 0]; g.beginPath(); g.arc(bx, by - s * 0.78, s * 0.13, 0, TAU); g.fill();
-    if (r() < 0.25) { g.fillStyle = r() < 0.5 ? '#f4efe6' : '#2b2b3a'; g.beginPath(); g.ellipse(bx, by - s * 0.86, s * 0.2, s * 0.06, 0, 0, TAU); g.fill(); g.fillRect(bx - s * 0.1, by - s * 0.96, s * 0.2, s * 0.1); }
-    if (r() < 0.12) { g.strokeStyle = g.fillStyle; g.lineWidth = s * 0.08; g.beginPath(); g.moveTo(bx + s * 0.12, by - s * 0.55); g.lineTo(bx + s * 0.25, by - s * 1.05); g.stroke(); }
-  }
-  // a little haze over the stands so they sit behind the court
-  proj(0, 0, zb - 0.3); const y0 = PY; proj(0, 2.5, zb + 2.5);
-  g.fillStyle = 'rgba(255,226,190,0.22)'; g.fillRect(0, PY, W, y0 - PY);
-  // sponsor-free banners along the front of the stands
-  for (let i = -2; i <= 2; i++) {
-    const x0 = i * 3.6 - 1.5;
-    g.fillStyle = i % 2 ? '#1d4fa8' : '#f4efe6'; quad(g, [x0, 0.42, zb - 0.05, x0 + 3, 0.42, zb - 0.05, x0 + 3, 0, zb - 0.05, x0, 0, zb - 0.05]); g.fill();
-    proj(x0, 0, zb - 0.05); const bl = PX; proj(x0 + 3, 0, zb - 0.05); const bw = PX - bl;
-    proj(x0 + 1.5, 0.21, zb - 0.05); g.fillStyle = i % 2 ? '#ffd23f' : '#1d4fa8'; g.font = `italic 900 ${Math.min(PS * 0.26, bw / 8.5)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(i % 2 ? 'CLAUDE SPORTS' : 'BEACH OPEN', PX, PY);
-  }
-}
-function rr2(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-function palm(g, x, y, k, lean, r, haze) {
-  const h = k * (6 + r() * 1.2), tx = x + lean * h, ty = y - h;
-  // trunk: segments shaded on the side away from the sun, ringed
-  const segs = 14;
-  for (let i = 0; i < segs; i++) {
-    const t0 = i / segs, t1 = (i + 1) / segs, w = k * (0.32 - t0 * 0.12);
-    const ax = x + (tx - x) * t0 + Math.sin(t0 * 2.4) * lean * k * 1.2, ay = y + (ty - y) * t0, bx = x + (tx - x) * t1 + Math.sin(t1 * 2.4) * lean * k * 1.2, by = y + (ty - y) * t1;
-    g.fillStyle = '#7c5a3a'; g.beginPath(); g.moveTo(ax - w / 2, ay); g.lineTo(bx - w / 2.2, by); g.lineTo(bx + w / 2.2, by); g.lineTo(ax + w / 2, ay); g.fill();
-    g.fillStyle = '#a07c52'; g.beginPath(); g.moveTo(ax + w * 0.05, ay); g.lineTo(bx + w * 0.05, by); g.lineTo(bx + w / 2.2, by); g.lineTo(ax + w / 2, ay); g.fill();
-    g.strokeStyle = 'rgba(60,38,22,0.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(bx - w / 2.2, by); g.lineTo(bx + w / 2.2, by + 1.5); g.stroke();
-  }
-  // fronds: tapered leaves with leaflets, darker underneath
-  const top = [tx + Math.sin(2.4) * lean * k * 1.2, ty];
-  for (let i = 0; i < 9; i++) {
-    const a = -Math.PI / 2 + (i - 4) * 0.48 + (r() - 0.5) * 0.25, l = k * (2.3 + r() * 0.9), droop = l * (0.35 + Math.abs(i - 4) * 0.1);
-    const ex = top[0] + Math.cos(a) * l, ey = top[1] + Math.sin(a) * l * 0.5 + droop, mx = top[0] + Math.cos(a) * l * 0.55, my = top[1] + Math.sin(a) * l * 0.5 - k * 0.35;
-    leaf(g, top[0], top[1], mx, my, ex, ey, k * 0.24, i % 2 ? '#2e8a4c' : '#3aa35a', '#1f6a3a');
-  }
-  g.fillStyle = '#5b3d22'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(top[0] + (i - 1) * k * 0.2, top[1] + k * 0.18, k * 0.15, 0, TAU); g.fill(); }
-}
-// a frond along a curve from (x0, y0) through (mx, my) to (ex, ey): filled, tapered leaflets either side of a rib,
-// alternating two greens, drooping under their own weight
-function leaf(g, x0, y0, mx, my, ex, ey, w, col, dark) {
-  const n = 16;
-  for (let i = 1; i < n; i++) {
-    const t = i / n, u = 1 - t, px = u * u * x0 + 2 * u * t * mx + t * t * ex, py = u * u * y0 + 2 * u * t * my + t * t * ey;
-    const tx = 2 * u * (mx - x0) + 2 * t * (ex - mx), ty = 2 * u * (my - y0) + 2 * t * (ey - my), tl = Math.hypot(tx, ty) || 1, dx = tx / tl, dy = ty / tl;
-    const l = w * (1.2 + 3.4 * Math.sin(t * Math.PI * 0.92)), bw = w * 0.32 * (1 - t * 0.5);
-    for (const sd of [1, -1]) {
-      // the leaflet points forward along the rib and out to the side, then sags
-      const lx = px + (dx * 0.55 - dy * sd) * l, ly = py + (dy * 0.55 + dx * sd) * l * 0.75 + l * 0.45;
-      g.fillStyle = (i + (sd > 0 ? 0 : 1)) % 2 ? col : dark;
-      g.beginPath(); g.moveTo(px - dx * bw, py - dy * bw); g.quadraticCurveTo(px + (dx * 0.3 - dy * sd) * l * 0.6, py + (dy * 0.3 + dx * sd) * l * 0.45 + l * 0.05, lx, ly);
-      g.quadraticCurveTo(px + (dx * 0.6 - dy * sd) * l * 0.45, py + (dy * 0.6 + dx * sd) * l * 0.35 + l * 0.25, px + dx * bw, py + dy * bw); g.fill();
-    }
-  }
-  g.strokeStyle = dark; g.lineWidth = Math.max(1.5, w * 0.22); g.lineCap = 'round';
-  g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
-}
-// big fronds hanging into the frame from a corner, nearly black, for depth
-function fronds(g, x, y, k, d) {
-  for (let i = 0; i < 4; i++) {
-    const a = (d > 0 ? 0.15 : Math.PI - 0.15) + d * i * 0.34, l = k * (4.2 + i * 0.5);
-    leaf(g, x, y, x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.25, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.5 + l * 0.3, k * 0.36, i % 2 ? '#1c4a30' : '#173f29', '#0f2c1d');
-  }
-}
-function post(g, z) {
-  proj(0, 0, z); const bx = PX, by = PY, s = PS; proj(0, NET_H + 0.15, z);
-  g.fillStyle = '#8f9aa8'; g.fillRect(bx - s * 0.07, PY, s * 0.14, by - PY);
-  g.fillStyle = '#c9d2dc'; g.fillRect(bx - s * 0.02, PY, s * 0.05, by - PY);
-  // padding in the colours of the event
-  g.fillStyle = '#1d4fa8'; g.fillRect(bx - s * 0.12, by - s * 1.5, s * 0.24, s * 1.4); g.fillStyle = '#ffd23f'; g.fillRect(bx - s * 0.12, by - s * 1.0, s * 0.24, s * 0.2);
-  g.fillStyle = 'rgba(80,50,20,0.3)'; g.beginPath(); g.ellipse(bx - s * 0.15, by + s * 0.03, s * 0.3, s * 0.07, 0, 0, TAU); g.fill();
-}
-function cooler(g, x, y, s) {
-  g.fillStyle = 'rgba(80,50,20,0.3)'; g.beginPath(); g.ellipse(x - s * 0.2, y + s * 0.04, s * 0.6, s * 0.12, 0, 0, TAU); g.fill();
-  g.fillStyle = '#d8453c'; rr2(g, x - s * 0.4, y - s * 0.45, s * 0.8, s * 0.45, s * 0.06); g.fill();
-  g.fillStyle = '#f4efe6'; rr2(g, x - s * 0.43, y - s * 0.56, s * 0.86, s * 0.14, s * 0.05); g.fill();
-  g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x - s * 0.4, y - s * 0.22, s * 0.8, s * 0.05);
-}
-function towel(g, x, y, s, a, b) {
-  for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? b : a; g.beginPath(); g.moveTo(x + (i * 0.3 - 0.75) * s, y); g.lineTo(x + ((i + 1) * 0.3 - 0.75) * s, y); g.lineTo(x + ((i + 1) * 0.3 - 0.45) * s, y - s * 0.32); g.lineTo(x + (i * 0.3 - 0.45) * s, y - s * 0.32); g.fill(); }
-}
-function umpire(g, x, y, s) {
-  g.strokeStyle = '#6b4a2c'; g.lineWidth = s * 0.07;
-  g.beginPath(); g.moveTo(x - s * 0.35, y); g.lineTo(x - s * 0.2, y - s * 1.5); g.moveTo(x + s * 0.35, y); g.lineTo(x + s * 0.2, y - s * 1.5); g.stroke();
-  g.fillStyle = '#8a6440'; g.fillRect(x - s * 0.35, y - s * 1.58, s * 0.7, s * 0.12);
-  g.fillStyle = '#26323e'; rr2(g, x - s * 0.17, y - s * 2.15, s * 0.34, s * 0.6, s * 0.1); g.fill();
-  g.fillStyle = '#c98b5e'; g.beginPath(); g.arc(x, y - s * 2.3, s * 0.13, 0, TAU); g.fill();
-  g.fillStyle = '#f4efe6'; g.beginPath(); g.ellipse(x, y - s * 2.38, s * 0.19, s * 0.05, 0, 0, TAU); g.fill(); g.fillRect(x - s * 0.1, y - s * 2.48, s * 0.2, s * 0.1);
-}
-// the ball: a lit sphere with three curved panels and a highlight, baked once and turned as it spins
-function makeBall() {
-  const r = Math.max(7, BALL_R * Cam.k * 1.5), d = Math.ceil(r * 2 + 4) * DPR, c = document.createElement('canvas'); c.width = c.height = d;
-  const g = c.getContext('2d'), m = d / 2, R = r * DPR;
-  g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(m, m, R, 0, TAU); g.fill();
-  g.save(); g.beginPath(); g.arc(m, m, R, 0, TAU); g.clip();
-  const cols = ['#ffc93c', '#1fb5e8', '#ff6a3d'];
-  for (let i = 0; i < 3; i++) { const a = i * TAU / 3; g.fillStyle = cols[i]; g.beginPath(); g.arc(m + Math.cos(a) * R * 1.25, m + Math.sin(a) * R * 1.25, R * 1.02, 0, TAU); g.arc(m + Math.cos(a) * R * 1.25, m + Math.sin(a) * R * 1.25, R * 0.72, 0, TAU, true); g.fill(); }
-  const sh = g.createRadialGradient(m + R * 0.35, m - R * 0.4, R * 0.1, m, m, R * 1.05); sh.addColorStop(0, 'rgba(255,255,255,0.55)'); sh.addColorStop(0.45, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(60,30,80,0.45)');
-  g.fillStyle = sh; g.fillRect(0, 0, d, d); g.restore();
-  g.strokeStyle = OUTLINE; g.lineWidth = 1.4 * DPR; g.beginPath(); g.arc(m, m, R, 0, TAU); g.stroke();
-  if (Bg.ball) Bg.ball.width = 0;
-  Bg.ball = c; Bg.br = r;
-}
-
-// ---------- people: the shared jointed figures (shared/figure.js), turned a little towards the viewer. Poses here are ten angles (radians
+// ---------- people: the shared jointed figures, turned a little towards the viewer. Poses here are ten angles (radians
 // from straight down, positive towards the way the player faces), near side first, and are spread over the two sides of the body when used:
 // torso lean, near thigh, near shin, far thigh, far shin, near upper arm, near forearm, far upper arm, far forearm, and a hop (m)
 const POSES = {
@@ -300,8 +127,7 @@ for (const k in POSES) {   // as the kit's twenty numbers, for facing right and 
   const near = [p[1], 0.14, p[2], p[5], up, p[6], fo], far = [p[3], 0.14, p[4], p[7], up, p[8], fo], of = (l, r, t) => Float32Array.from([p[0], 0, t, l[0], l[1], l[2], r[0], r[1], r[2], l[3], l[4], l[5], l[6], r[3], r[4], r[5], r[6], 0, 0, p[9]]);
   POSES[k] = [of(far, near, tw), of(near, far, -tw)];
 }
-const FIG = LOOK.map((L, i) => { const c = TEAM_COL[i >> 1][i & 1], f = Art.person({ skin: L.skin, hair: L.hair, style: L.style, glasses: L.glasses }, { shirt: c, arm: c, shorts: '#1f2a44', sock: L.skin, shoe: L.skin, trim: '#fff6e0', cap: TEAM_COL[i >> 1][0], num: L.num, numCol: '#fff', sleeve: 0.3 }, 1.02); f.side = 1; return f; });
-const figPt = (x, y, z, o) => { proj(x, z, y); o[0] = PX; o[1] = PY; o[2] = y; o[3] = PS; };   // the kit's y is our depth
+const FIG = LOOK.map((L, i) => { const c = TEAM_COL[i >> 1][i & 1], f = Art.person({ skin: L.skin, hair: L.hair, style: L.style, glasses: L.glasses }, { shirt: c, arm: L.skin, shorts: i < 2 ? '#fff4e0' : '#17496a', sock: L.skin, shoe: L.skin, trim: i < 2 ? '#fff6e0' : '#d8fff4', cap: '#fff4e0', num: L.num, numCol: '#fff', sleeve: 0.12, pat: i & 1 ? 'sash' : 'hoops', second: TEAM_COL[i >> 1][1 - (i & 1)] }, 1.08); f.side = 1; return f; });
 function wantPose(M, P) {
   const A = P.anim, dead = M.phase === 'point' || M.phase === 'setend' || M.phase === 'over';
   if (P.down > 0 && A === 'dive') return POSES.dive;
@@ -313,95 +139,44 @@ function wantPose(M, P) {
   return P.ready > 0 || M.phase === 'rally' ? POSES.ready : POSES.idle;
 }
 function stepPoses(M, dt, a) {
-  const b = M.ball;
+  const b = M.ball, over = M.phase === 'point' || M.phase === 'setend' || M.phase === 'over'; Lanes.step(M, dt >= 1 ? 0 : dt);
   for (const P of M.p) {
-    const f = FIG[P.team * 2 + P.i], A = P.anim, v = Math.abs(P.vx), dive = A === 'dive' && P.down > 0, s = P.face || (P.team ? -1 : 1), w = s > 0 ? -0.5 : Math.PI + 0.5, k = Math.min(1, dt * 12);
-    f.x = lerp(P.ox, P.x, a); f.y = Z_OF[P.i] * (P.team ? -1 : 1); f.z = lerp(P.oy, P.y, a); let d = w - f.h; d -= Math.round(d / TAU) * TAU; if (dt > 0.5) f.h = w; else f.h += (Math.abs(d) > 3 ? -3 : d) * k;   // turns towards the viewer
+    const n = P.team * 2 + P.i, f = FIG[n], A = P.anim, ly = Lanes.v[n], v = Math.hypot(P.vx, ly), dive = A === 'dive' && P.down > 0, s = P.face || (P.team ? -1 : 1), q = clamp(ly * 0.3, -0.35, 0.9), w = s > 0 ? -0.45 + q : Math.PI + 0.45 - q, k = Math.min(1, dt * 11);
+    f.x = lerp(P.ox, P.x, a); f.y = Lanes.y[n]; f.z = lerp(P.oy, P.y, a); let d = w - f.h; d -= Math.round(d / TAU) * TAU; if (dt > 0.5) f.h = w; else f.h += (Math.abs(d) > 3 ? -3 : d) * k;   // turns towards the viewer
     f.tilt += ((dive ? 1.32 : 0) - f.tilt) * (dt > 0.5 ? 1 : Math.min(1, dt * 11)); if (f.tilt < 0.02) f.tilt = 0; f.z += f.tilt * 0.12; f.x -= s * f.tilt * 0.55;
-    f.run = P.air || dive ? 0 : clamp((v - 0.35) / 2.5, 0, 1); f.phase += v * dt * 2; f.hold = A !== 'run' && A !== 'idle'; f.ex = b.x; f.ey = f.y * 0.4 - 0.4; f.pose = wantPose(M, P)[s > 0 ? 0 : 1];
-    Art.solve(f, dt, A === 'spike' || A === 'bump' ? 30 : 15);
+    f.run = P.air || dive ? 0 : clamp((v - 0.35) / 2.5, 0, 1); f.phase += v * dt * 2; f.hold = A !== 'run' && A !== 'idle'; f.ex = b.x; f.ey = Lanes.ball; f.pose = wantPose(M, P)[s > 0 ? 0 : 1];
+    f.mood = over ? (M.lastWin === P.team ? 1 : 3) : A === 'spike' || dive || A === 'block' || P.charge >= 0 ? 2 : 0; Art.solve(f, dt, A === 'spike' || A === 'bump' ? 30 : 15); Cast.draw(f);
   }
-}
-// ---------- the net: a mesh across the court, in front of the left half and behind the right
-function drawNet() {
-  const z0 = -DEPTH - 0.6, z1 = DEPTH + 0.6, top = NET_H, bot = NET_H - 1;
-  ctx.fillStyle = 'rgba(30,30,40,0.16)'; ctx.beginPath(); proj(0, top, z0); ctx.moveTo(PX, PY); proj(0, top, z1); ctx.lineTo(PX, PY); proj(0, bot, z1); ctx.lineTo(PX, PY); proj(0, bot, z0); ctx.lineTo(PX, PY); ctx.fill();
-  ctx.strokeStyle = 'rgba(25,25,35,0.42)'; ctx.lineWidth = 1; ctx.beginPath();
-  for (let z = z0; z <= z1; z += 0.25) { proj(0, top, z); ctx.moveTo(PX, PY); proj(0, bot, z); ctx.lineTo(PX, PY); }
-  for (let y = bot; y <= top; y += 0.2) { proj(0, y, z0); ctx.moveTo(PX, PY); proj(0, y, z1); ctx.lineTo(PX, PY); }
-  ctx.stroke();
-  // the white tape top and bottom, and the antennae over the sidelines
-  ctx.lineCap = 'butt'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, Cam.k * 0.08);
-  ctx.beginPath(); proj(0, top, z0); ctx.moveTo(PX, PY); proj(0, top, z1); ctx.lineTo(PX, PY); ctx.stroke();
-  ctx.lineWidth = Math.max(1.5, Cam.k * 0.04); ctx.beginPath(); proj(0, bot, z0); ctx.moveTo(PX, PY); proj(0, bot, z1); ctx.lineTo(PX, PY); ctx.stroke();
-  for (const z of [-DEPTH, DEPTH]) for (let i = 0; i < 8; i++) {
-    ctx.strokeStyle = i % 2 ? '#ffffff' : '#e63946'; ctx.lineWidth = Math.max(2, Cam.k * 0.045);
-    ctx.beginPath(); proj(0, top + i * 0.1, z); ctx.moveTo(PX, PY); proj(0, top + (i + 1) * 0.1, z); ctx.lineTo(PX, PY); ctx.stroke();
-  }
-}
-function drawNearPost() {
-  const z = DEPTH + 0.6; proj(0, 0, -z); const bx = PX, by = PY, s = PS; proj(0, NET_H + 0.15, -z);
-  ctx.fillStyle = '#8f9aa8'; ctx.fillRect(bx - s * 0.07, PY, s * 0.14, by - PY); ctx.fillStyle = '#d3dbe4'; ctx.fillRect(bx - s * 0.02, PY, s * 0.05, by - PY);
-  ctx.fillStyle = '#1d4fa8'; ctx.fillRect(bx - s * 0.13, by - s * 1.5, s * 0.26, s * 1.4); ctx.fillStyle = '#ffd23f'; ctx.fillRect(bx - s * 0.13, by - s * 1.0, s * 0.26, s * 0.2);
 }
 
-// ---------- the scene
-const TRAIL = Array.from({ length: 6 }, () => ({ x: 0, y: 0 })); let trailN = 0;
+// ---------- the frame
+function camera(M, dt, snap) {
+  const b = M.ball, tall = H > W, over = M.phase === 'point' || M.phase === 'setend' || M.phase === 'over', fov = 30, pitch = tall ? 0.42 : 0.17, d = Math.max(Eye.dist(tall ? 13.5 : 21.4, 9, pitch, fov), 19);
+  if (UI.screen === 'title') { const t = Eye.t * 0.12; Eye.shot({ x: 1.4 + Math.sin(t) * 0.8, y: 0.5, z: tall ? 3.4 : 2.4, d: tall ? 17 : 12.5, pitch: 0.1 + 0.03 * Math.sin(t * 1.3), yaw: 0.34 + 0.16 * Math.sin(t * 0.8), fov: 42, ease: 1.1, sx: tall ? 0 : 0.18, sy: tall ? 0.1 : -0.04 }, dt || 0.001, snap); return; }
+  const hi = clamp(b.y - 5, 0, 3) * 0.25;
+  Eye.shot({ x: clamp(b.x * (tall ? 0.6 : 0.13), -5, 5), y: 0, z: (tall ? 2 : 3.05) + hi, d: over ? d * 0.9 : d + hi * 2, pitch, yaw: clamp(-b.x * 0.008, -0.07, 0.07) + 0.05, fov, ease: 2.4, slow: 1.8, sy: tall ? -0.12 : 0 }, dt, snap);
+}
+const GULL = [[-20, 60, 17, 0], [-17, 63, 18.4, 1.3], [26, 74, 21, 2.2], [30, 70, 20, 4]], FLAGS = [[-COURT - 2.4, DEPTH + 1.6, '#ff6a4d'], [COURT + 2.4, DEPTH + 1.6, '#12a5c4']];
 function drawView(M, a, dt) {
-  if (!Bg.c) makeBg();
-  Cam.sx = Cam.sy = 0;
-  if (Cam.shake > 0 && dt > 0) { const k = Cam.shake * 24; Cam.sx = (Math.random() - 0.5) * k; Cam.sy = (Math.random() - 0.5) * k; }
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(Bg.c, Cam.sx * DPR, Cam.sy * DPR);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (!M) return;
-  stepPoses(M, dt || 1, a);
-  const b = M.ball, bx = lerp(b.ox, b.x, a), by = lerp(b.oy, b.y, a);
-  // shadows, cast towards the viewer and away from the sun
-  ctx.fillStyle = 'rgba(96,52,70,0.28)';
-  for (const f of FIG) Art.shadow(ctx, f, figPt, 0.62, 0.12, 'rgba(96,52,70,.3)');
-  ctx.fillStyle = 'rgba(96,52,70,0.28)';
-  proj(bx - by * 0.25, 0, -by * 0.08); ctx.beginPath(); ctx.ellipse(PX, PY, PS * Math.max(0.06, 0.17 - by * 0.012), PS * 0.06, 0, 0, TAU); ctx.fill();
-  // where the ball comes down: a ring in the colour of the court it lands in, dashed when out
-  if (SETTINGS.marker && b.live && M.phase === 'rally') {
-    const t = tDown(b, BALL_R), lx = b.x + b.vx * t;
-    if (t < Infinity && t > 0.05) {
-      const inC = Math.abs(lx) <= COURT; proj(lx, 0, 0);
-      ctx.strokeStyle = inC ? (lx < 0 ? TEAM_COL[0][0] : TEAM_COL[1][0]) : 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.5; if (!inC) ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.ellipse(PX, PY, PS * 0.34, PS * 0.12, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-    }
-  }
-  // back to front: the right team stands in front of the net, the left behind it (the net crosses the view at a slant)
-  drawPeople(0); if (bx < 0) drawBall(bx, by, b, M, dt);
-  drawNet(); drawNearPost();
-  drawPeople(1); if (bx >= 0) drawBall(bx, by, b, M, dt);
-  // sand and impact rings
-  for (const q of Fx.p) if (q.t < q.life) { proj(q.x, q.y, q.z); ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.c; ctx.fillRect(PX - q.r, PY - q.r, q.r * 2, q.r * 2); }
-  ctx.globalAlpha = 1;
-  for (const q of Fx.ring) if (q.t < 1) { proj(q.x, q.y, 0); ctx.globalAlpha = 1 - q.t; ctx.strokeStyle = '#fff8e0'; ctx.lineWidth = 3 * (1 - q.t) + 1; ctx.beginPath(); ctx.arc(PX, PY, PS * (0.2 + q.t * (q.big ? 0.9 : 0.5)), 0, TAU); ctx.stroke(); }
-  ctx.globalAlpha = 1;
-}
-function drawPeople(team) {
-  // the player further back first
-  const z0 = Z_OF[0] * (team ? -1 : 1), z1 = Z_OF[1] * (team ? -1 : 1);
-  const f0 = FIG[team * 2], f1 = FIG[team * 2 + 1], far = z0 > z1; Art.fig(ctx, far ? f0 : f1, figPt); Art.fig(ctx, far ? f1 : f0, figPt);
-}
-function drawBall(x, y, b, M, dt) {
-  // a streak behind a hard ball
-  if (dt > 0) { const t = TRAIL[trailN = (trailN + 1) % TRAIL.length]; t.x = x; t.y = y; }
-  if (b.hard && b.live) for (let i = 1; i < TRAIL.length; i++) { const t = TRAIL[(trailN - i + TRAIL.length) % TRAIL.length]; proj(t.x, t.y, 0); ctx.globalAlpha = 0.28 * (1 - i / TRAIL.length); ctx.fillStyle = '#fff3d0'; ctx.beginPath(); ctx.arc(PX, PY, Bg.br * (1 - i * 0.1), 0, TAU); ctx.fill(); }
-  ctx.globalAlpha = 1;
-  proj(x, y, 0);
-  const r = Bg.br, rot = M.t * (b.spin || 2) * (b.vx < 0 ? -1 : 1);
-  ctx.save(); ctx.translate(PX, PY); ctx.rotate(rot); ctx.drawImage(Bg.ball, -r - 2, -r - 2, r * 2 + 4, r * 2 + 4); ctx.restore();
-  // the sun's highlight stays put while the panels turn
-  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(PX + r * 0.35, PY - r * 0.4, r * 0.3, r * 0.2, -0.6, 0, TAU); ctx.fill();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); if (!M || !S3 || !Stage.ready) return;
+  const S = Stage; S.blur = UI.screen && UI.screen !== 'title' ? 0.8 : 0; Cast.ready(); if (Game.fresh) Lanes.set(M); stepPoses(M, Game.fresh ? 1 : dt, a); camera(M, dt, Game.fresh); Game.fresh = false;
+  const b = M.ball, x = lerp(b.ox, b.x, a), z = Math.max(BR, lerp(b.oy, b.y, a)), y = Lanes.ball, over = M.phase === 'point' || M.phase === 'setend' || M.phase === 'over'; S.cheer = over ? 1 : Math.max(0, S.cheer - (dt || 0) * 0.7);
+  S3.ball.draw(x, y, z, dt, true); if (b.hard && b.live) { if (dt) S3.tr.add(x, y, z); S3.tr.draw(0.3, '#fff6d8', 0.55); } else S3.tr.clear();
+  // where the ball comes down: a ring in the colour of the court it lands in, white and thin when it is going out. It closes as the ball falls
+  if (SETTINGS.marker && b.live && M.phase === 'rally') { const t = tDown(b, BALL_R), lx = b.x + b.vx * t; if (t < Infinity && t > 0.05) { const inC = Math.abs(lx) <= COURT, col = inC ? (lx < 0 ? TEAM_COL[0][0] : TEAM_COL[1][0]) : '#ffffff', ly = clamp(lerp(Lanes.d0, Lanes.d1, Math.min(1.5, (M.t + t - Lanes.t0) / Lanes.T)), -DEPTH, DEPTH); S.ring(lx, ly, 0.04, 0.42, inC ? 0.1 : 0.04, col, 0.95); S.ring(lx, ly, 0.04, 0.42 + Math.min(1.6, t) * 0.8, 0.035, '#ffffff', 0.7); } }
+  for (const c of M.ctl) { const P = c.cur; if (P) S.ring(lerp(P.ox, P.x, a), Lanes.y[P.team * 2 + P.i], 0.035, 0.5, 0.07, c.n === 1 ? '#ffd23f' : '#7cf25a', 0.95); }
+  const t = Eye.t; for (const [gx, gy, gz, p] of GULL) { const u = gx + Math.sin(t * 0.12 + p) * 14, h = gz + Math.sin(t * 0.3 + p) * 1.2, w = Math.sin(t * 5 + p * 3) * 0.45; for (const s of [-1, 1]) { X.at(u, gy, h).ry(s > 0 ? -w : Math.PI + w).sc(1.1); S.putX(S3.gull, S3.wing); } }
+  for (let q of FLAGS) { X.at(q[0] + 0.36, q[1], 1.55).rx(Math.PI / 2).ry(Math.sin(t * 3 + q[0]) * 0.18); S.putX(S3.flag, S3.cloth, q[2]); }
+  Fx.draw3();
 }
 
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 // ---------- HUD (CSS pixels): a broadcast scoreboard, markers over the people's players, the serve meter and banners
 function txt(s, x, y, size, col, align = 'left', italic = true, w = 800) {
   ctx.font = `${italic ? 'italic ' : ''}${w} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
   ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(12,6,28,0.85)'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y);
 }
+function plain(s, x, y, size, col, al, w) { ctx.font = `${w} ${size}px ${FONT}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); }
 function banner(text, sub, age, col, alpha = 1) {
   const sc = 1 + Math.max(0, 0.22 - age) * 1.8;
   ctx.save(); ctx.globalAlpha = clamp(age * 6, 0, 1) * alpha; ctx.translate(W / 2, H * 0.34); ctx.scale(sc, sc); ctx.rotate(-0.04);
@@ -429,39 +204,31 @@ function hud(G) {
   // markers over the people's players
   for (const c of M.ctl) {
     const P = c.cur; if (!P) continue;
-    proj(lerp(P.ox, P.x, G.st.alpha), lerp(P.oy, P.y, G.st.alpha) + 2.35, Z_OF[P.i] * (P.team ? -1 : 1));
+    proj(lerp(P.ox, P.x, G.st.alpha), lerp(P.oy, P.y, G.st.alpha) + 2.45, Lanes.y[P.team * 2 + P.i]);
     const col = c.n === 1 ? '#ffd23f' : '#7cf25a', y = PY - Math.abs(Math.sin(M.t * 5)) * u * 0.2;
-    ctx.fillStyle = col; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2;
+    ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(PX - u * 0.42, y - u * 0.55); ctx.lineTo(PX + u * 0.42, y - u * 0.55); ctx.lineTo(PX, y); ctx.closePath(); ctx.fill(); ctx.stroke();
     if (M.ctl.length > 1) txt(c.n === 1 ? 'P1' : 'P2', PX, y - u * 1.05, u * 0.75, col, 'center');
   }
   // the serve power bar while a person holds the button
   const sv = M.sv;
   if (M.phase === 'serve' && sv.human && sv.charge >= 0) {
-    proj(sv.x, 2.7, Z_OF[sv.i] * (sv.team ? -1 : 1));
+    proj(sv.x, 2.7, Lanes.y[sv.team * 2 + sv.i]);
     const x = PX + (sv.team ? -u * 1.6 : u * 0.8), y = PY, h = u * 4;
     ctx.fillStyle = 'rgba(16,10,34,0.8)'; rr(x - 3, y - h - 3, u * 0.8 + 6, h + 6, 7); ctx.fill();
     ctx.fillStyle = sv.charge > 0.8 ? '#ff5a5a' : sv.charge > 0.5 ? '#ffd23f' : '#7cf25a'; rr(x, y - h * sv.charge, u * 0.8, h * sv.charge, 4); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x, y - h * 0.8, u * 0.8, 2);
   }
-  // the scoreboard: team plates with player names, the score in a lit block, the server's ball, sets as pips
+  // the scoreboard: a cream plank with the pair's names, the score on their colour, the server's ball, sets as pips
   // on a narrow screen the board drops below the pause button
-  const narrow = W < 560, cx = W / 2, top = narrow ? 66 : Math.max(10, H * 0.02), sw = u * 2.4, pw = Math.min(W / 2 - sw - 12, u * 10), ph = u * 2.4;
-  ctx.fillStyle = 'rgba(10,8,30,0.35)'; rr(cx - pw - sw - 4, top + 4, (pw + sw) * 2 + 8, ph, 12); ctx.fill();
+  const narrow = W < 560, cx = W / 2, top = narrow ? 66 : Math.max(10, H * 0.02), sw = u * 2.5, pw = Math.min(W / 2 - sw - 14, u * 9), ph = u * 2.5;
+  ctx.fillStyle = 'rgba(18,56,74,.28)'; rr(cx - pw - sw - 5, top + 3, (pw + sw) * 2 + 10, ph + 5, ph / 2 + 5); ctx.fill(); ctx.fillStyle = CREAM; rr(cx - pw - sw - 5, top - 3, (pw + sw) * 2 + 10, ph + 6, ph / 2 + 3); ctx.fill();
   for (let t = 0; t < 2; t++) {
-    const d = t ? 1 : -1, x = t ? cx + sw : cx - sw - pw;
-    ctx.fillStyle = '#16183a'; rr(x, top, pw, ph, t ? 0 : 10); ctx.fill();
-    ctx.fillStyle = TEAM_COL[t][0]; ctx.fillRect(t ? x + pw - u * 0.35 : x, top, u * 0.35, ph);
-    const nx = t ? x + pw - u * 0.75 : x + u * 0.75, al = t ? 'right' : 'left';
-    txt(G.names[t], nx, top + ph * 0.34, u * 0.72, '#fff', al, false, 800);
-    ctx.font = `600 ${u * 0.52}px ${FONT}`; ctx.fillStyle = 'rgba(220,220,255,0.7)'; ctx.textAlign = al;
-    ctx.fillText(LOOK[t * 2].name + ' · ' + LOOK[t * 2 + 1].name, nx, top + ph * 0.72);
-    // the score block
-    const sx0 = t ? cx : cx - sw;
-    ctx.fillStyle = t ? '#22265a' : '#272b63'; ctx.fillRect(sx0, top, sw, ph);
-    txt(NUM[Math.min(99, M.score[t])], sx0 + sw / 2, top + ph / 2, u * 1.4, '#fff', 'center', true, 900);
-    if (M.serveTeam === t && M.phase !== 'over') { const bx = t ? x + pw - u * 2.6 : x + pw - u * 0.6; ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(t ? x + u * 0.6 : x + pw - u * 0.6, top + ph * 0.5, u * 0.2, 0, TAU); ctx.fill(); }
-    if (M.len.sets > 1) for (let s = 0; s < M.len.sets; s++) { ctx.fillStyle = s < M.sets[t] ? '#ffd23f' : 'rgba(255,255,255,0.2)'; ctx.beginPath(); ctx.arc(sx0 + sw / 2 + (s - (M.len.sets - 1) / 2) * u * 0.55, top + ph + u * 0.45, u * 0.17, 0, TAU); ctx.fill(); }
+    const x = t ? cx + sw : cx - sw - pw, al = t ? 'left' : 'right', nx = t ? x + u * 0.7 : x + pw - u * 0.7;
+    plain(G.names[t], nx, top + ph * 0.36, u * 0.84, INK, al, 900); plain(LOOK[t * 2].name + ' · ' + LOOK[t * 2 + 1].name, nx, top + ph * 0.74, u * 0.56, 'rgba(18,56,74,.72)', al, 600);
+    const sx0 = t ? cx + 2 : cx - sw + 1; ctx.fillStyle = TEAM_COL[t][0]; rr(sx0, top + 1, sw - 3, ph - 2, u * 0.5); ctx.fill(); plain(NUM[Math.min(99, M.score[t])], sx0 + sw / 2 - 1.5, top + ph * 0.53, u * 1.6, '#fff', 'center', 900);
+    if (M.serveTeam === t && M.phase !== 'over') { const bx = t ? x + pw - u * 0.75 : x + u * 0.75; ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(bx, top + ph / 2, u * 0.3, 0, TAU); ctx.fill(); ctx.stroke(); }
+    if (M.len.sets > 1) for (let s = 0; s < M.len.sets; s++) { ctx.fillStyle = s < M.sets[t] ? '#ffd23f' : 'rgba(18,56,74,.35)'; ctx.beginPath(); ctx.arc(sx0 + sw / 2 + (s - (M.len.sets - 1) / 2) * u * 0.6, top + ph + u * 0.6, u * 0.19, 0, TAU); ctx.fill(); }
   }
   // the touches used by the team with the ball, as three dots under its plate
   if (M.phase === 'rally' && M.lastTeam >= 0 && M.lastKind !== 'serve' && M.touches > 0) {

@@ -23,6 +23,7 @@ const LEVELS = [
   { name: 'Easy', react: 0.36, err: 2.9, dig: 0.17, block: 0.15, smart: 0.12, speed: 0.72, pace: 7 },
   { name: 'Medium', react: 0.22, err: 1.7, dig: 0.3, block: 0.4, smart: 0.4, speed: 0.84, pace: 9.5 },
   { name: 'Hard', react: 0.14, err: 1.45, dig: 0.37, block: 0.5, smart: 0.7, speed: 0.9, pace: 11 },
+  { name: 'Expert', react: 0.09, err: 1.0, dig: 0.5, block: 0.68, smart: 0.88, speed: 0.97, pace: 12.4 },
 ];
 const LENGTHS = [{ name: 'One set to 11', pts: 11, sets: 1 }, { name: 'One set to 15', pts: 15, sets: 1 }, { name: 'One set to 21', pts: 21, sets: 1 }, { name: 'Best of 3 sets', pts: 15, sets: 2 }];
 

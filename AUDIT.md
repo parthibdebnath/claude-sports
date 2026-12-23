@@ -45,4 +45,5 @@ The cause in Air Hockey: the CPU chose a new target from exact puck data every s
 | Sumo | rebuilt: plans, footing, blows that take time | done | done: a shrine yard on a festival night |
 | American Football | jogs to the mark instead of snapping there; a snap called early is remembered | done | done: a college bowl in autumn, with a view from behind the kicker |
 | Ultimate Frisbee | measured, fine | done | done: a lakeside park on a spring morning |
-| the other 20 | measured, not changed | to do | to do |
+| Volleyball | measured, fine; players now also walk across the court to the ball | done | done: a white beach on a coral lagoon at noon |
+| the other 19 | measured, not changed | to do | to do |
