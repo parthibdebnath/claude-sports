@@ -1,8 +1,9 @@
 // ui.js: the match flow for shared/sport.js: starting, aiming with the pointer, banners, sounds and the hints for the moment
 const Game = {
+  fresh: true, build() { buildScene(); },
   m: null, demo: null, st: new Stepper(STEP, 14), names: ['', ''], banner: null, help: '', mode: -1, kick: 0, drag: -1, hold: false,
-  start(s, watch) { const md = GAME.modes[s.mode]; this.demo = null; this.mode = watch ? -1 : s.mode; this.names = watch ? TEAMS.map(t => t.name) : md.names; this.m = new Match({ people: watch ? 0 : md.people, level: s.level, nine: s.nine, to: FRAMES[s.len], seed: (Math.random() * 1e9) | 0 }); this.st.acc = 0; this.banner = null; this.kick = 0; this.drag = -1; this.hold = false; Cam.sh = 0; resetBalls(); if (!watch) this.say(this.m.human() ? this.names[this.m.turn] === 'You' ? 'You break' : this.names[this.m.turn] + ' breaks' : 'The CPU breaks', '', TEAMS[this.m.turn].col, 1.4); },
-  startDemo() { this.m = null; this.banner = null; resetBalls(); const D = this.demo = new Match({ people: 0, level: 2, seed: 77 + (Math.random() * 1e6 | 0) }); let n = 0; for (let i = 0; i < 120 * 90 && n < 4; i++) { D.tick(); for (const e of D.ev) if (e.k === 'keep' || e.k === 'turn' || e.k === 'foul') n++; D.ev.length = 0; } },
+  start(s, watch) { const md = GAME.modes[s.mode]; this.demo = null; this.mode = watch ? -1 : s.mode; this.names = watch ? TEAMS.map(t => t.name) : md.names; this.m = new Match({ people: watch ? 0 : md.people, level: s.level, nine: s.nine, to: FRAMES[s.len], seed: (Math.random() * 1e9) | 0 }); this.st.acc = 0; this.fresh = true; this.banner = null; this.kick = 0; this.drag = -1; this.hold = false; Cam.sh = 0; resetBalls(); if (!watch) this.say(this.m.human() ? this.names[this.m.turn] === 'You' ? 'You break' : this.names[this.m.turn] + ' breaks' : 'The CPU breaks', '', TEAMS[this.m.turn].col, 1.4); },
+  startDemo() { this.m = null; this.fresh = true; this.banner = null; resetBalls(); const D = this.demo = new Match({ people: 0, level: 2, seed: 77 + (Math.random() * 1e6 | 0) }); let n = 0; for (let i = 0; i < 120 * 90 && n < 4; i++) { D.tick(); for (const e of D.ev) if (e.k === 'keep' || e.k === 'turn' || e.k === 'foul') n++; D.ev.length = 0; } },
   // the mouse or a finger on the table points the cue. A mouse button held builds power, like the Shoot button
   ptr(type, X, Y, e) {
     const M = this.m, mouse = e.pointerType === 'mouse'; if (type === 'up') { if (e.pointerId === this.drag) this.drag = -1; if (mouse && this.hold) { this.hold = false; Input.tb.act = false; } return true; } if (!M.human()) return true; const [x, y] = unpx(X, Y);
@@ -24,8 +25,8 @@ const Game = {
     else if (k === 'spin') Sfx.blip(1.2); else if (k === 'set') Sfx.click(1); else if (k === 'group') this.say(e.g === 1 ? 'SOLIDS' : 'STRIPES', this.names[e.t] === 'You' ? 'Your group' : this.names[e.t], TEAMS[e.t].col, 1.5); else if (k === 'keep') { if (e.n > 1) this.say(e.n === 2 ? 'TWO AT ONCE!' : e.n + ' AT ONCE!', '', '#ffd23f', 1.2); Sfx.clap(0.6); } else if (k === 'foul') { Sfx.foul(); this.say('FOUL', e.why, '#ff6a5a', 1.6); } else if (k === 'turn') { if (this.mode === 1 || M.human()) this.say(this.who(e.t), '', TEAMS[e.t].col, 0.9); }
     else if (k === 'frame') { Sfx.fanfare(); Sfx.clap(1.4); const n = this.names[e.t]; this.say(n === 'You' ? 'YOUR FRAME!' : n === 'CPU' ? 'CPU’S FRAME' : n + '’S FRAME!', e.why, TEAMS[e.t].col, 2.3); for (let i = 0; i < 4; i++) Fx.burst((i - 1.5) * 0.5, 0, 0, 8, 0.7, [TEAMS[e.t].col, '#ffd23f', '#ffffff'], 3, 1); } else if (k === 'rack') resetBalls();
   },
-  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); else Art.vignette(ctx, W, H, 0.3); },
+  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); },
   result(M) { const w = M.winner, n = this.names[w], S = M.stats; return { won: this.mode === 0 ? w === 0 : null, head: n === 'You' ? 'You win!' : n === 'CPU' ? 'The CPU wins' : n + ' wins!', rows: [0, 1].map(t => ({ name: this.names[t], col: TEAMS[t].col, score: M.score[t] })), foot: `Balls potted ${S.pots.join('–')} from ${S.shots.join('–')} shots, best run ${S.best.join('–')}, fouls ${S.fouls.join('–')}. ${this.mode === 1 ? '' : 'CPU: ' + LEVELS[M.level].name + '.'}` }; },
 };
 addEventListener('contextmenu', e => { if (e.target.id === 'game') e.preventDefault(); });
-boot({ Match, LEVELS, STEP, Pic, px, unpx, View2 });
+boot({ Match, LEVELS, STEP, Cam, px, unpx, View2 });

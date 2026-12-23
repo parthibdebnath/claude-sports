@@ -8,7 +8,12 @@ const VMAX = 6.2;
 const POCK = [[-L - 0.012, -B - 0.012], [0, -B - 0.036], [L + 0.012, -B - 0.012], [-L - 0.012, B + 0.012], [0, B + 0.036], [L + 0.012, B + 0.012]], PR = [0.064, 0.056, 0.064, 0.064, 0.056, 0.064];
 const JAWS = []; for (const s of [-1, 1]) for (const [x, y] of [[-L + CM, B], [-SM, B], [SM, B], [L - CM, B]]) JAWS.push([x, y * s]); for (const s of [-1, 1]) for (const y of [-B + CM, B - CM]) JAWS.push([s * L, y]);
 // aim: spread of the angle in radians, pow: of the power. look: shots tried before choosing. next: does it plan the following shot
-const LEVELS = [{ name: 'Easy', aim: 0.034, pow: 0.18, look: 4, next: 0 }, { name: 'Medium', aim: 0.0095, pow: 0.09, look: 12, next: 0.4 }, { name: 'Hard', aim: 0.0042, pow: 0.05, look: 26, next: 1 }];
+const LEVELS = [{ name: 'Easy', aim: 0.034, pow: 0.18, look: 4, next: 0 }, { name: 'Medium', aim: 0.0095, pow: 0.09, look: 12, next: 0.4 }, { name: 'Hard', aim: 0.0042, pow: 0.05, look: 26, next: 1 }, { name: 'Expert', aim: 0.0022, pow: 0.03, look: 44, next: 1.2 }];
+// the players walk round the table on a rectangle outside it. s: how far along it from the corner (-WX, -WY)
+const WX = L + 0.52, WY = B + 0.52, ROUND = 4 * (WX + WY), WALK = 1.7;
+function rimAt(s, o) { s = (s % ROUND + ROUND) % ROUND; const a = 2 * WX, b = 2 * WY; if (s < a) { o.x = s - WX; o.y = -WY; o.hx = 1; o.hy = 0; } else if ((s -= a) < b) { o.x = WX; o.y = s - WY; o.hx = 0; o.hy = 1; } else if ((s -= b) < a) { o.x = WX - s; o.y = WY; o.hx = -1; o.hy = 0; } else { s -= a; o.x = -WX; o.y = WY - s; o.hx = 0; o.hy = -1; } if (o.v < 0) { o.hx = -o.hx; o.hy = -o.hy; } }
+function rimFrom(x, y, u, v) { const tx = u > 0 ? (WX - x) / u : u < 0 ? (-WX - x) / u : 1e9, ty = v > 0 ? (WY - y) / v : v < 0 ? (-WY - y) / v : 1e9; if (tx < ty) { const q = y + v * tx; return u > 0 ? 2 * WX + q + WY : 4 * WX + 2 * WY + WY - q; } const q = x + u * ty; return v < 0 ? q + WX : 2 * WX + 2 * WY + WX - q; }
+const rimGap = (a, b) => { let d = (b - a) % ROUND; if (d > ROUND / 2) d -= ROUND; if (d < -ROUND / 2) d += ROUND; return d; };
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const powV = p => 0.35 + (VMAX - 0.35) * Math.pow(p, 1.5);
 
@@ -56,7 +61,7 @@ class Match {
   // o: { people: how many of the two are people (0, 1, 2), level, levels, nine: 9-ball, to: frames to win, seed, assist }
   constructor(o) {
     this.o = o; this.nine = !!o.nine; this.level = o.level || 0; this.levels = o.levels || [this.level, this.level]; this.rnd = rng(o.seed || 1); this.ev = []; this.people = [o.people > 0, o.people > 1]; this.to = o.to || 1; this.score = [0, 0]; this.t = 0; this.winner = -1; this.stats = { shots: [0, 0], pots: [0, 0], fouls: [0, 0], best: [0, 0] };
-    this.ctl = o.people ? [{ team: 0, n: 1, in: typeof newIn === 'function' ? newIn() : { x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false } }] : []; this.T = new Table(this.nine ? 10 : 16); this.T.ev = this.ev; this.S = new Table(this.T.n); this.hit = { t: 0, ball: -1, x: 0, y: 0, nx: 0, ny: 0, cx: 0, cy: 0, cut: 0 }; this.breaker = this.rnd() < 0.5 ? 0 : 1; this.rack();
+    this.ctl = o.people ? [{ team: 0, n: 1, in: typeof newIn === 'function' ? newIn() : { x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false } }] : []; this.T = new Table(this.nine ? 10 : 16); this.T.ev = this.ev; this.S = new Table(this.T.n); this.hit = { t: 0, ball: -1, x: 0, y: 0, nx: 0, ny: 0, cx: 0, cy: 0, cut: 0 }; this.breaker = this.rnd() < 0.5 ? 0 : 1; this.pl = [0, 1].map(t => ({ s: t ? ROUND * 0.62 : ROUND * 0.9, v: 0, to: 0, x: 0, y: 0, hx: 1, hy: 0 })); this.rack();
   }
   gauss() { return (this.rnd() + this.rnd() + this.rnd() + this.rnd() - 2) * 1.73; }
   emit(k, o) { this.ev.push(Object.assign({ k }, o)); }
@@ -75,6 +80,11 @@ class Match {
   // start by pointing at the nearest ball one may hit
   aimAt() { const T = this.T; let b = -1, bd = 9; for (let i = 1; i < T.n; i++) if (T.on[i] && this.legal(this.turn, i)) { const d = Math.hypot(T.x[i] - T.x[0], T.y[i] - T.y[0]) + (T.clear(T.x[0], T.y[0], T.x[i], T.y[i], 0, i) ? 0 : 3); if (d < bd) { bd = d; b = i; } } this.a = b > 0 ? Math.atan2(T.y[b] - T.y[0], T.x[b] - T.x[0]) : 0; this.va = 0; }
   human() { return this.people[this.turn]; }
+  // whoever shoots goes to stand behind the cue ball, the other one keeps out of the way
+  walk() {
+    const T = this.T, A = this.pl[this.turn], O = this.pl[1 - this.turn], a = this.plan && this.plan.go != null ? this.plan.go : this.a; if ((this.phase === 'aim' || this.phase === 'place') && T.on[0]) A.to = rimFrom(T.x[0], T.y[0], -Math.cos(a), -Math.sin(a)); const g = rimGap(A.to, O.to); if (Math.abs(g) < 1.15) O.to = A.to + (g < 0 ? -1.5 : 1.5);
+    for (const P of this.pl) { const d = rimGap(P.s, P.to), w = clamp(d * 3.2, -WALK, WALK); P.v += clamp(w - P.v, -5 * STEP, 5 * STEP); if (Math.abs(d) < 0.02 && Math.abs(P.v) < 0.1) P.v = 0; P.s += P.v * STEP; rimAt(P.s, P); }
+  }
   // ---------- people
   control(c) {
     const I = c.in, T = this.T; if (this.phase === 'place') { const x = T.x[0] + I.x * 0.7 * STEP, y = T.y[0] + I.y * 0.7 * STEP; this.moveCue(x, y); if (I.ap && !this.placing) { this.phase = 'aim'; this.pt = 0; this.charge = -1; this.aimAt(); this.emit('set'); } return; }
@@ -85,7 +95,7 @@ class Match {
   shoot(a, p, spin) { this.T.strike(a, p, spin); this.stats.shots[this.turn]++; this.phase = 'roll'; this.pt = 0; this.charge = -1; this.shotP = p; this.emit('cue', { v: p, x: this.T.x[0], y: this.T.y[0] }); }
   // ---------- one step
   tick() {
-    this.t += STEP; this.pt += STEP; if (this.phase === 'over') return; const T = this.T;
+    this.t += STEP; this.pt += STEP; this.walk(); if (this.phase === 'over') return; const T = this.T;
     if (this.phase === 'roll') { for (let i = 0; i < SUB; i++) T.sub(); if (this.pt > 0.2 && !T.moving() || this.pt > 25) { T.vx.fill(0); T.vy.fill(0); T.sx.fill(0); T.sy.fill(0); this.judge(); } return; }
     if (this.phase === 'won') { if (this.pt > 2.4) { if (this.score[this.last] >= this.to) { this.phase = 'over'; this.winner = this.last; this.emit('over'); } else { this.breaker = 1 - this.breaker; this.rack(); this.emit('rack'); } } return; }
     if (this.human()) { if (this.ctl[0]) this.control(this.ctl[0]); } else this.cpu();
@@ -116,6 +126,7 @@ class Match {
         for (let n = 0, m = Math.max(4, V.look * 0.6); n < m; n++) { const own = []; for (let i = 1; i < T.n; i++) if (T.on[i] && this.legal(this.turn, i)) own.push(i); const i = own[this.rnd() * own.length | 0]; if (!i) break; let x = T.x[i], y = T.y[i]; if (n & 1) { const s = this.rnd() < 0.5 ? 1 : -1; if (this.rnd() < 0.5) y = s * 2 * (B - R) - y; else x = s * 2 * (L - R) - x; } P.list.push({ a: Math.atan2(y - T.y[0], x - T.x[0]) + (this.rnd() - 0.5) * 0.08, p: 0.35 + this.rnd() * 0.35, s: 0, w: 0 }); } } return; }
     const P = this.plan; if (P.n < P.list.length) { const s = P.list[P.n++], v = this.value(s, V); if (v > P.bs) { P.bs = v; P.best = s; } return; }
     const s = P.best || { a: this.a, p: 0.4, s: 0 }; if (P.go == null) { P.go = s.a + this.gauss() * V.aim; P.t = 0; P.a0 = this.a; let d = P.go - P.a0; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; P.d = d; P.p = clamp(s.p * (1 + this.gauss() * V.pow), 0.05, 1); this.spin = s.s; }
+    if (P.t < 0.7 && Math.abs(rimGap(this.pl[this.turn].s, this.pl[this.turn].to)) > 0.25 && P.t > 0.45) return;   // turns the cue while walking up, shoots only once it is there
     P.t += STEP; const u = Math.min(1, P.t / 0.7); this.a = P.a0 + P.d * (1 - (1 - u) ** 3); if (P.t > 0.8) { this.pow = Math.min(P.p, (P.t - 0.8) / 0.5 * P.p); this.charge = this.pow; } if (P.t > 1.4) { this.charge = -1; this.shoot(P.go, P.p, s.s); }
   }
   // what a shot does on a copy of the table, in points
