@@ -261,6 +261,7 @@ const CPU_LEVELS = [
   { name: 'Easy', aim: 0.075, pow: 0.18 },
   { name: 'Medium', aim: 0.04, pow: 0.12 },
   { name: 'Hard', aim: 0.02, pow: 0.06 },
+  { name: 'Expert', aim: 0.006, pow: 0.02 },
 ];
 const POWERS = [0.1, 0.17, 0.25, 0.35, 0.47, 0.6, 0.78, 1.0];
 const ROB = [[0.006, 0], [-0.006, 0], [0, 0.04], [0, -0.04]];

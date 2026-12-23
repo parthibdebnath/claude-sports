@@ -208,11 +208,6 @@ const FOES = [
 // at: where the right hand is. from: where it was when it set out. want: what it does (rest, chin, or the piece it moves)
 const Foe = { f: null, i: -1, at: [0, 0, 0], from: [0, 0, 0], left: [0.2, 0.3, TZ + 0.05], anim: null, t: 0, calm: 0, look: [0, 0], next: 0 };
 const REST = [-0.17, 0.42, TZ + 0.045], REST_L = [0.17, 0.42, TZ + 0.045], SIT = [0.12, 0, 0, 0.1, 0.1, -0.1, 0.1, 0.1, -0.1, 0.3, 0.2, 1.2, -0.2, 0.3, 0.2, 1.2, -0.2, 1, 0, 0], ease3 = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
-// an arm from the shoulder joint i to a place, the elbow out and down
-function reach(J, i, T, out, back = 0.25) {
-  const a = i * 3, dx = T[0] - J[a], dy = T[1] - J[a + 1], dz = T[2] - J[a + 2], d = Math.hypot(dx, dy, dz) || 1, U = 0.3, F = 0.29, k = Math.max(1, d / (U + F) * 1.001), u = U * k, f = F * k, x = (u * u - f * f + d * d) / (2 * d), h = Math.sqrt(Math.max(0, u * u - x * x)); let ex = out, ey = back, ez = -0.85; const q = (ex * dx + ey * dy + ez * dz) / (d * d); ex -= dx * q; ey -= dy * q; ez -= dz * q; const l = Math.hypot(ex, ey, ez) || 1;
-  J[a + 3] = J[a] + dx / d * x + ex / l * h; J[a + 4] = J[a + 1] + dy / d * x + ey / l * h; J[a + 5] = J[a + 2] + dz / d * x + ez / l * h; J[a + 6] = T[0]; J[a + 7] = T[1]; J[a + 8] = T[2];
-}
 // who: 0 to 3 the CPU players, -1 an empty chair. an: the move being made by the other side, or null. mood as in people.js
 function drawFoe(G, who, an, dt, mood) {
   const F = Foe; if (who < 0) { F.i = -1; return; }
@@ -229,7 +224,7 @@ function drawFoe(G, who, an, dt, mood) {
   F.pose[0] += (lean - F.pose[0]) * (dt ? 1 : 0); f.mood = mood; f.calm = F.calm; f.x = 0; f.y = SEAT; f.z = -0.42; f.nod = -0.32 + (F.look[1] < -1 ? 0.3 : 0); f.ex = F.look[0]; f.ey = F.look[1]; Art.solve(f, dt, an ? 7 : 4);
   const J = f.J; for (let n = 0; n < 2; n++) { const o = n * 9, t = (14 + n) * 3; J[o + 3] = J[o] * 1.15; J[o + 4] = J[o + 1] - 0.4; J[o + 5] = J[o + 2] - 0.01; J[o + 6] = J[o + 3]; J[o + 7] = J[o + 4] + 0.04; J[o + 8] = 0.09; J[t] = J[o + 6]; J[t + 1] = J[o + 7] - 0.13; J[t + 2] = 0.03; }
   if (!an) { if (chin) T = [J[39] - 0.035, J[40] - 0.13, J[41] - 0.15]; const k = 1 - Math.exp(-dt * e); for (let i = 0; i < 3; i++) F.at[i] += (T[i] - F.at[i]) * k; }
-  reach(J, 9, F.at, chin ? -0.45 : -0.7, chin ? 0.6 : 0.25); reach(J, 6, REST_L, 0.7); Cast.draw(f);
+  Cast.reach(J, 9, F.at, chin ? -0.45 : -0.7, chin ? 0.6 : 0.25, -0.85); Cast.reach(J, 6, REST_L, 0.7, 0.25, -0.85); Cast.draw(f);
 }
 // ---------- a frame
 // a piece moved by hand: reached for, carried from CARRY[0] to CARRY[1] of the time, let go. One moved from this side of the table glides all the time

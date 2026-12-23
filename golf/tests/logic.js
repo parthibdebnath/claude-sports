@@ -144,7 +144,7 @@ const N = +process.argv[2] || 6;
 
   // ---------- CPU levels: N rounds of every hole per level, played by the real physics. The best level must hole out within the limit every time
   const avgs = [];
-  for (let level = 0; level < 3; level++) {
+  for (let level = 0; level < 4; level++) {
     const r = await pg.evaluate(({ level, n }) => {
       const g = window.__golf, per = g.COURSE.map(() => 0), fails = [];
       for (const h of g.COURSE) for (let s = 0; s < n; s++) {
@@ -163,17 +163,17 @@ const N = +process.argv[2] || 6;
     }, { level, n: N });
     const total = r.per.reduce((s, v) => s + v, 0); avgs.push(total);
     console.log(`${r.name}: ${total.toFixed(1)} strokes a round (par ${sc.pars.reduce((s, v) => s + v, 0)}), per hole ${r.per.map(v => v.toFixed(1)).join(' ')}, picked up ${r.fails.length} times`);
-    if (level === 2) {
-      ok(r.fails.length === 0, `Hard holes out within the stroke limit on every hole in ${N} rounds, failures: ${[...new Set(r.fails)]}`);
-      r.per.forEach((v, i) => ok(v <= sc.pars[i] + 3, `Hard averages ${v.toFixed(1)} on hole ${i + 1} (par ${sc.pars[i]})`));
+    if (level >= 2) {
+      ok(r.fails.length === 0, `${r.name} holes out within the stroke limit on every hole in ${N} rounds, failures: ${[...new Set(r.fails)]}`);
+      r.per.forEach((v, i) => ok(v <= sc.pars[i] + 3, `${r.name} averages ${v.toFixed(1)} on hole ${i + 1} (par ${sc.pars[i]})`));
     }
   }
-  ok(avgs[0] > avgs[1] + 0.2 && avgs[1] > avgs[2] + 0.1, 'CPU levels rank in order (strokes per round): Easy ' + avgs[0].toFixed(1) + ', Medium ' + avgs[1].toFixed(1) + ', Hard ' + avgs[2].toFixed(1));
+  ok(avgs[0] > avgs[1] + 0.2 && avgs[1] > avgs[2] + 0.1 && avgs[2] > avgs[3] + 0.1, 'CPU levels rank in order (strokes per round): Easy ' + avgs[0].toFixed(1) + ', Medium ' + avgs[1].toFixed(1) + ', Hard ' + avgs[2].toFixed(1) + ', Expert ' + avgs[3].toFixed(1));
 
   // ---------- a whole round of four CPU players through the real game flow
   const full = await pg.evaluate(() => {
     const g = window.__golf, G = g.Game; G.fast = true; g.UI.show(null);
-    G.start([{ k: 1, i: 0 }, { k: 2, i: 1 }, { k: 3, i: 2 }, { k: 3, i: 3 }]);
+    G.start([{ k: 1, i: 0 }, { k: 2, i: 1 }, { k: 3, i: 2 }, { k: 5, i: 3 }]);
     let n = 0; while (G.phase !== 'over' && n++ < 400000) G.update(1 / 60);
     const out = { phase: G.phase, cards: G.players.map(p => p.card.slice()), lims: g.HOLES.map(h => g.strokeLimit(h.par)) };
     G.idle(); G.fast = false; return out;

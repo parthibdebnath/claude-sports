@@ -101,5 +101,10 @@ const Cast = (() => {
     for (const [x, y, z, a] of list) { const s = k * (.92 + r() * .16); X.at(x, y, z).rz(a + (r() - .5) * .3).sc(s); base.set(X.m); const m = Float32Array.from(base); (r() < .4 ? A : B).push([m, cols[r() * cols.length | 0]]); C.push([m, skins[r() * skins.length | 0]]); D.push([m, hairs[r() * hairs.length | 0]]); }
     const out = []; if (A.length) out.push(S.still(CM.a, CM.m, A)); if (B.length) out.push(S.still(CM.b, CM.m, B)); out.push(S.still(CM.hd2, CM.s, C), S.still(CM.hr2, CM.m, D)); return out;
   }
-  return { draw, ready, crowd, frame, get mats() { if (!M) build(); return M.K; }, get parts() { if (!M) build(); return M; }, R };
+  // bends the arm of shoulder joint i (6 left, 9 right) so that the hand is at T. (ex, ey, ez): where the elbow points. After Art.solve, before draw. s: the size of the person
+  function reach(J, i, T, ex, ey, ez, s = 1) {
+    const a = i * 3, dx = T[0] - J[a], dy = T[1] - J[a + 1], dz = T[2] - J[a + 2], d = Math.hypot(dx, dy, dz) || 1, U = .3 * s, F = .29 * s, k = Math.max(1, d / (U + F) * 1.001), u = U * k, f = F * k, x = (u * u - f * f + d * d) / (2 * d), h = Math.sqrt(Math.max(0, u * u - x * x)), q = (ex * dx + ey * dy + ez * dz) / (d * d); ex -= dx * q; ey -= dy * q; ez -= dz * q; const l = Math.hypot(ex, ey, ez) || 1;
+    J[a + 3] = J[a] + dx / d * x + ex / l * h; J[a + 4] = J[a + 1] + dy / d * x + ey / l * h; J[a + 5] = J[a + 2] + dz / d * x + ez / l * h; J[a + 6] = T[0]; J[a + 7] = T[1]; J[a + 8] = T[2];
+  }
+  return { draw, ready, crowd, frame, reach, get mats() { if (!M) build(); return M.K; }, get parts() { if (!M) build(); return M; }, R };
 })();

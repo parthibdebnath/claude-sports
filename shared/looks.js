@@ -10,7 +10,7 @@ const NEON = { bloom: 1.05, thr: 0.62, relief: 0.8, lo: [0.9, 0.84, 1.16], sat: 
 module.exports = {
   'sevens-rush': { ...OUT, c: ['#fff27a', '#ff7a3a'] }, bowling: { ...NEON, bloom: 0.85, gloss: [0.42, 1, 0.34, 0.05], c: ['#ffe08a', '#ff5a3a'] },
   courts: { ...OUT, c: ['#ffe14a', '#ff4a8a'] }, tennis: { cloud: 0.24, cell: 0.85, wind: 0.09, c: ['#f4ff6a', '#4ac83a'] }, badminton: { ...HALL, cloud: 0, beam: [0.26, 0.2, 0.05, 0.13], lamp: [4, 1, 0.1, 1.5], c: ['#ffd0f0', '#ff4a8a'] },
-  golf: { ...OUT, cloud: 0.24, cell: 0.7, wind: 0.07, c: ['#e8ffb0', '#2ad07a'] }, racing: { ...OUT, cloud: 0.36, cell: 0.8, wind: 0.09, c: ['#ffd23f', '#ff4a2a'] },
+  golf: { ...OUT, cloud: 0.24, cell: 0.7, wind: 0.07, c: ['#fff6d8', '#ff7fa6'] }, racing: { ...OUT, cloud: 0.36, cell: 0.8, wind: 0.09, c: ['#ffd23f', '#ff4a2a'] },
   airhockey: { ...NEON, thr: 0.9, bloom: 0.8, gloss: [0.1, 0.9, 0.16, 0.05], c: ['#8affff', '#ff3ad0'] }, discgolf: { ...OUT, cloud: 0.26, cell: 0.8, wind: 0.08, leaf: 0.6, dust: 0.45, c: ['#fff6d0', '#ff8a2a'] },
   bumper: { ...NEON, thr: 0.8, bloom: 0.75, c: ['#ffe14a', '#ff3a6a'] }, chess: { win: 0.4, pane: [0.35, 0.5, 0.42, 0.4], dust: 0.4, bloom: 0.35, thr: 0.9, sun: [0.95, 1.1], sunC: [1, 0.8, 0.5], relief: 0.6, vig: 1.0, con: 0.15, c: ['#fff6d8', '#5fc08a'] },
   volleyball: { ...OUT, cloud: 0, glow: 0.42, thr: 0.9, bloom: 0.42, c: ['#ffe14a', '#ff7a4a'] }, icehockey: { ...HALL, ...ICE, c: ['#e0f6ff', '#3a9aff'] },

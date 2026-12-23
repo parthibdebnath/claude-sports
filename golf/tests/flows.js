@@ -53,6 +53,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.keyboard.down('ArrowUp'); await wait(250); await pg.keyboard.up('ArrowUp');
   ok(await pg.evaluate(p => window.__golf.Game.pow > p + 0.03, p0), 'Up raises the power');
   await shot('07_keys_aimed');
+  await pg.keyboard.press('KeyK'); await wait(700); ok(await pg.evaluate(() => window.__golf.View.low === 1), 'K looks from behind the ball'); await shot('07b_behind'); await pg.keyboard.press('KeyK'); await wait(200);
   await pg.keyboard.press('Space');
   await until(pg, () => window.__golf.Game.phase === 'roll', null, 2000, 'the roll');
   ok(await pg.evaluate(() => window.__golf.Game.P.str === 1), 'the stroke is counted');

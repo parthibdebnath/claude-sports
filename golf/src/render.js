@@ -1,234 +1,194 @@
-// render.js: the course (drawn once into an offscreen layer), moving parts, balls, aim guide and HUD. Everything is drawn in code
-// The ground is a flat top-down map (View holds a 2x3 matrix from metres to screen pixels, turned a quarter turn on tall screens), so
-// aiming stays exact. Anything with height is drawn shifted up the page by LIFT per metre, which reads as a three-quarter view.
-// Light comes from the upper right, as in every game of the resort (shared/art.js)
-const LIFT = 0.55, WALL = 0.42, SLAB = 0.75;   // wall height above the turf and how far the course stands above the garden, metres
+// render.js: a sherbet garden on the 3D stage. All nine holes stand together in one park of clipped pastel trees, each with a giant toy beside it, and the camera
+// flies from one to the next. The game's x runs right and y down the page: hole i stands at AT[i], and at(x, y) turns a place on it into stage metres (y away)
+let cv, ctx, W = 0, H = 0, DPR = 1, S3 = null;
+let PX = 0, PY = 0, WX = 0, WY = 0, AX = 0, AY = 0; // last results of proj(), dirToWorld() and at()
+const FONT = 'Rubik, system-ui, sans-serif', INK = '#4a2a4e', CARD = '#fff7ea', PLUM = '#7a4a8a', PEACH = '#ff9a76', MINT = '#7fd6b0', BUTTER = '#ffd76a';
+const View = { s: 40, rot: false, dirty: true, key: '', low: 0, mv: new Float64Array(26), d: 20, sx: 0, sy: 0 }, Cam = { sh: 0 };
+// kerb, felt light and dark, for each hole
+const LOOK = [['#ff9a86', '#7fcf7a', '#6fc26c'], ['#7cc4ee', '#74cf9a', '#64c08c'], ['#ffd36a', '#8fd07a', '#80c26c'], ['#b79af0', '#7ad0a4', '#69c194'], ['#f1e6da', '#86cc72', '#76be64'], ['#6fd6d0', '#7ccf86', '#6cc078'], ['#ff9ac0', '#78ce92', '#68bf84'], ['#ffb45e', '#88d080', '#78c270'], ['#a98af0', '#7ccc8c', '#6cbd7e']];
+// the holes in rows of three, there and back again
+const AT = COURSE_AT(); function COURSE_AT() { const o = []; for (let i = 0; i < 9; i++) { const r = i / 3 | 0, c = r & 1 ? 2 - i % 3 : i % 3; o.push([(c - 1) * 27, (1 - r) * 21]); } return o; }
+let HI = 0; const mid = h => [(h.bounds[0] + h.bounds[2]) / 2, (h.bounds[1] + h.bounds[3]) / 2];
+function at(x, y, i = HI) { const h = COURSE[i], m = mid(h); AX = AT[i][0] + x - m[0]; AY = AT[i][1] - (y - m[1]); }
+// how high the felt stands. Slopes really slope: the higher the push the steeper, flattened towards the ends of the slope
+function hz(h, x, y) {
+  let z = 0; for (const s of h.terrain) if (s.kind === 3) { const l = Math.hypot(s.ax, s.ay), ux = s.ax / l, uy = s.ay / l, cx = (s.minx + s.maxx) / 2, cy = (s.miny + s.maxy) / 2, side = Math.abs(uy) > Math.abs(ux) ? [x, s.minx, s.maxx] : [y, s.miny, s.maxy], q = 0.7, w = ease3(side[1] - q, side[1] + q, side[0]) * (1 - ease3(side[2] - q, side[2] + q, side[0])); z -= ((x - cx) * ux + (y - cy) * uy) * l * 0.125 * w; }
+  return z;
+}
+const ease3 = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 
-let cv, ctx, W = 0, H = 0, DPR = 1, layer = null, lctx = null;
-let PX = 0, PY = 0, WX = 0, WY = 0; // last results of proj() and unproj() / dirToWorld()
-const View = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, s: 1, key: '', dirty: true, mv: new Float64Array(13) };
+function initView(c) { cv = c; ctx = cv.getContext('2d'); if (Stage.open(cv)) build(); resize(); addEventListener('resize', resize); }
+function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; if (Stage.ready) Stage.resize(); View.key = ''; View.dirty = true; Eye.on = false; }
+function proj(x, y) { at(x, y); Stage.on(AX, AY, hz(COURSE[HI], x, y) + 0.1); PX = SP.x; PY = SP.y; }
+// a stroke of the finger on the screen as a direction on the course, at the ball
+function dirToWorld(dx, dy) { const b = Game.ball; at(b.x, b.y); Stage.on(AX, AY, 0); const x = SP.x, y = SP.y, k = 60 / (Math.hypot(dx, dy) || 1); Stage.ground(x, y, 0); const a = GP.x, c = GP.y; Stage.ground(x + dx * k, Math.max(2, y + dy * k), 0); WX = GP.x - a; WY = -(GP.y - c); }
+const Fx = Object.assign(puffs3(70, 0.03), { grav: 7, puff(x, y, z, r, c, l) { this.burst(x, y, z, 1, 0.5, [c], r, l); } });
 
-function initView(c) {
-  cv = c; ctx = cv.getContext('2d'); layer = document.createElement('canvas'); lctx = layer.getContext('2d');
-  resize(); addEventListener('resize', resize);
-}
-function resize() {
-  const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr;
-  layer.width = cv.width; layer.height = cv.height;
-  View.key = ''; View.dirty = true;
-}
-function proj(x, y) { PX = View.a * x + View.c * y + View.e; PY = View.b * x + View.d * y + View.f; }
-function unproj(sx, sy) {
-  const det = View.a * View.d - View.b * View.c, u = sx - View.e, v = sy - View.f;
-  WX = (View.d * u - View.c * v) / det; WY = (-View.b * u + View.a * v) / det;
-}
-// a screen vector turned into a vector on the course
-function dirToWorld(dx, dy) {
-  const det = View.a * View.d - View.b * View.c;
-  WX = (View.d * dx - View.c * dy) / det; WY = (-View.b * dx + View.a * dy) / det;
-}
-const setWorld = g => g.setTransform(DPR * View.a, DPR * View.b, DPR * View.c, DPR * View.d, DPR * View.e, DPR * View.f);
-// the same map for things at height z
-const setAt = (g, z) => g.setTransform(DPR * View.a, DPR * View.b, DPR * View.c, DPR * View.d, DPR * View.e, DPR * (View.f - z * LIFT * View.s));
-// the ground offset of a shadow cast by something z metres tall (down the page and left), written to SX, SY in world units
-let SX = 0, SY = 0; function cast(z) { dirToWorld(-z * 0.55 * View.s, z * 0.4 * View.s); SX = WX; SY = WY; }
-const setScreen = g => g.setTransform(DPR, 0, 0, DPR, 0, 0);
+// ---------- the park
+function build() {
+  const S = Stage, G = Geo, M = o => S.mat(o), r = Art.rng(31), PI = Math.PI, box = (w, d, h, q = 0.03) => G.box(w, d, h, q); let set = null; const put = (g, m, l) => { const e = Place.still(g, m, l); if (set) set.push(e); return e; };
+  S3 = { sets: [], flags: [], ball: {}, base: {
+    sun: [-0.62, 0.3, 0.72], sunC: '#ffe2b4', sunI: 3.0, soft: 2, sky: '#ffeef4', hor: '#ffe6cc', gnd: '#a8c08a', amb: 0.84, back: '#ffdccc', boxes: [[[-0.5, 0.4, 0.8], 0.5, 0.4, '#fff4e0', 3.4], [[0.8, 0.2, 0.5], 0.5, 0.4, '#ffe0ee', 1.8], [[0, -1, 0.5], 0.8, 0.3, '#e8f4ff', 1.2]],
+    ao: 0.7, aoR: 0.5, aoH: 1.4, bloom: 0.1, vig: 0.16, sat: 1.1, con: 1.04, exp: 0.98, fog: ['#ffe2d2', 46, 190], stars: 0, tilt: 0.35,
+  } }; S.clouds = 0.35;
+  // the lawn, mown in rings, with cream paths from hole to hole and round beds
+  const LW = 150, lawnT = S.tex(2048, 2048, (g, w) => {
+    const k = w / LW, px = (x, y) => [(x + LW / 2) * k, (LW / 2 - y) * k], q = Art.rng(3); g.fillStyle = '#8ccba0'; g.fillRect(0, 0, w, w); for (let i = 60; i > 0; i--) { g.fillStyle = i & 1 ? '#93d2a6' : '#84c498'; g.beginPath(); g.arc(w / 2, w / 2, i * 2.2 * k, 0, TAU); g.fill(); }
+    const path = (a, b) => { g.beginPath(); g.moveTo(...px(AT[a][0], AT[a][1])); g.lineTo(...px(AT[b][0], AT[b][1])); g.stroke(); }; for (const [c, l] of [['#c9b98e', 3.1], ['#f8ecd2', 2.7]]) { g.strokeStyle = c; g.lineWidth = l * k; g.lineCap = g.lineJoin = 'round'; for (let i = 0; i < 8; i++) path(i, i + 1); for (const [a, b] of [[0, 5], [1, 4], [2, 3], [5, 6], [4, 7], [3, 8]]) path(a, b); g.beginPath(); g.rect(...px(-43, 33), 86 * k, 66 * k); g.stroke(); }
+    for (const h of COURSE) { const [X0, Y0] = AT[h.id], [a, b, c, d] = h.bounds, p = px(X0 - (c - a) / 2 - 1.5, Y0 + (d - b) / 2 + 1.5); g.fillStyle = '#c9b98e'; Art_rr(g, p[0] - 2, p[1] - 2, (c - a + 3) * k + 4, (d - b + 3) * k + 4, 1.6 * k); g.fill(); g.fillStyle = '#f8ecd2'; Art_rr(g, p[0], p[1], (c - a + 3) * k, (d - b + 3) * k, 1.5 * k); g.fill(); }
+    for (let i = 0; i < 9000; i++) { g.fillStyle = q() < 0.5 ? 'rgba(255,255,255,.08)' : 'rgba(60,110,60,.07)'; g.fillRect(q() * w, q() * w, 2 + q() * 3, 2 + q() * 3); }
+  }, null, { edge: 1, sharp: 1 }); put(G.move(G.grid(LW, LW, 30, 30), X.at(0, 0, -0.45).copy()), M({ tex: lawnT, rough: 0.95, sheen: 0.4 }));
+  put(G.move(G.disc(400, 40), X.at(0, 0, -0.6).copy()), M({ col: '#84c498', rough: 1 }));
+  const plaster = c => M({ col: c, rough: 0.55, clear: 0.15 }), gloss = c => M({ col: c, rough: 0.22, clear: 0.9 }), any = M({ rough: 0.4, clear: 0.5 }), cream = plaster('#fff3e0'), leaf = M({ rough: 0.85, sheen: 0.6 }), wood = plaster('#c98f5e'), steel = M({ col: '#e8e4ea', metal: 1, rough: 0.25 }), dark = M({ col: '#33203a', rough: 0.9 });
+  // clipped trees in ice cream colours, hedges and beds, kept off the paths. Behind each hole and to its right, where they hide nothing
+  const TONE = ['#8fd6b4', '#ffb3a0', '#f7a8c8', '#ffd98a', '#b8a4ee', '#9fd68a', '#8fd6b4'], balls = [], cones = [], trunks = [], hedge = [], blooms = [], clear = (x, y, m) => { for (const h of COURSE) { const [X0, Y0] = AT[h.id], [a, b, c, d] = h.bounds; if (Math.abs(x - X0) < (c - a) / 2 + m && y - Y0 < (d - b) / 2 + m + 0.4 && y - Y0 > -(d - b) / 2 - m - 3.4) return false; } for (let i = 0; i < 3; i++) if (Math.abs(x - (i - 1) * 27) < m + 0.6 || Math.abs(y - (i - 1) * 21) < m + 0.6) return false; return true; };
+  const tree = (x, y, k) => { const c = TONE[r() * 7 | 0], t = r(); trunks.push([x, y, -0.45, [k, k, k * 1.25]]); if (t < 0.4) balls.push([x, y, 1.45 * k, 1.05 * k, 0, c]); else if (t < 0.7) for (const [z, q] of [[0.95, 0.85], [1.9, 0.62], [2.62, 0.42]]) balls.push([x, y, z * k, q * k, 0, c]); else cones.push([x, y, 0.2 * k, k, 0, c]); };
+  for (let i = 0; i < 1500 && balls.length < 260; i++) { const x = (r() - 0.5) * 112, y = (r() - 0.5) * 90, k = 0.85 + r() * 0.75; if (clear(x, y, 2.1)) tree(x, y, k); } for (let i = 0; i < 130; i++) { const a = i / 130 * TAU, d = 1 + r() * 0.14; balls.push([Math.cos(a) * 60 * d, Math.sin(a) * 50 * d, 1.5, 3.4 + r() * 2.4, 0, TONE[r() * 7 | 0]]); }
+  put(G.ball(26, (x, y, z) => 1 + 0.018 * Math.sin(x * 14 + y * 9) * Math.sin(z * 13)), leaf, balls); put(G.lathe([[0, 0], [0.8, 0.02], [0.86, 0.12], [0.6, 1.2], [0.3, 2.3], [0.05, 3], [0, 3.02]], 26), leaf, cones); put(G.lathe([[0.14, 0], [0.09, 0.5], [0.09, 1.4]], 10), wood, trunks);
+  for (const h of COURSE) { const [X0, Y0] = AT[h.id], [a, b, c, d] = h.bounds, w = (c - a) / 2 + 2.6, e = (d - b) / 2 + 2.5; for (let x = -w + 0.8; x < w; x += 1.05) if (Math.abs(x) > 2) hedge.push([X0 + x, Y0 + e, -0.45, 1, 0, TONE[h.id % 7]]); for (let i = 0; i < 46; i++) { const n = i < 30, x = n ? (r() - 0.5) * 2 * w : w + r() * 0.8, y = n ? e - 0.75 - r() * 0.35 : (r() - 0.5) * 2 * e; if (n ? Math.abs(x) > 2 : Math.abs(y) > 1.8) blooms.push([X0 + x, Y0 + y, -0.36 + r() * 0.18, 0.1 + r() * 0.08, 0, ['#ff7f9e', '#ffffff', '#ffc94f', '#c08af0', '#6fbf6a', '#6fbf6a'][r() * 6 | 0]]); } }
+  put(G.box(1.0, 0.62, 0.72, 0.16), leaf, hedge); put(G.ball(9), M({ rough: 0.6, sheen: 0.4 }), blooms);
+  // strings of lamps over the crossings
+  const post = [], bulb = []; for (const ax of [-13.5, 13.5]) for (const ay of [-10.5, 10.5]) { for (const s of [-1, 1]) for (const t of [-1, 1]) post.push([ax + s * 3, ay + t * 3, -0.45]); for (const s of [-1, 1]) for (let i = 0; i <= 14; i++) { const u = i / 14; bulb.push([ax - 3 + u * 6, ay + s * (-3 + u * 6), 3.1 - Math.sin(u * PI) * 0.7, 0.085]); } } put(G.lathe([[0.12, 0], [0.05, 0.3], [0.045, 3.5], [0.1, 3.55], [0, 3.66]], 10), gloss('#fff3e0'), post); put(G.ball(10), M({ col: '#ffe9a8', flat: 1, glow: 0.7, cast: 0 }), bulb);
 
-// fit the hole between the HUD above and the prompt below, turning it when that makes it bigger
-function layout(h) {
-  const compact = W < 700, top = compact ? 84 : 58, bot = compact ? 90 : 60, side = 14, [x0, y0, x1, y1] = h.bounds;
-  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, aw = W - side * 2, ah = Math.max(60, H - top - bot);
-  const s0 = Math.min(aw / bw, ah / bh), s1 = Math.min(aw / bh, ah / bw), rot = s1 > s0 * 1.0001;
-  const s = Math.min(rot ? s1 : s0, 70), cx = side + aw / 2, cy = top + ah / 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-  View.s = s;
-  if (!rot) { View.a = s; View.b = 0; View.c = 0; View.d = s; View.e = cx - mx * s; View.f = cy - my * s; }
-  else { View.a = 0; View.b = s; View.c = -s; View.d = 0; View.e = cx + my * s; View.f = cy - mx * s; }
-  View.mv = new Float64Array(Math.max(1, h.nr) * 13);
-  View.key = h.id + '|' + W + '|' + H;
-}
-
-// ---------- the static layer: backdrop, fairway, walls, hazards, tee, cup and flag
-function polyPath(g, P) { g.beginPath(); addPoly(g, P); }
-function addPoly(g, P) { P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
-// a solid shape: its sides from height z0 to z1, then its top. path(g) traces it on the ground
-function solid(g, path, z0, z1, side, top, lw) {
-  const n = Math.max(1, Math.ceil((z1 - z0) * LIFT * View.s * DPR)); g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = side; if (lw) g.lineWidth = lw;
-  for (let i = 0; i < n; i++) { setAt(g, z0 + (z1 - z0) * i / n); path(g); if (lw) g.stroke(); else g.fill(); }
-  setAt(g, z1); path(g); g.fillStyle = g.strokeStyle = top; if (lw) g.stroke(); else g.fill(); setWorld(g);
-}
-const THEMES = [   // lawn, two trees, flowers: the garden changes from hole to hole
-  { lawn: '#5f9a4a', t: ['#4f9a48', '#6fae4a'], f: ['#ff8fb1', '#ffd23f', '#fffaf0'] },
-  { lawn: '#6a9a48', t: ['#e88aa8', '#5aa050'], f: ['#ffd9e6', '#ff6a8a', '#ffffff'] },
-  { lawn: '#7f9a45', t: ['#e0803a', '#c9a13a'], f: ['#ff6a3d', '#ffd23f', '#fff1d6'] },
-];
-function garden(g, h, r) {
-  const T = THEMES[h.id % 3], s = clamp(Math.min(W, H) / 9, 44, 96), n1 = Art.noise(4 + h.id), n2 = Art.noise(9), [x0, y0, x1, y1] = h.bounds;
-  setScreen(g); g.fillStyle = Art.grad(g, 0, H, W, 0, Art.shade(T.lawn, -0.42), Art.shade(T.lawn, -0.08), Art.shade(T.lawn, 0.14)); g.fillRect(0, 0, W, H);
-  Art.grain(g, 0, 0, W, H, 2.5, (x, y) => (n1(x / 90, y / 70) - 0.5) * 0.8 + (n2(x / 5, y / 9) - 0.5) * 0.6, '#f5ee9c', '#143048', 0.3);
-  // the footprint of the course on the screen, so nothing grows through it
-  let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { proj(x, y); ax = Math.min(ax, PX); ay = Math.min(ay, PY); bx = Math.max(bx, PX); by = Math.max(by, PY); }
-  // a stepping-stone path wandering past the course
-  const py = by + s * 0.85 < H - 6 ? by + s * 0.85 : ay - s * 0.75, sand = q => { g.strokeStyle = q ? '#d8bd8a' : 'rgba(50,24,60,.25)'; g.lineWidth = s * (q ? 0.42 : 0.5); g.lineCap = 'round'; g.beginPath(); for (let x = -20; x <= W + 20; x += 20) g.lineTo(x, py + Math.sin(x / 130 + h.id) * s * 0.14 + (q ? 0 : 2)); g.stroke(); }; sand(0); sand(1);
-  for (let x = r() * 20; x < W; x += s * 0.42) { const y = py + Math.sin(x / 130 + h.id) * s * 0.14, w = s * (0.13 + r() * 0.03); g.fillStyle = 'rgba(60,30,60,.35)'; g.beginPath(); g.ellipse(x - 1.5, y + 2, w, w * 0.62, 0, 0, TAU); g.fill(); g.fillStyle = Art.shade('#b9ab9c', (r() - 0.4) * 0.3); g.beginPath(); g.ellipse(x, y, w, w * 0.62, 0, 0, TAU); g.fill(); }
-  // tufts and flowers, then bushes, trees and lanterns from the back of the garden to the front
-  const free = (x, y, m) => (x < ax - m || x > bx + m || y < ay - m * 0.7 || y > by + m * 0.9);
-  for (let i = 0; i < W * H / 2600; i++) { const x = r() * W, y = r() * H; if (!free(x, y, 26) || Math.abs(y - py) < s * 0.35) continue; if (r() < 0.6) { g.strokeStyle = Art.shade(T.lawn, r() < 0.5 ? 0.3 : -0.3); g.lineWidth = 1.2; g.beginPath(); for (const d of [-3, 0, 3]) { g.moveTo(x, y); g.lineTo(x + d, y - 5 - r() * 3); } g.stroke(); } else { const c = T.f[r() * 3 | 0]; for (let k = 0; k < 4; k++) { const fx = x + (r() - 0.5) * 18, fy = y + (r() - 0.5) * 12; g.fillStyle = 'rgba(40,20,60,.3)'; g.fillRect(fx - 2, fy + 1, 3, 2); g.fillStyle = c; g.beginPath(); g.arc(fx, fy, 2, 0, TAU); g.fill(); } } }
-  const it = []; for (let i = 0; i < 420 && it.length < 60; i++) { const x = r() * W, y = r() * (H + s * 0.6), k = r(), m = k < 0.5 ? s * 0.65 : s * 0.4, tall = k < 0.5 ? s * (1 + r() * 0.5) : s * 0.4; if (!free(x, y, m) || (y > by && y - tall * 0.95 < by + 14 && x > ax - m && x < bx + m) || Math.abs(y - py) < s * 0.3 || it.some(q => Math.hypot(q[0] - x, (q[1] - y) * 1.5) < m * 0.95)) continue; it.push([x, y, k, tall]); }
-  it.sort((p, q) => p[1] - q[1]);
-  for (const [x, y, k, t] of it) {
-    g.fillStyle = 'rgba(30,12,56,.34)'; g.beginPath(); g.ellipse(x - t * 0.22, y + t * 0.05, t * 0.42, t * 0.14, -0.15, 0, TAU); g.fill();
-    if (k < 0.5) Art.tree(g, x, y, t, T.t[k < 0.25 ? 0 : 1], r);
-    else if (k < 0.9) { const c = k < 0.7 ? '#4b8c46' : '#5f9e4e'; for (const [o, l, q] of [[0, -0.4, 1], [0.12, 0, 0.85], [0.3, 0.28, 0.5]]) for (const d of [-0.32, 0, 0.32]) { g.fillStyle = Art.shade(c, l); g.beginPath(); g.arc(x + (d + o * 0.4) * t, y - t * (0.28 + (d ? 0 : 0.14) + o * 0.4), t * 0.3 * q, 0, TAU); g.fill(); } if (k > 0.75) for (let i = 0; i < 6; i++) { g.fillStyle = T.f[i % 3]; g.beginPath(); g.arc(x + (r() - 0.5) * t * 0.9, y - t * (0.15 + r() * 0.5), 2.4, 0, TAU); g.fill(); } }
-    else { g.fillStyle = '#8d8798'; g.fillRect(x - t * 0.1, y - t * 0.7, t * 0.2, t * 0.7); g.fillStyle = '#c9c2cf'; g.fillRect(x + t * 0.01, y - t * 0.7, t * 0.09, t * 0.7); Art.glow(g, x, y - t * 0.92, t * 1.3, '#ffd98a', 0.4); g.fillStyle = '#ffe9a8'; g.fillRect(x - t * 0.17, y - t * 1.06, t * 0.34, t * 0.34); g.fillStyle = '#6f687d'; g.beginPath(); g.moveTo(x - t * 0.36, y - t * 1.04); g.lineTo(x, y - t * 1.38); g.lineTo(x + t * 0.36, y - t * 1.04); g.fill(); g.fillRect(x - t * 0.24, y - t * 0.74, t * 0.48, t * 0.08); }
+  // ---------- the holes
+  const ring = P => { const m = P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0); return m > 0 ? P : [...P].reverse(); }, onto = (i, P) => ring(P.map(([x, y]) => { at(x, y, i); return [AX, AY]; }));
+  const arrows = (g, z, k) => { const cx = (z.minx + z.maxx) / 2, a = Math.atan2(z.ay, z.ax); g.fillStyle = 'rgba(255,255,255,.5)'; for (let x = z.minx + 0.9; x < z.maxx - 0.4; x += 1.4) for (let y = z.miny + 0.9; y < z.maxy - 0.4; y += 1.3) { g.save(); g.translate(x * k, y * k); g.rotate(a); g.beginPath(); g.moveTo(0.22 * k, 0); g.lineTo(-0.1 * k, 0.26 * k); g.lineTo(-0.02 * k, 0); g.lineTo(-0.1 * k, -0.26 * k); g.fill(); g.restore(); } void cx; };
+  const sandM = M({ rough: 0.95, bump: 0.02, tex: S.tex(512, 512, (g, w) => { g.fillStyle = '#ffe6b4'; g.fillRect(0, 0, w, w); const q = Art.rng(2); for (let i = 0; i < 9000; i++) { g.fillStyle = q() < 0.5 ? 'rgba(200,150,90,.3)' : 'rgba(255,250,230,.5)'; g.fillRect(q() * w, q() * w, 2, 2); } g.strokeStyle = 'rgba(214,168,104,.5)'; g.lineWidth = 5; for (let y = 16; y < w; y += 32) { g.beginPath(); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x / w * TAU * 2) * 7); g.stroke(); } }) }); sandM.tile = sandM.tileY = 0.4; const waterM = M({ col: '#4fc4dc', rough: 0.05, clear: 1, water: 1, mirror: 0.3 });
+  S3.kerb = M({ rough: 0.3, clear: 0.75 }); const kerbs = [], KH = 0.32;
+  for (const h of COURSE) {
+    set = []; const i = h.id, L = LOOK[i], [x0, y0, x1, y1] = h.bounds, w = x1 - x0, d = y1 - y0, k = Math.min(64, 1000 / w), tilt = h.terrain.some(z => z.kind === 3), P = onto(i, h.def.poly); at(x0, y1, i); const LX = AX, LY = AY;
+    const T = S.tex(Math.round(w * k), Math.round(d * k), g => {
+      const q = Art.rng(i + 5); g.fillStyle = L[1]; g.fillRect(0, 0, w * k, d * k); g.save(); g.translate(-x0 * k, -y0 * k); g.fillStyle = L[2]; for (let x = Math.floor(x0); x < x1; x++) for (let y = Math.floor(y0); y < y1; y++) if ((x + y) & 1) g.fillRect(x * k, y * k, k, k);
+      for (const z of h.terrain) if (z.kind === 3) arrows(g, z, k); const c = (x, y, R_, col) => { g.fillStyle = col; g.beginPath(); g.arc(x * k, y * k, R_ * k, 0, TAU); g.fill(); };
+      for (const m of h.def.movers || []) if (m.k === 'spin') { g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 0.07 * k; g.setLineDash([0.3 * k, 0.24 * k]); g.beginPath(); g.arc(m.c[0] * k, m.c[1] * k, m.len / 2 * k, 0, TAU); g.stroke(); g.setLineDash([]); c(m.c[0], m.c[1], 0.62, '#fff3e0'); } else { g.fillStyle = '#b98a5e'; for (let y = m.a[1] - m.h / 2; y < m.b[1] + m.h / 2; y += 0.42) g.fillRect((m.a[0] - 0.42) * k, y * k, 0.84 * k, 0.16 * k); g.fillStyle = '#8a8894'; for (const s of [-0.2, 0.2]) g.fillRect((m.a[0] + s - 0.03) * k, (m.a[1] - m.h / 2) * k, 0.06 * k, (m.b[1] - m.a[1] + m.h) * k); }
+      { const [tx, ty] = h.tee; g.fillStyle = '#fff7ea'; Art_rr(g, (tx - 0.75) * k, (ty - 0.75) * k, 1.5 * k, 1.5 * k, 0.22 * k); g.fill(); g.fillStyle = L[0]; Art_rr(g, (tx - 0.64) * k, (ty - 0.64) * k, 1.28 * k, 1.28 * k, 0.16 * k); g.fill(); } c(h.cx, h.cy, 0.95, 'rgba(255,255,255,.2)'); c(h.cx, h.cy, CUP + 0.08, '#fffaf0');
+      if (h.def.bridge) { const [a, b, e, f] = h.def.bridge; for (let x = a; x < e; x += 0.4) { g.fillStyle = Art.mix('#d8a06a', '#ecc08c', q()); g.fillRect(x * k, b * k, 0.37 * k, (f - b) * k); g.fillStyle = 'rgba(110,60,30,.5)'; g.fillRect((x + 0.37) * k, b * k, 0.03 * k, (f - b) * k); } } g.restore();
+      for (let n = 0; n < 7000; n++) { g.fillStyle = q() < 0.5 ? 'rgba(255,255,255,.1)' : 'rgba(20,80,40,.1)'; g.fillRect(q() * w * k, q() * d * k, 1.5, 3); }
+    }, null, { edge: 1, sharp: 1 }), felt = M({ tex: T, rough: 0.95, sheen: 0.55 });
+    { const g = tilt ? G.grid(w, d, 60, 26, (x, y) => hz(h, x + (x0 + x1) / 2, (y0 + y1) / 2 - y)) : G.poly(P, 0); for (let n = 0; n < g.p.length / 3; n++) { if (tilt) { g.p[n * 3] += LX + w / 2; g.p[n * 3 + 1] += LY + d / 2; } g.u[n * 2] = (g.p[n * 3] - LX) / w; g.u[n * 2 + 1] = (g.p[n * 3 + 1] - LY) / d; } put(g, felt); }
+    const kh = tilt ? 0.46 : KH; kerbs.push([G.sweep(P, [[0.3, -0.5], [0.3, kh - 0.07], [0.24, kh], [0.06, kh], [0, kh - 0.05], [0, -0.42]]), null, L[0]]); kerbs.push([G.sweep(P, [[0.33, -0.5], [0.33, 0], [0.3, 0.02]]), null, '#fff3e0']);
+    for (const z of h.def.sand || []) { const q = onto(i, z), n = q.length, sm = []; for (let j = 0; j < n; j++) { const A = q[(j + n - 1) % n], B = q[j], C = q[(j + 1) % n]; for (let u = 0; u < 7; u++) { const t = u / 6, e = 0.38, a = [lerp(B[0], A[0], e), lerp(B[1], A[1], e)], c = [lerp(B[0], C[0], e), lerp(B[1], C[1], e)]; sm.push([(1 - t) * (1 - t) * a[0] + 2 * t * (1 - t) * B[0] + t * t * c[0], (1 - t) * (1 - t) * a[1] + 2 * t * (1 - t) * B[1] + t * t * c[1]]); } } put(G.poly(sm, 0.008), sandM); kerbs.push([G.sweep(sm, [[0.09, 0.002], [0.06, 0.03], [-0.02, 0.03], [-0.05, 0.004]]), null, '#fbd79a']); }
+    for (const z of h.def.water || []) { const q = onto(i, z); put(G.poly(q, 0.012), waterM); kerbs.push([G.sweep(q, [[0.08, 0.002], [0.06, 0.04], [-0.04, 0.04], [-0.08, 0.004]]), null, '#fff7ea']); for (let n = 0; n < 4; n++) { const a = z[0], b = z[2], x = lerp(a[0], b[0], 0.18 + 0.21 * n + r() * 0.06), y = lerp(a[1], b[1], 0.25 + r() * 0.5); at(x, y, i); put(G.join([[G.lathe([[0.001, 0.02], [0.24, 0.02], [0.25, 0.03]], 18, 0.35, TAU - 0.2), null, '#6cc07a'], [G.ball(10), X.at(0.05, 0.04, 0.06).sc(0.09, 0.09, 0.06).copy(), n & 1 ? '#ff9ac0' : '#fff3f8']]), M({ rough: 0.4, clear: 0.5, two: 1 }), [[AX, AY, 0.004, 0.8 + r() * 0.5, r() * 6]]); } }
+    // posts are toadstools
+    if (h.posts.length) { const l = h.posts.map(p => { at(p[0], p[1], i); return [AX, AY, 0]; }); put(G.lathe([[0.25, 0], [0.24, 0.05], [0.18, 0.12], [0.16, 0.36]], 22), cream, l); put(G.join([[G.lathe([[0.1, 0.34], [0.3, 0.33], [0.34, 0.38], [0.29, 0.52], [0.17, 0.62], [0, 0.66]], 28), null, i === 2 ? '#ff7f7a' : i === 7 ? '#ffb03a' : '#b07af0'], ...[0, 1, 2, 3, 4, 5].map(n => [G.ball(8), X.at(Math.cos(n * 1.05) * (n & 1 ? 0.25 : 0.15), Math.sin(n * 1.05) * (n & 1 ? 0.25 : 0.15), n & 1 ? 0.5 : 0.6).sc(0.05, 0.05, 0.035).copy(), '#fff8ea'])]), gloss('#ffffff'), l); }
+    // the cup and its flag
+    at(h.cx, h.cy, i); put(G.disc(CUP, 32), M({ col: '#2a1a30', flat: 1, cast: 0 }), [[AX, AY, 0.006]]); put(G.lathe([[CUP + 0.05, 0.004], [CUP + 0.035, 0.016], [CUP, 0.012], [CUP - 0.02, 0.004]], 36), gloss('#fffdf6'), [[AX, AY, 0]]);
+    S3.flags.push({ x: AX, y: AY, m: M({ two: 1, rough: 0.7, sway: 0.03, tex: S.tex(256, 160, (g, a, b) => { g.fillStyle = L[0]; g.fillRect(0, 0, a, b); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(a * 0.42, b / 2, b * 0.36, 0, TAU); g.fill(); g.fillStyle = INK; g.font = `900 ${b * 0.56}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, a * 0.42, b * 0.54); }, null, { edge: 1 }) }), up: 0 });
+    S3.sets.push(set); set = null;
   }
+  put(G.join(kerbs), S3.kerb);
+  Object.assign(S3, { pole: S.mesh(G.lathe([[0.03, 0], [0.026, 2.1], [0.05, 2.13], [0.045, 2.19], [0, 2.22]], 12)), poleM: gloss('#fffaf0'), cloth: S.mesh((() => { const g = G.make(); for (let a = 0; a <= 10; a++) for (let b = 0; b <= 4; b++) { const u = a / 10, v = b / 4; G.vert(g, 0.03 + u * 0.85, Math.sin(u * 5) * 0.05 * u, 1.5 + v * 0.56 - (v - 0.5) * u * 0.1, 0, -1, 0, u, v); } for (let a = 0; a < 10; a++) for (let b = 0; b < 4; b++) { const p = a * 5 + b; g.i.push(p, p + 5, p + 1, p + 1, p + 5, p + 6); } return G.smooth(g); })()) });
+  const stripes = (a, b) => M({ rough: 0.3, clear: 0.8, tex: S.tex(256, 32, (g, w, h) => { for (let n = -2; n < 10; n++) { g.fillStyle = n & 1 ? a : b; g.beginPath(); g.moveTo(n * w / 8, 0); g.lineTo((n + 1) * w / 8, 0); g.lineTo((n + 1) * w / 8 + h, h); g.lineTo(n * w / 8 + h, h); g.fill(); } }) });
+  // moving parts: the arms of a roundabout, and little trains
+  S3.arms = COURSE.map((h, i) => (h.def.movers || []).filter(m => m.k === 'spin').map(m => S.mesh(G.join([G.box(m.len, m.th, 0.3, 0.06), ...[-1, 1].map(s => [G.ball(16), X.at(s * (m.len / 2 - 0.16), 0, 0.36).sc(0.17).copy()])])))); S3.armM = [stripes('#ff7fa6', '#fff6ea'), stripes('#8a6af0', '#fff6ea')]; S3.hub = S.mesh(G.join([[G.lathe([[0.3, 0], [0.26, 0.4], [0.07, 0.5], [0.07, 1.1]], 24), null, '#fff3e0'], [G.lathe([[0.02, 1.02], [0.66, 1.04], [0.7, 1.1], [0.3, 1.42], [0, 1.6]], 8), null, '#ffffff'], [G.ball(12), X.at(0, 0, 1.66).sc(0.1).copy(), '#ffd76a']]));
+  S3.train = S.mesh(G.join([[G.box(0.44, 0.92, 0.12, 0.03), X.at(0, 0.95, 0.08).copy(), '#5a3a6a'], [G.lathe([[0, 0], [0.17, 0.02], [0.18, 0.06], [0.18, 0.6], [0, 0.62]], 20), X.at(0, 0.82, 0.36).rx(-PI / 2).copy()], [G.box(0.44, 0.36, 0.5, 0.05), X.at(0, 0.66, 0.18).copy()], [G.box(0.5, 0.44, 0.06, 0.02), X.at(0, 0.66, 0.68).copy(), '#fff3e0'], [G.lathe([[0.06, 0], [0.05, 0.16], [0.1, 0.24], [0, 0.24]], 14), X.at(0, 1.26, 0.5).copy(), '#ffd76a'], [G.ball(10), X.at(0, 1.44, 0.36).sc(0.06).copy(), '#fff6c0'], ...[-0.05, -1.05].map((y, n) => [G.box(0.44, 0.84, 0.32, 0.05), X.at(0, y, 0.12).copy(), n ? '#7cc4ee' : '#8fd6b4']), ...[-0.05, -1.05].flatMap(y => [-0.2, 0.05, 0.25].map((q, n) => [G.ball(10), X.at((n - 1) * 0.1, y + q - 0.03, 0.46).sc(0.13).copy(), ['#ff9ac0', '#ffd76a', '#b79af0'][n]])), ...[1.25, 0.95, 0.65, 0.2, -0.3, -0.8, -1.3].flatMap(y => [-1, 1].map(s => [G.lathe([[0, -0.03], [0.1, -0.03], [0.1, 0.03], [0, 0.03]], 14), X.at(s * 0.2, y, 0.1).ry(PI / 2).copy(), '#4a2a4e']))])); S3.trainM = M({ rough: 0.28, clear: 0.8 });
+  // ---------- a giant toy for every hole, on the far side of it
+  const by = (i, fx, up = 3.4) => { const h = COURSE[i]; return [AT[i][0] + fx * (h.bounds[2] - h.bounds[0]) / 2, AT[i][1] + (h.bounds[3] - h.bounds[1]) / 2 + up]; }, toy = (i, x, y, s, a, parts, mat = any) => { set = S3.sets[i]; put(G.join(parts), mat, [[x, y, -0.45, s, a]]); set = null; }, ball = (x, y, z, sx, sy, sz, c, n = 20) => [G.ball(n), X.at(x, y, z).sc(sx, sy, sz).copy(), c], pipe = (p, q, c, n = 14) => [G.tube(p, q, n), null, c];
+  { const [x, y] = by(0, 0.2); toy(0, x, y, 1.1, 0, [[G.lathe([[0.5, 0], [0.16, 0.3], [0.13, 1.5], [0.5, 2.1], [0.62, 2.3], [0.5, 2.24], [0, 2.1]], 26), null, '#ff8f86'], [G.ball(40, (a, b, c) => 1 - 0.018 * Math.max(0, Math.sin(a * 19) * Math.sin(b * 19) * Math.sin(c * 19 + 0.6) * 3 - 0.4)), X.at(0, 0, 3.05).sc(1.02).copy(), '#fffaf2']]); }
+  { const [x, y] = by(1, -0.3); toy(1, x, y, 1.25, -0.5, [[G.lathe([[0.7, 0], [1.1, 0.25], [1.36, 0.85], [1.2, 1.5], [0.72, 1.86], [0.78, 1.94], [0.7, 1.98], [0.42, 2.2], [0, 2.26]], 36), null, '#8fd0f4'], ball(0, 0, 2.38, 0.17, 0.17, 0.17, '#ffd76a'), pipe([[1.1, 0, 0.7], [1.6, 0, 0.85], [1.85, 0, 1.35], [2.2, 0, 1.65]], u => 0.27 - u * 0.14, '#8fd0f4'), pipe([[-1.1, 0, 1.45], [-1.65, 0, 1.6], [-1.95, 0, 1.15], [-1.7, 0, 0.65], [-1.2, 0, 0.5]], 0.12, '#ff9ac0'), ...Array.from({ length: 9 }, (_, n) => ball(Math.cos(n * 0.7) * 1.33, Math.sin(n * 0.7) * 1.33, 0.95, 0.15, 0.15, 0.15, '#fff6ea', 10))]); }
+  { const [x, y] = by(2, 0.25); const T = (a, b, q, hh) => [[G.lathe([[q, 0], [q * 0.92, hh], [q * 1.1, hh + 0.06], [q * 1.1, hh + 0.26], [q * 0.8, hh + 0.26], [0, hh + 0.2]], 18), X.at(a, b, 0).copy(), '#ffdf9c'], [G.lathe([[q * 1.05, 0], [0, q * 2]], 18), X.at(a, b, hh + 0.24).copy(), '#ff9a76']]; toy(2, x, y, 1.2, 0, [...T(-1.5, 0, 0.55, 1.5), ...T(1.5, 0, 0.55, 1.5), ...T(0, 0.5, 0.75, 2.3), [G.box(3, 0.7, 1.1, 0.08), X.at(0, 0, 0).copy(), '#ffe6b0'], [G.box(0.7, 0.1, 0.8, 0.1), X.at(0, -0.36, 0).copy(), '#a8683e'], [G.lathe([[0.5, 0], [0.75, 0.9], [0.8, 0.9], [0.8, 0.98], [0.7, 0.98], [0.5, 0.3]], 24), X.at(3.4, -0.4, 0).copy(), '#6fc4ee'], pipe([[2.7, -0.4, 0.98], [2.9, -0.4, 1.6], [3.4, -0.4, 1.85], [3.9, -0.4, 1.6], [4.1, -0.4, 0.98]], 0.04, '#fffaf0', 8)], M({ rough: 0.8 })); }
+  { const [x, y] = by(3, 0); const sp = []; for (let n = 0; n <= 70; n++) { const a = n / 70 * TAU * 2.4, q = 1.5 * Math.pow(0.84, a); sp.push([Math.cos(a) * q - 0.1, 0, 1.75 + Math.sin(a) * q]); } toy(3, x, y, 1.15, 0.15, [ball(-0.1, 0, 1.75, 1.6, 0.72, 1.6, '#c8a8f4', 34), pipe(sp.map(p => [p[0], -0.55, p[2]]), u => 0.27 * (1 - u * 0.6), '#ff9ac0'), pipe([[-2.6, 0, 0.12], [-1.4, 0, 0.3], [0, 0, 0.32], [1.4, 0, 0.36], [2.2, 0, 0.9], [2.5, 0, 1.7]], u => 0.16 + 0.32 * Math.sin(Math.min(1, u * 1.15) * PI * 0.62), '#ffe2ae', 18), ball(2.55, 0, 2.0, 0.42, 0.38, 0.42, '#ffe2ae'), pipe([[2.45, -0.14, 2.3], [2.4, -0.25, 3]], 0.05, '#ffe2ae', 8), pipe([[2.65, 0.14, 2.3], [2.75, 0.25, 3]], 0.05, '#ffe2ae', 8), ball(2.4, -0.25, 3.05, 0.14, 0.14, 0.14, '#ff9a76'), ball(2.75, 0.25, 3.05, 0.14, 0.14, 0.14, '#ff9a76'), ball(2.72, -0.33, 2.05, 0.07, 0.05, 0.1, '#33203a', 10), ball(2.88, -0.24, 2.05, 0.07, 0.06, 0.1, '#33203a', 10)]); }
+  // the wall of the fifth is the wall of a castle, the castle stands behind it
+  { const h = COURSE[4], b = h.def.blocks[0], Q = onto(4, b), wx = (Q[0][0] + Q[2][0]) / 2, w = 0.8, y1 = Math.max(...Q.map(q => q[1])), y0 = Math.min(...Q.map(q => q[1])); set = S3.sets[4]; const st = M({ rough: 0.75, tex: S.tex(512, 512, (g, q) => { g.fillStyle = '#d8c4b8'; g.fillRect(0, 0, q, q); const e = Art.rng(4); for (let j = 0; j < 8; j++) for (let n = -1; n < 6; n++) { g.fillStyle = Art.mix('#f6e8da', '#e8d2c4', e()); Art_rr(g, n * 100 + (j & 1) * 50 + 3, j * 64 + 3, 94, 58, 10); g.fill(); } }) }); put(G.slab(Q, 0.7, 0.03), st); const mer = []; for (let y = y0 + 0.3; y < y1 - 0.9; y += 0.62) for (const s of [-1, 1]) mer.push([wx + s * (w / 2 - 0.11), y, 0.69]); put(box(0.2, 0.36, 0.24), st, mer); put(G.lathe([[0.4, 0], [0.4, 1.25], [0.48, 1.33], [0.48, 1.55], [0.36, 1.55], [0, 1.5]], 24), st, [[wx, y1 - 0.4, 0]]); put(G.lathe([[0.52, 0], [0, 1.0]], 24), gloss('#8fb8f4'), [[wx, y1 - 0.4, 1.55]]); set = null;
+    const [x, y] = by(4, 0.1, 4.4), tw = (a, c, q, hh, col) => [[G.lathe([[q, 0], [q, hh], [q * 1.18, hh + 0.12], [q * 1.18, hh + 0.4], [0, hh + 0.4]], 22), X.at(a, c, 0).copy(), '#fbeee2'], [G.lathe([[q * 1.3, 0], [0, q * 2.9]], 22), X.at(a, c, hh + 0.4).copy(), col], ball(a, c, hh + 0.45 + q * 2.9, 0.1, 0.1, 0.1, '#ffd76a', 10), ball(a, c - q, hh * 0.72, 0.16, 0.05, 0.26, '#7a5a8a', 10)]; toy(4, x, y, 1.2, 0, [...tw(-2, 0, 0.6, 2.2, '#8fb8f4'), ...tw(2, 0, 0.6, 2.2, '#8fb8f4'), ...tw(-0.85, 0.8, 0.5, 3.5, '#ff9ac0'), ...tw(0.9, 0.9, 0.62, 4.2, '#b79af0'), [G.box(4, 1.2, 1.7, 0.06), null, '#f8e8da'], [G.box(0.9, 0.2, 1.1, 0.12), X.at(0, -0.56, 0).copy(), '#a8683e']]); }
+  { const [x, y] = by(5, 0.55); const lh = [[G.lathe([[1.3, 0], [1.15, 0.5], [0.95, 0.52]], 28), null, '#c8b8c8']]; for (let n = 0; n < 5; n++) lh.push([G.lathe([[0.9 - n * 0.09, 0.5 + n * 0.72], [0.81 - n * 0.09, 1.22 + n * 0.72]], 28), null, n & 1 ? '#fffaf0' : '#ff8a80']); lh.push([G.lathe([[0.45, 4.1], [0.72, 4.12], [0.72, 4.24], [0.4, 4.24]], 26), null, '#7a4a8a'], [G.lathe([[0.34, 4.24], [0.34, 4.8]], 20), null, '#fff0a0'], [G.lathe([[0.52, 4.78], [0.4, 5.05], [0, 5.4]], 24), null, '#ff8a80']); toy(5, x, y, 1, 0, lh); const h = COURSE[5]; set = S3.sets[5]; S3.ducks = [[7.2, 1.2], [8.9, 4.9], [7.4, 5.1]]; set = null; void h; S3.duck = S.mesh(G.join([ball(0, 0, 0.12, 0.3, 0.2, 0.17, '#ffd94a'), ball(0.2, 0, 0.36, 0.14, 0.14, 0.14, '#ffd94a'), ball(0.36, 0, 0.34, 0.08, 0.07, 0.03, '#ff8a3a', 10), ball(0.26, 0.09, 0.4, 0.03, 0.03, 0.035, '#33203a', 8), ball(0.26, -0.09, 0.4, 0.03, 0.03, 0.035, '#33203a', 8), ball(-0.28, 0, 0.22, 0.1, 0.1, 0.07, '#ffd94a', 10)])); }
+  { const [x, y] = by(6, 0.15, 3.8); toy(6, x, y, 1.25, 0, [[G.lathe([[1.15, 0], [0.8, 2.7], [0.9, 2.75], [0.9, 2.85], [0.8, 2.86], [0.55, 3.35], [0, 3.6]], 8), X.at(0, 0, 0).rz(PI / 8).copy(), '#fff3e6'], [G.box(0.62, 0.2, 1.05, 0.1), X.at(0, -1.02, 0).copy(), '#ff8fb0'], ball(-0.0, -0.9, 1.75, 0.24, 0.1, 0.24, '#8fd0f4', 14)]); S3.sail = { x, y: y - 1.2, z: 3.2, m: S.mesh(G.join([0, 1, 2, 3].flatMap(n => { const a = n * PI / 2; return [[G.box(0.09, 0.07, 2.3, 0.01), X.at(0, 0, 0).ry(a).copy(), '#b98a5e'], [G.box(0.62, 0.03, 1.75, 0.01), X.at(0, 0, 0).ry(a).go(0.32, 0, 0.45).copy(), n & 1 ? '#fffaf0' : '#ff9ac0']]; }).concat([ball(0, -0.06, 0, 0.2, 0.16, 0.2, '#ffd76a', 14)]))) }; }
+  { const [x, y] = by(7, 0.1, 3.6); const kx = (a, z, c) => [G.box(1.1, 1.1, 1.1, 0.12), X.at(a, 0, z).copy(), c]; const ch = [['T', -1.8, 0, '#ff9a86'], ['O', -0.6, 0, '#7cc4ee'], ['O', 0.6, 0, '#ffd36a'], ['T', 1.8, 0, '#8fd6b4']]; toy(7, x, y, 1.15, 0, [...ch.map(c => kx(c[1], c[2], c[3])), kx(-0.05, 1.12, '#b79af0'), ball(-0.05, 0, 2.62, 0.42, 0.4, 0.42, '#f0c08a'), ball(-0.38, 0, 2.95, 0.16, 0.12, 0.16, '#f0c08a'), ball(0.28, 0, 2.95, 0.16, 0.12, 0.16, '#f0c08a'), ball(-0.05, -0.34, 2.5, 0.17, 0.14, 0.13, '#fff0dc'), ball(-0.05, -0.47, 2.55, 0.05, 0.04, 0.04, '#33203a', 8), ball(-0.2, -0.36, 2.72, 0.045, 0.03, 0.055, '#33203a', 8), ball(0.1, -0.36, 2.72, 0.045, 0.03, 0.055, '#33203a', 8)]); set = S3.sets[7]; for (const c of ch) Place.decal((g, w, h) => { g.fillStyle = '#fffaf0'; g.font = `900 ${h * 0.92}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c[0], w / 2, h * 0.54); }, 0.95, 0.95, { m: X.at(x + c[1] * 1.15, y - 0.64, 0.19).rx(PI / 2).copy(), px: 128 }); set = null; }
+  { const [x, y] = by(8, 0.25, 4.6); toy(8, x, y, 1.3, 0, [[G.lathe([[3.1, 0], [2.3, 0.9], [1.5, 2.2], [0.95, 3.2], [0.8, 3.3], [0.62, 3.1]], 26), null, '#c49ad8'], ...[0, 1, 2, 3, 4].map(n => pipe([[Math.cos(n * 1.3 - 2.6) * 0.8, Math.sin(n * 1.3 - 2.6) * 0.8, 3.28], [Math.cos(n * 1.3 - 2.6) * 1.25, Math.sin(n * 1.3 - 2.6) * 1.25, 2.66], [Math.cos(n * 1.3 - 2.5) * 1.75, Math.sin(n * 1.3 - 2.5) * 1.75, 1.85 - (n & 1) * 0.3]], u => 0.22 * (1 - u * 0.45), '#ff8a5a'))]); set = S3.sets[8]; put(G.disc(0.8, 20), M({ col: '#ffb04a', flat: 1, glow: 1.1, cast: 0 }), [[x, y, 3.65]]); set = null; S3.vent = [x, y, 3.7];
+    toy(8, x - 5.4, y - 1.3, 1.1, -0.35, [ball(0, 0, 1.3, 1.15, 0.72, 0.85, '#8fd6b4', 30), pipe([[0.8, 0, 1.5], [1.45, 0, 2.2], [1.6, 0, 3], [1.75, 0, 3.4]], u => 0.42 - u * 0.17, '#8fd6b4', 18), ball(1.95, 0, 3.5, 0.45, 0.3, 0.28, '#8fd6b4'), pipe([[-0.85, 0, 1.25], [-1.7, 0, 0.75], [-2.5, 0, 0.85]], u => 0.45 * (1 - u * 0.85), '#8fd6b4', 16), ...[[-0.55, -0.42], [-0.55, 0.42], [0.55, -0.42], [0.55, 0.42]].map(([a, b]) => [G.lathe([[0.27, 0], [0.24, 0.12], [0.24, 0.9]], 14), X.at(a, b, 0).copy(), '#7ccaa4']), ball(2.15, -0.24, 3.62, 0.06, 0.05, 0.08, '#33203a', 8), ball(2.15, 0.24, 3.62, 0.06, 0.05, 0.08, '#33203a', 8), ...[0, 1, 2, 3, 4, 5].map(n => [G.lathe([[0.16, 0], [0, 0.34]], 8), X.at(-1.1 + n * 0.42, 0, 1.72 + 0.42 * Math.sin((n + 0.8) / 6 * PI)).copy(), '#ff9ac0'])]); }
+  // clubs
+  S3.shaft = M({ col: '#e8e4ea', metal: 1, rough: 0.2 }); S3.grip = M({ col: '#4a2a4e', rough: 0.7 }); S3.head = S.mesh(G.join([G.box(0.3, 0.13, 0.13, 0.03)]));
 }
-function buildLayer(h) {
-  const g = lctx, def = h.def, [x0, y0, x1, y1] = h.bounds, r = Art.rng(h.id * 31 + 13), n1 = Art.noise(5), n2 = Art.noise(12), out = q => polyPath(q, def.poly), S = Art.shade;
-  garden(g, h, r); setWorld(g); g.lineJoin = 'round';
-  // the course stands on a plinth: its long shadow, stone sides, then the timber wall. Only the part outside the outline shows
-  cast(SLAB + WALL); g.save(); g.translate(SX, SY); out(g); g.fillStyle = g.strokeStyle = 'rgba(30,12,56,.42)'; g.lineWidth = 0.9; g.stroke(); g.fill(); g.restore();
-  // everything in the plinth is lower than the turf, so heights run from -SLAB
-  solid(g, out, -SLAB, 0.02, '#7d6f86', '#a79bab', 0.98); g.save(); setAt(g, -SLAB * 0.5); out(g); g.strokeStyle = 'rgba(40,18,60,.0)'; g.restore(); solid(g, out, -0.1, WALL, '#7a4a30', '#b97e4c', 0.86); setAt(g, WALL); out(g); g.strokeStyle = '#dca86c'; g.lineWidth = 0.7; g.stroke();
-  // wood grain and pegs along the cap, and a sunlit edge
-  out(g); g.setLineDash([0.05, 0.42]); g.strokeStyle = 'rgba(94,48,30,.55)'; g.lineWidth = 0.68; g.stroke(); g.setLineDash([]); out(g); g.strokeStyle = 'rgba(255,236,196,.55)'; g.lineWidth = 0.42; g.stroke(); out(g); g.strokeStyle = '#d39c61'; g.lineWidth = 0.34; g.stroke(); setWorld(g);
-  // the turf, seen inside the outline: mown stripes, nap, a cool edge under the wall and the wall's cast shadow
-  g.save(); out(g); g.clip(); g.fillStyle = '#3f9f55'; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.fillStyle = 'rgba(255,250,170,.13)'; for (let x = Math.floor(x0); x < x1; x += 2) g.fillRect(x, y0, 1, y1 - y0);
-  setScreen(g); let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (const [x, y] of [[x0, y0], [x1, y1]]) { proj(x, y); ax = Math.min(ax, PX); ay = Math.min(ay, PY); bx = Math.max(bx, PX); by = Math.max(by, PY); }
-  const k = View.s; Art.grain(g, ax, ay, bx - ax, by - ay, 2, (x, y) => (n1(x / k * 0.6, y / k * 0.6) - 0.5) * 0.6 + (n2(x / k * 9, y / k * 12) - 0.5) * 0.6, '#f0f5a0', '#08304a', 0.3);
-  g.fillStyle = Art.grad(g, ax, by, bx, ay, 'rgba(30,14,80,.24)', 'rgba(0,0,0,0)', 'rgba(255,236,160,.22)'); g.fillRect(ax, ay, bx - ax, by - ay); setWorld(g);
-  // slopes: a lit and a shaded side, chevrons pointing the way the ball is pushed
-  def.slopes && h.terrain.filter(z => z.kind === 3).forEach((z, q) => {
-    const ang = Math.atan2(z.ay, z.ax), cx = (z.minx + z.maxx) / 2, cy = (z.miny + z.maxy) / 2, l = Math.abs(Math.cos(ang)) * (z.maxx - z.minx) / 2 + Math.abs(Math.sin(ang)) * (z.maxy - z.miny) / 2, dx = Math.cos(ang) * l, dy = Math.sin(ang) * l;
-    polyPath(g, def.slopes[q].p); g.fillStyle = Art.grad(g, cx - dx, cy - dy, cx + dx, cy + dy, 'rgba(255,248,170,.42)', 'rgba(120,160,80,.05)', 'rgba(16,20,80,.42)'); g.fill();
-    g.lineCap = 'round'; for (let gx = z.minx + 0.6; gx < z.maxx; gx += 1.2) for (let gy = z.miny + 0.6; gy < z.maxy; gy += 1.2) { if (!inZone(z, gx, gy)) continue; g.save(); g.translate(gx, gy); g.rotate(ang); for (const [c, o] of [['rgba(20,30,60,.35)', 0.04], ['rgba(255,255,240,.62)', 0]]) { g.strokeStyle = c; g.lineWidth = 0.08; g.beginPath(); g.moveTo(-0.2 + o, -0.2 + o); g.lineTo(0.1 + o, o); g.lineTo(-0.2 + o, 0.2 + o); g.stroke(); } g.restore(); }
+function Art_rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const golfBall = col => S3.ball[col] || (S3.ball[col] = ball3(R, { rough: 0.18, clear: 1 }, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = '#fffaf0'; g.fillRect(0, h * 0.43, w, h * 0.14); for (const y of [0.2, 0.8]) for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse((i + 0.5) / 6 * w, y * h, w * 0.022, h * 0.045, 0, 0, TAU); g.fill(); } }));
+
+// ---------- the golfers. The one whose turn it is stands over the ball on the side away from the camera, the others wait behind the tee
+const LOOKS = [{ skin: '#efbf97', hair: '#5a3018', style: 'cap' }, { skin: '#a9683f', hair: '#1c1210', style: 'pony' }, { skin: '#f3cfae', hair: '#d9a04a', style: 'bob' }, { skin: '#7b4a2d', hair: '#141010', style: 'curls' }], GS = 1.22, ADDRESS = [0.52, 0, 0, 0.28, 0.16, -0.18, 0.28, 0.16, -0.18, 0.7, 0.1, 0.5, -0.3, 0.7, 0.1, 0.5, -0.3, 1, 0, 0], STAND = [0.02, 0, 0, 0.05, 0.12, -0.04, 0, 0.12, -0.06, 0.2, 0.18, 0.5, 0.05, 0.25, 0.18, 0.5, 0.05, 1, 0, 0];
+let CREW = []; const HAND = [0, 0, 0], HEAD = [0, 0, 0];
+const golfer = (i, col) => { const f = Art.person(LOOKS[i % 4], { shirt: '#fffaf0', second: col, pat: ['stripes', 'hoops', 'sash', 'halves'][i % 4], trim: col, arm: col, cap: col, shorts: ['#6a5a8a', '#f0e0c8', '#4a6a8a', '#8a5a5a'][i % 4], long: i & 1, sock: '#ffffff', shoe: '#fff6ea' }, GS); f.hold = false; return { f, col, x: NaN, y: 0, side: 1, back: 0 }; };
+function drawCrew(G, dt) {
+  if (CREW.key !== G.players) { CREW = G.players.map(p => golfer(COLORS.indexOf(p.color), p.color)); CREW.key = G.players; }
+  const h = G.h, ph = G.phase, b = G.ball, fw = [Math.sin(Eye.w), Math.cos(Eye.w)];
+  G.players.forEach((P, i) => {
+    const g = CREW[i], f = g.f, cur = i === G.cur && ph !== 'over', swing = ph === 'roll' ? G.pt : ph === 'aim' || ph === 'cpu' || ph === 'intro' ? -1 : 9, over = cur && (ph === 'aim' || ph === 'cpu' || ph === 'intro' || swing >= 0 && swing < 0.75); let tx, ty, hd;
+    const a = -G.ang, ux = Math.cos(a), uy = Math.sin(a); if (over && swing < 0) { const o = ph === 'intro' ? { x: h.tee[0], y: h.tee[1] } : b; at(o.x, o.y); g.bx = AX; g.by = AY; g.bz = hz(h, o.x, o.y); g.ux = ux; g.uy = uy; const d = -uy * fw[0] + ux * fw[1]; if (d * g.side < -0.25) g.side = Math.sign(d); }
+    if (over) { const s = g.side; tx = g.bx - g.uy * s * 0.8 - g.ux * 0.06; ty = g.by + g.ux * s * 0.8 - g.uy * 0.06; hd = Math.atan2(g.by - ty, g.bx - tx); } else if (cur) { tx = g.x; ty = g.y; } else { at(h.bounds[0], h.bounds[1]); tx = AX + 0.5 + i * 1.05; ty = AY + 1.35 + (i & 1) * 0.35; }
+    if (!(Math.abs(g.x) < 1e6) || G.fresh || Math.hypot(tx - g.x, ty - g.y) > 34 || !dt && over) { g.x = tx; g.y = ty; } if (over && swing >= 0 && Math.hypot(tx - g.x, ty - g.y) > 0.3) { g.x = tx; g.y = ty; }
+    const dx = tx - g.x, dy = ty - g.y, d = Math.hypot(dx, dy), v = Math.min(clamp(d * 3.2, 0.5, 6.5) * dt, d); if (d > 0.01) { g.x += dx / d * v; g.y += dy / d * v; } const walking = d > 0.12; f.run = walking ? clamp(d * 0.5, 0.35, 1) : 0;
+    const want = walking && d > 0.5 ? Math.atan2(dy, dx) : hd !== undefined ? hd : Math.atan2(AT[HI][1] - g.y + 0.01, AT[HI][0] - g.x); { at(b.x, b.y); const w_ = hd === undefined && !walking ? Math.atan2(AY - g.y, AX - g.x) : want; let q = w_ - f.h; q -= TAU * Math.round(q / TAU); f.h += q * Math.min(1, dt ? dt * 9 : 1); }
+    f.x = g.x; f.y = g.y; { const m = mid(h), lx = g.x - AT[HI][0] + m[0], ly = m[1] - (g.y - AT[HI][1]), on = lx > h.bounds[0] - 0.3 && lx < h.bounds[2] + 0.3 && ly > h.bounds[1] - 0.3 && ly < h.bounds[3] + 0.3; const z = on && inZone(h.outer, lx, ly) ? hz(h, lx, ly) : on ? 0 : -0.44; f.z = (f.z || 0) + (z - (f.z || 0)) * (dt ? Math.min(1, dt * 12) : 1); }
+    const good = G.msg && cur && ph === 'sunk' ? (P.str <= h.par ? 1 : 3) : cur && (ph === 'water' || ph === 'pick') ? 3 : 0; f.mood = good || (swing >= 0 && swing < 1 && cur ? 2 : 0); const set = over && !walking; f.pose = good === 1 ? Art.POSE.cheer : good === 3 ? Art.POSE.sad : set ? ADDRESS : STAND; f.hold = set; at(b.x, b.y); f.ex = AX; f.ey = AY; f.ez = 0.2;
+    // the club goes back as far as the shot is hard, comes through and stops
+    const bk = swing < 0 ? 0.14 + G.pow * 0.85 : swing < 0.09 ? lerp(0.14 + P.pow * 0.85, -0.1, swing / 0.09) : lerp(-0.1, -0.5, ease3(0.09, 0.3, swing)); g.back = over && swing >= 0 ? bk : g.back + (bk - g.back) * (dt ? Math.min(1, dt * 14) : 1);
+    f.tool3 = null; Art.solve(f, dt, 9); const J = f.J;
+    if (set) { const q = g.back, lift = q * q * 0.32; HEAD[0] = g.bx - g.ux * (R + 0.09 + q); HEAD[1] = g.by - g.uy * (R + 0.09 + q); HEAD[2] = g.bz + 0.08 + lift; HAND[0] = g.x + (g.bx - g.x) * 0.5 - g.ux * q * 0.34; HAND[1] = g.y + (g.by - g.y) * 0.5 - g.uy * q * 0.34; HAND[2] = f.z + 0.86 * GS; const s = -Math.sin(f.h), c = Math.cos(f.h); Cast.reach(J, 9, [HAND[0] + s * -0.03, HAND[1] - c * 0.03, HAND[2] - 0.06], c * 0.2 - s, s * 0.2 - c * -1 * -1, -0.6, GS); Cast.reach(J, 6, [HAND[0] + s * 0.03, HAND[1] + c * 0.03, HAND[2] + 0.04], c * 0.2 + s, s * 0.2 + c, -0.6, GS); }
+    Cast.draw(f); const w = set ? 1 : 0; if (!w) { HAND[0] = J[33]; HAND[1] = J[34]; HAND[2] = J[35]; HEAD[0] = J[33] + Math.cos(f.h) * 0.24; HEAD[1] = J[34] + Math.sin(f.h) * 0.24; HEAD[2] = Math.max(f.z + 0.06, J[35] - 0.95); }
+    const k = w ? 1.12 : 1; Stage.limb(S3.shaft, HAND[0], HAND[1], HAND[2], 0.017, HEAD[0], HEAD[1], HEAD[2], 0.014, null); Stage.limb(S3.grip, HEAD[0] + (HAND[0] - HEAD[0]) * k, HEAD[1] + (HAND[1] - HEAD[1]) * k, HEAD[2] + (HAND[2] - HEAD[2]) * k, 0.026, HEAD[0] + (HAND[0] - HEAD[0]) * 0.8, HEAD[1] + (HAND[1] - HEAD[1]) * 0.8, HEAD[2] + (HAND[2] - HEAD[2]) * 0.8, 0.022, null);
+    X.at(HEAD[0], HEAD[1], HEAD[2]).rz(w ? Math.atan2(g.uy, g.ux) + Math.PI / 2 : f.h).sc(GS); Stage.putX(S3.head, golfBall(g.col).mat);
   });
-  // sunk hazards: the far lip throws a shadow in, the near lip catches the sun
-  const pit = (P, w) => { g.save(); polyPath(g, P); g.clip(); cast(0.28); g.beginPath(); g.rect(x0 - 9, y0 - 9, x1 - x0 + 18, y1 - y0 + 18); const o = P.map(p => [p[0] + SX, p[1] + SY]); addPoly(g, o); g.fillStyle = 'rgba(40,14,60,.34)'; g.fill('evenodd'); g.restore(); polyPath(g, P); g.strokeStyle = w; g.lineWidth = 0.09; g.stroke(); };
-  for (const P of def.sand || []) {
-    const z = mkZone(1, P); polyPath(g, P); g.fillStyle = Art.grad(g, z.minx, z.maxy, z.maxx, z.miny, '#c99a5e', '#efd193', '#fbe6b4'); g.fill();
-    g.save(); polyPath(g, P); g.clip(); g.lineWidth = 0.04; for (let y = z.miny - 0.5; y < z.maxy + 0.5; y += 0.24) for (const [c, o] of [['rgba(150,96,50,.4)', 0], ['rgba(255,250,225,.6)', 0.06]]) { g.strokeStyle = c; g.beginPath(); for (let x = z.minx; x <= z.maxx + 0.2; x += 0.2) g.lineTo(x, y + o + Math.sin(x * 1.7 + y * 0.6) * 0.12); g.stroke(); } g.restore(); pit(P, '#8cc060');
-  }
-  for (const P of def.water || []) {
-    const z = mkZone(2, P); polyPath(g, P); g.fillStyle = Art.grad(g, z.minx, z.maxy, z.maxx, z.miny, '#1c5fa6', '#2f98c9', '#7fdcdf'); g.fill();
-    g.save(); polyPath(g, P); g.clip(); for (let i = 0; i < 46; i++) { const x = lerp(z.minx, z.maxx, r()), y = lerp(z.miny, z.maxy, r()), w = 0.1 + r() * 0.3; g.strokeStyle = r() < 0.5 ? 'rgba(255,255,245,.6)' : 'rgba(20,50,130,.3)'; g.lineWidth = 0.035; g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y - 0.07, x + w, y); g.stroke(); }
-    // lily pads
-    for (let i = 0; i < 4; i++) { const x = lerp(z.minx + 0.3, z.maxx - 0.3, r()), y = lerp(z.miny + 0.3, z.maxy - 0.3, r()), q = 0.15 + r() * 0.1, a = r() * TAU; g.fillStyle = 'rgba(12,30,80,.4)'; g.beginPath(); g.arc(x - 0.05, y + 0.06, q, 0, TAU); g.fill(); g.fillStyle = i % 2 ? '#5fb85a' : '#7ccb62'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, q, a, a + 5.6); g.fill(); if (i === 1) { g.fillStyle = '#ffb3cf'; g.beginPath(); g.arc(x, y, 0.08, 0, TAU); g.fill(); g.fillStyle = '#fff4c0'; g.beginPath(); g.arc(x, y, 0.035, 0, TAU); g.fill(); } } g.restore(); pit(P, '#cfc3b4');
-  }
-  // the wall's own shadow on the turf, from the edges that stand between it and the sun
-  cast(WALL); g.beginPath(); g.rect(x0 - 9, y0 - 9, x1 - x0 + 18, y1 - y0 + 18); addPoly(g, def.poly.map(p => [p[0] + SX, p[1] + SY])); g.fillStyle = 'rgba(26,12,70,.34)'; g.fill('evenodd');
-  out(g); g.strokeStyle = 'rgba(16,20,60,.3)'; g.lineWidth = 0.24; g.stroke(); g.restore();
-  if (def.bridge) {
-    const [a, b, c, d] = def.bridge; g.fillStyle = 'rgba(26,12,70,.4)'; cast(0.25); g.fillRect(a + SX, b + SY, c - a, d - b);
-    g.fillStyle = '#b98350'; g.fillRect(a - 0.1, b, c - a + 0.2, d - b); for (let x = a - 0.1; x < c + 0.05; x += 0.35) { g.fillStyle = S('#c08a55', (r() - 0.5) * 0.35); g.fillRect(x, b, 0.33, d - b); g.fillStyle = 'rgba(60,28,40,.55)'; g.fillRect(x + 0.32, b, 0.03, d - b); g.fillStyle = 'rgba(255,240,205,.4)'; g.fillRect(x + 0.27, b, 0.04, d - b); for (const y of [b + 0.12, d - 0.12]) { g.fillStyle = '#5b3424'; g.beginPath(); g.arc(x + 0.16, y, 0.03, 0, TAU); g.fill(); } }
-    for (const y of [b, d]) solid(g, q => { q.beginPath(); q.moveTo(a - 0.1, y); q.lineTo(c + 0.1, y); }, 0, 0.16, '#6b3f2a', '#e0ac70', 0.1);
-  }
-  // hedges in timber boxes, and bumper posts, back ones first
-  const rot = View.b !== 0, far = p => rot ? p[0] : p[1];
-  for (const P of def.blocks || []) { cast(0.45); g.save(); g.translate(SX, SY); polyPath(g, P); g.fillStyle = 'rgba(26,12,70,.4)'; g.fill(); g.restore(); const pa = q => polyPath(q, P); solid(g, pa, 0, 0.3, '#7a4a30', '#a86f44'); setAt(g, 0.3); pa(g); g.strokeStyle = '#e0ac70'; g.lineWidth = 0.1; g.stroke(); g.save(); pa(g); g.clip(); const z = mkZone(1, P); for (const [l, o, q] of [[-0.35, 0, 1], [0, 0.05, 0.8], [0.3, 0.11, 0.42]]) { const rr2 = Art.rng(7); g.fillStyle = S('#4f9a48', l); for (let x = z.minx; x < z.maxx + 0.2; x += 0.24) for (let y = z.miny; y < z.maxy + 0.2; y += 0.24) { dirToWorld(o * View.s, -o * View.s); g.beginPath(); g.arc(x + (rr2() - 0.5) * 0.12 + WX, y + (rr2() - 0.5) * 0.12 + WY, 0.19 * q, 0, TAU); g.fill(); } } g.restore(); setWorld(g); }
-  for (const [x, y, q] of (def.posts || []).slice().sort((p, o) => far(p) - far(o))) { const c = z => o => { o.beginPath(); o.arc(x, y, z, 0, TAU); }; cast(0.5); g.fillStyle = 'rgba(26,12,70,.4)'; g.beginPath(); g.arc(x + SX * 0.6, y + SY * 0.6, q, 0, TAU); g.fill(); solid(g, c(q), 0, 0.34, '#c23a4c', '#ff6a6a'); solid(g, c(q), 0.34, 0.48, '#c9bccb', '#fffaf0'); setAt(g, 0.48); c(q * 0.5)(g); g.fillStyle = '#ff6a6a'; g.fill(); setWorld(g); }
-  // tee mat and cup
-  cast(0.06); g.save(); g.translate(h.tee[0], h.tee[1]); if (rot) g.rotate(-Math.PI / 2); g.fillStyle = 'rgba(26,12,70,.35)'; g.fillRect(-0.56, -0.44, 1.05, 1.02); g.fillStyle = '#2b6f8a'; g.fillRect(-0.5, -0.5, 1, 1); g.strokeStyle = 'rgba(255,252,235,.85)'; g.lineWidth = 0.05; g.strokeRect(-0.42, -0.42, 0.84, 0.84); g.restore();
-  g.fillStyle = 'rgba(255,252,200,.18)'; g.beginPath(); g.arc(h.cx, h.cy, 0.95, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,255,240,.4)'; g.lineWidth = 0.04; g.setLineDash([0.16, 0.12]); g.stroke(); g.setLineDash([]);
-  g.fillStyle = '#140a1c'; g.beginPath(); g.arc(h.cx, h.cy, CUP, 0, TAU); g.fill(); setScreen(g); proj(h.cx, h.cy); const cr = CUP * View.s, fx = PX, fy = PY; g.save(); g.beginPath(); g.arc(fx, fy, cr, 0, TAU); g.clip(); g.fillStyle = '#5b4a3e'; g.fillRect(fx - cr, fy - cr, cr * 2, cr * 2); g.fillStyle = '#140a1c'; g.beginPath(); g.arc(fx, fy + cr * 0.4, cr, 0, TAU); g.fill(); g.restore(); g.strokeStyle = '#fffdf2'; g.lineWidth = Math.max(1.5, View.s * 0.05); g.beginPath(); g.arc(fx, fy, cr, 0, TAU); g.stroke();
-  // the flag stands up the page whatever the view's turn, with its shadow on the turf
-  const fl = Math.max(26, Math.min(84, View.s * 1.7)), pole = (dx, dy, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + dx, fy + dy); g.stroke(); }; g.lineCap = 'round'; pole(-fl * 0.6, fl * 0.42, 'rgba(26,12,70,.35)', 3); g.fillStyle = 'rgba(26,12,70,.35)'; g.beginPath(); g.moveTo(fx - fl * 0.6, fy + fl * 0.42); g.lineTo(fx - fl * 0.2, fy + fl * 0.5); g.lineTo(fx - fl * 0.42, fy + fl * 0.29); g.fill();
-  pole(0, -fl, Art.OUT, 4.5); pole(0, -fl, '#fffaf0', 2.2); g.beginPath(); g.moveTo(fx + 1, fy - fl); g.quadraticCurveTo(fx + fl * 0.3, fy - fl * 1.04, fx + fl * 0.56, fy - fl * 0.86); g.quadraticCurveTo(fx + fl * 0.3, fy - fl * 0.78, fx + 1, fy - fl * 0.6); g.closePath(); g.strokeStyle = Art.OUT; g.lineWidth = 2.6; g.stroke(); g.fillStyle = Art.grad(g, fx, 0, fx + fl * 0.56, 0, '#d92f55', '#ff5a72', '#ff9a8a'); g.fill(); if (fl > 34) { g.fillStyle = '#fff'; g.font = `900 ${fl * 0.24}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(G_HOLE(h)), fx + fl * 0.19, fy - fl * 0.8); }
-  Art.vignette(g, W, H, 0.4);
-}
-const G_HOLE = h => HOLES.indexOf(h.def) + 1;
-
-// ---------- the live scene: the cached layer, then everything that moves
-function drawScene(G) {
-  const h = G.h;
-  if (View.key !== h.id + '|' + W + '|' + H) { layout(h); buildLayer(h); }
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(layer, 0, 0);
-  setWorld(ctx);
-  if (h.nr) {
-    pose(h, G.ball.tick, View.mv); const m = View.mv;
-    for (let r = 0; r < h.nr; r++) {
-      const o = r * 13, slide = h.rects[r].slide, arm = () => { ctx.beginPath(); for (let i = 0; i < 4; i++) { const x = m[o + 2 * i], y = m[o + 2 * i + 1]; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); };
-      // its shadow on the turf, sides, top, then a lit edge. Blades are painted boards, sliders are striped gates
-      cast(0.5); ctx.save(); ctx.translate(SX * 0.7, SY * 0.7); arm(); ctx.fillStyle = 'rgba(26,12,70,.38)'; ctx.fill(); ctx.restore();
-      solid(ctx, arm, 0, 0.38, slide ? '#a8561f' : '#9c2a48', slide ? '#ffb637' : '#ff6276'); setAt(ctx, 0.38); arm(); ctx.save(); ctx.clip();
-      const ux = m[o + 2] - m[o], uy = m[o + 3] - m[o + 1], vx = m[o + 6] - m[o], vy = m[o + 7] - m[o + 1], long = Math.hypot(ux, uy) > Math.hypot(vx, vy), lx = long ? ux : vx, ly = long ? uy : vy, qx = long ? vx : ux, qy = long ? vy : uy;
-      ctx.strokeStyle = '#fff6e2'; ctx.lineWidth = 0.17; ctx.beginPath(); for (let i = 0.5; i < 9; i++) { const t = i / 9, d = 0.07; ctx.moveTo(m[o] + lx * (t - d) - qx * 0.1, m[o + 1] + ly * (t - d) - qy * 0.1); ctx.lineTo(m[o] + lx * (t + d) + qx * 1.1, m[o + 1] + ly * (t + d) + qy * 1.1); } ctx.stroke(); ctx.restore();
-      arm(); ctx.strokeStyle = 'rgba(255,244,214,.8)'; ctx.lineWidth = 0.04; ctx.stroke(); setWorld(ctx);
-    }
-    for (let r = 0; r < h.nr; r++) if (!h.rects[r].slide) { const o = r * 13, hub = q => g => { g.beginPath(); g.arc(m[o + 11], m[o + 12], q, 0, TAU); }; solid(ctx, hub(0.27), 0.38, 0.62, '#6b3f2a', '#ffd23f'); setAt(ctx, 0.62); hub(0.12)(ctx); ctx.fillStyle = '#fff6d0'; ctx.fill(); setWorld(ctx); }
-  }
-  if (G.players.length) {
-    G.players.forEach((p, i) => { if (i !== G.cur && !p.done && p.str > 0) drawBall(p.x, p.y, p.color, 0.5); });
-    const P = G.P;
-    if (G.ball.state !== 1) drawBall(G.ball.x, G.ball.y, P.color, G.phase === 'water' ? 0.35 : 1);
-    if (G.aiming() && SETTINGS.guide && (P.cpu < 0 || G.cpuS)) drawGuide(G.pv, G.pvN, SETTINGS.guide === 1);
-  }
-  setScreen(ctx);
-}
-// a lit ball, baked per colour and size, standing on its shadow
-const Balls = {};
-function drawBall(x, y, col, a) {
-  const r = R * View.s, key = col + '|' + Math.round(r * 4), c = Balls[key] || (Balls[key] = Art.ball(r, DPR, col, null, 1.2)), d = r * 2 + 4;
-  setScreen(ctx); proj(x, y); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(26,12,70,.42)'; ctx.beginPath(); ctx.ellipse(PX - r * 0.55, PY + r * 0.42, r * 1.15, r * 0.72, -0.5, 0, TAU); ctx.fill();
-  ctx.drawImage(c, PX - d / 2, PY - d / 2 - r * 0.25, d, d); ctx.globalAlpha = 1; setWorld(ctx);
-}
-// dots along the preview path: the first leg bright, the bounce dimmer
-function drawGuide(pv, n, short) {
-  let left = short ? 3 : 1e9;
-  for (let s = 0; s < n - 1; s++) {
-    const ax = pv[2 * s], ay = pv[2 * s + 1], bx = pv[2 * s + 2], by = pv[2 * s + 3], len = Math.hypot(bx - ax, by - ay);
-    if (len < 1e-6) continue;
-    for (let t = 0.35; t < len && left > 0; t += 0.42, left -= 0.42) {
-      const x = ax + (bx - ax) * t / len, y = ay + (by - ay) * t / len; ctx.globalAlpha = s ? 0.5 : 1; ctx.fillStyle = 'rgba(30,14,60,.5)'; ctx.beginPath(); ctx.arc(x - 0.02, y + 0.03, 0.08, 0, TAU); ctx.fill(); ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(x, y, 0.062, 0, TAU); ctx.fill();
-    }
-  }
-  ctx.globalAlpha = 1;
+  G.fresh = false;
 }
 
-// ---------- HUD
-function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+// ---------- the camera: over the whole hole while aiming, a little closer while the ball rolls, behind the ball on request (View.low), a flight to each new hole
+function layout(h) {
+  HI = h.id; const compact = W < 700, tall = H > W, m = mid(h), [x0, y0, x1, y1] = h.bounds, x = (x1 - x0) / 2 + 0.6, y = (y1 - y0) / 2 + 0.6, pts = [], pitch = tall ? 0.86 : 0.74, yaw = tall ? Math.PI / 2 : 0; for (const a of [-x, x]) for (const b of [-y, y]) pts.push([AT[HI][0] + a, AT[HI][1] + b, 0]); if (!tall) pts.push([AT[HI][0], AT[HI][1] + y + 1, 2.4]);
+  View.rot = tall; View.d = Stage.fit(pts, pitch, yaw, 30, 14, compact ? 110 : 20, 14, compact ? 96 : 60, [AT[HI][0], AT[HI][1], 0]); View.sx = Stage.shift[0]; View.sy = Stage.shift[1]; View.pitch = pitch; View.yaw = yaw; View.mv = new Float64Array(Math.max(1, h.nr) * 13); void m;
+  const w = 25, bx = [AT[HI][0] - w, AT[HI][1] - w * 0.8, -1, AT[HI][0] + w, AT[HI][1] + w * 0.8, 9]; Stage.scene(Object.assign({ box: bx }, S3.base)); View.key = h.id + '|' + W + '|' + H; Eye.on = View.was === UI.screen + !!Game.players.length && Eye.on; View.was = UI.screen + !!Game.players.length;
+  S3.sets.forEach((s, i) => { const near = Math.hypot(AT[i][0] - AT[HI][0], (AT[i][1] - AT[HI][1]) * 1.2) < 40; for (const e of s) if (e) e.on = near; });
+}
+function camera(G, dt) {
+  const h = G.h, b = G.ball, t = G.t * 0.06, ph = G.phase, [X0, Y0] = AT[HI];
+  if (!G.players.length) { const tall = H > W; Eye.shot({ x: X0 + (tall ? 0 : -3.4), y: Y0 + 1.4, z: tall ? -1.4 : 0.6, d: tall ? 27 : 19, pitch: 0.34 + 0.05 * Math.sin(t), yaw: 0.25 + 0.3 * Math.sin(t * 1.2), fov: tall ? 42 : 36, ease: 1.2 }, dt || 0.001); return; }
+  const roll = ph === 'roll' || ph === 'sunk' || ph === 'settle' || ph === 'water'; at(b.x, b.y); View.near = (View.near || 0) + ((roll ? 0.28 : 0) - (View.near || 0)) * Math.min(1, dt * 2.2); View.lk = (View.lk || 0) + ((View.low && (ph === 'aim' || ph === 'cpu') ? 1 : 0) - (View.lk || 0)) * Math.min(1, dt ? dt * 5 : 1);
+  const n = View.near, k = View.lk; let yaw = View.yaw, a = Math.PI / 2 + G.ang; a = yaw + ((a - yaw) - TAU * Math.round((a - yaw) / TAU)) * k; const fly = ph === 'intro' ? ease3(0, 1.5, G.pt) : 1; at(h.cx, h.cy); const cx = AX, cy = AY; at(b.x, b.y);
+  const x = lerp(lerp(X0, AX, n), AX + Math.cos(-G.ang) * 2.2, k), y = lerp(lerp(Y0, AY, n), AY + Math.sin(-G.ang) * 2.2, k); if (Eye.on && ph === 'intro' && G.pt < 0.05 && G.hole === 0) Eye.on = false;
+  Eye.shot({ x: lerp(cx, x, fly), y: lerp(cy, y, fly), z: 0, d: lerp(lerp(11, View.d, fly) * (1 - n * 0.55), H > W ? 9.5 : 7.6, k), pitch: lerp(lerp(0.5, View.pitch, fly), 0.38, k), yaw: lerp(yaw - 0.5 * (1 - fly), a, k), fov: 30 + 8 * k, sx: View.sx * (1 - k), sy: View.sy * (1 - k) - 0.12 * k, ease: ph === 'intro' && G.hole ? 2.6 : 6, slow: ph === 'intro' && G.hole ? 2.6 : 5 }, dt || 0.001);
+}
+function drawScene(G, dt) {
+  const h = G.h; if (!Stage.ready) return; if (View.key !== h.id + '|' + W + '|' + H) layout(h); Cast.ready(); camera(G, dt); View.s = (Stage.on(AT[HI][0], AT[HI][1], 0), SP.k); const live = !!G.players.length;
+  // moving parts of the holes near by
+  for (let i = 0; i < COURSE.length; i++) { const q = COURSE[i]; if (!q.nr || Math.hypot(AT[i][0] - AT[HI][0], AT[i][1] - AT[HI][1]) > 40) continue; pose(q, G.ball.tick, View.mm || (View.mm = new Float64Array(40))); const m = View.mm; let arm = 0; for (let r = 0; r < q.nr; r++) { const o = r * 13, z = q.rects[r]; at(m[o + 11], m[o + 12], i); if (z.slide) { X.at(AX, AY, 0).rz(m[o + 9] > 0.02 ? Math.PI : 0); if (m[o + 9] > 0.02) S3.way = r; Stage.putX(S3.train, S3.trainM, r ? '#8fb8f4' : '#ff8f86'); if (dt && !UI.screen && i === HI && Math.abs(m[o + 9]) > 0.4 && Math.random() < dt * 7) Fx.puff(m[o + 11], m[o + 12] + (m[o + 9] > 0 ? 1.26 : -1.26), 0.8, 1, '#ffffff', 0.5); } else { const a = -Math.atan2(m[o + 3] - m[o + 1], m[o + 2] - m[o]); X.at(AX, AY, 0.03 + arm * 0.002).rz(a); Stage.putX(S3.arms[i][0], S3.armM[i === 6 ? 0 : 1]); if (!arm++) { X.at(AX, AY, 0).rz(a); Stage.putX(S3.hub, S3.trainM, i === 6 ? '#ff9ac0' : '#b79af0'); } } } }
+  if (Math.abs(AT[6][0] - AT[HI][0]) < 40) { const w = S3.sail; X.at(w.x, w.y, w.z).ry(G.t * 0.7); Stage.putX(S3.sail.m, S3.trainM); }
+  S3.ducks.forEach(([x, y], i) => { const a = G.t * 0.3 + i * 2; at(x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.3, 5); X.at(AX, AY, 0.01 + Math.sin(G.t * 2 + i) * 0.012).rz(-(a + Math.PI / 2)).sc(0.95); Stage.putX(S3.duck, S3.trainM); });
+  // flags: lifted out of the way when the ball comes near
+  S3.flags.forEach((f, i) => { const b = G.ball, near = live && i === HI && G.phase !== 'aim' && G.phase !== 'cpu' && G.phase !== 'intro' && Math.hypot(b.x - h.cx, b.y - h.cy) < 2.2 ? 1 : 0; f.up += (near - f.up) * Math.min(1, dt * 7); const z = f.up * 1.5; if (f.up > 0.97) return; X.at(f.x, f.y, z).rz(View.rot ? Math.PI / 2 : 0).sc(1 - f.up * 0.5); Stage.putX(S3.pole, S3.poleM); X.at(f.x, f.y, z).rz(-Eye.w * 0.6 + 0.1).sc(1 - f.up * 0.5); Stage.putX(S3.cloth, f.m); });
+  if (live) {
+    const P = G.P, b = G.ball, col = P.color; G.players.forEach((p, i) => { if (i !== G.cur && !p.done && p.str > 0) { at(p.x, p.y); golfBall(p.color).draw(AX, AY, hz(h, p.x, p.y) + R, 0); } });
+    let z = hz(h, b.x, b.y) + R; if (b.state === 1) z -= Math.min(1, (G.sinkT = G.phase === 'sunk' ? G.pt : 0) * 7) * 0.5; if (b.state === 2) z -= Math.min(1, G.pt * 2) * 0.5; at(b.x, b.y); if (z > -0.25) golfBall(col).draw(AX, AY, z, G.phase === 'roll' ? dt : 0);
+    if (G.phase === 'aim') Stage.ring(AX, AY, hz(h, b.x, b.y) + 0.02, R + 0.14 + 0.03 * Math.sin(G.t * 5), 0.045, '#ffffff', 0.85);
+    if (G.phase === 'roll' && b.sandy && dt && Math.hypot(b.vx, b.vy) > 0.4 && Math.random() < dt * 30) Fx.puff(b.x, b.y, 0.1, 1, '#ffe2ae', 1); if (G.phase === 'water' && !G.wet) { G.wet = true; for (let i = 0; i < 3; i++) Fx.ring(b.x, b.y, 0.5 + i * 0.45, '#ffffff'); Fx.burst(b.x, b.y, 0.1, 18, 3, ['#ffffff', '#a8e8f4', '#4fc4dc'], 5, 0.7); } if (G.phase !== 'water') G.wet = false;
+    if (G.aiming() && SETTINGS.guide && (P.cpu < 0 || G.cpuS)) drawGuide(h, G.pv, G.pvN, SETTINGS.guide === 1, col); drawCrew(G, dt);
+  }
+  Fx.step(dt); at(0, 0); for (const q of Fx.p) if (q.t < q.l) { const k = q.t / q.l; at(q.x, q.y); if (q.ring) Stage.ring(AX, AY, 0.03, q.ring * (0.25 + k * 0.75), 0.07 * (1 - k), q.c, 0.9 * (1 - k)); else Stage.spark(AX, AY, q.z + 0.03, q.r * 0.03 * (1 + k), q.c, (1 - k) * 0.8, false); }
+  Stage.draw(dt);
+}
+// dots along the preview path, smaller as they go, the bounce fainter
+function drawGuide(h, pv, n, short) {
+  let left = short ? 3 : 1e9, k = 0; const run = (Game.t * 0.7) % 0.42;
+  for (let s = 0; s < n - 1; s++) { const ax = pv[2 * s], ay = pv[2 * s + 1], bx = pv[2 * s + 2], by = pv[2 * s + 3], l = Math.hypot(bx - ax, by - ay); if (l < 1e-6) continue; for (let t = (s ? 0.1 : 0.32) + run; t < l && left > 0; t += 0.42, left -= 0.42, k++) { const x = ax + (bx - ax) * t / l, y = ay + (by - ay) * t / l; at(x, y); Stage.ring(AX, AY, hz(h, x, y) + 0.03, 0.045, 0.09, '#ffffff', s ? 0.5 : 0.95); } }
+}
+
+// ---------- HUD: cream cards
 function fitText(s, w) { if (ctx.measureText(s).width <= w) return s; while (s.length > 1 && ctx.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
-const FONT = 'Rubik, system-ui, sans-serif';
-// one chip per player: colour, name, total vs par, strokes on this hole
+function card(x, y, w, h, r, c) { ctx.fillStyle = 'rgba(90,40,90,.22)'; rr(x, y + 3, w, h, r); ctx.fill(); ctx.fillStyle = c; rr(x, y, w, h, r); ctx.fill(); }
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+// one card per player: a ball in their colour, name, total against par, strokes on this hole
 function drawChips(G) {
-  const ps = G.players, n = ps.length, compact = W < 700, gap = 6, ch = 40;
-  const x0 = compact ? 10 : 130, area = compact ? W - 70 : W - 200, y = compact ? 30 : 8;
-  const cw = Math.min(200, (area - (n - 1) * gap) / n), sx = x0 + (area - (cw * n + gap * (n - 1))) / 2;
-  ctx.textBaseline = 'middle';
+  const ps = G.players, n = ps.length, compact = W < 700, gap = 6, ch = 42, x0 = compact ? 8 : 196, area = compact ? W - 16 : W - 196 - 64, y = compact ? 62 : 10, cw = Math.min(190, (area - (n - 1) * gap) / n), sx = compact ? x0 + (area - (cw * n + gap * (n - 1))) / 2 : W - 64 - (cw * n + gap * (n - 1)); ctx.textBaseline = 'middle';
   for (let i = 0; i < n; i++) {
-    const p = ps[i], x = sx + i * (cw + gap), cur = i === G.cur && G.phase !== 'over', ink = cur ? '#1a1030' : '#f1f7f2';
-    Art.plate(ctx, x, y, cw, ch, p.color, 6, cur ? '#ffd23f' : '#16183a'); if (cur) { ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x + 6, y, cw - 8, ch * 0.46); }
-    ctx.textAlign = 'left'; ctx.font = `700 12px ${FONT}`; ctx.fillStyle = ink; ctx.fillText(fitText(p.name, cw - 56), x + 13, y + 14);
-    const t = cardTotal(p.card), played = p.card.some(v => v != null);
-    ctx.font = `600 11px ${FONT}`; ctx.fillStyle = cur ? '#3a3050' : '#aeb2e6';
-    ctx.fillText(played ? `Total ${t} (${relText(t - cardPar(p.card))})` : 'Total -', x + 13, y + 29);
-    ctx.textAlign = 'right'; ctx.font = `900 20px ${FONT}`; ctx.fillStyle = ink; ctx.fillText(p.str ? String(p.str) : '·', x + cw - 10, y + 20);
+    const p = ps[i], x = sx + i * (cw + gap), cur = i === G.cur && G.phase !== 'over'; card(x, y, cw, ch, 12, cur ? p.color : CARD); if (cur) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; rr(x + 1.2, y + 1.2, cw - 2.4, ch - 2.4, 11); ctx.stroke(); } else { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x + 15, y + ch / 2, 6, 0, TAU); ctx.fill(); }
+    const tx = x + (cur ? 13 : 28), t = cardTotal(p.card), played = p.card.some(v => v != null); ctx.textAlign = 'left'; ctx.font = `800 13px ${FONT}`; ctx.fillStyle = '#3a1c40'; ctx.fillText(fitText(p.name, cw - (cur ? 46 : 60)), tx, y + 15); ctx.font = `700 11px ${FONT}`; ctx.fillStyle = cur ? 'rgba(58,28,64,.8)' : '#8a6a8e'; ctx.fillText(fitText(played ? `Total ${t} (${relText(t - cardPar(p.card))})` : 'Total –', cw - (cur ? 40 : 56)), tx, y + 30); ctx.textAlign = 'right'; ctx.font = `900 21px ${FONT}`; ctx.fillStyle = '#3a1c40'; ctx.fillText(p.str ? String(p.str) : '·', x + cw - 11, y + ch / 2 + 1);
   }
 }
 function drawHoleInfo(G) {
-  const h = G.h, compact = W < 700;
-  Art.plate(ctx, compact ? 4 : 6, compact ? 3 : 6, compact ? W - 62 : 122, compact ? 23 : 50, null, 6); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#f4f1ff';
-  if (compact) { ctx.font = `700 12px ${FONT}`; ctx.fillText(fitText(`Hole ${G.hole + 1}/${HOLE_COUNT} · ${h.name} · Par ${h.par} · Limit ${strokeLimit(h.par)}`, W - 70), 10, 14); }
-  else {
-    ctx.font = `800 13px ${FONT}`; ctx.fillText(`HOLE ${G.hole + 1} / ${HOLE_COUNT}`, 12, 16);
-    ctx.font = `600 11px ${FONT}`; ctx.fillStyle = '#aeb2e6'; ctx.fillText(fitText(`Par ${h.par} · Limit ${strokeLimit(h.par)}`, 112), 12, 32);
-    ctx.fillText(fitText(h.name, 112), 12, 46);
-  }
+  const h = G.h, compact = W < 700, w = compact ? W - 74 : 178, hh = compact ? 40 : 52, L = LOOK[h.id]; card(8, compact ? 8 : 10, w, hh, 12, CARD); const y = compact ? 28 : 36, R_ = compact ? 13 : 18; ctx.fillStyle = L[0]; ctx.beginPath(); ctx.arc(8 + R_ + 6, y, R_, 0, TAU); ctx.fill(); ctx.fillStyle = '#3a1c40'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `900 ${compact ? 14 : 21}px ${FONT}`; ctx.fillText(G.hole + 1, 8 + R_ + 6, y + 1); ctx.textAlign = 'left';
+  if (compact) { ctx.font = `800 13px ${FONT}`; ctx.fillText(fitText(`${h.name} · Par ${h.par}`, w - 46), 46, y + 1); return; } ctx.font = `800 14px ${FONT}`; ctx.fillText(fitText(h.name, 124), 54, 28); ctx.font = `700 12px ${FONT}`; ctx.fillStyle = '#8a6a8e'; ctx.fillText(`Par ${h.par} · out at ${strokeLimit(h.par)}`, 54, 46);
 }
 function meter(x, y, w, hgt, v, label, col) {
-  ctx.fillStyle = 'rgba(22,24,58,.92)'; rr(x - 6, y - 22, w + 12, hgt + 30, 10); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.14)'; rr(x, y, w, hgt, hgt / 2); ctx.fill();
-  ctx.fillStyle = col; rr(x, y, Math.max(hgt, w * v), hgt, hgt / 2); ctx.fill();
-  ctx.fillStyle = '#f1f7f2'; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(label, x, y - 11);
+  card(x - 10, y - 24, w + 20, hgt + 34, 12, CARD); ctx.fillStyle = '#ecdcd8'; rr(x, y, w, hgt, hgt / 2); ctx.fill(); ctx.fillStyle = col; rr(x, y, Math.max(hgt, w * v), hgt, hgt / 2); ctx.fill(); ctx.fillStyle = 'rgba(74,42,78,.35)'; for (let i = 1; i < 4; i++) ctx.fillRect(x + w * i / 4 - 0.5, y + 2, 1, hgt - 4); ctx.fillStyle = INK; ctx.font = `800 12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(label, x, y - 11);
 }
-function banner(text, sub, t, col) { Art.banner(ctx, W, H, text, sub, t, col, 1, 0.42); }
-function prompt(text) { Art.prompt(ctx, W, text, H - 30); }
-function notice(text) {
-  ctx.font = `700 ${W < 600 ? 13 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const w = ctx.measureText(text).width + 28, y = H * 0.3;
-  ctx.fillStyle = 'rgba(255,210,63,0.95)'; rr(W / 2 - w / 2, y - 16, w, 32, 16); ctx.fill();
-  ctx.fillStyle = '#1a1030'; ctx.fillText(text, W / 2, y);
-}
+function banner(text, sub, t, col) { Art.banner(ctx, W, H, text, sub, t, col, 1, 0.36); }
+function prompt(text) { ctx.font = `700 ${W < 600 ? 13 : 15}px ${FONT}`; const w = Math.min(W - 16, ctx.measureText(text).width + 32), y = H - 24; card(W / 2 - w / 2, y - 16, w, 32, 16, CARD); ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(fitText(text, w - 20), W / 2, y + 1); }
 function star(x, y, r1, r2) {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) { const r = i % 2 ? r2 : r1, a = i * Math.PI / 5; i ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }

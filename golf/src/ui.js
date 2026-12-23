@@ -1,13 +1,14 @@
 // ui.js: the game flow (turns, holes, strokes), pointer aiming, menus, the main loop and boot
 
-const COLORS = ['#ff5d8f', '#4cc3ff', '#ffd23f', '#ff9a3c'];
+const COLORS = ['#ff6f9c', '#5cc0f4', '#ffd04a', '#a98af0'];
 const CPU_NAMES = ['Pip', 'Willow', 'Rusty', 'Clover'];
-const SLOT_KINDS = ['Human', 'CPU · Easy', 'CPU · Medium', 'CPU · Hard', 'Off'];
+const SLOT_KINDS = ['Human', 'CPU · Easy', 'CPU · Medium', 'CPU · Hard', 'Off', 'CPU · Expert'], SLOT_ORDER = [0, 1, 2, 3, 5, 4], lvl = k => k === 5 ? 3 : k - 1;   // 4 stays Off, so saved setups keep their meaning
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 const GUIDES = ['Off', 'Short', 'Full'];
 const PHASES = ['idle', 'intro', 'aim', 'cpu', 'roll', 'settle', 'sunk', 'water', 'pick', 'holeend', 'over'];
 const COURSE = HOLES.map(prepareHole);
 const BACKDROP = 6; // the hole shown behind the menus
+const lookKey = () => { for (const c in Input.keys) if (Input.keys[c] === 'back' && c !== 'Backspace') return keyName(c); return Input.label('back'); };   // Backspace belongs to the menus
 const wrap = a => a - TAU * Math.round(a / TAU);
 
 // ---------- one round of nine holes for 1 to 4 players
@@ -17,14 +18,14 @@ const Game = {
   // slots: [{k: 0 human, 1-3 CPU level + 1, i: setup slot (fixes the colour and CPU name)}]
   start(slots) {
     const humans = slots.filter(s => s.k === 0).length;
-    this.players = slots.map(({ k, i }) => ({ name: k === 0 ? (humans > 1 ? 'Player ' + (i + 1) : 'You') : CPU_NAMES[i], cpu: k === 0 ? -1 : k - 1, color: COLORS[i], card: Array(HOLE_COUNT).fill(null), str: 0, x: 0, y: 0, done: false, pow: 0.5 }));
+    this.players = slots.map(({ k, i }) => ({ name: k === 0 ? (humans > 1 ? 'Player ' + (i + 1) : 'You') : CPU_NAMES[i], cpu: k === 0 ? -1 : lvl(k), color: COLORS[i], card: Array(HOLE_COUNT).fill(null), str: 0, x: 0, y: 0, done: false, pow: 0.5 }));
     this.loadHole(0);
   },
   idle() { this.players = []; this.phase = 'idle'; this.pid = 0; this.h = COURSE[BACKDROP]; this.ball = new Ball(this.h); this.drag = null; View.dirty = true; },
   loadHole(i) {
     const h = COURSE[i]; this.hole = i; this.h = h; this.ball = new Ball(h); this.msg = null;
     for (const p of this.players) { p.str = 0; p.done = false; p.x = h.tee[0]; p.y = h.tee[1]; }
-    this.cur = i % this.players.length; this.go('intro');
+    this.cur = i % this.players.length; this.fresh = !i; this.go('intro');
   },
   go(ph) { this.phase = ph; this.pid = PHASES.indexOf(ph); this.pt = 0; View.dirty = true; },
   get P() { return this.players[this.cur]; },
@@ -51,8 +52,11 @@ const Game = {
     const hx = (Input.s.right ? 1 : 0) - (Input.s.left ? 1 : 0), hy = (Input.s.up ? 1 : 0) - (Input.s.down ? 1 : 0);
     if (hx) this.ang = wrap(this.ang + hx * dt * (0.25 + Math.min(Input.held.left + Input.held.right, 1.5) * 1.1));
     if (hy) this.pow = clamp(this.pow + hy * dt * (0.3 + Math.min(Input.held.up + Input.held.down, 1.2) * 0.5), 0.03, 1);
+    if (Input.pr('back')) this.look();
     if (Input.pr('act')) this.shoot({ angle: this.ang, power: this.pow });
   },
+  // from above, or from behind the ball
+  look() { View.low = View.low ? 0 : 1; View.dirty = true; Sfx.blip(View.low ? 1.1 : 0.9); },
   // the CPU turns to its planned line, charges the power, then strikes. Returns how many idle ticks to add
   cpu(n) {
     const P = this.P, b = this.ball;
@@ -83,7 +87,7 @@ const Game = {
     let adv = n; // steps the movers advance while the ball is not rolling
     if (ph === 'roll') { this.roll(n); adv = 0; }
     else if (ph === 'cpu') adv = this.cpu(n);
-    else if (ph === 'intro') { if (this.pt > 1.1 || this.fast) this.startTurn(); }
+    else if (ph === 'intro') { if (this.pt > 1.7 || this.fast) this.startTurn(); }
     else if (ph === 'aim') { if (P.cpu < 0) this.aimInput(dt); }
     else if (ph === 'settle') { if (this.pt > 0.4 || this.fast) this.turnDone(); }
     else if (ph === 'sunk') { if (this.pt > (this.msg.big ? 2 : 1.4) || this.fast) this.nextTurn(); }
@@ -103,11 +107,11 @@ const Game = {
       const d = P.str - h.par, big = P.str === 1 || d <= -2;
       this.msg = { text: holeResult(h.par, P.str, false), sub: `${P.name} · ${P.str} ${P.str === 1 ? 'stroke' : 'strokes'}`, col: d < 0 ? '#ffd23f' : d === 0 ? '#ffffff' : '#ff9a8a', big };
       Sfx.sink(); if (big) Sfx.cheer();
-      if (!this.fast) { proj(h.cx, h.cy); Confetti.burst(big ? 80 : d < 0 ? 40 : 14, ['#ffd23f', '#5dff9e', '#46e6ff', '#ffffff'], PX, PY); }
+      if (!this.fast) { proj(h.cx, h.cy); Confetti.burst(big ? 80 : d < 0 ? 40 : 14, ['#ffd76a', '#ff9ac0', '#8fd6b4', '#b79af0', '#ffffff'], PX, PY); }
       this.go('sunk');
     } else if (b.state === 2) {
       P.str++; this.msg = { text: 'Splash!', sub: '+1 stroke, back to your last spot', col: '#6cc4ff' };
-      Sfx.splash(); if (!this.fast) { proj(b.x, b.y); Confetti.burst(18, ['#6cc4ff', '#bfe6ff', '#ffffff'], PX, PY); }
+      Sfx.splash();
       this.go('water');
     } else { P.x = b.x; P.y = b.y; this.go('settle'); }
   },
@@ -129,12 +133,8 @@ const Game = {
     this.go('holeend');
   },
   // a number that changes whenever the picture would, so an idle aim screen is not redrawn
-  key() { const b = this.ball; return this.ang * 1013 + this.pow * 331 + this.cur * 7 + this.pid * 3 + b.x * 17 + b.y * 29 + (this.drag && this.drag.on ? 5 : 0) + this.players.length * 11 + (SETTINGS.guide + 1) * 101; },
-  animating() {
-    if (UI.screen) return Confetti.list.length > 0;
-    const ph = this.phase;
-    return (ph !== 'aim' && ph !== 'idle') || this.h.nr > 0 || Confetti.list.length > 0;
-  },
+  key() { const b = this.ball; return this.ang * 1013 + this.pow * 331 + this.cur * 7 + this.pid * 3 + b.x * 17 + b.y * 29 + (this.drag && this.drag.on ? 5 : 0) + this.players.length * 11 + (SETTINGS.guide + 1) * 101 + View.low * 57; },
+  animating() { return !!this.players.length && !UI.screen && !this.rest; },
 };
 
 // ---------- aiming with a mouse or finger: press anywhere and drag back (a slingshot), release to putt
@@ -190,8 +190,8 @@ const UI = {
   ch(k, d) {
     Sfx.blip(0.9);
     if (k.startsWith('slot')) {
-      const i = +k.slice(4), n = SLOT_KINDS.length;
-      let v = (this.slots[i] + d + n) % n; if (i === 0 && v === 4) v = (v + d + n) % n;
+      const i = +k.slice(4), n = SLOT_ORDER.length, at = SLOT_ORDER.indexOf(this.slots[i]);
+      let v = SLOT_ORDER[(at + d + n) % n]; if (i === 0 && v === 4) v = SLOT_ORDER[(at + 2 * d + n) % n];
       this.slots[i] = v; save('setup', this.slots);
     } else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); saveSettings(); }
     else if (k === 'guide') { SETTINGS.guide = (SETTINGS.guide + d + 3) % 3; saveSettings(); View.dirty = true; }
@@ -209,13 +209,13 @@ const UI = {
   },
   render_title() {
     return `<div class="title-wrap"><h1 class="logo"><span>Mini</span><span>Golf</span></h1>
-      <p class="tag">Mini golf after dark. Nine holes of banks, slopes, sand, water and spinning obstacles for one to four players.</p>
+      <p class="tag">Nine little holes in a garden of giant toys. Bank it, curl it, time it, and mind the ducks.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Drag back and release to putt' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
   },
   act_play() { Sfx.unlock(); this.show('main'); },
   render_main() {
-    const it = [['setup', 'New game', 'Up to four players, nine holes'], ['help', 'How to play', 'Controls, terrain and scoring'], ['settings', 'Settings', 'Sound and the aiming guide']];
+    const it = [['setup', 'New game', 'One to four players, nine holes'], ['help', 'How to play', 'Controls, terrain and scoring'], ['settings', 'Settings', 'Sound and the aiming guide']];
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
     const best = load('best', 0);
     return `<div class="side"><h1 class="logo small"><span>Mini</span><span>Golf</span></h1>
@@ -244,8 +244,8 @@ const UI = {
     return `<div class="side wide"><h2 class="hd">How to play</h2><div class="help">
       <p><b>Goal.</b> Sink the ball in as few strokes as you can over nine holes. A ball still out at ${OVER} strokes over par is picked up and scores par plus ${OVER}.</p>
       <p><b>${pt ? 'Touch' : 'Mouse'}.</b> Press anywhere and drag back, like a slingshot. The ball goes the opposite way and a longer drag is a harder putt. Release to putt, or drag back to where you started to cancel.</p>
-      <p><b>Keyboard or gamepad.</b> ${Input.label('left')} ${Input.label('right')} turn the aim, ${Input.label('up')} ${Input.label('down')} set the power, ${Input.label('act')} (A on a gamepad) putts. ${Input.label('pause')} (Start) pauses.</p>
-      <p><b>Terrain.</b> Sand grips the ball. Arrows on the grass show a slope. Water costs one stroke and the ball goes back to where you last putted from. Windmills and sliders are timing shots.</p>
+      <p><b>Keyboard or gamepad.</b> ${Input.label('left')} ${Input.label('right')} turn the aim, ${Input.label('up')} ${Input.label('down')} set the power, ${Input.label('act')} (A on a gamepad) putts, ${lookKey()} (B) looks from behind the ball. ${Input.label('pause')} (Start) pauses.</p>
+      <p><b>Terrain.</b> Sand grips the ball. A slope pushes the ball the way its arrows point. Water costs one stroke and the ball goes back to where you last putted from. The turning arms and the little trains are timing shots.</p>
       <p><b>The cup.</b> A ball that rolls over the cup slowly drops in. A fast one skips across.</p>
       <p><b>Dotted line.</b> Shows your shot and its first bounce. It ignores slopes, sand and moving parts. Change it in Settings.</p></div>
       <button data-i data-act="back" class="go">Got it</button></div>`;
@@ -283,7 +283,7 @@ const UI = {
     const best = load('best', 0), me = Game.players.filter(p => p.cpu < 0).map(p => cardTotal(p.card));
     this.newBest = me.length > 0 && (!best || Math.min(...me) < best);
     if (this.newBest) save('best', Math.min(...me));
-    this.prize = () => { const hum = Game.players.filter(p => p.cpu < 0), cpu = Game.players.filter(p => p.cpu >= 0); if (hum.length === 1) { const mine = cardTotal(hum[0].card); const beat = cpu.length && cpu.every(p => cardTotal(p.card) > mine) ? Math.max(...cpu.map(p => p.cpu)) + 1 : 0, d = mine - HOLES.reduce((s, h) => s + h.par, 0), pts = d <= -5 ? 3 : d <= 0 ? 2 : d <= 6 ? 1 : 0; Pass.award('golf', Math.max(beat, pts), pts >= beat ? `${mine} strokes for nine holes` : `Beat the ${CPU_LEVELS[beat - 1].name} CPU`); } };
+    this.prize = () => { const hum = Game.players.filter(p => p.cpu < 0), cpu = Game.players.filter(p => p.cpu >= 0); if (hum.length === 1) { const mine = cardTotal(hum[0].card); const beat = cpu.length && cpu.every(p => cardTotal(p.card) > mine) ? Math.max(...cpu.map(p => p.cpu)) + 1 : 0, d = mine - HOLES.reduce((s, h) => s + h.par, 0), pts = d <= -7 ? 4 : d <= -4 ? 3 : d <= 0 ? 2 : d <= 6 ? 1 : 0; Pass.award('golf', Math.max(beat, pts), pts >= beat ? `${mine} strokes for nine holes` : `Beat the ${CPU_LEVELS[beat - 1].name} CPU`); } };
     setTimeout(() => { if (Game.phase === 'over') { this.show('result'); this.prize(); } }, Game.fast ? 0 : 900);
   },
   render_result() {
@@ -303,29 +303,27 @@ const UI = {
 // ---------- main loop
 // frames run at the idle rate (see Loop in shared/core.js) when nothing on screen moves or is being aimed
 let lastKey = NaN;
-Coach.wire(UI, { id: () => GAME_ID, medals: ['beat the Easy CPU or finish within 6 over par', 'beat the Medium CPU or finish at par', 'beat the Hard CPU or finish 5 under par'] });
-const busy = () => View.dirty || Game.animating() || Input.active || !!Game.drag;
+Coach.wire(UI, { id: () => GAME_ID, medals: ['beat the Easy CPU or finish within 6 over par', 'beat the Medium CPU or finish at par', 'beat the Hard CPU or finish 4 under par', 'beat the Expert CPU or finish 7 under par'] });
+const showing = () => !Game.players.length && UI.screen === 'title' && Loop.attract();
+const busy = () => View.dirty || Game.animating() || showing() || Input.active || !!Game.drag || Confetti.list.length > 0;
+let idleT = 0;
 function frame(dt) {
   Input.poll(dt);
   if (UI.screen) UI.nav();
   else if (Input.pr('pause')) UI.pause();
   else if (Game.players.length && !UI.paused) Game.update(dt);
-  // draw only when the picture can have changed: something moves, or the aim, the turn or the size did
-  const key = Game.key();
-  if (View.dirty || key !== lastKey || Game.animating()) {
-    View.dirty = false; lastKey = key;
-    drawScene(Game);
-    // behind a menu the course is a still picture with a light blur. Browsers without a canvas filter keep it sharp
-    if (UI.screen) { if (UI.screen === 'title') return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
-    else if (Game.players.length) hud();
-    Confetti.draw(dt);
-  }
+  const show = showing(), key = Game.key(), touched = key !== lastKey || Input.active || View.dirty; lastKey = key; if (show) { Game.t += dt; Game.ball.tick += Math.round(dt / STEP); }
+  // somebody who takes long over a putt: the picture rests until they move
+  idleT = touched || Game.phase !== 'aim' ? 0 : idleT + dt; Game.rest = idleT > 25; const vb = document.getElementById('view'); vb.hidden = !!UI.screen || !Game.players.length;
+  if (!View.dirty && !show && !Game.animating() && !Confetti.list.length && !touched) return; View.dirty = false;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); Stage.blur = UI.screen && UI.screen !== 'title' ? 0.8 : 0;
+  drawScene(Game, UI.screen && !show ? 0 : dt); if (!UI.screen && Game.players.length) hud(); Confetti.draw(dt);
 }
 function hud() {
   const G = Game, P = G.P, ph = G.phase;
   if (!G.players.length) return;
   drawHoleInfo(G); drawChips(G);
-  if (ph === 'intro') banner(G.h.name, `Hole ${G.hole + 1} · Par ${G.h.par}`, G.pt, '#ffd23f');
+  if (ph === 'intro') banner(G.h.name, `Hole ${G.hole + 1} · Par ${G.h.par}`, G.pt, '#ffd76a');
   else if (G.msg && (ph === 'sunk' || ph === 'water' || ph === 'pick' || ph === 'holeend')) banner(G.msg.text, G.msg.sub, G.pt, G.msg.col);
   if (G.drag && G.drag.on) {
     ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(G.drag.ax, G.drag.ay); ctx.lineTo(G.drag.cx, G.drag.cy); ctx.stroke();
@@ -334,10 +332,10 @@ function hud() {
   if (ph !== 'aim' && ph !== 'cpu') return;
   const dev = Input.last, compact = W < 700, mw = Math.min(150, W * 0.4);
   if (ph === 'cpu') prompt(`${P.name} (CPU ${CPU_LEVELS[P.cpu].name}) is lining up`);
-  else if (dev === 'touch' || dev === 'mouse') prompt(`${P.name}: drag back to aim, release to putt`);
-  else if (dev === 'pad') prompt(`${P.name}: D-pad aim and power · A to putt`);
-  else prompt(`${P.name}: ${Input.label('left')} ${Input.label('right')} aim · ${Input.label('up')} ${Input.label('down')} power · ${Input.label('act')} to putt`);
-  meter(compact ? (W - mw) / 2 : 16, compact ? H - 62 : H - 24, mw, 10, G.pow, `Power ${Math.round(G.pow * 100)}%`, P.color);
+  else if (dev === 'touch' || dev === 'mouse') prompt(`${P.name}: drag back, let go to putt`);
+  else if (dev === 'pad') prompt(`${P.name}: D-pad aim and power · A to putt · B to look`);
+  else prompt(`${P.name}: ${Input.label('left')} ${Input.label('right')} aim · ${Input.label('up')} ${Input.label('down')} power · ${Input.label('act')} to putt · ${lookKey()} to look`);
+  meter(compact ? (W - mw) / 2 : 22, compact ? H - 64 : H - 26, mw, 10, G.pow, `Power ${Math.round(G.pow * 100)}%`, P.color);
 }
 
 // boot() runs at the end of this file, the last script
@@ -346,9 +344,10 @@ function boot() {
   Input.init(); Aim.init(cv); UI.init();
   if (isTouch) Input.last = 'touch';
   document.getElementById('pause').addEventListener('click', () => { Sfx.unlock(); UI.pause(); });
+  document.getElementById('view').addEventListener('click', () => { Sfx.unlock(); if (Game.phase === 'aim' || Game.phase === 'cpu') Game.look(); });
   window.__golf = {
     Game, UI, Input, SETTINGS, View, COURSE, HOLES, Ball, Planner, planNow, cpuShot, applyShot, prepareHole, pose, onCourse, inWater, sandAt, fieldOf, fieldAt, previewPath,
-    CPU_LEVELS, strokeLimit, cardTotal, cardPar, holeResult, relText, R, CUP, STEP, VMAX, OVER, HOLE_COUNT, MAXT,
+    CPU_LEVELS, strokeLimit, cardTotal, cardPar, holeResult, relText, R, CUP, STEP, VMAX, OVER, HOLE_COUNT, MAXT, frame, hz, S3: () => S3,
   };
   // a hidden page runs nothing, and its audio is suspended
   Loop.start({ frame, busy, hide() { Sfx.hold(true); }, show() { Sfx.hold(false); } });
