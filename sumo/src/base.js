@@ -9,7 +9,7 @@ const GAME = {
   tag: 'Two giants, one ring. Be the last one in it.', watchSub: 'Two CPU wrestlers fight',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You against the CPU', humans: [0], names: ['You', 'CPU'] }, { name: '2 players', sub: 'Against each other', humans: [0, 1], names: ['P1', 'P2'] }],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['First to 2', 'First to 3', 'First to 5'], def: 1 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'len', name: 'Length', opts: ['First to 2', 'First to 3', 'First to 5'], def: 1 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'bars', name: 'Bars at the feet' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     '<b>Win a bout</b> by getting your rival out of the ring or off their feet. The first to win enough bouts takes the match.',

@@ -9,7 +9,8 @@
 // The game's ui.js gives Game: { m, start(setup, watch), startDemo(), update(dt), draw(dt), result(M) → {head, rows, won}, tap(x, y)? (true: a tap on the canvas was used) } and a debug object
 
 const mod = (a, n) => ((a % n) + n) % n;
-const LEVEL_NAMES = ['Easy', 'Medium', 'Hard'];
+const LEVEL_NAMES = ['Easy', 'Medium', 'Hard', 'Expert'];
+const SOLID = typeof Stage !== 'undefined';   // on the 3D stage (shared/stage.js, shared/arena.js): the game's canvas lies over it for words and marks
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 // ---------- canvas
 let cv, ctx, W = 0, H = 0, DPR = 1;
@@ -17,9 +18,9 @@ let cv, ctx, W = 0, H = 0, DPR = 1;
 // second for a second), the picture drops once from 1.5 to 1 pixel per CSS pixel. pace() is told of each frame of play
 const View = {
   still: false, onResize: null, cap: DPR_CAP, avg: 16, last: 0,
-  pace() { const t = performance.now(), d = t - this.last; this.last = t; if (Post.on || d > 200 || this.cap <= 1 || DPR <= 1) return; this.avg += (d - this.avg) * 0.05; if (this.avg > 27.5) { this.cap = 1; resize(); } },
+  pace() { if (SOLID) return; const t = performance.now(), d = t - this.last; this.last = t; if (Post.on || d > 200 || this.cap <= 1 || DPR <= 1) return; this.avg += (d - this.avg) * 0.05; if (this.avg > 27.5) { this.cap = 1; resize(); } },
 };
-function resize() { const r = fitCanvas(cv, View.cap); W = r.w; H = r.h; DPR = r.dpr; View.still = false; if (View.onResize) View.onResize(); }
+function resize() { const r = fitCanvas(cv, View.cap); W = r.w; H = r.h; DPR = r.dpr; View.still = false; if (SOLID && Stage.ready) Stage.resize(); if (View.onResize) View.onResize(); }
 
 // ---------- input: actions up, down, left, right, act, alt, back, pause, and the same with a 2 for the second person
 const Input = createInput(GAME.keys);
@@ -97,7 +98,7 @@ const UI = {
   render_main() {
     const it = [['setup', 'Play', GAME.playSub || 'Against the CPU, or two players'], ['watch', 'Watch', GAME.watchSub || 'Two CPU teams play'], ['help', 'How to play', 'Controls and rules'], ['settings', 'Settings', GAME.toggles.map(t => t.name).join(', ')]], st = load('stats', { played: 0, won: 0 });
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
-    return `<div class="side"><h1 class="logo small"><span>${GAME.name}</span></h1>${this.list(it)}<p class="foot">${Pass.line(GAME_ID, GAME.medals || LEVEL_NAMES.map(n => `beat the ${n} CPU`))}. ${GAME.best ? GAME.best() : st.played ? `Won against the CPU on this device: ${st.won} of ${st.played}` : 'No games against the CPU yet on this device'}</p></div>`;
+    return `<div class="side"><h1 class="logo small"><span>${GAME.name}</span></h1>${this.list(it)}<p class="foot">${Pass.line(GAME_ID, GAME.medals || (GAME.rows.find(r => r.k === 'level') || { opts: LEVEL_NAMES }).opts.map(n => `beat the ${n} CPU`))}. ${GAME.best ? GAME.best() : st.played ? `Won against the CPU on this device: ${st.won} of ${st.played}` : 'No games against the CPU yet on this device'}</p></div>`;
   },
   back_main() { this.show('title'); },
   act_resort() { location.href = window.RESORT; },   // spelled out so that it also works from disk
@@ -152,13 +153,13 @@ const Touch = {
 const attract = () => !GAME.still && !!Game.demo && Loop.attract();
 function playDemo(dt) { const over = Game.st.run(dt, () => { const D = Game.demo; if (GAME.moving) GAME.moving(D, Blend.keep); D.tick(); D.ev.length = 0; return D.phase === 'over'; }); if (Game.demo.phase === 'over') Game.startDemo(); return over; }
 // GAME.moving(M, f) calls f for everything that moves in a game whose drawing does not blend steps by itself
-function drawNow(dt) { const M = Game.m || Game.demo, f = GAME.moving; if (f) { Blend.a = Game.st.alpha; f(M, Blend.show); } try { Game.draw(dt); } finally { if (f) f(M, Blend.hide); } }
+function drawNow(dt) { const M = Game.m || Game.demo, f = GAME.moving; if (f) { Blend.a = Game.st.alpha; f(M, Blend.show); } if (SOLID) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); Stage.blur = UI.screen && UI.screen !== 'title' ? 0.8 : 0; Cast.ready(); } try { Game.draw(dt); if (SOLID) Stage.draw(dt); } finally { if (f) f(M, Blend.hide); } }
 function frame(dt) {
   Input.poll(dt); const T = Input.tb;
   if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
   if (UI.screen) {
     T.tact = T.talt = false; if (attract()) { View.still = false; playDemo(dt); drawNow(dt); return; } if (View.still) return; View.still = true; drawNow(0);
-    if (UI.screen === 'title') return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return;
+    if (UI.screen === 'title' || SOLID) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return;
   }
   if (GAME.light) View.pace(); Game.update(dt); T.tact = T.talt = false; drawNow(dt); Touch.draw();
   if (Game.m && Game.m.phase === 'over') UI.finish();
@@ -169,7 +170,7 @@ function runMatch(M, st, dt) {
   st.run(dt, () => { if (GAME.moving) GAME.moving(M, Blend.keep); M.tick(); for (const c of M.ctl) clearIn(c.in); return M.phase === 'over'; });
 }
 function boot(debug) {
-  cv = document.getElementById('game'); ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize);
+  cv = document.getElementById('game'); ctx = cv.getContext('2d', { alpha: SOLID }); if (SOLID && Stage.open(cv) && Game.build) Game.build(); resize(); addEventListener('resize', resize);
   Input.init(); Touch.init(); if (isTouch) Input.last = 'touch'; Game.startDemo(); UI.init();
   window[GAME.hook] = Object.assign({ Game, UI, SETTINGS, Input, View, Touch, playerInput, Fx }, debug);
   Loop.start({ frame, busy: () => !UI.screen && !(Game.rest && Game.rest()), hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
@@ -226,7 +227,7 @@ function cropped(w, h, d, f) {
 // pitch's long axis, sx, sy: the shake. TY and TZ: how much depth and height show on screen
 const TY = 0.62, TZ = 0.86, PT = [0, 0, 0, 1];
 const Cam = { x: 0, k: 40, y0: 0, sh: 0, sx: 0, sy: 0 };
-function proj(x, y, z) { PT[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; PT[1] = Cam.y0 + y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; return PT; }
+function proj(x, y, z) { if (SOLID) { Stage.on(x, -y, z); PT[0] = SP.x; PT[1] = SP.y; PT[3] = SP.k; Cam.k = SP.k; return PT; } PT[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; PT[1] = Cam.y0 + y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; return PT; }
 // the same for the figure kit, whose y runs up the screen, and for the effects, whose y runs down
 const fpt = (x, y, z, o) => { o[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; o[1] = Cam.y0 - y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; o[2] = y; o[3] = Cam.k; };
 const wpt = (x, y, z, o) => fpt(x, -y, z, o);

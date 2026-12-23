@@ -10,9 +10,10 @@ const dirOf = t => t ? -1 : 1;
 // speed: share of top speed. think: seconds between decisions. err: shot and pass scatter. steal: how often a stick check works (per second)
 // check: how keen to lunge. shoot: how readily it shoots. gk: the keeper's foot speed (m/s), gr: its reaction (s), glove: reach for a high or wide shot
 const LEVELS = [
-  { name: 'Easy', speed: 0.83, think: 0.36, err: 1.6, steal: 0.8, check: 0.25, shoot: 0.5, face: 0.42, gk: 2.2, gr: 0.27, glove: 0.3 },
+  { name: 'Easy', speed: 0.87, think: 0.3, err: 1.35, steal: 1.1, check: 0.25, shoot: 0.65, face: 0.42, gk: 2.6, gr: 0.24, glove: 0.4 },
   { name: 'Medium', speed: 0.95, think: 0.22, err: 0.95, steal: 1.35, check: 0.4, shoot: 0.75, face: 0.3, gk: 2.8, gr: 0.21, glove: 0.44 },
   { name: 'Hard', speed: 0.99, think: 0.15, err: 0.6, steal: 1.8, check: 0.4, shoot: 0.9, face: 0.22, gk: 3.3, gr: 0.17, glove: 0.54 },
+  { name: 'Expert', speed: 1.02, think: 0.1, err: 0.42, steal: 2.3, check: 0.5, shoot: 1, face: 0.17, gk: 3.7, gr: 0.145, glove: 0.62 },
 ];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const wrap = a => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };

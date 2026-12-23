@@ -1,8 +1,9 @@
 // ui.js: the match flow for shared/sport.js: starting, banners, sounds, sparks and the hints for the moment
 const Game = {
+  fresh: true, build() { buildScene(); },
   m: null, demo: null, st: new Stepper(STEP, 14), names: ['', ''], banner: null, help: '', mode: -1, slow: 0,
-  start(s, watch) { const md = GAME.modes[s.mode]; this.demo = null; this.mode = watch ? -1 : s.mode; this.names = watch ? TEAMS.map(t => t.name) : md.names; this.m = new Match({ humans: watch ? [] : md.humans, level: s.level, need: NEED[s.len], seed: (Math.random() * 1e9) | 0 }); this.st.acc = 0; this.banner = null; this.help = ''; Cam.sh = this.slow = 0; this.say('READY?', 'Run for the balls', '#ffd23f', 1.4); },
-  startDemo() { this.m = null; this.banner = null; const D = this.demo = new Match({ humans: [], level: 2, seed: 5 + (Math.random() * 1e6 | 0) }); for (let i = 0; i < 120 * 60; i++) { D.tick(); if (D.phase === 'live' && D.clock > 4 && D.balls.some(b => b.live >= 0 && Math.abs(b.x) < 1.5) && D.left(0) + D.left(1) > 5) break; } D.ev.length = 0; },
+  start(s, watch) { const md = GAME.modes[s.mode]; this.demo = null; this.mode = watch ? -1 : s.mode; this.names = watch ? TEAMS.map(t => t.name) : md.names; this.m = new Match({ humans: watch ? [] : md.humans, level: s.level, need: NEED[s.len], seed: (Math.random() * 1e9) | 0 }); this.st.acc = 0; this.fresh = true; this.banner = null; this.help = ''; Cam.sh = this.slow = 0; this.say('READY?', 'Run for the balls', '#ffd23f', 1.4); },
+  startDemo() { this.m = null; this.fresh = true; this.banner = null; const D = this.demo = new Match({ humans: [], level: 2, seed: 5 + (Math.random() * 1e6 | 0) }); for (let i = 0; i < 120 * 60; i++) { D.tick(); if (D.phase === 'live' && D.clock > 4 && D.balls.some(b => b.live >= 0 && Math.abs(b.x) < 1.5) && D.left(0) + D.left(1) > 5) break; } D.ev.length = 0; },
   update(dt) {
     const M = this.m; if (this.slow > 0) { this.slow -= dt; dt *= 0.35; } runMatch(M, this.st, dt); for (const e of M.ev) this.event(e); M.ev.length = 0; Fx.step(dt); if (this.banner && (this.banner.age += dt) > this.banner.dur) this.banner = null;
     const c = M.ctl[0]; this.help = ''; if (!c) return; const P = c.cur; Touch.name(P.st === 'wind' ? 'Let go' : P.ball ? 'Throw' : 'Catch', P.st === 'wind' ? 'Cancel' : 'Dodge'); if (M.ctl.length > 1 || M.round > 1 || P.out || M.phase !== 'live') return; const t = Input.last === 'touch', a = hint('act'), b = hint('alt'), th = M.threat(P);
@@ -17,7 +18,7 @@ const Game = {
     else if (k === 'swap') { Sfx.bad(); const n = two ? 'P' + e.c.n + ' is out' : 'YOU’RE OUT!'; this.say(n, 'Carry on as a team-mate', '#ff8a7a', 1.2); } else if (k === 'back') Sfx.up(); else if (k === 'slow') { Sfx.whistle(1); if (P.human) this.say('TOO SLOW', 'Eight seconds with the ball', '#ff8a7a', 1); }
     else if (k === 'round') { Sfx.whistle(2); Sfx.crowd(1.3); const n = this.names[e.t], you = n === 'You'; this.say(e.clean ? 'CLEAN SWEEP!' : you ? 'YOUR ROUND!' : n === 'CPU' ? 'THEIR ROUND' : `${n.toUpperCase()} ${this.mode === 2 ? 'WINS' : 'WIN'} IT`, e.time ? 'Time is up, more players left' : `${M.score[0]}–${M.score[1]}`, TEAMS[e.t].col, 2.2); for (const Q of M.pl) if (Q.team === e.t && !Q.out) Fx.burst(Q.x, Q.y, 1.8, 7, 3, [TEAMS[e.t].col, '#ffd23f', '#ffffff'], 2.8, 1); } else if (k === 'over') { if (solo ? M.winner === 0 : this.mode === 2) Sfx.fanfare(); }
   },
-  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); else Art.vignette(ctx, W, H, 0.3); },
+  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); },
   result(M) { const w = M.winner, n = this.names[w], S = M.stats, o = this.mode === 0 || this.mode === 1; return { won: o ? w === 0 : null, head: n === 'You' ? 'You win!' : n === 'CPU' ? 'The CPU wins' : n + (n[0] === 'P' ? ' wins!' : ' win!'), rows: [0, 1].map(t => ({ name: this.names[t], col: TEAMS[t].col, score: M.score[t] })), foot: `Hits ${S.hits.join('–')}, catches ${S.catches.join('–')}, dodges ${S.dodges.join('–')}. CPU: ${LEVELS[M.level].name}.` }; },
 };
-boot({ Match, LEVELS, STEP, Cam, Pic, FIG });
+boot({ Match, LEVELS, STEP, Cam, FIG });

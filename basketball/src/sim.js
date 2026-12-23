@@ -7,11 +7,12 @@ const RISE = 0.62, SWEET = 0.44;                         // a held shot goes up 
 const JUMP = 0.62, REACH = 2.5;
 const dirOf = t => t ? -1 : 1, hoopX = t => dirOf(t) * HX;     // the hoop team t shoots at
 // speed: share of top speed. react: seconds before a shot is contested. think: between looks. aim: how well shots are timed (0..1)
-// steal: tries per second when close. block: chance to jump with a shot. gap: how far off they guard
+// help: defenders step across when a team-mate is beaten. steal: tries per second when close. block: chance to jump with a shot. gap: how far off they guard
 const LEVELS = [
   { name: 'Easy', rk: 0, speed: 0.84, react: 0.4, think: 0.6, aim: 0.5, steal: 0.08, block: 0.2, gap: 1.9 },
   { name: 'Medium', rk: 1, speed: 0.91, react: 0.27, think: 0.42, aim: 0.66, steal: 0.2, block: 0.4, gap: 1.5 },
   { name: 'Hard', rk: 2, speed: 0.97, react: 0.18, think: 0.28, aim: 0.88, steal: 0.32, block: 0.58, gap: 1.2 },
+  { name: 'Expert', rk: 3, speed: 1.05, react: 0.12, think: 0.2, aim: 1, steal: 0.45, block: 0.75, gap: 1.2, help: 1 },
   { name: 'Team', rk: 1, speed: 0.95, react: 0.22, think: 0.36, aim: 0.76, steal: 0.25, block: 0.5, gap: 1.3 },   // a person's team-mates
 ];
 const SPOTS = [[1.2, -5.6], [1.2, 5.6], [6.6, -3.8], [6.6, 3.8], [7.6, 0], [2.4, -2.6], [2.4, 2.6]];   // places to wait: metres back from the hoop, across
@@ -26,7 +27,7 @@ class Player {
 class Match {
   // o: { humans: [team per person], level, time (seconds), seed, levels: [per team], assist }
   constructor(o) {
-    this.level = o.level || 0; this.rnd = rng(o.seed || 1); this.ev = []; this.assist = o.assist !== false; this.levels = o.levels ? o.levels.slice() : [this.level, this.level]; if (!o.levels) for (const t of o.humans || []) this.levels[t] = 3;
+    this.level = o.level || 0; this.rnd = rng(o.seed || 1); this.ev = []; this.assist = o.assist !== false; this.levels = o.levels ? o.levels.slice() : [this.level, this.level]; if (!o.levels) for (const t of o.humans || []) this.levels[t] = 4;
     this.pl = []; for (let t = 0; t < 2; t++) for (let i = 0; i < N3; i++) this.pl.push(new Player(t, i));
     this.ball = { x: 0, y: 0, z: 1, ox: 0, oy: 0, oz: 1, vx: 0, vy: 0, vz: 0, own: null, fly: null, last: 0, spin: 0 };
     this.ctl = (o.humans || []).map((team, k) => ({ team, n: k + 1, cur: null, tgt: null, in: typeof newIn === 'function' ? newIn() : { x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false } }));
@@ -132,10 +133,12 @@ class Match {
       let gx = hx - d0 * 0.4 - P.x, gy = -P.y; const m = Math.hypot(gx, gy) || 1; gx /= m; gy /= m; let turn = 0; for (let i = 0; i < N3; i++) { const E = this.T(1 - P.team, i), ex = E.x - P.x, ey = E.y - P.y, f = ex * gx + ey * gy, s = ex * -gy + ey * gx; if (f > 0 && f < 2.8 && Math.abs(s) < 1.1 && E.stun <= 0) turn = (s > 0 ? -1 : 1) * (0.7 + this.rnd() * 0.5); } if (Math.abs(P.y) > LY - 1.2 && turn * (gy > 0 ? 1 : -1) * d0 < 0) turn = -turn; const c = Math.cos(turn), n = Math.sin(turn); P.gx = gx * c - gy * n; P.gy = gx * n + gy * c; P.go = this.contest(P) > 0.75 && this.rnd() < 0.35 ? 0.2 : 1;
     } P.in.x = (P.gx || d0) * (P.go || 1); P.in.y = (P.gy || 0) * (P.go || 1);
   }
+  // the driver has got past their marker: the nearest other defender to the hoop leaves their own player and steps across
+  helps(P, O) { const hx = hoopX(O.team), d = Math.hypot(hx - O.x, O.y); if (d > 7.5) return false; for (let i = 0; i < N3; i++) { const E = this.T(P.team, i); if (this.mark[i] === O) { if (E.stun <= 0 && Math.hypot(hx - E.x, E.y) < d && far(E, O) < 1.8) return false; } else if (E !== P && far(E, O) < far(P, O)) return false; } return true; }
   openAt(Q) { let m = 4; for (let i = 0; i < N3; i++) m = Math.min(m, far(this.T(1 - Q.team, i), Q)); return m; }
   spots(P) { P.spotT -= STEP; const hx = hoopX(P.team), d = dirOf(P.team); if (P.spot < 0 || P.spotT <= 0) { let b = 0, bs = -1e9; for (let i = 0; i < SPOTS.length; i++) { const x = hx - d * SPOTS[i][0], y = SPOTS[i][1]; let s = this.rnd() * 2.4; for (const Q of this.pl) { if (Q === P) continue; const e = Math.hypot(Q.x - x, Q.y - y); if (Q.team === P.team) s -= Math.max(0, 4.5 - (Q.spot === i ? 0 : e)) * 0.9; else s -= Math.max(0, 2.5 - e) * 0.5; } if (s > bs) { bs = s; b = i; } } P.spot = b; P.spotT = 1.1 + this.rnd() * 1.8; } this.run(P, hx - d * SPOTS[P.spot][0], SPOTS[P.spot][1], 0.95); }
   guard(P, L) {
-    const B = this.ball, Q = this.mark && this.mark[P.i]; if (!Q || Q.team === P.team) return this.run(P, P.x, P.y); const hx = hoopX(Q.team), dx = hx - Q.x, dy = -Q.y, m = Math.hypot(dx, dy) || 1, on = B.own === Q, g = on ? Math.min(L.gap + Math.max(0, m - 8) * 0.3, m * 0.6) : Math.min(1.4 + L.gap * 0.5, m * 0.5); let x = Q.x + dx / m * g + Q.vx * (0.25 - L.react * 0.6), y = Q.y + dy / m * g + Q.vy * (0.25 - L.react * 0.6); if (!on && B.own) { x += (B.x - x) * 0.15; y += (B.y - y) * 0.15; } if (P.human || this.phase !== 'live') return this.run(P, x, y);
+    const B = this.ball, Q = this.mark && this.mark[P.i]; if (!Q || Q.team === P.team) return this.run(P, P.x, P.y); if (L.help && B.own && B.own !== Q && this.helps(P, B.own)) { const O = B.own, bx = hoopX(O.team), k = Math.min(0.45, 1.1 / (far(P, O) + 0.1)); if ((O.up >= 0 || O.dunk) && far(P, O) < 1.9 && P.air < 0 && this.rnd() < 6 * STEP) this.leap(P); return this.run(P, O.x + (bx - O.x) * k, O.y - O.y * k); } const hx = hoopX(Q.team), dx = hx - Q.x, dy = -Q.y, m = Math.hypot(dx, dy) || 1, on = B.own === Q, g = on ? Math.min(L.gap + Math.max(0, m - 8) * 0.3, m * 0.6) : Math.min(1.4 + L.gap * 0.5, m * 0.5); let x = Q.x + dx / m * g + Q.vx * (0.25 - L.react * 0.6), y = Q.y + dy / m * g + Q.vy * (0.25 - L.react * 0.6); if (!on && B.own) { x += (B.x - x) * 0.15; y += (B.y - y) * 0.15; } if (P.human || this.phase !== 'live') return this.run(P, x, y);
     if (on && (Q.up >= 0 || Q.dunk) && far(P, Q) < 2.6) { P.see += STEP; if (P.see > L.react && P.see < 9) { P.see = 9; if (this.rnd() < L.block) this.leap(P); } return this.run(P, Q.x + dx / m * 0.7, Q.y + dy / m * 0.7); } P.see = 0; if (on && far(P, Q) < 1.4 && P.scd <= 0 && this.rnd() < L.steal * STEP) this.steal(P); this.run(P, x, y);
   }
 }

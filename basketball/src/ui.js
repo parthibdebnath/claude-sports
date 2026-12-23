@@ -1,5 +1,6 @@
 // ui.js: the match flow for shared/sport.js: starting, banners, sounds, sparks and the hints for the moment
 const Game = {
+  build() { buildScene(); },
   m: null, demo: null, st: new Stepper(STEP, 14), names: ['', ''], banner: null, help: '', mode: -1, fresh: true, first: true,
   start(s, watch) { const md = GAME.modes[s.mode]; this.demo = null; this.mode = watch ? -1 : s.mode; this.names = watch ? TEAMS.map(t => t.name) : md.names; this.m = new Match({ humans: watch ? [] : md.humans, level: s.level, time: TIMES[s.len], seed: (Math.random() * 1e9) | 0, assist: !!SETTINGS.assist }); this.st.acc = 0; this.banner = null; this.fresh = this.first = true; Cam.sh = Cam.x = 0; netT = [9, 9]; rimT = [9, 9]; },
   startDemo() { this.m = null; this.banner = null; this.fresh = this.first = true; const D = this.demo = new Match({ level: 2, time: 600, seed: (Math.random() * 1e9) | 0 }); for (let i = 0; i < 120 * 60 && !(D.phase === 'live' && D.t > 6 && (D.pl.some(P => P.dunk > 0.25) || D.ball.fly && D.ball.fly.kind === 'shot' && D.ball.fly.t > 0.15 && D.t > 25)); i++) D.tick(); D.ev.length = 0; },
@@ -19,7 +20,7 @@ const Game = {
     else if (k === 'basket') { const q = B.x > 0 ? 0 : 1; netT[q] = 0; Sfx.net(); Sfx.crowd(e.dunk ? 1.2 : 0.7); if (e.dunk) { rimT[q] = 0; Sfx.slam(); Cam.sh = 0.26; } Fx.burst(B.x, B.y, RIM - 0.4, e.dunk ? 22 : 12, e.dunk ? 6 : 4, [T.col, T.trim, '#ffffff'], 2.8, 0.8); this.say(e.dunk ? 'DUNK!' : e.pts === 3 ? 'THREE!' : 'GOOD!', `${M.score[0]}–${M.score[1]}`, T.col, 1.1); }
     else if (k === 'out') { Sfx.groan(); this.say('OUT', this.whose(e.t), T.col, 0.9); } else if (k === 'late') { Sfx.horn(); this.say('SHOT CLOCK', this.whose(e.t), T.col, 1.1); } else if (k === 'clock') Sfx.tick(); else if (k === 'ot') { Sfx.horn(); this.say('OVERTIME', 'One more minute', '#ffd23f', 1.6); } else if (k === 'over') { Sfx.horn(); if (M.winner === 0 && this.mode >= 0 || this.mode === 2) Sfx.fanfare(); }
   },
-  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); else Art.vignette(ctx, W, H, 0.3); },
+  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this);  },
   result(M) { const w = M.winner, n = this.names[w], S = M.stats, o = this.mode === 0 || this.mode === 1 ? 0 : -1, pc = t => Math.round(S.made[t] / Math.max(1, S.shots[t]) * 100) + '%'; return { won: o < 0 ? null : w === o, head: n === 'You' ? 'You win!' : o === 0 && w ? 'The CPU wins' : n + ' win!', rows: [0, 1].map(t => ({ name: this.names[t], col: TEAMS[t].col, score: M.score[t] })), foot: `Shots in ${pc(0)}–${pc(1)}, threes ${S.threes.join('–')}, dunks ${S.dunks.join('–')}, blocks ${S.blocks.join('–')}, steals ${S.steals.join('–')}. CPU: ${LEVELS[M.level].name}.` }; },
 };
-boot({ Match, LEVELS, STEP, Cam, Pic, FIG });
+boot({ Match, LEVELS, STEP, Cam, FIG });

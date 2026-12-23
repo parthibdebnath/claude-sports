@@ -1,65 +1,62 @@
-// render.js: the rink from a camera high on one side. The ice, the far boards and the crowd are one baked picture that scrolls with the
-// puck, the near boards a see-through strip over the skaters. Skaters are shared/figure.js people with sticks that reach the real puck
-const EDGE = 5;   // metres of stands past the ends
-const Pic = { bg: null, fg: null, net: [null, null, null, null], lamp: null, cuts: 0, clean: null };
-const Fx = Object.assign(Art.puffs(90), { grav: 5 });
-View.onResize = () => { Pic.bg = null; };
-// the boards' outline as points with outward normals, from the left side over the far boards to the right (far) or along the near ones
-function outline(near) { const p = [], s = near ? 1 : -1; p.push([-HX, 0, -1, 0]); for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; p.push([-(HX - CR) - Math.cos(a) * CR, s * (HY - CR + Math.sin(a) * CR), -Math.cos(a), s * Math.sin(a)]); } for (let x = -HX + CR + 2.5; x < HX - CR; x += 2.5) p.push([x, s * HY, 0, s]); for (let i = 10; i >= 0; i--) { const a = i / 10 * Math.PI / 2; p.push([HX - CR + Math.cos(a) * CR, s * (HY - CR + Math.sin(a) * CR), Math.cos(a), s * Math.sin(a)]); } p.push([HX, 0, 1, 0]); return p; }
+// render.js: a night game in a full arena, on the 3D stage. The camera hangs over the near stand and skates along with the puck. Stage y is minus the game's y
+const Fx = Object.assign(puffs3(110), { grav: 5 });
+let S3 = null; const cutBuf = { list: [], i: 0 };
+// the boards' outline, counter-clockwise, d metres outside the ice line
+const RINK = (d = 0) => Geo.rrect((HX + d) * 2, (HY + d) * 2, CR + d, 14);
 function buildScene() {
-  const k = Cam.k = clamp(Math.min(H / 16, W / 11), 15, 84); Cam.y0 = H * 0.5 + k * 1.05; if (W < 560 && H > W) Cam.y0 = Math.min(Cam.y0, H * 0.46);
-  const w = (HX + EDGE) * 2 * k, d = Math.min(DPR, Math.sqrt(5e6 / (w * H))), X = x => (x + HX + EDGE) * k, Y = (y, z = 0) => Cam.y0 + y * k * TY - z * k * TZ, r = Art.rng(5);
-  const path = g => { g.beginPath(); for (const near of [0, 1]) { const o = outline(near); if (near) o.reverse(); for (const p of o) g.lineTo(X(p[0]), Y(p[1])); } g.closePath(); }, arc = (g, x, y, R, a = 0, b = TAU) => { g.beginPath(); g.ellipse(X(x), Y(y), R * k, R * k * TY, 0, a, b); };
-  Pic.bg = baked(w, H, d, g => {
-    g.fillStyle = Art.grad(g, 0, 0, 0, H, '#171035', '#2a1b52', '#1a1238'); g.fillRect(0, 0, w, H);
-    // the stands: rows climbing away behind the far boards, and the backs of the near seats in the dark
-    const top = Y(-HY, 1.6), rows = Math.ceil(top / (k * 0.78)) + 1, s = k * 0.95;
-    for (let j = rows; j >= 0; j--) { const y = top - j * k * 0.78 + k * 0.5, dim = Math.min(0.72, 0.12 + j * 0.13); g.fillStyle = Art.shade('#4a3d78', -dim); g.fillRect(0, y - k * 0.12, w, k); for (let x = r() * s * 0.4; x < w; x += s * (0.5 + r() * 0.14)) if (r() > 0.07) Art.fan(g, x, y, s, r, dim); }
-    for (const x of [-15, 0, 15]) { Art.glow(g, X(x), top - k * 3.4, k * 5, '#fff0b8', 0.35); }
-    const by = Y(HY) + k * 0.9; if (by < H) { g.fillStyle = '#150e30'; g.fillRect(0, by, w, H - by); for (let j = 0, y = by + k * 0.95; y < H + k; j++, y += k * 0.72) for (let x = r() * s * 0.4; x < w; x += s * (0.52 + r() * 0.14)) if (r() > 0.12) Art.fan(g, x, y, s * 1.05, r, 0.62); }
-    // the ends: seats all the way down past the corners
-    for (let y = Y(-HY) + k * 0.4; y < Y(HY) + k; y += k * 0.8) for (const q of [-1, 1]) for (let e = 0.3 + r() * 0.3; e < EDGE + CR; e += 0.98 + r() * 0.12) { const wy = (y - Cam.y0) / (k * TY), x = q * (HX + EDGE + 0.4 - e); if (boards(x, wy).d > 1.5 && r() > 0.07) Art.fan(g, X(x), y, s, r, 0.3 + (y / H) * 0.3); }
-    // the ice
-    g.save(); path(g); g.clip(); g.fillStyle = Art.grad(g, X(-HX), Y(HY), X(HX), Y(-HY), '#a9c1e4', '#d3e2f4', '#f3f9ff'); g.fillRect(0, 0, w, H);
-    const n = Art.noise(3), m = Art.noise(9); Art.grain(g, X(-HX), Y(-HY), HX * 2 * k, HY * 2 * k * TY, 2.2, (x, y) => (n(x / 90, y / 30) - 0.5) * 0.32 + (m(x / 5, y / 3) - 0.5) * 0.14, '#ffffff', '#4a5aa8', 0.42);
-    const L = (x, lw, c) => { g.fillStyle = c; g.fillRect(X(x) - lw * k / 2, 0, lw * k, H); };
-    for (const q of [-1, 1]) { g.fillStyle = 'rgba(80,160,235,.4)'; arc(g, q * GX, 0, 2.1, q > 0 ? Math.PI / 2 : -Math.PI / 2, q > 0 ? Math.PI * 1.5 : Math.PI / 2); g.fill(); g.strokeStyle = '#d8404e'; g.lineWidth = k * 0.07; g.stroke(); L(q * GX, 0.09, 'rgba(216,64,78,.9)'); L(q * 6.8, 0.34, 'rgba(47,111,208,.82)'); }
-    L(0, 0.34, 'rgba(216,64,78,.85)'); g.fillStyle = 'rgba(255,255,255,.5)'; for (let y = -HY; y < HY; y += 1.4) g.fillRect(X(0) - k * 0.07, Y(y), k * 0.14, k * TY * 0.7);
-    arc(g, 0, 0, 3.4); g.strokeStyle = 'rgba(47,111,208,.85)'; g.lineWidth = k * 0.1; g.stroke(); arc(g, 0, 0, 2.7); g.fillStyle = 'rgba(43,47,114,.12)'; g.fill();
-    for (const q of [-1, 1]) for (const v of [-5.6, 5.6]) { arc(g, q * 13.6, v, 3); g.strokeStyle = 'rgba(216,64,78,.75)'; g.lineWidth = k * 0.08; g.stroke(); arc(g, q * 13.6, v, 0.32); g.fillStyle = '#d8404e'; g.fill(); arc(g, q * 5.2, v, 0.26); g.fill(); } arc(g, 0, 0, 0.26); g.fillStyle = '#2f6fd0'; g.fill();
-    g.save(); g.translate(X(0), Y(3.2)); g.scale(1, TY); g.globalAlpha = 0.5; g.font = `italic 900 ${k * 1.5}px ${Art.FONT}`; g.textAlign = 'center'; g.fillStyle = '#2b2f72'; g.fillText('CLAUDE SPORTS', 0, k * 5.6); g.restore();
-    for (let i = 0; i < 420; i++) { const x = X((r() - 0.5) * HX * 2), y = Y((r() - 0.5) * HY * 2), l = k * (0.5 + r() * 1.8), a = r() * TAU; g.strokeStyle = r() < 0.6 ? 'rgba(255,255,255,.6)' : 'rgba(70,90,160,.2)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + l * 0.15, y + Math.sin(a) * l * 0.3, x + Math.cos(a) * l, y + Math.sin(a) * l * TY); g.stroke(); }
-    // the lamps in the ice, and the boards' shade along the sunward edge
-    for (const x of [-12, 0, 12]) { g.save(); g.translate(X(x + 3), Y(-4)); g.scale(1, 0.4); Art.glow(g, 0, 0, k * 6, '#ffffff', 0.5); g.restore(); }
-    g.lineWidth = k * 0.9; g.strokeStyle = 'rgba(44,20,90,.16)'; path(g); g.stroke(); g.restore();
-    // the far boards: white panels with a yellow kick strip, a blue rail, printed names and glass
-    const o = outline(0), q = (a, b, z0, z1, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(X(a[0]), Y(a[1], z0)); g.lineTo(X(b[0]), Y(b[1], z0)); g.lineTo(X(b[0]), Y(b[1], z1)); g.lineTo(X(a[0]), Y(a[1], z1)); g.fill(); };
-    for (let i = 1; i < o.length; i++) { const a = o[i - 1], b = o[i], c = (a[2] + b[2]) / 2; q(a, b, 0, 1.1, Art.shade('#f1eef8', -0.1 + c * -0.18)); q(a, b, 0, 0.18, '#ffd23f'); q(a, b, 1.02, 1.14, '#2b2f72'); q(a, b, 1.14, 2.05, 'rgba(190,225,255,.17)'); g.strokeStyle = 'rgba(235,245,255,.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(b[0]), Y(b[1], 1.14)); g.lineTo(X(b[0]), Y(b[1], 2.05)); g.stroke(); }
-    g.font = `italic 900 ${k * 0.62}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; ['RESORT ICE', 'PUCK CLUB', 'BEACH OPEN', 'STARDUST LANES', 'PINE DISC CO', 'NIGHT LEAGUE'].forEach((t, i) => { g.fillStyle = ['#e23a48', '#2f6fd0', '#2b2f72'][i % 3]; g.fillText(t, X(-14 + i * 5.6), Y(-HY, 0.6)); });
-  }, true);
-  // the near boards from outside, see-through so that the puck shows behind them
-  Pic.fgY = Math.round((Y(HY - CR) - k) * d) / d; Pic.fg = baked(w, Y(HY) + 4 - Pic.fgY, d, g => { g.translate(0, -Pic.fgY); const o = outline(1); g.beginPath(); for (const p of o) g.lineTo(X(p[0]), Y(p[1], 1.1)); for (const p of o.slice().reverse()) g.lineTo(X(p[0]), Y(p[1])); g.closePath(); g.fillStyle = 'rgba(38,32,92,.42)'; g.fill(); for (const [z, c, l] of [[0, '#120c2c', 3], [1.1, '#f1eef8', k * 0.13], [1.02, '#2b2f72', k * 0.07]]) { g.beginPath(); for (const p of o) g.lineTo(X(p[0]), Y(p[1], z)); g.strokeStyle = c; g.lineWidth = l; g.stroke(); } });
-  // the nets: a back part behind whoever stands in front, and the near side and crossbar over them
-  const NW = k * 2.4, NH = k * (GW * 2 * TY + GH * TZ + 0.5);
-  for (let i = 0; i < 4; i++) { const s = i & 1 ? 1 : -1; Pic.net[i] = baked(NW, NH, DPR, g => {
-    const x = u => NW / 2 + (u - GD / 2) * s * k, y = (v, z) => k * (GH * TZ + 0.25 + GW * TY) + v * k * TY - z * k * TZ, B = GD, T2 = GD * 0.55, P = (...a) => { g.beginPath(); for (let j = 0; j < a.length; j += 3) g.lineTo(x(a[j]), y(a[j + 1], a[j + 2])); }, mesh = (a, b, c, e, n, m2) => { g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = 1; g.beginPath(); const mix = (p, q, t) => [0, 1, 2].map(j => p[j] + (q[j] - p[j]) * t); for (let j = 0; j <= n; j++) { const p = mix(a, b, j / n), q = mix(e, c, j / n); g.moveTo(x(p[0]), y(p[1], p[2])); g.lineTo(x(q[0]), y(q[1], q[2])); } for (let j = 0; j <= m2; j++) { const p = mix(a, e, j / m2), q = mix(b, c, j / m2); g.moveTo(x(p[0]), y(p[1], p[2])); g.lineTo(x(q[0]), y(q[1], q[2])); } g.stroke(); }, pipe = (...a) => { g.lineCap = g.lineJoin = 'round'; P(...a); g.strokeStyle = Art.OUT; g.lineWidth = k * 0.17; g.stroke(); g.strokeStyle = '#e23a48'; g.lineWidth = k * 0.11; g.stroke(); g.strokeStyle = 'rgba(255,220,200,.6)'; g.lineWidth = k * 0.03; g.stroke(); };
-    if (i < 2) { P(0, -GW, 0, B, -GW, 0, B, GW, 0, 0, GW, 0); g.fillStyle = 'rgba(44,20,90,.3)'; g.fill(); mesh([0, -GW, GH], [T2, -GW, GH], [B, -GW, 0], [0, -GW, 0], 5, 6); mesh([T2, -GW, GH], [T2, GW, GH], [B, GW, 0], [B, -GW, 0], 9, 6); pipe(0, -GW, 0, 0, -GW, GH); }
-    else { mesh([0, -GW, GH], [0, GW, GH], [T2, GW, GH], [T2, -GW, GH], 9, 3); mesh([0, GW, GH], [T2, GW, GH], [B, GW, 0], [0, GW, 0], 5, 6); g.lineWidth = k * 0.05; g.strokeStyle = '#c9c2dc'; P(B, -GW, 0, B, GW, 0, 0, GW, 0); g.stroke(); pipe(0, -GW, GH, 0, GW, GH, 0, GW, 0); }
-  }); }
-  Pic.lamp = baked(k * 6, k * 6, 0.5, (g, a) => Art.glow(g, a / 2, a / 2, a / 2, '#ff3a4a', 0.9)); Pic.cuts = 0; Pic.g = Pic.bg.getContext('2d'); Pic.X = X; Pic.Y = Y;
+  const G = Geo, S = Stage, put = Place.still, M = o => S.mat(o);
+  S.scene({
+    box: [-HX - 8, -HY - 7, 0, HX + 8, HY + 9, 7], sun: [-0.25, -0.18, 1], sunC: '#f2f6ff', sunI: 2.7, soft: 2.6, sky: '#20264e', hor: '#141a3c', gnd: '#6a86b8', amb: 0.72, back: '#070a1c',
+    boxes: [[[0, 0.55, 1], 1.5, 0.12, '#f4f8ff', 3], [[0, 0.15, 1], 1.5, 0.1, '#f4f8ff', 2.6], [[0, 1, 0.42], 2.2, 0.1, '#5aa2ff', 1]],
+    lamps: [[-HX - 1, 5, 4, 9, '#ff3a5a', 1.6], [HX + 1, 5, 4, 9, '#2f8fe8', 2]], mirror: 0, ao: 0.6, aoR: 0.5, aoH: 1.6, bloom: 0.16, vig: 0.4, con: 1.06, sat: 1.1, fog: ['#0a0e26', 34, 90],
+  });
+  Place.floor('ice', 0, 0, { shape: RINK(0.05), col: '#f2f8ff' });
+  const clip = x => Math.abs(x) <= HX - CR ? HY : HY - CR + Math.sqrt(Math.max(0, CR * CR - (Math.abs(x) - HX + CR) ** 2)), red = M({ col: '#d8303f', rough: 0.14, clear: 0.9, mirror: 0.4, cast: 0 }), blue = M({ col: '#2560c8', rough: 0.14, clear: 0.9, mirror: 0.4, cast: 0 }), pale = M({ col: '#8cc4f4', rough: 0.14, clear: 0.9, mirror: 0.45, cast: 0 });
+  const C = Place.lines(0.003); for (const q of [-1, 1]) C.disc(q * GX, 0, 2.1, q > 0 ? Math.PI / 2 : -Math.PI / 2, q > 0 ? Math.PI * 1.5 : Math.PI / 2); C.done(pale);
+  const R = Place.lines(0.005), B = Place.lines(0.006); R.line(0, -HY, 0, HY, 0.3); B.dash(0, -HY + 0.4, 0, HY, 0.09, 0.4, 0.5); B.ring(0, 0, 3.4, 0.09); B.disc(0, 0, 0.22);
+  for (const q of [-1, 1]) { R.line(q * GX, -clip(GX), q * GX, clip(GX), 0.08); R.arc(q * GX, 0, 2.1, q > 0 ? Math.PI / 2 : -Math.PI / 2, q > 0 ? Math.PI * 1.5 : Math.PI / 2, 0.07); B.line(q * 6.8, -HY, q * 6.8, HY, 0.32); for (const v of [-5.6, 5.6]) { R.ring(q * 13.6, v, 3, 0.07); R.disc(q * 13.6, v, 0.3); R.disc(q * 5.2, v, 0.26); for (const a of [-1, 1]) for (const b of [-1, 1]) { R.line(q * 13.6 + a * 0.6, v + b * 0.25, q * 13.6 + a * 1.5, v + b * 0.25, 0.06); R.line(q * 13.6 + a * 0.6, v + b * 0.25, q * 13.6 + a * 0.6, v + b * 0.95, 0.06); } } }
+  R.done(red); B.done(blue);
+  Place.decal((g, w, h) => { g.translate(w / 2, h / 2); g.globalAlpha = 0.85; g.strokeStyle = '#16245a'; g.lineWidth = h * 0.03; g.fillStyle = '#16245a'; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.moveTo(0, 0); g.lineTo(Math.cos(a) * h * 0.4, Math.sin(a) * h * 0.4); for (const b of [0.55, 0.78]) for (const e of [-1, 1]) { g.moveTo(Math.cos(a) * h * 0.4 * b, Math.sin(a) * h * 0.4 * b); g.lineTo(Math.cos(a) * h * 0.4 * b + Math.cos(a + e * 0.8) * h * 0.1, Math.sin(a) * h * 0.4 * b + Math.sin(a + e * 0.8) * h * 0.1); } } g.stroke(); }, 5, 5, { y: 0, z: 0.004, px: 512, mat: { rough: 0.14, clear: 0.9, mirror: 0.4 } });
+  // boards: white panels, a yellow kick strip, a blue rail, glass above. The near half is glass and rail only, so the puck is never hidden
+  const ring = RINK(), n = ring.length, far = [], near = []; for (let i = 0; i < n; i++) (ring[i][1] > -0.01 ? far : near).push(ring[i]); far.unshift([HX, 0]); far.push([-HX, 0]); near.unshift([-HX, 0]); near.push([HX, 0]);
+  const white = M({ col: '#f3f4fb', rough: 0.3, clear: 0.8 }), kick = M({ col: '#ffc62e', rough: 0.35, clear: 0.7 }), rail = M({ col: '#1c3f9a', rough: 0.3, clear: 0.8 }), glass = M({ col: '#bfe2ff', rough: 0.06, blend: 1, cast: 0, two: 1, spec: 1.4 }), post = M({ col: '#c8d2e6', metal: 0.8, rough: 0.3 });
+  const ADS = ['ICE HOCKEY', 'CLAUDE SPORTS', 'THE RESORT', 'FACE OFF', 'NIGHT SHIFT'], AC = ['#c02238', '#1c3f9a', '#0d7a78', '#5a2f9a', '#1b1e3a'];
+  Place.boards(far, 0.72, (g, w, h) => { g.fillStyle = '#f6f7fd'; g.fillRect(0, 0, w, h); ADS.forEach((t, i) => { const x = i * w / 5; g.fillStyle = i % 2 ? AC[i] : '#f6f7fd'; g.fillRect(x + 4, 0, w / 5 - 8, h); g.fillStyle = i % 2 ? '#fff' : AC[i]; g.font = `italic 900 ${h * 0.56}px ${Art.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 10, h * 0.53, w / 5 - 40); }); }, { z: 0.22, len: 20, px: 2048, thick: 0.14 });
+  put(G.sweep(far, [[0.02, 0.24], [-0.015, 0.22], [-0.015, 0.02], [0.02, 0]], false), kick); put(G.sweep(far, [[0.14, 0.93], [0.14, 1.04], [-0.02, 1.04], [-0.02, 0.93]], false), rail);
+  put(G.sweep(near, [[0.12, 0], [0.12, 1.02], [0, 1.02], [0, 0]], false), M({ col: '#2a3470', rough: 0.4, blend: 1, cast: 0, two: 1 }), [[X.at(0, 0, 0).copy(), '#3a4a9a', -0.62]]); put(G.sweep(near, [[0.12, 0.98], [0.12, 1.07], [-0.02, 1.07], [-0.02, 0.98]], false), white);
+  for (const p of [far, near]) put(G.sweep(p, [[0.05, 1.04], [0.05, 2.5]], false), glass, [[X.at(0, 0, 0).copy(), '#ffffff', p === near ? -0.95 : -0.88]]); const posts = []; for (let i = 0; i < far.length - 1; i++) { const l = Math.hypot(far[i + 1][0] - far[i][0], far[i + 1][1] - far[i][1]), k = Math.max(1, Math.round(l / 2.4)); for (let j = 0; j < k; j++) if (l > 1 || i % 4 === 0) posts.push([far[i][0] + (far[i + 1][0] - far[i][0]) * j / k, far[i][1] + (far[i + 1][1] - far[i][1]) * j / k, 1.04]); } put(G.move(G.box(0.05, 0.05, 1.5, 0.01, 1), X.at(0, 0, 0.75).copy()), post, posts);
+  put(G.sweep(far, [[0.03, 2.5], [0.07, 2.5], [0.07, 2.54], [0.03, 2.54], [0.03, 2.5]], false), post);
+  // the stands: a bowl round the far side and both ends. The fans wear their team's colours at its own end
+  const out = RINK(1.4).filter(p => p[1] > -3.5); out.sort((a, b) => Math.atan2(a[1] + 4, a[0]) - Math.atan2(b[1] + 4, b[0])); Place.bowl(out, { rows: 11, z0: 1.25, rise: 0.46, run: 0.82, col: '#20264c', seat: '#24408c', aisle: 7, cols: ['#e23a48', '#f7f3ea', '#2f8fe8', '#ffd23f', '#2a2f5a', '#9fd0ff', '#b8202e'], seed: 5, wallCol: '#10142e' });
+  put(G.grid(90, 60), M({ col: '#141833', rough: 0.9 }), [[0, 0, -0.03]]);
+  // a ribbon of light on the parapet, and lamps over the ice
+  S3 = { shaft: M({ rough: 0.4, clear: 0.4 }), ball: S.mesh(G.ball(16)), puck: S.mesh(G.lathe([[0, -0.045], [0.14, -0.045], [0.15, -0.035], [0.15, 0.035], [0.14, 0.045], [0, 0.045]], 28)), rub: M({ col: '#17131f', rough: 0.45, clear: 0.2 }), scr: Place.screen(8.4, 2.1, 1024, { glow: 0.45 }), pipe: M({ col: '#e02a3a', rough: 0.25, clear: 1 }), lit: M({ col: '#ff2a3a', flat: 1, glow: 2, cast: 0 }) };
+  S3.scr.show([X.at(0, HY + 6.2, 6.4).rx(1.15).copy()]); put(G.box(8.8, 0.3, 2.5, 0.08), M({ col: '#0c1024', rough: 0.4, clear: 0.6 }), [[X.at(0, HY + 6.42, 6.42).rx(1.15 - Math.PI / 2).copy()]]);
+  Place.lamps([-14, -7, 0, 7, 14].flatMap(x => [[x, 5, 11.5], [x, -2, 11.5]]), { w: 2.6, d: 0.8 });
+  // the nets: red pipes, white cord
+  const cord = M({ tex: S.tex(256, 256, (g, w) => { g.strokeStyle = '#fff'; g.lineWidth = 9; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * w / 4, 0); g.lineTo(i * w / 4, w); g.moveTo(0, i * w / 4); g.lineTo(w, i * w / 4); g.stroke(); } }, null, { clear: 1 }), blend: 1, cast: 0, two: 1, rough: 0.8 });
+  for (const s of [-1, 1]) {
+    const g0 = s * GX, bk = g0 + s * GD, tp = g0 + s * GD * 0.5, q = (a, b, c, d) => { const g = G.make(), U = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * 2.2, V = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]) * 2.2; [a, b, c, d].forEach((p, i) => G.vert(g, ...p, 0, 0, 1, i === 1 || i === 2 ? U : 0, i > 1 ? V : 0)); g.i.push(0, 1, 2, 0, 2, 3); G.smooth(g); put(g, cord); };
+    q([tp, -GW, GH], [tp, GW, GH], [bk, GW, 0], [bk, -GW, 0]); q([g0, -GW, GH], [g0, GW, GH], [tp, GW, GH], [tp, -GW, GH]); for (const v of [-GW, GW]) q([g0, v, 0], [bk, v, 0], [tp, v, GH], [g0, v, GH]);
+    put(G.tube([[g0, -GW, 0], [g0, -GW, GH - 0.08], [g0, -GW + 0.08, GH], [g0, GW - 0.08, GH], [g0, GW, GH - 0.08], [g0, GW, 0]], 0.055, 12), S3.pipe); put(G.tube([[g0, -GW, 0.04], [bk, -GW, 0.04], [bk, GW, 0.04], [g0, GW, 0.04]], 0.04, 8), white); for (const v of [-GW, GW]) put(G.tube([[g0, v, GH], [tp, v, GH], [bk, v, 0.04]], 0.03, 8), white);
+    put(G.join([G.tube([[0, 0, 0], [0, 0, 0.4]], 0.05, 8)]), post, [[s * (HX + 0.1), 0, 2.5]]);
+  }
 }
-// skates cut the ice: short scratches drawn into the picture itself where someone stops or turns hard
-function cut(P) { if (Pic.cuts > 5000) return; Pic.cuts++; const g = Pic.g; g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; for (const s of [-0.12, 0.12]) { const x = P.x - Math.sin(P.h) * s, y = P.y + Math.cos(P.h) * s; g.beginPath(); g.moveTo(Pic.X(x - P.vx * 0.02), Pic.Y(y - P.vy * 0.02)); g.lineTo(Pic.X(x), Pic.Y(y)); g.stroke(); } }
+// skates cut the ice: short scratches that stay for a while
+function cut(P) { const L = cutBuf.list, q = L.length < 160 ? L[L.push(new Float32Array(5)) - 1] : L[cutBuf.i++ % 160]; q[0] = P.x; q[1] = -P.y; q[2] = Math.atan2(-P.vy, P.vx) || 0; q[3] = 0.35 + Math.random() * 0.5; q[4] = Eye.t; }
 
 // ---------- skaters
 const FACES = [['short', 0, 1], ['pony', 2, 3], ['curls', 3, 2], ['short', 4, 0], ['bun', 1, 0], ['short', 2, 2], ['long', 0, 4], ['short', 3, 1]], NUMS = ['9', '17', '4', '30', '88', '7', '21', '1'];
-const FIG = FACES.map(([style, s, h], i) => { const T = TEAMS[i >> 2], gk = i % 4 === 3, f = Art.person({ skin: Art.SKIN[s], hair: Art.HAIR[h], style }, { shirt: T.col, arm: T.col, shorts: T.dark, sock: T.col, shoe: '#2b2438', trim: T.trim, num: NUMS[i], numCol: '#fff', glove: T.dark, second: T.trim, pat: gk ? '' : 'hoops', sleeve: 0.98, long: true }, 1.42); f.bl = [0, 0, 0]; f.tool = stickTool; f.gk = gk; f.col = T; return f; });
+const FIG = FACES.map(([style, s, h], i) => { const T = TEAMS[i >> 2], gk = i % 4 === 3, f = Art.person({ skin: Art.SKIN[s], hair: Art.HAIR[h], style }, { shirt: T.col, arm: T.col, shorts: T.dark, sock: T.col, shoe: '#2b2438', trim: T.trim, num: NUMS[i], numCol: '#fff', glove: T.dark, second: T.trim, pat: gk ? '' : 'hoops', sleeve: 0.98, long: true, pads: !gk || 1, glove: 'boxy', gloveCol: T.dark, hat: gk ? 'helmet' : 'visor', hatCol: gk ? '#f4f1ff' : T.dark, hatTrim: gk ? '#c9c2dc' : 0 }, 1.42); f.bl = [0, 0, 0]; f.tool3 = gk ? padTool : stickTool; f.gk = gk; f.col = T; return f; });
 const pose = new Float32Array(20), setPose = (...a) => { for (let i = 0; i < 20; i++) pose[i] = a[i] || 0; };
 // the stick: from the butt above the right hand down to the blade, wherever the blade is
-function stickTool(g, f, pt) {
-  const J = f.J, B = f.bl, o = PT, hx = J[33], hy = J[34], hz = J[35], ex = hx + (hx - B[0]) * 0.28, ey = hy + (hy - B[1]) * 0.28, ez = hz + (hz - B[2]) * 0.28; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pt(ex, ey, ez, o); g.moveTo(o[0], o[1]); pt(B[0], B[1], B[2] + 0.05, o); g.lineTo(o[0], o[1]); const x = o[0], y = o[1], k = o[3];
-  g.strokeStyle = Art.OUT; g.lineWidth = k * 0.085; g.stroke(); g.strokeStyle = '#c98a54'; g.lineWidth = k * 0.045; g.stroke(); const c = Math.cos(f.h + 0.25), s = Math.sin(f.h + 0.25); g.beginPath(); g.moveTo(x, y); g.lineTo(x + c * k * 0.3, y - s * k * 0.3 * TY); g.strokeStyle = Art.OUT; g.lineWidth = k * (f.gk ? 0.2 : 0.15); g.stroke(); g.strokeStyle = '#f4f1ff'; g.lineWidth = k * (f.gk ? 0.12 : 0.075); g.stroke();
+function stickTool(f) {
+  const J = f.J, B = f.bl, hx = J[33], hy = J[34], hz = J[35], w = f.gk ? 1.5 : 1, c = Math.cos(f.h + 0.25), s = Math.sin(f.h + 0.25);
+  Stage.limb(S3.shaft, hx + (hx - B[0]) * 0.28, hy + (hy - B[1]) * 0.28, hz + (hz - B[2]) * 0.28, 0.022, B[0], B[1], B[2] + 0.07, 0.022 * w, '#2a2140'); Stage.limb(S3.shaft, hx, hy, hz, 0.026, hx + (hx - B[0]) * 0.28, hy + (hy - B[1]) * 0.28, hz + (hz - B[2]) * 0.28, 0.026, '#f4f1ff');
+  Stage.limb(S3.shaft, B[0], B[1], B[2] + 0.06, 0.055 * w, B[0] + c * 0.32, B[1] + s * 0.32, B[2] + 0.05, 0.05 * w, '#f4f1ff', 0.35, -s, c, 0);
 }
+// pads, blocker and catching glove of a keeper
+function padTool(f) { stickTool(f); const J = f.J; for (const n of [0, 1]) { const k = n * 3 + 3, a = n * 3 + 6; Stage.limb(Cast.mats.hard, J[k], J[k + 1], J[k + 2] + 0.12, 0.15, J[a], J[a + 1], J[a + 2] + 0.02, 0.15, '#f4f1ff', 0.62, f.fx, f.fy, 0); Stage.limb(Cast.mats.hard, J[k] + f.fx * 0.045, J[k + 1] + f.fy * 0.045, J[k + 2] + 0.1, 0.12, J[a] + f.fx * 0.045, J[a + 1] + f.fy * 0.045, J[a + 2] + 0.04, 0.12, f.col.col, 0.62, f.fx, f.fy, 0); } Stage.put(S3.ball, Cast.mats.hard, J[24], J[25], J[26], 0.15, 0, '#8a4a2a'); }
 function poseSkater(M, P, f, dt, a) {
   const v = Math.hypot(P.vx, P.vy), p = M.puck, c = Math.cos(P.h), s = Math.sin(P.h), done = M.phase === 'goal' && M.pt > 0.25; f.phase += v * dt * 1.15; f.run = 0; const w = Math.sin(f.phase), k = clamp(v / 5, 0, 1); let rate = 15, tilt = 0, bx = 0.95, bs = 0.28, bz = 0;
   f.x = lerp(P.ox, P.x, a); f.y = -lerp(P.oy, P.y, a); f.h = -P.h; f.z = 0;
@@ -76,47 +73,40 @@ function poseSkater(M, P, f, dt, a) {
     if (P.charge >= 0) { const q = 0.5 + P.charge * 0.5; pose[2] = -1 * q; pose[13] = -0.5 * q; pose[14] = 1.1 * q; pose[15] = 0.5; pose[16] = 1.3 * q; pose[9] = 0.9; pose[10] = -0.4; bx = 0.95 - 1.9 * q; bs = 0.6; bz = 1.25 * q; rate = 20; }
     else if (P.swing > 0) { const q = clamp(P.swing / 0.32, 0, 1); pose[2] = 0.75; pose[13] = 1.35; pose[14] = 0; pose[15] = 1.7; bx = 1.15; bs = -0.35; bz = 0.7 * (1 - Math.abs(q * 2 - 1)); rate = 26; }
   }
-  f.tilt += (tilt - f.tilt) * Math.min(1, dt * 9); f.ex = p.x; f.ey = -p.y; f.pose = pose; Art.solve(f, dt, rate);
+  f.tilt += (tilt - f.tilt) * Math.min(1, dt * 9); f.ex = p.x; f.ey = -p.y; f.pose = pose; f.mood = done ? (P.team === M.goalT ? 1 : 3) : P.charge >= 0 || P.lunge > 0 ? 2 : 0; Art.solve(f, dt, rate);
   let x = P.x + c * bx - s * bs, y = P.y + s * bx + c * bs; if (p.own === P && !P.gk && P.charge < 0) { x = lerp(p.ox, p.x, a) - c * 0.12; y = lerp(p.oy, p.y, a) - s * 0.12; }
   const B = f.bl, e = Math.min(1, dt * (p.own === P ? 60 : 24)) || 1; B[0] += (x - B[0]) * e; B[1] += (-y - B[1]) * e; B[2] += (bz - B[2]) * e;
 }
-function drawSkater(f) {
-  const g = ctx, k = Cam.k * f.s; Art.fig(g, f, fpt); const P = f.P;
-  if (f.gk) { g.lineCap = 'round'; for (const n of [1, 4]) { const x0 = P[n * 4], y0 = P[n * 4 + 1], x1 = P[n * 4 + 4], y1 = P[n * 4 + 5]; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.strokeStyle = Art.OUT; g.lineWidth = k * 0.33; g.stroke(); g.strokeStyle = '#f1eef8'; g.lineWidth = k * 0.27; g.stroke(); g.strokeStyle = f.col.col; g.lineWidth = k * 0.07; g.stroke(); }
-    for (const [n, c, r] of [[8, '#c98a54', 0.15], [11, '#f1eef8', 0.13]]) { g.beginPath(); g.arc(P[n * 4], P[n * 4 + 1], k * r, 0, TAU); g.fillStyle = c; g.fill(); g.strokeStyle = Art.OUT; g.lineWidth = Math.max(1, k * 0.03); g.stroke(); } }
-  helmet(g, f, k, f.gk ? '#f1eef8' : f.col.dark, f.col.trim, f.gk);
-}
 // ---------- the frame
-const ORDER = Array.from({ length: 13 }, (_, i) => i), KEY = new Float32Array(13);   // 0..7 skaters, 8 puck, 9, 10 net backs, 11, 12 net fronts
+function camera(M, dt, snap) {
+  const p = M.puck, tall = H > W, w = tall ? 13 : 26, pitch = tall ? 0.9 : 0.55, fov = 26, d = Math.max(Eye.dist(w, 12.5, pitch, fov), 20), lim = Math.max(0, HX - w * 0.36), g = M.phase === 'goal';
+  if (UI.screen === 'title') { const t = Eye.t * 0.1; Eye.shot({ x: clamp(p.x * 0.6, -9, 9), y: -1, z: 1.2, d: 15, pitch: 0.2 + 0.03 * Math.sin(t), yaw: -0.5 + 0.2 * Math.sin(t), fov: 40, ease: 1.2, sx: tall ? 0 : 0.25, sy: -0.05 }, dt || 0.001, snap); return; }
+  Eye.shot({ x: clamp(p.x + clamp(p.vx, -14, 14) * 0.2, -lim, lim), y: -p.y * 0.4 + 0.5, z: 0.8, d: g ? d * 0.8 : d, pitch: g ? pitch * 0.85 : pitch, yaw: clamp(-p.x * 0.006, -0.12, 0.12), fov, ease: 3.6, slow: 1.4, sy: tall ? 0.08 : -0.02 }, dt, snap);
+}
 function drawScene(G, dt) {
-  const M = G.m || G.demo, a = G.m ? G.st.alpha : 0, g = ctx, p = M.puck; if (!Pic.bg) buildScene(); const k = Cam.k;
-  follow(p.x + clamp(p.vx, -14, 14) * 0.22, HX + EDGE - W / 2 / k, dt, 4.5, !dt && G.fresh); if (!dt) G.fresh = false;
-  g.setTransform(DPR, 0, 0, DPR, 0, 0); const bx = W / 2 - (Cam.x + HX + EDGE) * k + Cam.sx; if (bx > 0 || Cam.sx) { g.fillStyle = '#171035'; g.fillRect(0, 0, W, H); }
-  layer(Pic.bg, bx, Cam.sy);
-  if (M.phase === 'goal' && (M.pt * 5 | 0) % 2 === 0) { proj((M.goalT ? -1 : 1) * (GX + 2.4), 0, 1.6); const r = k * 4; g.drawImage(Pic.lamp, PT[0] - r, PT[1] - r, r * 2, r * 2); }
-  for (let i = 0; i < 8; i++) { const P = M.sk[i], f = FIG[i]; poseSkater(M, P, f, dt || (G.first ? 1 : 0), a); if (dt && !P.gk && (P.stop > 0 && Math.random() < 0.6 || Math.abs(P.vx) + Math.abs(P.vy) > 7 && Math.random() < 0.06)) { cut(P); if (P.stop > 0) Fx.burst(P.x, P.y, 0.05, 2, 2.6, ['#ffffff', '#dcebff'], 1.8, 0.35); } Art.shadow(g, f, fpt, 0.3, -0.35, 'rgba(48,40,120,.2)'); KEY[i] = P.y; }
+  const M = G.m || G.demo, a = G.m ? G.st.alpha : UI.screen === 'title' ? G.st.alpha : 0, p = M.puck, S = Stage; camera(M, dt, G.fresh); G.fresh = false;
+  S.cheer = M.phase === 'goal' ? 1 : Math.max(0, S.cheer - (dt || 0) * 0.8); if (dt && !SETTINGS.shake) Cam.sh = 0;
+  for (let i = 0; i < 8; i++) { const P = M.sk[i], f = FIG[i]; poseSkater(M, P, f, dt || (G.first ? 1 : 0), a); if (dt && !P.gk && (P.stop > 0 && Math.random() < 0.6 || Math.abs(P.vx) + Math.abs(P.vy) > 7 && Math.random() < 0.06)) { cut(P); if (P.stop > 0) Fx.burst(P.x, P.y, 0.05, 2, 2.6, ['#ffffff', '#dcebff'], 1.8, 0.35); } Cast.draw(f); }
   G.first = false;
-  // rings under the people's skaters
-  for (const c of M.ctl) { const P = c.cur; if (!P) continue; proj(lerp(P.ox, P.x, a), lerp(P.oy, P.y, a), 0); g.strokeStyle = PCOL[c.n - 1]; g.lineWidth = 3; g.beginPath(); g.ellipse(PT[0], PT[1], k * 0.74, k * 0.74 * TY, 0, 0, TAU); g.stroke(); }
-  KEY[8] = p.own ? p.own.y + (Math.sin(p.own.h) > -0.2 ? 0.02 : -0.02) : p.y; KEY[9] = KEY[10] = -GW - 0.1; KEY[11] = KEY[12] = GW + 0.02;
-  depthSort(ORDER, KEY);
-  for (let i = 0; i < 13; i++) { const o = ORDER[i]; if (o < 8) { const x = (M.sk[o].x - Cam.x) * k; if (Math.abs(x) < W / 2 + k * 2) drawSkater(FIG[o]); } else if (o === 8) drawPuck(M, a); else { const n = Pic.net[o - 9], s = (o & 1) ? -1 : 1; proj(s * (GX + GD / 2), 0, 0); stamp(g, n, PT[0] - n.w / 2, PT[1] - k * (GH * TZ + 0.25 + GW * TY)); } }
-  Fx.draw(g, wpt, TY); layer(Pic.fg, bx, Pic.fgY + Cam.sy);
+  for (const c of M.ctl) { const P = c.cur; if (P) S.ring(lerp(P.ox, P.x, a), -lerp(P.oy, P.y, a), 0.02, 0.62, 0.075, PCOL[c.n - 1], 0.95); }
+  for (const q of cutBuf.list) { const t = Eye.t - q[4]; if (t < 14) { CUT[0] = q[0]; CUT[1] = q[1]; CUT[2] = 0.008; CUT[3] = q[0] + Math.cos(q[2]) * q[3]; CUT[4] = q[1] + Math.sin(q[2]) * q[3]; CUT[5] = 0.008; S.ribbon(CUT, 2, 0.035, '#ffffff', 0.5 * (1 - t / 14)); } }
+  const x = lerp(p.ox, p.x, a), y = -lerp(p.oy, p.y, a), z = lerp(p.oz, p.z, a), v = Math.hypot(p.vx, p.vy); S.put(S3.puck, S3.rub, x, y, z + 0.05, 1.12);
+  if (dt) { TR.copyWithin(0, 3); TR[27] = x; TR[28] = y; TR[29] = z + 0.05; TR.n = p.own || M.phase === 'face' ? Math.max(0, TR.n - 1) : Math.min(10, TR.n + 1); } if (TR.n > 1 && v > 7) S.ribbon(TR.subarray(30 - TR.n * 3), TR.n, 0.13, p.shot && p.shot.one ? '#ffae2e' : '#4a7ae0', 0.7);
+  if (M.phase === 'goal') { const s = M.goalT ? -1 : 1, on = (M.pt * 5 | 0) % 2 === 0; S.put(S3.ball, on ? S3.lit : S3.pipe, s * (HX + 0.1), 0, 2.98, 0.17); if (on) S.spark(s * (HX + 0.1), 0, 3, 2.4, '#ff2a3a', 0.9); }
+  const live = G.m, cl = live ? clockText(M) : ''; S3.scr.paint([M.score[0], M.score[1], cl, live ? 1 : 0, M.phase === 'goal'].join(), (g, w, h) => { g.fillStyle = '#050716'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; if (!live) { g.fillStyle = '#9fd0ff'; g.font = `italic 900 ${h * 0.5}px ${Art.FONT}`; g.fillText('ICE HOCKEY', w / 2, h * 0.54, w * 0.9); return; } for (const t of [0, 1]) { g.fillStyle = TEAMS[t].col; g.fillRect(t ? w * 0.7 : 0, 0, w * 0.3, h); g.fillStyle = '#fff'; g.font = `900 ${h * 0.72}px ${Art.FONT}`; g.fillText(M.score[t], t ? w * 0.85 : w * 0.15, h * 0.54); } g.fillStyle = M.phase === 'goal' ? '#ffd23f' : '#e8f2ff'; g.font = `800 ${h * 0.42}px ${Art.FONT}`; g.fillText(M.phase === 'goal' ? 'GOAL' : cl, w / 2, h * 0.54, w * 0.36); });
+  Fx.draw3();
 }
-function drawPuck(M, a) {
-  const p = M.puck, g = ctx, k = Cam.k, x = lerp(p.ox, p.x, a), y = lerp(p.oy, p.y, a), z = lerp(p.oz, p.z, a), v = Math.hypot(p.vx, p.vy); proj(x, y, 0); g.fillStyle = 'rgba(30,20,90,.35)'; g.beginPath(); g.ellipse(PT[0] - k * z * 0.3 - 1, PT[1] + 1.5, k * 0.17, k * 0.17 * TY, 0, 0, TAU); g.fill();
-  if (!p.own && v > 9) { proj(x - p.vx * 0.045, y - p.vy * 0.045, z); const x0 = PT[0], y0 = PT[1]; proj(x, y, z); g.strokeStyle = M.puck.shot && M.puck.shot.one ? 'rgba(255,170,40,.7)' : 'rgba(43,30,80,.3)'; g.lineWidth = k * 0.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(PT[0], PT[1]); g.stroke(); }
-  proj(x, y, z); const r = Math.max(3.4, k * 0.15); g.fillStyle = '#120a1e'; g.beginPath(); g.ellipse(PT[0], PT[1], r, r * 0.68, 0, 0, TAU); g.fill(); g.fillStyle = '#3d3358'; g.beginPath(); g.ellipse(PT[0], PT[1] - r * 0.32, r, r * 0.62, 0, 0, TAU); g.fill();
-}
+const CUT = new Float32Array(6), TR = Object.assign(new Float32Array(30), { n: 0 });
+function clockText(M) { const s = Math.ceil(M.ot ? M.t : M.clock); if (s !== clockN) { clockN = s; clockS = M.ot ? 'OT' : (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); } return clockS; }
 let clockN = -1, clockS = '';
 function hud(G) {
   const M = G.m, k = Cam.k, a = G.st.alpha, two = M.ctl.length > 1; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   for (const c of M.ctl) {
     const P = c.cur; if (!P) continue; const x = lerp(P.ox, P.x, a), y = lerp(P.oy, P.y, a); proj(x, y, 2.9); marker(c, PT[0], PT[1], M.t, two);
-    if (M.puck.own === P && P.charge < 0 && M.phase === 'play') { const Q = M.target(P, c.in.x, c.in.y); if (Q) { proj(Q.x, Q.y, 0); ctx.strokeStyle = PCOL[c.n - 1]; ctx.globalAlpha = 0.75; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.ellipse(PT[0], PT[1], k * 0.6, k * 0.6 * TY, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } }
+    if (M.puck.own === P && P.charge < 0 && M.phase === 'play') { const Q = M.target(P, c.in.x, c.in.y); if (Q) { Stage.ring(Q.x, -Q.y, 0.02, 0.5, 0.05, '#ffffff', 0.9); Stage.ring(Q.x, -Q.y, 0.02, 0.34, 0.03, PCOL[c.n - 1], 0.9); } }
     if (P.charge >= 0) { proj(x, y, 2.9); const w = Math.max(44, k * 1.5), X = PT[0] - w / 2, Y = PT[1] - 30; Art.plate(ctx, X - 3, Y - 3, w + 6, 13, '', 6); ctx.fillStyle = P.charge > 0.85 ? '#ff5a5a' : P.charge > 0.45 ? '#ffd23f' : '#7cf25a'; ctx.fillRect(X, Y, w * Math.max(0.04, P.charge), 7); }
   }
-  const s = Math.ceil(M.ot ? M.t : M.clock); if (s !== clockN) { clockN = s; clockS = M.ot ? 'OT' : (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); }
+  clockText(M);
   const y = scoreboard(G.names, [TEAMS[0].col, TEAMS[1].col], M.score, clockS, -1, M.ot ? 'NEXT GOAL WINS' : PERIOD[M.period - 1]);
   if (G.banner) Art.banner(ctx, W, H, G.banner.text, G.banner.sub, G.banner.age, G.banner.col, clamp((G.banner.dur - G.banner.age) * 4, 0, 1)); else if (G.help) Art.prompt(ctx, W, G.help, y + 26);
 }

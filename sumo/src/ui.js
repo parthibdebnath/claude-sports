@@ -1,9 +1,10 @@
 // ui.js: the match flow for shared/sport.js: starting, banners, sounds, dust and the hints for the moment
 const WAYS = { out: ['PUSHED OUT!', 'Over the straw'], charge: ['BLASTED OUT!', 'A full charge'], throw: ['WHAT A THROW!', 'Down on the clay'], down: ['KNOCKED DOWN!', 'Out of balance'] };
 const Game = {
+  fresh: true, build() { buildScene(); },
   m: null, demo: null, st: new Stepper(STEP, 14), names: ['', ''], banner: null, help: '', cue: '', mode: -1, slow: 0, salted: false,
-  start(s, watch) { const md = GAME.modes[s.mode]; this.demo = null; this.mode = watch ? -1 : s.mode; this.names = watch ? TEAMS.map(t => t.name) : md.names; this.m = new Match({ humans: watch ? [] : md.humans, level: s.level, need: NEED[s.len], seed: (Math.random() * 1e9) | 0 }); this.st.acc = 0; this.banner = null; this.help = this.cue = ''; Cam.sh = this.slow = 0; this.salted = false; Sfx.drum(3); },
-  startDemo() { this.m = null; this.banner = null; const D = this.demo = new Match({ humans: [], level: 2, seed: 5 + (Math.random() * 1e6 | 0) }); for (let i = 0; i < 120 * 60; i++) { D.tick(); if (D.phase === 'live' && D.clock > 2 && D.pl.some(P => P.st === 'shove' && P.landed && P.t > 0.1) && Math.abs(D.pl[0].x - D.pl[1].x) > 0.8 && D.pl[0].x + D.pl[1].x > 1) break; } D.ev.length = 0; },
+  start(s, watch) { const md = GAME.modes[s.mode]; this.demo = null; this.mode = watch ? -1 : s.mode; this.names = watch ? TEAMS.map(t => t.name) : md.names; this.m = new Match({ humans: watch ? [] : md.humans, level: s.level, need: NEED[s.len], seed: (Math.random() * 1e9) | 0 }); this.st.acc = 0; this.fresh = true; this.banner = null; this.help = this.cue = ''; Cam.sh = this.slow = 0; this.salted = false; Sfx.drum(3); },
+  startDemo() { this.m = null; this.fresh = true; this.banner = null; const D = this.demo = new Match({ humans: [], level: 2, seed: 5 + (Math.random() * 1e6 | 0) }); for (let i = 0; i < 120 * 60; i++) { D.tick(); if (D.phase === 'live' && D.clock > 2 && D.pl.some(P => P.st === 'shove' && P.landed && P.t > 0.1) && Math.abs(D.pl[0].x - D.pl[1].x) > 0.8 && D.pl[0].x + D.pl[1].x > 1) break; } D.ev.length = 0; },
   update(dt) {
     const M = this.m; if (this.slow > 0) { this.slow -= dt; dt *= 0.28; } runMatch(M, this.st, dt); for (const e of M.ev) this.event(e); M.ev.length = 0; Fx.step(dt); if (this.banner && (this.banner.age += dt) > this.banner.dur) this.banner = null;
     if (M.phase === 'ready') { if (!this.salted && M.pt > 0.25) { this.salted = true; Sfx.salt(); for (const P of M.pl) Fx.burst(P.x + (P.team ? 0.3 : -0.3), P.y - 0.2, 1.7, 9, 2, ['#ffffff', '#fff4e0'], 2, 0.9); } } else this.salted = false;
@@ -18,7 +19,7 @@ const Game = {
     else if (k === 'miss') { Sfx.bad(); Fx.burst(P.x, P.y, 0.05, 8, 1.8, dust, 3, 0.6); } else if (k === 'grab') Sfx.grunt(0.9); else if (k === 'slip') Sfx.bad(); else if (k === 'slam') { this.slow = 0.35; Sfx.grunt(0.7); }
     else if (k === 'fell') { const w = WAYS[e.how], n = this.names[e.t], you = n === 'You'; Sfx.boom(1.1); Sfx.crowd(1.2); Cam.sh = 0.34; const L = e.P; for (let i = 0; i < 3; i++) Fx.burst(L.x, L.y, 0.05, 8, 2.6, dust, 3.6, 0.9); if (e.how === 'charge') this.slow = 0.3; this.say(w[0], `${you ? 'Your' : n === 'CPU' ? 'The CPU’s' : n + '’s'} bout`, TEAMS[e.t].col, 1.7); } else if (k === 'over') { if (this.mode && this.mode > 0 || M.winner === 0) Sfx.fanfare(); else Sfx.drum(2); } else if (k === 'next') Sfx.drum(2);
   },
-  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); else Art.vignette(ctx, W, H, 0.3); },
+  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); },
   result(M) { const w = M.winner, n = this.names[w], say = t => { const q = M.ways[t], l = [['out', 'pushed out'], ['charge', 'blasted out'], ['throw', 'thrown'], ['down', 'knocked down']].filter(([k]) => q[k]).map(([k, s]) => `${q[k]} ${s}`); return l.length ? `${this.names[t]}: ${l.join(', ')}. ` : ''; }; return { won: this.mode === 0 ? w === 0 : null, head: n === 'You' ? 'You win!' : n === 'CPU' ? 'The CPU wins' : n + ' wins!', rows: [0, 1].map(t => ({ name: this.names[t], col: TEAMS[t].col, score: M.score[t] })), foot: `${say(0)}${say(1)}${this.mode === 1 ? '' : 'CPU: ' + LEVELS[M.level].name + '.'}` }; },
 };
-boot({ Match, LEVELS, STEP, Cam, Pic, FIG, THROW });
+boot({ Match, LEVELS, STEP, Cam, FIG, THROW });

@@ -39,4 +39,8 @@ The cause in Air Hockey: the CPU chose a new target from exact puck data every s
 | Game | Movement | Fourth level | 3D place |
 |---|---|---|---|
 | Air Hockey | done | done | done |
-| the other 26 | measured, not changed | to do | to do |
+| Ice Hockey | measured, fine | done | done: a night arena with a crowd, glass and hanging screen |
+| Basketball | measured, fine. Expert defenders help each other | done | done: a painted court by the sea at sunset |
+| Dodgeball | measured, fine | done | done: a city rooftop at dusk |
+| Sumo | rebuilt: plans, footing, blows that take time | done | done: a shrine yard on a festival night |
+| the other 22 | measured, not changed | to do | to do |

@@ -1,5 +1,6 @@
 // ui.js: the match flow for shared/sport.js: starting, banners, sounds, sparks and the hints for the moment
 const Game = {
+  build() { buildScene(); },
   m: null, demo: null, st: new Stepper(STEP, 14), names: ['', ''], banner: null, help: '', mode: -1, fresh: true, first: true, faces: 0,
   start(s, watch) {
     const md = GAME.modes[s.mode], [n, secs] = LENGTHS[s.len]; this.demo = null; this.mode = watch ? -1 : s.mode; this.names = watch ? TEAMS.map(t => t.name) : md.names;
@@ -27,7 +28,7 @@ const Game = {
     else if (e.k === 'horn') { Sfx.horn(); if (!M.final) this.say(M.period >= M.periods ? 'ALL SQUARE' : 'END OF ' + PERIOD[M.period - 1], M.period >= M.periods ? 'Sudden death next' : '', '#ffd23f', HORN_T); }
     else if (e.k === 'period') { Sfx.whistle(); if (M.ot) this.say('OVERTIME', 'The next goal wins', '#ffd23f', 1.4); } else if (e.k === 'over') { if (M.winner === this.ours() || this.mode === 2) Sfx.fanfare(); }
   },
-  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this); else Art.vignette(ctx, W, H, 0.3); },
+  draw(dt) { drawScene(this, dt); if (this.m && !UI.screen) hud(this);  },
   result(M) { const w = M.winner, n = this.names[w], S = M.stats, o = this.ours(); return { won: o < 0 ? null : w === o, head: n === 'You' ? 'You win!' : o === 0 && w ? 'The CPU wins' : n + ' win!', rows: [0, 1].map(t => ({ name: this.names[t], col: TEAMS[t].col, score: M.score[t] })), foot: `Shots ${S.shots.join('–')}, saves ${S.saves.join('–')}, checks ${S.checks.join('–')}${M.ot ? '. Won in overtime' : ''}. CPU: ${LEVELS[M.level].name}.` }; },
 };
-boot({ Match, LEVELS, STEP, GX, GW, HX, HY, Cam, Pic, FIG });
+boot({ Match, LEVELS, STEP, GX, GW, HX, HY, Cam, FIG });

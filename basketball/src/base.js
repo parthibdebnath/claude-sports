@@ -5,7 +5,7 @@ const TEAMS = [{ name: 'Sunsets', col: '#ff6a3d', dark: '#8a2432', trim: '#ffe27
 const TIMES = [120, 180, 240];
 const GAME = {
   name: 'Basketball', hook: '__hoop', act: 'Shoot', alt: 'Pass',
-  tag: 'Three on three under the lights. Get open, let go at the top.',
+  tag: 'Three on three by the sea. Get open, let go at the top.',
   // act (a): shoot, dunk, jump, switch player. alt (b): pass, steal
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [
@@ -13,7 +13,7 @@ const GAME = {
     { name: '2 players, one team', sub: 'Two people against the CPU', humans: [0, 0], names: ['P1 & P2', 'CPU'] },
     { name: '2 players, head to head', sub: 'Two people against each other', humans: [0, 1], names: ['P1', 'P2'] },
   ],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['2 minutes', '3 minutes', '4 minutes'], def: 0 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'len', name: 'Length', opts: ['2 minutes', '3 minutes', '4 minutes'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'assist', name: 'Shot help' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     '<b>The aim.</b> Score more than the other side before the clock runs out. A basket is 2 points, or 3 from outside the arc. Level at the horn means a minute of overtime.',

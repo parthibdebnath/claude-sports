@@ -22,7 +22,7 @@ function camera(two) {
   const tall = H > W, pitch = two ? (tall ? 1.12 : 1.02) : tall ? 0.98 : 0.62;
   Stage.fit(pts, pitch, View.rot ? Math.PI / 2 : 0, tall ? 34 : 31, 14, two ? 8 : 6, 14, tall ? 30 : 12); View.eye = [...Stage.eye]; View.two = two; board();
 }
-function proj(x, y) { Stage.on(x, -y, 0.012); PX = PT.x; PY = PT.y; }
+function proj(x, y) { Stage.on(x, -y, 0.012); PX = SP.x; PY = SP.y; }
 function unproj(sx, sy) { Stage.ground(sx, sy, 0.012); WX = GP.x; WY = -GP.y; }
 // a direction on the screen (right, down) as a direction on the table
 function dirToWorld(dx, dy) { if (View.rot) { WX = -dy; WY = dx; } else { WX = dx; WY = dy; } }
