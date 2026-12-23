@@ -1057,6 +1057,7 @@ const EVENTS = [
   { k: 'long', name: 'Long jump', race: false, from: -36, lo: 12, rate: 95, hi: 72, best: 44 }, { k: 'javelin', name: 'Javelin', race: false, from: -32, lo: 10, rate: 85, hi: 66, best: 40 },
 ];
 // beat: seconds of error (standard deviation) when stepping on the beat, skip: missed beats, jump: metres of error at a hurdle or the line, ang: degrees of error, react: to the gun
+const OWN = 0.06, GRACE = 0.3;   // the most a person's steady offset from the beat may be (seconds), and how far over the line their take-off still counts (metres)
 const LEVELS = [{ name: 'Easy', beat: 0.128, skip: 0.15, jump: 0.95, ang: 16, react: 0.42 }, { name: 'Medium', beat: 0.078, skip: 0.05, jump: 0.5, ang: 9, react: 0.28 }, { name: 'Hard', beat: 0.0465, skip: 0.017, jump: 0.3, ang: 5.5, react: 0.21 }];
 const HOP = 0.44, RISE = 0.82, CLEAR = 0.46;   // a hurdle jump: seconds in the air, height, and the height the feet need over the bar
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -1074,7 +1075,7 @@ class Match {
   constructor(o) {
     this.o = o; this.level = o.level || 0; this.levels = o.levels || [0, 1, 2, 3].map(() => this.level); this.rnd = rng(o.seed || 1); this.ev = []; this.pl = [0, 1, 2, 3].map(i => new Runner(i)); this.ctl = o.humans.map((team, i) => ({ n: i + 1, team, cur: this.pl[team], in: typeof newIn === 'function' ? newIn() : blank() })); for (const c of this.ctl) c.cur.human = true;
     // the CPU athletes of a level are not all as good: the last is the weakest
-    let u = 0; for (const P of this.pl) if (!P.human) P.off = [1, 1.15, 1.4, 1.6][u++]; this.order = o.event ? [o.event - 1] : [0, 1, 2, 3]; this.score = [0, 0, 0, 0]; this.medals = this.pl.map(() => [0, 0, 0]); this.res = []; this.t = 0; this.at = 0; this.winner = -1; this.stats = this.pl.map(() => ({ perfect: 0, beats: 0 })); this.begin();
+    let u = 0; for (const P of this.pl) if (!P.human) P.off = [1, 1.15, 1.4, 1.6][u++]; this.own = [0, 0, 0, 0]; this.order = o.event ? [o.event - 1] : [0, 1, 2, 3]; this.score = [0, 0, 0, 0]; this.medals = this.pl.map(() => [0, 0, 0]); this.res = []; this.t = 0; this.at = 0; this.winner = -1; this.stats = this.pl.map(() => ({ perfect: 0, beats: 0 })); this.begin();
   }
   emit(k, o) { this.ev.push(Object.assign({ k }, o)); }
   go(p) { this.phase = p; this.pt = 0; }
@@ -1107,7 +1108,8 @@ class Match {
     if (E.race && P.x + (P.dip > 0 ? 0.42 * Math.min(1, (0.3 - P.dip) * 9) : 0) >= E.len) { P.time = this.clock; P.mark = P.time; P.st = 'done'; P.t = 0; P.z = 0; this.over++; this.emit('home', { P, place: this.over }); }
   }
   // a step: how close to the beat (seconds) decides what it is worth
-  tap(P) { const late = P.ph < 0.5, id = late ? P.n : P.n + 1, e = (late ? P.ph : 1 - P.ph) * P.per; if (id <= P.seen && !(late && P.n === 0)) { P.form = Math.max(0, P.form - 0.09); P.hits = 0; P.q = -1; P.qt = 0; this.emit('tap', { P, q: -1 }); return; } if (id === 0) return; P.seen = id; this.judge(P, e < 0.05 ? 3 : e < 0.095 ? 2 : 1); }
+  // A person's screen, keys and ears are all a little late, always by about the same: their steady offset (own) is learnt and taken off
+  tap(P) { const late = P.ph < 0.5, id = late ? P.n : P.n + 1, d = (late ? P.ph : P.ph - 1) * P.per, e = Math.abs(P.human ? d - this.own[P.team] : d); if (P.human) this.own[P.team] = clamp(this.own[P.team] + (d - this.own[P.team]) * 0.12, -OWN, OWN); if (id <= P.seen && !(late && P.n === 0)) { P.form = Math.max(0, P.form - 0.09); P.hits = 0; P.q = -1; P.qt = 0; this.emit('tap', { P, q: -1 }); return; } if (id === 0) return; P.seen = id; this.judge(P, e < 0.05 ? 3 : e < 0.095 ? 2 : 1); }
   // 3 perfect, 2 good, 1 off the beat, 0 missed
   judge(P, q) { P.form = clamp(P.form + (q === 3 ? 0.11 + Math.min(5, P.hits) * 0.008 : q === 2 ? 0.055 : q === 1 ? -0.012 : -0.1), 0, q === 3 ? 1 : 0.94); P.hits = q === 3 ? P.hits + 1 : q === 2 ? P.hits : 0; P.q = q; P.qt = 0; if (q === 3) this.stats[P.team].perfect++; if (q || P.human) this.emit('tap', { P, q }); }
   leap(P, I) {
@@ -1117,7 +1119,7 @@ class Match {
   }
   // holding the button tips the angle up, letting go takes off. The front foot must be behind the line
   runup(P, I) {
-    const E = this.E; if (I.b && (P.hold || I.bp) && P.x > -14) { if (!P.hold) this.emit('plant', { P }); P.hold += STEP; } const ang = this.angle(P); if (P.x > 0) { P.foul = true; P.st = 'land'; P.t = 0; P.v = 0; P.mark = 0; this.emit('foul', { P }); return; } if (!P.hold || (I.b && ang < E.hi)) return;
+    const E = this.E; if (I.b && (P.hold || I.bp) && P.x > -14) { if (!P.hold) this.emit('plant', { P }); P.hold += STEP; } const ang = this.angle(P); if (P.x > (P.human ? GRACE : 0)) { P.foul = true; P.st = 'land'; P.t = 0; P.v = 0; P.mark = 0; this.emit('foul', { P }); return; } if (!P.hold || (I.b && ang < E.hi)) return;
     const s = Math.sin(2 * (ang + (45 - E.best)) * rad), v = P.v, m = clamp(-P.x, 0, 9); P.ang = ang; P.short = m; P.t = 0; P.hold = 0;
     if (E.k === 'long') { P.R = Math.max(0.8, v * v / GRAV * 0.86 * s); P.T = Math.max(0.35, 1.35 * v * Math.sin(ang * rad) / GRAV); P.top = 0.55 * v * v * Math.sin(ang * rad) ** 2 / (2 * GRAV) + 0.15; P.st = 'air'; this.emit('jump', { P }); }
     else { const R = P.x + Math.max(4, v * v * 0.94 * s); P.st = 'throw'; P.fly = { t: 0, x0: P.x, x: P.x, z: 1.9, R, T: 0.9 + R / 48, top: Math.max(0.6, (R - P.x) * Math.tan(ang * rad) * 0.06) }; this.emit('throw', { P }); }

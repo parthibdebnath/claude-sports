@@ -1118,7 +1118,7 @@ const side = t => t ? 1 : -1;
 // block: chance it jumps to block a spike it sees coming. smart: how well it picks spike spots and serve power. pace: how hard it spikes (m/s):
 // at 15 a ball lands 0.35 s after the hit, faster than a person can react and run, so pace is what makes a level fair to defend
 const LEVELS = [
-  { name: 'Easy', react: 0.32, err: 2.6, dig: 0.2, block: 0.25, smart: 0.2, speed: 0.75, pace: 8 },
+  { name: 'Easy', react: 0.36, err: 2.9, dig: 0.17, block: 0.15, smart: 0.12, speed: 0.72, pace: 7 },
   { name: 'Medium', react: 0.22, err: 1.7, dig: 0.3, block: 0.4, smart: 0.4, speed: 0.84, pace: 9.5 },
   { name: 'Hard', react: 0.14, err: 1.45, dig: 0.37, block: 0.5, smart: 0.7, speed: 0.9, pace: 11 },
 ];
@@ -2142,7 +2142,7 @@ const Game = {
 const UI = {
   screen: 'title', paused: false, el: null, sel: 0,
   setup: (() => {
-    const s = Object.assign({ mode: 0, level: 1, len: 1 }, load('setup', {}));
+    const s = Object.assign({ mode: 0, level: 0, len: 1 }, load('setup', {}));
     s.mode = clamp(s.mode | 0, 0, MODES.length - 1); s.level = clamp(s.level | 0, 0, LEVELS.length - 1); s.len = clamp(s.len | 0, 0, LENGTHS.length - 1); return s;
   })(),
   init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },
