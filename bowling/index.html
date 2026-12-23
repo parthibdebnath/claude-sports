@@ -610,6 +610,21 @@ class Stepper {
   }
 }
 
+// ---------- drawing the moment between two steps
+// A screen of 90, 100 or 144 Hz fits no step: it would show one step, then none, then two, and everybody would shake. A game calls keep(o) for each thing that
+// moves before every step, show(o) before drawing (with a = stepper.alpha) and hide(o) after, which puts the true numbers back. Clocks (ph, t, pt) that were
+// set back, and anything that went over 1.2 in one step (put somewhere else), are shown as they are
+const Blend = {
+  KEYS: ['x', 'y', 'z', 'd', 's', 'q', 'h', 'ph', 't', 'pt'], a: 1,
+  // o may also be an array of places (pool balls)
+  keep(o) { if (o.length) { const n = o.length, b = o._b || (o._b = new Float64Array(n * 2)); for (let i = 0; i < n; i++) b[i] = o[i]; return; } const K = Blend.KEYS, n = K.length, b = o._b || (o._b = new Float64Array(n * 2)); for (let i = 0; i < n; i++) b[i] = o[K[i]]; },
+  show(o) {
+    const K = Blend.KEYS, n = K.length, b = o._b; if (!b) return; if (o.length) { for (let i = 0, m = o.length; i < m; i++) { const v = b[m + i] = o[i], d = v - b[i]; if (Math.abs(d) < 1.2) o[i] = v - d * (1 - Blend.a); } return; }
+    for (let i = 0; i < n; i++) { const v = o[K[i]]; b[n + i] = v; let d = v - b[i]; if (i === 6) d -= Math.round(d / TAU) * TAU; if (Math.abs(d) < 1.2 && (i < 7 || d > 0)) o[K[i]] = v - d * (1 - Blend.a); }
+  },
+  hide(o) { if (o.length) { if (o._b) for (let i = 0, m = o.length; i < m; i++) o[i] = o._b[m + i]; return; } const K = Blend.KEYS, n = K.length, b = o._b; if (b) for (let i = 0; i < n; i++) if (b[n + i] === b[n + i]) o[K[i]] = b[n + i]; },
+};
+
 // ---------- main loop
 // start({frame(dt), busy(), hide(), show()})
 // frame runs on requestAnimationFrame while busy() is true or for lingerMs after any key, tap or pad input

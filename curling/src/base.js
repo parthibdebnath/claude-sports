@@ -4,6 +4,7 @@ const SETTINGS = ST.settings({ sound: 1, path: 1, shake: 1 });
 const TEAMS = [{ name: 'Embers', col: '#ff6a3d', dark: '#a8351f' }, { name: 'Glaciers', col: '#2f7fe0', dark: '#1c3f94' }];
 const ENDS = [2, 4, 6];
 const GAME = {
+  moving(M, f) { f(M.S.x); f(M.S.y); },   // see drawNow() in shared/sport.js
   name: 'Curling', hook: '__curl', act: 'Throw', alt: 'Curl', turns: true, move: 'move the broom', touch: 'drag to move the broom, hold Throw for weight, then hold Sweep',
   tag: 'Granite, ice and frantic brooms in a mountain hall.', playSub: 'Against the CPU, or two players', watchSub: 'Two CPU teams play',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),

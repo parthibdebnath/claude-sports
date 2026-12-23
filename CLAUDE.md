@@ -34,7 +34,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `shared/net.js`: online play between devices (WebRTC, one device hosts). Soccer, bowling and racing concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`), a static server (`serve.js`) that the other tests reuse and the performance test (`perf.js`).
 - `shared/core.js`: what canvas games have in common (input, audio synth, storage, loop, canvas sizing). Every game except Soccer and the courts game (tennis and badminton) concatenates it first. See "Shared core" below.
 - `shared/face.js`: a large face with moods for big figures (Word Bomb, Wiki Race), drawn over the head from `shared/figure.js`.
-- `shared/art.js` and `shared/figure.js`: the drawing kit (one global, `Art`) behind the look every game shares: light from the upper right, violet shadows, outlined jointed people, textured surfaces and HUD plates. Use it for all new art. See `handoff.md` → "The drawing kit and the art direction".
+- `shared/art.js` and `shared/figure.js`: the drawing kit (one global, `Art`) behind the look every game shares: light from the upper right, violet shadows, outlined jointed people, textured surfaces and HUD plates. Use it for all new art. A figure steps by how far it really moves, so give `Art.solve` its true `x`, `y` and `dt`, and `f.ex, f.ey` to watch the ball. See `handoff.md` → "The drawing kit and the art direction".
 - `world/`: the island, the resort you walk around. Built like a game (`world/build.js` -> `world/index.html`) and copied to `site/world/`. All 27 games have a door on it.
 - `resort/`: the hub page (`resort/src/index.html`, the island panel on top, card pictures in `resort/src/art.js`) and `resort/build.js`, which assembles hub plus games into `site/` (generated, gitignored).
 - `handoff.md`: the detailed reference: architecture, ball/AI/keeper internals, tuning values, deploy procedure and known traps. Read the relevant section before changing game logic. Keep it up to date when behaviour changes.
@@ -99,6 +99,11 @@ node tests/online_modes.js OUTDIR  # online shoot-out, training, cup and a guest
 ```
 # the first-play card, checklist, medals, light and the sport split, all 27 games (about 90 s; name games to run some)
 node shared/tests/coach.js OUTDIR [GAME ...]
+# do people move like people? The rig alone in plain Node (1 s, "motion ok"), then everybody in 18 pages (60 s, "people ok")
+node shared/tests/motion.js && node shared/tests/people.js [GAME ...]
+node shared/tests/motion-sheet.js OUT.png   # gaits and stances frame by frame, to look at
+# does the light belong to each place? Moves, never jumps, stays on the ground, is cut by things, differs between places (60 s); expect "light ok"
+node shared/tests/light.js [GAME ...]
 # load time and the longest freeze at the start of play, all games (about 130 s, on a quiet machine); expect "stall ok"
 node shared/tests/stall.js [GAME ...]
 # is this build faster than commit REV? Old and new timed in turn, because machine speed drifts (about 20 s a game)
@@ -257,7 +262,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### Volleyball (volleyball)
 
-- Same classic-script style on the shared core. Build order is `../shared/core.js` → base → sim → render → ui, and `ui.js` calls `boot()` last. `render.js` has its own earlier copy of the art kit.
+- Same classic-script style on the shared core. Build order is `../shared/core.js` → `../shared/art.js` → `../shared/figure.js` → base → sim → render → ui, and `ui.js` calls `boot()` last. People are the shared figures. `render.js` still has its own earlier copy of the painting helpers.
 - `sim.js` has no DOM: step `1/120` s, `x` along the court with the net at 0, `y` up. The ball has no drag, so `tDown`, `lob` and `drive` are exact. Keep it that way, because the CPU, the auto-jump and the landing ring all rely on it.
 - CPU spike speed (`pace` in `LEVELS`) decides whether a person can defend. Rerun the `people` part of `tests/logic.js` after touching levels.
 - Debug hook `window.__volley`, storage prefix `volleyball.`. Details are in `handoff.md`.
@@ -297,11 +302,13 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - `KEYSET` and `stdKeys()` are the control standard (`CONTROLS.md`). Every game on the core builds its `KEYS` with `stdKeys()`.
 - Games do not load it unless they list it in their build. Soccer has its own `engine.js` and does not use it.
 - Games built on it are low power by default (bowling is the first): the backing store is capped at `DPR_CAP` (1.5), frames drop to the idle rate when `busy()` is false, a hidden page runs nothing, and per-frame gradients and `shadowBlur` are replaced by cached sprites. Budgets and the test are in `handoff.md` under "Performance budget".
+- Draw the moment between two steps, never whole steps: on a 100 or 144 Hz screen everybody shakes otherwise. Either blend `ox` to `x` with `stepper.alpha`, or name what moves in `GAME.moving` (`Blend` in `shared/core.js` does the rest). `people.js` runs at 100 Hz and reports it as "uneven"
 - Copy pictures at their own size on whole pixels, from an opaque canvas when they cover the screen: in games with `shared/sport.js` use `baked(..., true)`, `layer()`, `stamp()` and `cropped()`. A scaled or half-pixel copy costs two to three times as much. Costs and traps: `handoff.md`, "What a full-screen copy costs".
 
 ### The light, first-play lessons and medals (`shared/pack.js`)
 - Every build.js calls `pack(id, shell, js)`, which adds these to the page. `sevens-rush/build-web.js` uses `pack.parts`. About 45 KB a game, counted in the `--max-kb` limits
-- `post.js`: the light, a WebGL canvas over the 2D one. How each game is lit is in `looks.js`. Off on software renderers, after 1.5 s of slow frames, or in Settings (`resort.light`). `?light=on|off` forces it. Headless tests run without it, so a perf run says nothing about its GPU cost Rays, beams, dust and cloud shade (`AIR`) are worked out at a quarter of the size and laid over in `MIX`: put new soft effects there.
+- `post.js`: the light, a WebGL canvas over the 2D one. How each game is lit is in `looks.js`. Off on software renderers, after 1.5 s of slow frames, or in Settings (`resort.light`). `?light=on|off` forces it. Headless tests run without it, so a perf run says nothing about its GPU cost. Light in the air (`AIR`) is worked out at a quarter of the size and laid over in `MIX`: put new soft effects there
+- Light always has a cause that can be seen in the place, and no two places share one: clouds over the ground, beams from a painted sun (`window.SUN_AT`), shafts through treetops, a window, lamps. Never put one ray effect over every game. After a change run `shared/tests/light.js` and look at pictures taken with `?light=on`
 - `coach.js` + `lessons.js`: the first-play card (goal, steps, controls) and the controls checklist. A new game needs an entry in `lessons.js` and `looks.js`. `Coach.first` gates the first match, `resort.coach` remembers it
 - `pass.js`: medals, `Pass.award(id, 1..3, why)`, stored in `resort.medals`, shown on the hub, in the passport and at the island's doors
 - `ui.css`: the look of logos, menus, keycaps and cards. No `filter` or animated gradient on the logo: it cost Basketball's title 50 of its 60 fps without a GPU
@@ -321,7 +328,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### The island (world)
 
-- Build order: shared core, art, figure, then map → sim → base → paint → places → scene → render → ui. `map.js` (data and maths) and `sim.js` (walking, guests, dog, balls) have no DOM.
+- Build order: shared core, art, figure, then map → sim → base → paint → places → scene → fountain → render → ui. `map.js` (data and maths) and `sim.js` (walking, guests, dog, balls) have no DOM.
 - Metres, `y` runs south. On the screen `x·K`, `y·K·TY − z·K·TZ` (`TY` .66, `TZ` .8).
 - Ground is painted into tiles and each building, tree and guest pose into one picture, at most one new one a frame just ahead of the walker (`ahead` in `render.js`). A frame only copies pictures. Put anything still into `ground` or a sprite, never into the frame.
 - `resort/build.js` also puts map, paint, places and scene into the hub, wrapped in `Isle`, to paint its top panel. Those four files must therefore not use `base.js`, `sim.js` or the DOM outside functions.

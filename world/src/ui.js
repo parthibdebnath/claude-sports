@@ -163,17 +163,18 @@ function events() {
 }
 // a hat that has just been earned gets a word
 function unlocked() { const had = load('hats', 4), n = HATS.reduce((m, h, i) => m | (h[2]() ? 1 << i : 0), 0); if (typeof had === 'number') HATS.forEach((h, i) => { if (h[1] && n & 1 << i && !(had & 1 << i)) UI.toast(`<b>New hat: ${h[0]}</b> Try it on at the Grand Hotel`); }); save('hats', n); }
+const moving = f => { f(Sim); f(Sim.p); Sim.guests.forEach(f); Sim.balls.forEach(f); f(Sim.dog); Sim.gulls.forEach(f); };   // drawn between two steps, see Blend
 let airT = 0, sky = 6;
 function frame(dt) {
   Post.dim = [1, 0.55, 0][Scene.time];   // the clouds' shade is faint at sunset, and gone at night
   Input.poll(dt); const I = Input;
   if (UI.screen) { UI.nav(); if (UI.screen) { if (UI.still) return; UI.still = true; draw(0); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return; } }
   if (!Iris.busy()) { if (I.pr('pause')) return UI.pause(); if (I.pr('map') || I.padMap) { I.padMap = false; UI.from = null; return UI.show('map'); } if (I.pr('act') || Touch.act) { Touch.act = false; Sfx.unlock(); if (!UI.act()) inp.hop = true; if (UI.screen) return; } } Touch.act = false;
-  input.call(Input); steps.run(dt, () => { Sim.step(1 / 60, inp); inp.hop = false; });
+  input.call(Input); steps.run(dt, () => { moving(Blend.keep); Sim.step(1 / 60, inp); inp.hop = false; });
   if (UI.leaving) { const v = UI.leaving, p = Sim.p; p.h = -v.out * Math.PI / 2; p.x += (v.gx - p.x) * Math.min(1, dt * 7); p.y += (v.gy - v.out * 0.1 - p.y) * Math.min(1, dt * 4); p.ph += dt * 10; p.run = 0.7; }
-  events(); look(1 - Math.exp(-dt * 7)); if (Bubble.g) { Bubble.t -= dt; if (Bubble.t <= 0 || Math.hypot(Bubble.g.x - Sim.p.x, Bubble.g.y - Sim.p.y) > 9) Bubble.g = null; } Fx.step(dt);
+  events(); Blend.a = steps.alpha; moving(Blend.show); look(1 - Math.exp(-dt * 7)); if (Bubble.g) { Bubble.t -= dt; if (Bubble.t <= 0 || Math.hypot(Bubble.g.x - Sim.p.x, Bubble.g.y - Sim.p.y) > 9) Bubble.g = null; } Fx.step(dt);
   if (Scene.time === 2) { sky -= dt; if (sky <= 0) { sky = 5 + Math.random() * 9; const x = Cam.x + (Math.random() - 0.5) * W / Cam.K * 0.8, y = Cam.y - H / Cam.K * 0.3, c = [['#ff5a8a', '#ffd0e0'], ['#54e0ff', '#e0faff'], ['#ffd23f', '#fff6c8'], ['#9aff7a', '#eaffdc']][Math.random() * 4 | 0]; Fx.burst(x, y, 8, 34, 7, c, 2.6, 1.3); Sfx.boom(); } }
-  pace(); draw(dt); Touch.draw(ctx); Iris.draw(dt); UI.hud(dt); airT -= dt; if (airT <= 0) { airT = 0.12; Maps.mini(); Sfx.air(clamp(1 - shore(Sim.p.x, Sim.p.y) / 16, 0, 1)); }
+  pace(); draw(dt); Touch.draw(ctx); Iris.draw(dt); moving(Blend.hide); UI.hud(dt); airT -= dt; if (airT <= 0) { airT = 0.12; Maps.mini(); Sfx.air(clamp(1 - shore(Sim.p.x, Sim.p.y) / 16, 0, 1)); }
 }
 // ---------- arriving: out of the door of the game you left, back where you were, or on the plaza for the first time
 function arrive() {

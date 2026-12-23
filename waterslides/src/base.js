@@ -3,6 +3,7 @@ const ST = store('waterslides.'), { load, save } = ST;
 const SETTINGS = ST.settings({ sound: 1, shake: 1 });
 const TEAMS = [{ name: 'Mina', col: '#ff4f5e', dark: '#9c1f4a', second: '#ffe9c8' }, { name: 'Otto', col: '#2fc36b', dark: '#14703f', second: '#ffffff' }, { name: 'Pia', col: '#ffb52e', dark: '#b3650c', second: '#7a2a8a' }, { name: 'Ravi', col: '#4f7bff', dark: '#27378f', second: '#d8f4ff' }];
 const GAME = {
+  moving(M, f) { M.pl.forEach(f); f(M); },   // see drawNow() in shared/sport.js
   name: 'Water Slides', hook: '__slide', act: 'Boost', alt: 'Shove', light: true,
   tag: 'Four rings, one flume, all the way down.', playSub: 'Race the CPU, or two on a split screen', watchSub: 'Four CPU riders race',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),

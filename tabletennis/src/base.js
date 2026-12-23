@@ -3,6 +3,7 @@ const ST = store('tabletennis.'), { load, save } = ST;
 const SETTINGS = ST.settings({ sound: 1, ring: 1, shake: 1 });
 const TEAMS = [{ name: 'Rhea', col: '#ff6a3d', dark: '#a8351f' }, { name: 'Tomas', col: '#2f9fe0', dark: '#1c4fa0' }];
 const GAME = {
+  moving(M, f) { M.pl.forEach(f); f(M.ball); f(M); },   // see drawNow() in shared/sport.js
   name: 'Table Tennis', hook: '__table', act: 'Swing', alt: 'Chop', tag: 'Quick hands, heavy spin and a crowd right behind the barriers.', watchSub: 'Two CPU players',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You against the CPU', humans: [0], names: ['You', 'CPU'] }, { name: '2 players', sub: 'Against each other', humans: [0, 1], names: ['P1', 'P2'] }],

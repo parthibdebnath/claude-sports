@@ -4,6 +4,7 @@ const SETTINGS = ST.settings({ sound: 1, guide: 1, shake: 1 });
 const TEAMS = [{ name: 'Rosa', col: '#ff4f3a', dark: '#a3222c', second: '#ffe9c8' }, { name: 'Nils', col: '#1fa39a', dark: '#0f5a66', second: '#ffd23f' }];
 const NEED = [1, 2, 3];
 const GAME = {
+  moving(M, f) { M.pl.forEach(f); f(M); },   // see drawNow() in shared/sport.js
   name: 'Skiing', hook: '__ski', light: true, act: 'Tuck', alt: 'Hard edge',
   tag: 'Two courses, two skiers, one finish line.', watchSub: 'Two CPU skiers race',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),

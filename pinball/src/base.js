@@ -4,6 +4,7 @@ const SETTINGS = ST.settings({ sound: 1, shake: 1 });
 const PCOLS = ['#ff6a3d', '#2f9fe0'], BALLS = [3, 5], fmt = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 const best = t => load('best', [0, 0])[t] || 0;
 const GAME = {
+  moving(M, f) { M.balls.forEach(f); },   // see drawNow() in shared/sport.js
   name: 'Pinball', hook: '__pinball', act: 'Launch', alt: 'Nudge', turns: true, light: true, move: '(left and right) work the flippers', touch: 'tap the left or right half of the screen for that flipper, hold Launch for the plunger',
   medals: ['beat the Easy house score', 'beat the Medium house score', 'beat the Hard house score'],
   tag: 'Two tables in the resort arcade.', playSub: 'Beat the house score, or two players', watchSub: 'The CPU plays a table',

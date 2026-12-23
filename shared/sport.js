@@ -150,21 +150,23 @@ const Touch = {
 // ---------- main loop. Behind a menu the scene is one still, blurred picture, so busy() is false and the loop idles
 // the title plays the demo behind the name for a while, then rests. Any key or tap wakes it for as long again
 const attract = () => !GAME.still && !!Game.demo && Loop.attract();
-function playDemo(dt) { const over = Game.st.run(dt, () => { const D = Game.demo; D.tick(); D.ev.length = 0; return D.phase === 'over'; }); if (Game.demo.phase === 'over') Game.startDemo(); return over; }
+function playDemo(dt) { const over = Game.st.run(dt, () => { const D = Game.demo; if (GAME.moving) GAME.moving(D, Blend.keep); D.tick(); D.ev.length = 0; return D.phase === 'over'; }); if (Game.demo.phase === 'over') Game.startDemo(); return over; }
+// GAME.moving(M, f) calls f for everything that moves in a game whose drawing does not blend steps by itself
+function drawNow(dt) { const M = Game.m || Game.demo, f = GAME.moving; if (f) { Blend.a = Game.st.alpha; f(M, Blend.show); } try { Game.draw(dt); } finally { if (f) f(M, Blend.hide); } }
 function frame(dt) {
   Input.poll(dt); const T = Input.tb;
   if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
   if (UI.screen) {
-    T.tact = T.talt = false; if (attract()) { View.still = false; playDemo(dt); Game.draw(dt); return; } if (View.still) return; View.still = true; Game.draw(0);
+    T.tact = T.talt = false; if (attract()) { View.still = false; playDemo(dt); drawNow(dt); return; } if (View.still) return; View.still = true; drawNow(0);
     if (UI.screen === 'title') return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return;
   }
-  if (GAME.light) View.pace(); Game.update(dt); T.tact = T.talt = false; Game.draw(dt); Touch.draw();
+  if (GAME.light) View.pace(); Game.update(dt); T.tact = T.talt = false; drawNow(dt); Touch.draw();
   if (Game.m && Game.m.phase === 'over') UI.finish();
 }
 // gives people's input to the match's controllers and runs its fixed steps. ctl: [{n, in}]
 function runMatch(M, st, dt) {
   const solo = M.ctl.length === 1; for (const c of M.ctl) playerInput(c.n, solo, c.in);
-  st.run(dt, () => { M.tick(); for (const c of M.ctl) clearIn(c.in); return M.phase === 'over'; });
+  st.run(dt, () => { if (GAME.moving) GAME.moving(M, Blend.keep); M.tick(); for (const c of M.ctl) clearIn(c.in); return M.phase === 'over'; });
 }
 function boot(debug) {
   cv = document.getElementById('game'); ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize);

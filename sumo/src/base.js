@@ -4,6 +4,7 @@ const SETTINGS = ST.settings({ sound: 1, bars: 1, shake: 1 });
 const TEAMS = [{ name: 'Mount Ember', col: '#e8432f', dark: '#8f1f24' }, { name: 'Big Tide', col: '#2f6fe0', dark: '#1c3f94' }];
 const NEED = [2, 3, 5];
 const GAME = {
+  moving(M, f) { M.pl.forEach(f); f(M); },   // see drawNow() in shared/sport.js
   name: 'Sumo', hook: '__sumo', act: 'Shove', alt: 'Dodge',
   tag: 'Two giants, one ring. Be the last one in it.', watchSub: 'Two CPU wrestlers fight',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),

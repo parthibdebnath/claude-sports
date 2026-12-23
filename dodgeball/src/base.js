@@ -4,6 +4,7 @@ const SETTINGS = ST.settings({ sound: 1, ring: 1, shake: 1 });
 const TEAMS = [{ name: 'Foxes', col: '#ff7a2a', dark: '#a83c1c', second: '#fff4e0' }, { name: 'Night Owls', col: '#6a4be0', dark: '#35248c', second: '#ffe08a' }];
 const NEED = [1, 2, 3];
 const GAME = {
+  moving(M, f) { M.pl.forEach(f); M.balls.forEach(f); },   // see drawNow() in shared/sport.js
   name: 'Dodgeball', hook: '__dodge', act: 'Throw or catch', alt: 'Dodge',
   tag: 'Four red balls on a rooftop. Throw, dodge, catch.',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),

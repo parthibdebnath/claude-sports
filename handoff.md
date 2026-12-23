@@ -838,7 +838,7 @@ From the backlog entry on the branch `claude/nifty-ramanujan-m99o90`. Built in D
 
 Beach volleyball, two against two, seen from the side. Built and tested in December 2026, and the pilot for the art direction. `node tests/logic.js [N] [rules|cpu|people]` (plain Node, the three parts can run side by side) and `node tests/flows.js OUTDIR` from `volleyball/`.
 
-- Folder `volleyball/`, build `node volleyball/build.js` → `volleyball/index.html`. Order: `../shared/core.js` → base → sim → render → ui, and `ui.js` calls `boot()` last. No `shared/net.js`. It was drawn before `shared/art.js` existed, so `render.js` has its own copy of those helpers and its own figures.
+- Folder `volleyball/`, build `node volleyball/build.js` → `volleyball/index.html`. Order: `../shared/core.js` → base → sim → render → ui, and `ui.js` calls `boot()` last. No `shared/net.js`. It was drawn before `shared/art.js` existed, so `render.js` has its own copy of those helpers. Its people are the shared figures (`FIG`, `wantPose`, `stepPoses`).
 - `sim.js` (no DOM): step `1/120` s, metres, `x` along the court (net at 0, team 0 at `x < 0`), `y` up. The ball flies without drag, so `tDown`, `lob`, `drive` and `heightAtNet` are exact.
 - **Rules.** Rally scoring, sets to 11, 15 or 21 or best of three to 15, two clear points. Partners take turns to serve. Three touches a side, no double touch, and a block counts as the first touch (the blocker may play the next one).
 - **Touches.** The kind follows the count: pass, set, then over. An airborne touch above the tape near the net is a spike. A press on the ground under a set schedules the jump (`jumpAt`) so the hand meets the ball at the top. A third touch from right under the tape goes steeper until it clears. A press also dives for a low ball up to `DIVE` 1.75 m away. Assist plays a missed low ball less cleanly (error × 1.9).
@@ -877,6 +877,7 @@ One classic script that games concatenate first. Bowling, golf and racing use it
 | `createInput(keys, store)` | keys is `{KeyCode: action}`. Returns `{s, p, held, pr(a), rep(a), tap, kb, touch, last, active, label(a), bind(action, codes), poll(dt), clear(), init()}`. A tap latches until the next poll. Gamepad buttons map to the actions `left`, `right`, `up`, `down`, `act`, `back` and `pause`, and `getGamepads()` is only called after a `gamepadconnected` event. `bind` replaces an action's keys and saves them under `keys`. `label(a)` is the on-screen name of its first key, which hints must use |
 | `createSynth(isOn)` | Web Audio helper: `unlock()` (call from a gesture), `setOn`, `hold(true/false)` (suspend or resume), `live()`, `now()`, `noise(t, dur, freq, q, peak, type)`, `tone(t, freq, dur, peak, type, slide)`, `loopNoise(freq)`. A game writes its named sounds on top, as `Sfx` in `bowling/src/base.js` |
 | `Stepper(step, max)` | fixed-step accumulator. `run(dt, fn, max)` calls `fn` once per step and stops when `fn` returns true. It drops time beyond the cap. `alpha` is the interpolation fraction and `peak` the most steps in one call |
+| `Blend` | Draws the moment between two steps. `keep(o)` before a step, `show(o)` before drawing with `Blend.a = stepper.alpha`, `hide(o)` after, which restores the true numbers. `shared/sport.js` does this for whatever `GAME.moving(M, f)` visits; the island does it in `frame` |
 | `Loop` | `Loop.start({frame(dt), busy(), hide(), show()})`. `frame` gets `dt` clamped to 0.05 s. See Low power under Bowling. `Loop.poke()` asks for full-rate frames for 1.5 s. Keys and pointer presses poke it already |
 
 Rebinding has no menu in bowling yet. `Input.bind('act', ['KeyZ'])` works from the console, and the hints and help text already read `Input.label()`.
@@ -887,7 +888,27 @@ Every game and the hub follow one art direction (`notes.md` §7): a warm key lig
 
 - `shared/art.js` declares one global, `Art`: `noise`, `shade` (lighter warm, darker violet, takes only `#rgb` or `#rrggbb`), `grain`, `grad`, `glow`, `vignette`, trees, crowds, lit balls (`ball`), pooled effects (`puffs`), and the HUD parts `plate`, `txt`, `banner` and `prompt`. Functions marked "bake" allocate, so call them only while building a cached layer. A game must not declare its own `Art` (Bumper Cars calls its cache `Pic`).
 - `shared/figure.js` adds jointed people to `Art`: `person`, `solve`, `fig`, `shadow`, `stick`, `hoop`. The world is x right, y up the screen, so a game with y down the page negates y and the heading. Below 52 px per metre a figure is drawn with fewer strokes. Load it after `art.js`.
-- Users: Soccer, Tennis and Badminton, Bowling, Disc Golf, Ice Hockey, American Football, Ultimate Frisbee and the hub load both files. Mini Golf, Air Hockey, Bumper Cars, Racing and Chess load `art.js` only. Volleyball has its own earlier copy.
+- Users: Soccer, Tennis and Badminton, Bowling, Disc Golf, Ice Hockey, American Football, Ultimate Frisbee and the hub load both files. Mini Golf, Air Hockey, Bumper Cars, Racing and Chess load `art.js` only. Volleyball loads both too, and keeps its own copy of the painting helpers.
+
+**How people move** (`Art.solve(f, dt, rate)`). Call it once a frame with the figure's real `x`, `y` and `h`.
+
+- Steps come from how far the figure really moved, not from a clock. Each foot has a place in the world and leaves it only by a step, so feet do not slide on starts, stops and turns. `gait(v)` gives how much of a run it is, steps a second, time on the ground and stride. Skates, skis, stones and wrestlers glide by right.
+- Poses ease through a damped spring (`rate` is how fast), so a limb never starts or stops dead. Bodies lean into turns and speed changes, shoulders turn against hips, everybody breathes, shifts weight and blinks, each by their own `seed`. `f.calm = 1` takes the breathing away, for pictures drawn ahead.
+- `f.ex, f.ey` is what the head turns to (the ball, the opponent). Without one it glances about. `f.hold` hands the arms to the game. A move over 0.12 s or a jump in place counts as a cut: the figure is set down fresh.
+- Walks drawn ahead (the island's crowd) use `f.phase` with `Art.stride(run)` metres a cycle, so their feet fit the ground too.
+- Checks: `shared/tests/motion.js` (the rig), `people.js` (every game), `motion-sheet.js` (for the eye).
+
+**The light in the air** (`AIR` in `shared/post.js`, chosen per game in `shared/looks.js`). Each has a cause in the scene:
+
+| Key | What | Where |
+| --- | --- | --- |
+| `cloud`, `cell`, `wind` | Clouds' shade in metres on the ground. `Post.eye()` reads the game's camera, so it stays put when the view moves | Soccer, Tennis, Mini Golf, Racing, Disc Golf, Ultimate Frisbee, the island |
+| `glow` | Beams traced from the sun in the picture (`window.SUN_AT`, CSS px, set by the painter). What is dark before the sun cuts them | Volleyball, Skiing, Athletics, Water Slides |
+| `leaf` | Shafts through the treetops, shut by the clouds | Disc Golf |
+| `win`, `pane` | A window's light with leaves moving outside. Scales with the surface, so black chess pieces stay black | Chess, Wiki Race |
+| `beam`, `lamp` | Lamps in a roof. They flare and swing after a hard hit (`Post.show`) | The halls, Pool, Pinball, Word Bomb |
+
+`Post.dim` (0 to 1) turns daylight down: the island at sunset and night, Soccer at night, in rain and in snow. Clouds much larger than the screen look like nothing at all for half a minute, so keep `cell` under about 0.9.
 
 How each game keeps the richer scenes cheap:
 
@@ -1071,6 +1092,8 @@ The resort as a place. `site/index.html` opens with a panel, "Enter the resort",
 **Traps.**
 
 - The menus' class is the screen's name, so the map's own box is `.isle`, not `.map`.
+- The fountain (`src/fountain.js`) is worked out from the clock alone. Every jet is a throw from a spout into water at one gravity, which `tests/logic.js` checks.
+- A guest leaving a building is set down outside its walls (`pushOut`), or they stand in the door frame for a moment.
 - A gamepad button still down when a screen changes must not count as a new press (`UI.show` marks it as held).
 - A picture's box has to hold all of it, or it is cut off with a straight edge (tree tops, flags).
 - Things north of a south-side gate hide the walker. `one()` fades them, and `gate` marks the arches.

@@ -4,6 +4,7 @@ const SETTINGS = ST.settings({ sound: 1, assist: 1, shake: 1 });
 const TEAMS = [{ name: 'Marlow', col: '#ff6a3d' }, { name: 'Vee', col: '#2f9fe0' }];
 const FRAMES = [1, 2, 3];
 const GAME = {
+  moving(M, f) { f(M.T.x); f(M.T.y); },   // see drawNow() in shared/sport.js
   name: 'Pool', hook: '__pool', act: 'Shoot', alt: 'Spin', turns: true, move: 'turn the aim (up and down turn it finely)', touch: 'drag on the table to aim, hold Shoot for power',
   tag: 'Eight-ball and nine-ball in the back room of the resort bar.', playSub: 'Against the CPU, or two players', watchSub: 'Two CPU players at the table',
   // act (a): hold for power and let go, put the ball down. alt (b): spin, or call off a shot
