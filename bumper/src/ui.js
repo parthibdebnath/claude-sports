@@ -51,12 +51,12 @@ const Game = {
       const c = e.car, you = c.name === 'You';
       this.feed.push({ text: e.by ? `${e.by.name} knocked ${you ? 'you' : c.name} off` : `${c.name} drove off the edge`, col: (e.by || c).color, age: 0 });
     } else if (e.k === 'shrink') {
-      Sfx.beep(300, 0.4); this.banner = { text: 'EDGE MOVING', sub: 'The floor is getting smaller', col: '#ff5a5a', age: 0, dur: 1.8 };
+      Sfx.beep(300, 0.4); this.banner = { text: 'The edge is moving', sub: 'The floor is getting smaller', col: '#ff5a5a', age: 0, dur: 1.8 };
     } else if (e.k === 'round') {
       Sfx.bell();
       const c = e.car, last = !!c && c.wins >= M.need, you = !!c && c.name === 'You';
-      this.banner = !c ? { text: 'NO WINNER', sub: 'The last cars fell together', col: '#ffffff', age: 0, dur: END_T }
-        : { text: last ? 'MATCH!' : you ? 'YOU WIN' : c.name.toUpperCase() + ' WINS', sub: last ? (you ? 'You win the match' : c.name + ' wins the match') : 'Round ' + M.round, col: c.color, age: 0, dur: END_T };
+      this.banner = !c ? { text: 'No winner', sub: 'The last cars fell together', col: '#ffffff', age: 0, dur: END_T }
+        : { text: last ? 'Match!' : you ? 'You win' : c.name + ' wins', sub: last ? (you ? 'You win the match' : c.name + ' wins the match') : 'Round ' + M.round, col: c.color, age: 0, dur: END_T };
       if (last && c.human) Sfx.cheer();
     }
   },
@@ -114,7 +114,7 @@ const UI = {
   },
   render_title() {
     return `<div class="title-wrap"><h1 class="logo"><span>Bumper</span><span>Cars</span></h1>
-      <p class="tag">Four bumper cars, one shrinking platform. Shove the others off and be the last car standing.</p>
+      <p class="tag">Four bumper cars on a giant drum, and its edge is falling in. Shove the others off and be the last car standing.</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
   },
@@ -150,6 +150,7 @@ const UI = {
       <p><b>Driving.</b> Push the way you want to go. The car turns to face that way and drives. Let go and it rolls to a stop.</p>
       <p><b>Boost.</b> A short burst of speed. It recharges in under three seconds, and the ring around your car fills up while it does.</p>
       <p><b>Hits.</b> Nose first hits shove hardest. A car hit on its side or tail flies further, spins and slides for a moment. A car that falls within four seconds of your hit counts as your knock-off.</p>
+      <p><b>Expert.</b> One of the three is the champion, in a gold crown. The champion thinks ahead, so watch your side.</p>
       <p><b>The edge.</b> After ${SHRINK_T} seconds the edge starts moving in, faster and faster, so every round ends.</p>
       <p><b>Keys.</b> Player 1: ${p1} to drive, ${I.label('act')} to boost. Player 2: ${p2} to drive, ${I.label('act2')} to boost. With one player either set works. ${I.label('pause')} pauses.</p>
       <p><b>Gamepad.</b> Stick or D-pad to drive, A, RB or RT to boost, Start to pause. <b>Touch.</b> Drag anywhere on the left side to drive and tap Boost on the right.</p></div>
@@ -228,7 +229,7 @@ const Touch = {
 // ---------- main loop
 // behind a menu the scene is a still picture with a light blur: the demo arena (never simulated after its start) or the paused or finished match
 // it is drawn once, then again only after resize or startDemo. busy() is false behind a menu, so the loop drops to the idle rate (see Loop in shared/core.js)
-Coach.wire(UI, { id: () => GAME_ID, two: () => UI.setup.humans === 2, medals: ['win a match against Easy cars', 'win against Medium cars', 'win against Hard cars'] });
+Coach.wire(UI, { id: () => GAME_ID, two: () => UI.setup.humans === 2, medals: ['win a match against Easy cars', 'win against Medium cars', 'win against Hard cars', 'win against Expert cars'] });
 function frame(dt) {
   Input.poll(dt);
   if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
@@ -236,8 +237,6 @@ function frame(dt) {
     if (Loop.attract() && Game.demo) { const D = Game.demo; D.update(dt); D.ev.length = 0; if (D.done) Game.startDemo(); Game.draw(dt); Cam.still = false; return; }
     if (Cam.still) return;
     Game.draw(0); Cam.still = true;
-    // browsers without a canvas filter skip the blur and keep the sharp picture
-    if (UI.screen !== 'title') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
     return;
   }
   Cam.still = false;
@@ -250,7 +249,7 @@ function boot() {
   Input.init(); Touch.init(); UI.init();
   if (isTouch) Input.last = 'touch';
   Game.startDemo();
-  window.__bump = { Game, UI, Match, Car, CAR, LEVELS, NAMES, COLORS, ROUND_OPTS, STEP, COUNT, NCARS, R0, SHRINK_T, END_T, FALL_T, CREDIT_T, SETTINGS, Input, Cam, Fx, playerInput, hitMass, helpText };
+  window.__bump = { Game, UI, Match, Car, CAR, LEVELS, NAMES, COLORS, ROUND_OPTS, STEP, COUNT, NCARS, R0, SHRINK_T, END_T, FALL_T, CREDIT_T, SETTINGS, Input, Cam, Eye, Fx, playerInput, hitMass, helpText };
   // a hidden page pauses a running match and its audio and runs nothing else
   Loop.start({ frame, busy: () => !UI.screen, hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
 }

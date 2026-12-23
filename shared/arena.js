@@ -2,13 +2,18 @@
 // (shared/sport-build.js with art = '3d'). Everything in here is in stage coordinates: x right, y away from the camera, z up. A game whose y runs down the screen negates it.
 //   Eye.shot({x, y, z, d, pitch, yaw, fov, ease}, dt, snap)   the camera: looks at a place from d metres away, eased, with the shake of Cam.sh
 //   Eye.dist(w, h, pitch, fov)    how far away it must stand to show w by h metres of ground
-//   puffs3(n)      Art.puffs drawn on the stage (the game's x, y): Fx.draw3()
+//   marks3(n)      tyre marks. puffs3(n)      Art.puffs drawn on the stage (the game's x, y): Fx.draw3()
 //   Place.lines(z)      lines, arcs and spots painted on a floor, sharp at any size: L.line(…), L.arc(…), L.disc(…), L.rect(…), L.done(mat)
 //   Place.floor(kind, w, d, o)    wood, ice, grass, turf, sand, snow, clay, concrete, tatami, asphalt
 //   Place.decal(text or paint, w, d, o)   lettering on a floor or a wall
 //   Place.bowl(path, o)           steps with seats and people behind an outline. Place.boards(path, h, paint, o): advertising round it
 //   Place.screen(w, h, px, o)     a lit panel painted in code, for scoreboards that belong to the place
 //   Place.trees, bush, rocks, hills, lamps, flags, truss
+// dark tyre marks that stay a while: the last n pieces, each from one point to another, w wide. For cars: marks3(420).add(x0, y0, z0, x1, y1, z1), then .draw() every frame
+function marks3(n, w = 0.3, col = '#1b1722', al = 0.42) {
+  const a = new Float32Array(n * 6), g = Stage.mesh(Geo.grid(2, 2)), m = Stage.mat({ flat: 1, blend: 1, cast: 0, pull: 0.06 });
+  return { n: 0, add(...v) { a.set(v, (this.n++ % n) * 6); }, draw(ok) { for (let i = Math.min(this.n, n); i--;) { const o = i * 6; if (ok && !ok(a[o], a[o + 1])) continue; const dx = a[o + 3] - a[o], dy = a[o + 4] - a[o + 1], l = Math.hypot(dx, dy); X.at((a[o] + a[o + 3]) / 2, (a[o + 1] + a[o + 4]) / 2, (a[o + 2] + a[o + 5]) / 2 + 0.03).rz(Math.atan2(dy, dx)).ry(-Math.atan2(a[o + 5] - a[o + 2], l)).sc(l / 2 + 0.02, w / 2, 1); Stage.veil(g, m, col, al); } } };
+}
 const Eye = {
   x: 0, y: 0, z: 0, d: 20, p: 0.8, w: 0, f: 30, t: 0, on: false,
   dist(w, h, pitch, fov = 30) { const k = Math.tan(fov * Math.PI / 360); return Math.max(w / 2 / (k * W / H), h * Math.sin(pitch) / 2 / k + h * Math.cos(pitch) / 2); },

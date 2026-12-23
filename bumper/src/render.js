@@ -1,286 +1,132 @@
-// render.js: the pre-rendered platform and pit, car sprites, sparks, camera and HUD. Everything is drawn in code
-// The floor and the pit are drawn once per screen size onto two offscreen canvases. A frame is two drawImage calls,
-// a clip to the current rim, a ring of bulbs and four small car sprites
+// render.js: a circus big top on the 3D stage: the platform is a giant drum in a ring full of balls, with people all round and lamps in the canvas roof.
+// The drum's outer hoops drop away as the edge moves in. Stage y is minus the game's y, and the top of the drum is TOP metres over the sawdust
 
 let cv, ctx, W = 0, H = 0, DPR = 1;
-const FONT = 'Rubik, system-ui, sans-serif';
-const FENCE = R0 + 4.4;      // radius of the padded wall around the ball pit
-const DROP = 1.5;            // how much of the platform's side shows below it, in metres on screen
-const VIEW_MIN = 11;         // the camera never shows less than this radius
-const ART_MAX_PX = 2.2e6;    // pixel budget of the floor art (about 9 MB)
-const BULBS = ['#ffd23f', '#ff6a8a', '#7fe3ff'], BG = '#171030';
-// z: CSS pixels per metre. ox, oy: the CSS pixel of the world origin, for the HUD labels. still: the picture behind a menu is drawn
-const Cam = { z: 20, ox: 0, oy: 0, shake: 0, snap: true, still: false };
-const Pic = { floor: null, pit: null, ppm: 0, hx: 0, hy: 0 };
-// the pit and the floor composed at screen size, while the camera and the edge are still (the first 30 s of a round):
-// one plain copy a frame instead of two scaled images and a round clip. key says what it was drawn for
-const Bg = { c: null, key: '' };
+const FONT = Art.FONT, TOP = 1.9, FENCE = R0 + 4.6, HOOP = 0.5, HOOPS = R0 / HOOP, INK = '#3a1420', CREAM = '#fff3da', RED = '#d8303a', GOLD = '#f6b92e';
+const PCOL = COLORS;
+const Cam = { sh: 0, get shake() { return this.sh; }, set shake(v) { this.sh = v * 0.5; }, snap: true, still: false };
+let S3 = null, clockT = 0;
+const Puffs = puffs3(150, 0.05);
+function initView(c) { cv = c; ctx = cv.getContext('2d'); if (Stage.open(cv)) buildTent(); resize(); addEventListener('resize', resize); }
+function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; if (Stage.ready) Stage.resize(); Cam.still = false; Cam.snap = true; Eye.on = false; }
 
-function initView(c) {
-  cv = c; ctx = cv.getContext('2d', { alpha: false }); resize(); addEventListener('resize', resize);
-  // the art has text in it, so it is drawn again once the web font is ready
-  if (document.fonts) document.fonts.ready.then(() => { makeArt(true); });
+// ---------- the tent
+function buildTent() {
+  const G = Geo, S = Stage, M = o => S.mat(o), put = Place.still, PI = Math.PI, r = Art.rng(21), round = (R, n = 72, dir = 1) => Array.from({ length: n }, (_, i) => { const a = dir * i / n * TAU; return [Math.cos(a) * R, Math.sin(a) * R]; });
+  S.scene({ box: [-FENCE - 2, -FENCE - 2, 0, FENCE + 2, FENCE + 2, 6], sun: [0.34, -0.36, 0.87], sunC: '#fff1dc', sunI: 3.1, soft: 2.2, sky: '#9a7a90', hor: '#d8a088', gnd: '#8a5a58', amb: 1.15, back: '#4a1c28', boxes: [[[0.4, -0.5, 0.8], 0.5, 0.3, '#fff0d0', 3], [[-0.6, -0.4, 0.6], 0.4, 0.3, '#ffc89a', 2]], lamps: [[-22, 20, 9, 26, '#ffb866', 1.1], [22, 20, 9, 26, '#ffb866', 1.1], [0, 30, 11, 26, '#ff9a6a', 1]], ao: 0.72, aoR: 0.8, aoH: 2.4, bloom: 0.22, vig: 0.34, sat: 1.12, con: 1.06, exp: 1.05 });
+  // sawdust, the padded ring round the pit, the canvas with its stripes
+  Place.floor('sand', 130, 130, { col: '#d89a62', size: 7 });
+  const pad = [[-0.55, 0], [-0.62, 0.9], [-0.45, 1.25], [0, 1.38], [0.45, 1.25], [0.62, 0.9], [0.55, 0]], bits = []; for (let k = 0; k < 40; k++) { const p = []; for (let i = 0; i <= 4; i++) { const a = (k + 0.02 + i / 4 * 0.96) * TAU / 40; p.push([Math.cos(a) * FENCE, Math.sin(a) * FENCE]); } bits.push([G.sweep(p, pad, false), null, k & 1 ? CREAM : RED]); } put(G.join(bits), M({ rough: 0.42, clear: 0.6, two: 1 }));
+  put(G.join(Array.from({ length: 20 }, (_, k) => [G.ball(12), X.at(Math.cos((k + 0.5) * TAU / 20 * 1) * FENCE, Math.sin((k + 0.5) * TAU / 20) * FENCE, 1.44).sc(0.2).copy()])), M({ col: '#fff0c0', flat: 1, glow: 1.3, cast: 0 }));
+  const cloth = M({ rough: 0.9, sheen: 0.4, cast: 0, two: 0 }), tent = G.make(), n = 144, prof = [[41, 0], [41, 9.5], [40.4, 10.4], [30, 14.6], [18, 21], [8, 28.5], [2, 34]], cr = [0.82, 0.12, 0.14], cc = [1, 0.9, 0.72];
+  for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = (i + 1) / n * TAU, c = (i / 6 | 0) & 1 ? cr : cc; for (let j = 0; j < prof.length; j++) for (const a of [a0, a1]) { const f = (a / TAU * n / 6) % 1, sag = j ? Math.sin(f * PI) * 0.5 : 0, R = prof[j][0] + (j < 2 ? Math.cos(a * 72) * 0.16 : 0); G.vert(tent, Math.cos(a) * R, Math.sin(a) * R, prof[j][1] - (j > 1 && j < 6 ? sag : 0), 0, 0, 1, 0, 0, c[0], c[1], c[2]); } const o = i * prof.length * 2; for (let j = 0; j < prof.length - 1; j++) { const q = o + j * 2; tent.i.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
+  put(G.smooth(tent), cloth);
+  // a scalloped edge where wall and roof meet, king poles, a trapeze, strings of bulbs up to the top
+  { const g = []; for (let k = 0; k < 96; k++) { const a = (k + 0.5) * TAU / 96; g.push([G.poly([[-1.3, 0], [1.3, 0], [1.3, 0.7], [0.9, 1.25], [0, 1.6], [-0.9, 1.25], [-1.3, 0.7]].map(p => [p[0], -p[1]]).reverse(), 0, 1), X.at(Math.cos(a) * 40, Math.sin(a) * 40, 10.4).rz(a - PI / 2).rx(PI / 2).copy(), k & 1 ? GOLD : '#2a6a9a']); } put(G.join(g), M({ rough: 0.8, two: 1, cast: 0 })); }
+  const P4 = [[-25, 25], [25, 25], [-25, -25], [25, -25]].filter(p => p[1] > 0); put(G.join(P4.flatMap(([x, y]) => [[G.tube([[x, y, 0], [x, y, 22]], 0.32, 12), null, CREAM], ...Array.from({ length: 9 }, (_, k) => [G.lathe([[0.335, 0], [0.335, 0.9]], 14), X.at(x, y, 1 + k * 2.2).copy(), RED])])), M({ rough: 0.4, clear: 0.5 }));
+  Place.bulbs(Array.from({ length: 12 }, (_, k) => { const a = k * TAU / 12 + 0.13; return [Math.cos(a) * 39.6, Math.sin(a) * 39.6, 11, Math.cos(a) * 9, Math.sin(a) * 9, 25]; }).filter(q => q[1] > 8), { n: 14, sag: 1.6, r: 0.17, cols: ['#ffe2a0', '#ffd06a', '#fff0d0'], glow: 1.4 });
+  put(G.join([-1, 1].flatMap(s => [[G.tube([[s * 9 - 1, 22, 25], [s * 9 - 0.9, 22, 10.5]], 0.04, 5), null, '#f0e0c0'], [G.tube([[s * 9 + 1, 22, 25], [s * 9 + 0.9, 22, 10.5]], 0.04, 5), null, '#f0e0c0'], [G.tube([[s * 9 - 1.1, 22, 10.5], [s * 9 + 1.1, 22, 10.5]], 0.08, 8), null, GOLD]])), M({ rough: 0.4 }));
+  // the way in: a proscenium with a curtain and a lit name
+  put(G.join([[G.box(1, 1, 7.4, 0.1), X.at(-6, 37, 3.7).copy(), GOLD], [G.box(1, 1, 7.4, 0.1), X.at(6, 37, 3.7).copy(), GOLD], [G.box(14, 1.1, 2.6, 0.2), X.at(0, 37, 8.6).copy(), '#8a1626']]), M({ rough: 0.4, clear: 0.5 })); { const g = G.grid(11, 7.4, 90, 1, x => 0.22 * Math.sin(x * 7)); put(g, M({ col: '#8a1430', rough: 0.85, sheen: 0.9, two: 1 }), [[X.at(0, 37.2, 3.7).rx(PI / 2).copy()]]); }
+  Place.decal((g, w, h) => { g.fillStyle = '#ffe9a8'; g.font = `900 ${h * 0.8}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BUMPER CARS', w / 2, h * 0.55, w * 0.96); }, 12, 1.7, { up: 1, x: 0, y: 36.4, z: 8.6, glow: 0.6, px: 1024 });
+  const gap = a => Math.abs(Math.atan2(Math.sin(a - PI / 2), Math.cos(a - PI / 2))) > 0.24, path = []; for (let i = 0; i <= 80; i++) { const a = PI / 2 - 0.27 - i / 80 * (TAU - 0.54); if (gap(a)) path.push([Math.cos(a) * (FENCE + 3), Math.sin(a) * (FENCE + 3)]); } path.reverse();
+  Place.bowl(path, { rows: 7, rise: 0.62, run: 1.35, z0: 0.7, back: 0.4, col: '#7a2a34', seat: 0, wall: 0.8, wallCol: '#2a5a86', gap: 1.0, fill: 0.86, scale: 1.4, seed: 5, cols: ['#e8503a', '#2f86c0', '#f6b92e', '#fff3da', '#4aa070', '#8a5ac0', '#f08aa0'] });
+  // the balls in the ring. Those under the drum come out only when it gets smaller
+  const bg = G.ball(8), bm = M({ rough: 0.3, clear: 0.6, cast: 0 }), out = [], inn = [], BC = ['#ff4a5a', '#2f9ae0', '#ffc52e', '#46b868', '#fff3da', '#9a62d8']; for (let j = -28; j <= 28; j++) for (let i = -28; i <= 28; i++) { const x = (i + (j & 1) / 2) * 0.86 + (r() - 0.5) * 0.24, y = j * 0.745 + (r() - 0.5) * 0.24, d = Math.hypot(x, y); if (d > FENCE - 0.7) continue; (d > R0 - 0.9 ? out : inn).push([x, y, 0.55 + r() * 0.28, 0.5, r() * 6, BC[r() * 6 | 0]]); }
+  put(G.disc(FENCE - 0.4, 64), M({ col: '#5a1c3a', rough: 0.9, cast: 0 }), [[0, 0, 0.42]]); const bmesh = S.mesh(bg); S.scatter(bmesh, bm, out, 12); const under = S.scatter(bmesh, bm, inn, 14);
+  // the drum: hoops of floor with one painting over all of them
+  const art = S.tex(2048, 2048, paintDrum, null, { edge: 1 }), hoops = []; for (let k = 0; k < HOOPS; k++) { const a = k * HOOP, b = a + HOOP, g = G.make(), m = 96; for (let i = 0; i <= m; i++) { const t = i / m * TAU, c = Math.cos(t), s = Math.sin(t); for (const R of [a, b]) G.vert(g, c * R, s * R, 0, 0, 0, 1, 0.5 + c * R / R0 / 2, 0.5 + s * R / R0 / 2); } G.quads(g, 0, 1, m); hoops.push(S.mesh(up(g))); }
+  const side = S.tex(1024, 128, (g, w, h) => { g.fillStyle = RED; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { const x = i * w / 8; g.fillStyle = CREAM; g.beginPath(); g.moveTo(x, h * 0.9); g.lineTo(x + w / 16, h * 0.14); g.lineTo(x + w / 8, h * 0.9); g.lineTo(x + w / 8 - 14, h * 0.9); g.lineTo(x + w / 16, h * 0.34); g.lineTo(x + 14, h * 0.9); g.fill(); g.fillStyle = GOLD; g.beginPath(); g.arc(x + w / 16, h * 0.72, h * 0.12, 0, TAU); g.arc(x, h * 0.28, h * 0.1, 0, TAU); g.fill(); } });
+  const wall = G.lathe([[1, 0], [1, TOP]], 96), wm = M({ tex: side, rough: 0.45, clear: 0.4 }); for (let i = 0; i < wall.u.length; i += 2) wall.u[i] *= 10;
+  S3 = { hoops, z: new Float32Array(HOOPS), art: M({ tex: art, rough: 0.34, rv: 0.5, clear: 0.5, mirror: 0.12, cast: 0 }), wall: S.mesh(wall), wm, rim: S.mesh(G.tube(Array.from({ length: 96 }, (_, i) => [Math.cos(i / 96 * TAU), Math.sin(i / 96 * TAU), 0]), 0.012, 6, true)), rimM: M({ col: GOLD, metal: 0.7, rough: 0.25 }), bulb: S.mesh(G.ball(10)), lit: M({ flat: 1, glow: 0.9, cast: 0 }), under, ball: bmesh, bm, toss: Array.from({ length: 48 }, () => ({ t: 9, x: 0, y: 0, z: 0, u: 0, v: 0, w: 0, c: '#fff' })), tn: 0, BC, marks: marks3(300, 0.2, '#0c1030', 0.4) };
+  for (const s of under) s.on = false; buildCar();
 }
-function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Cam.still = false; Cam.snap = true; makeArt(); }
-
-// ---------- platform and fairground art (kit: shared/art.js). Redrawn only when the needed resolution or the screen's shape changes
-// again: the floor only, once the font for its lettering is there
-function makeArt(again) {
-  const ppm = Math.min(Math.sqrt(ART_MAX_PX) / (2 * R0), Math.max(8, Math.min(W, H) * DPR / (2 * VIEW_MIN))), z = Math.min(W, H * 0.94) / (2 * (R0 + 3.5)), hx = W / 2 / z + 1.5, hy = H * 0.53 / z + 1.5;
-  if (!again && Pic.floor && Math.abs(ppm / Pic.ppm - 1) < 0.15 && Math.abs(hx - Pic.hx) < 0.5 && Math.abs(hy - Pic.hy) < 0.5) return;
-  if (Pic.floor) { Pic.floor.width = Pic.floor.height = 0; if (!again) Pic.pit.width = Pic.pit.height = 0; }
-  Pic.ppm = ppm; Pic.hx = hx; Pic.hy = hy;
-  const r = rng(7), n1 = Art.noise(3), n2 = Art.noise(8), S = Art.shade, disc = (g, x, y, q, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, q, 0, TAU); g.fill(); };
-  // ---- the floor: a disc of radius R0 with the world origin in the middle. Bolted steel plates, painted and worn
-  const f = document.createElement('canvas'); f.width = f.height = Math.ceil(2 * R0 * ppm);
-  let g = f.getContext('2d'); g.setTransform(ppm, 0, 0, ppm, f.width / 2, f.height / 2); g.save(); g.beginPath(); g.arc(0, 0, R0, 0, TAU); g.clip();
-  for (let y = -16; y < 16; y += 2) for (let x = -16; x < 16; x += 2) {
-    g.fillStyle = S(((x + y) / 2) & 1 ? '#5a55a8' : '#4c4796', (r() - 0.5) * 0.14); g.fillRect(x, y, 2, 2); g.fillStyle = 'rgba(190,190,255,.2)'; g.fillRect(x + 0.04, y + 0.04, 1.92, 0.05); g.fillRect(x + 1.91, y + 0.04, 0.05, 1.92); g.fillStyle = 'rgba(14,6,50,.4)'; g.fillRect(x, y + 1.94, 2, 0.07); g.fillRect(x, y, 0.06, 2);
-    for (const [u, v] of [[0.22, 0.22], [1.78, 0.22], [0.22, 1.78], [1.78, 1.78]]) { disc(g, x + u - 0.02, y + v + 0.03, 0.07, 'rgba(14,6,50,.5)'); disc(g, x + u, y + v, 0.055, '#a5a2dc'); }
-  }
-  // paint: a ring of chevrons, a dashed ring, and the star
-  g.save(); g.globalAlpha = 0.92; g.lineWidth = 0.5; g.strokeStyle = '#ffc93c'; g.beginPath(); g.arc(0, 0, 5.4, 0, TAU); g.stroke(); g.lineWidth = 0.12; g.strokeStyle = '#fff3d0'; g.beginPath(); g.arc(0, 0, 4.95, 0, TAU); g.stroke();
-  for (let k = 0; k < 24; k++) { g.save(); g.rotate(k * TAU / 24); g.fillStyle = k & 1 ? '#ff5a7f' : '#fff3d0'; g.beginPath(); g.moveTo(10, -0.75); g.lineTo(10.8, 0); g.lineTo(10, 0.75); g.lineTo(9.5, 0.75); g.lineTo(10.3, 0); g.lineTo(9.5, -0.75); g.fill(); g.restore(); }
-  const star = (q, dx, dy, c) => { g.fillStyle = c; g.beginPath(); for (let k = 0; k < 16; k++) { const a = -Math.PI / 2 + k * TAU / 16, d = (k & 1 ? 1.95 : 4.1) * q; g.lineTo(Math.cos(a) * d + dx, Math.sin(a) * d + dy); } g.fill(); };
-  star(1.08, 0, 0, '#fff3d0'); star(1, 0, 0, '#e83c66'); star(0.72, 0, 0, '#ff6484'); g.rotate(-0.08); g.font = `italic 900 1.9px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5a1238'; g.fillText('BUMP', -0.1, 0.24); g.fillStyle = '#ffd23f'; g.fillText('BUMP', 0, 0.12); g.restore();
-  // wear: tyre arcs, scratches through the paint, dirt, then light from the upper right
-  g.lineCap = 'round'; for (let k = 0; k < 90; k++) { const a = r() * TAU, d = Math.sqrt(r()) * (R0 - 1.5), q = 0.8 + r() * 2.4, b = r() * TAU, l = 0.5 + r() * 1.3; for (const o of [0, 0.36]) { g.strokeStyle = `rgba(20,8,46,${0.1 + r() * 0.12})`; g.lineWidth = 0.17; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, q + o, b, b + l); g.stroke(); } }
-  for (let k = 0; k < 150; k++) { const x = (r() - 0.5) * 30, y = (r() - 0.5) * 30, a = r() * TAU, l = 0.2 + r() * 0.7; g.strokeStyle = r() < 0.6 ? 'rgba(210,206,255,.24)' : 'rgba(20,8,46,.3)'; g.lineWidth = 0.035; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
-  Art.grain(g, -R0, -R0, 2 * R0, 2 * R0, 0.08, (x, y) => (n1(x / 5, y / 5) - 0.5) * 0.6 + (n2(x * 5, y * 5) - 0.5) * 0.4, '#ffe6c8', '#14063c', 0.24);
-  Art.glow(g, 5, -6, 17, '#ffe2a8', 0.42); g.fillStyle = Art.grad(g, -12, 12, 11, -11, 'rgba(24,6,70,.5)', 'rgba(24,6,70,.1)', 'rgba(255,240,200,.05)'); g.fillRect(-R0, -R0, 2 * R0, 2 * R0); g.restore();
-  // the kerb: hazard stripes with a lit lip
-  for (let k = 0; k < 64; k++) { const a0 = k * TAU / 64; g.strokeStyle = k & 1 ? '#2a1c3c' : '#ffc93c'; g.lineWidth = 0.75; g.beginPath(); g.arc(0, 0, R0 - 0.6, a0, a0 + TAU / 64 + 0.002); g.stroke(); }
-  for (const [d, c, w] of [[1.0, 'rgba(20,6,50,.5)', 0.14], [0.2, '#efe6ff', 0.24], [0.04, '#8f80c8', 0.1]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, R0 - d, 0, TAU); g.stroke(); }
-  if (again) { Pic.floor = f; Cam.still = false; Bg.key = ''; return; }
-  // ---- everything round it: grass and paths, stalls, the padded wall and the ball pit
-  const pp = Math.min(ppm * 0.8, Math.sqrt(2.4e6 / (4 * hx * hy))), p = document.createElement('canvas'); p.width = Math.ceil(2 * hx * pp); p.height = Math.ceil(2 * hy * pp);
-  g = p.getContext('2d'); g.setTransform(pp, 0, 0, pp, p.width / 2, p.height / 2);
-  g.fillStyle = Art.grad(g, -hx, hy, hx, -hy, '#28406a', '#3d6a68', '#6f9a62'); g.fillRect(-hx, -hy, 2 * hx, 2 * hy); Art.grain(g, -hx, -hy, 2 * hx, 2 * hy, 0.14, (x, y) => (n1(x / 5, y / 5) - 0.5) * 0.7 + (n2(x * 4, y * 3) - 0.5) * 0.5, '#ffe9a0', '#160a44', 0.24);
-  // a paved ring where the crowd stands
-  g.lineWidth = 5.4; g.strokeStyle = 'rgba(20,6,50,.3)'; g.beginPath(); g.arc(-0.2, 0.3, FENCE + 3.4, 0, TAU); g.stroke(); g.lineWidth = 5; g.strokeStyle = '#b49a9c'; g.beginPath(); g.arc(0, 0, FENCE + 3.4, 0, TAU); g.stroke();
-  for (let k = 0; k < 96; k++) for (let j = 0; j < 3; j++) { const a = (k + (j & 1) / 2) * TAU / 96, d = FENCE + 1.2 + j * 1.6; g.strokeStyle = S('#c4a8a4', (r() - 0.6) * 0.4); g.lineWidth = 1.45; g.beginPath(); g.arc(0, 0, d + 0.7, a, a + TAU / 96 * 0.93); g.stroke(); }
-  // stalls with striped roofs and trees, set back from the ring
-  const stall = (x, y, q, c) => { g.save(); g.translate(x, y); disc(g, -q * 0.35, q * 0.4, q * 1.02, 'rgba(20,6,50,.42)'); for (let k = 0; k < 16; k++) { const a = k * TAU / 16, m = Math.cos(a + 0.2 + Math.PI / 4); g.fillStyle = S(k & 1 ? '#fff3dc' : c, m > 0 ? m * 0.3 : m * 0.42); g.beginPath(); g.moveTo(0, -q * 0.25); g.lineTo(Math.cos(a) * q, Math.sin(a) * q); g.lineTo(Math.cos(a + TAU / 16) * q, Math.sin(a + TAU / 16) * q); g.fill(); } for (let k = 0; k < 16; k++) { const a = (k + 0.5) * TAU / 16; disc(g, Math.cos(a) * q, Math.sin(a) * q, q * 0.13, k & 1 ? '#fff3dc' : c); } disc(g, 0, -q * 0.3, q * 0.13, '#ffd23f'); disc(g, q * 0.03, -q * 0.34, q * 0.05, '#fff'); g.restore(); };
-  const spots = []; for (let i = 0; i < 300 && spots.length < 34; i++) { const x = (r() - 0.5) * 2 * (hx + 1), y = (r() - 0.5) * 2 * (hy + 1), st = r() < 0.36, q = st ? 2.6 + r() * 0.9 : 1.4 + r() * 0.8; if (Math.hypot(x, y) < FENCE + 6.4 + q || spots.some(t => Math.hypot(t[0] - x, t[1] - y) < t[2] + q + 0.3)) continue; spots.push([x, y, q, st]); }
-  spots.sort((a, b) => a[1] - b[1]).forEach(([x, y, q, st], i) => st ? stall(x, y, q, ['#ff5a7f', '#2ea8e0', '#ffa63c', '#7a5be0'][i % 4]) : Art.treeTop(g, x, y, q, i % 3 ? '#4f9a58' : '#d9708f', r));
-  // the wall: fat inflated segments, then the pit inside it
-  g.lineWidth = 2.1; g.strokeStyle = 'rgba(20,6,50,.4)'; g.beginPath(); g.arc(-0.5, 0.6, FENCE, 0, TAU); g.stroke();
-  // people round the edge, seen from above
-  for (let k = 0; k < 118; k++) { const a = r() * TAU, d = FENCE + 2 + Math.pow(r(), 1.6) * 3, x = Math.cos(a) * d, y = Math.sin(a) * d, c = Art.SHIRT[r() * 10 | 0]; disc(g, x - 0.22, y + 0.3, 0.44, 'rgba(20,6,50,.36)'); g.fillStyle = S(c, -0.3); g.beginPath(); g.ellipse(x, y, 0.5, 0.3, a + Math.PI / 2, 0, TAU); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(x + 0.05, y - 0.05, 0.42, 0.24, a + Math.PI / 2, 0, TAU); g.fill(); disc(g, x, y - 0.16, 0.25, Art.HAIR[r() * 5 | 0]); disc(g, x + 0.07, y - 0.24, 0.11, 'rgba(255,240,210,.3)'); }
-  g.save(); g.beginPath(); g.arc(0, 0, FENCE, 0, TAU); g.clip(); g.fillStyle = '#2a1450'; g.fillRect(-FENCE, -FENCE, 2 * FENCE, 2 * FENCE);
-  const cols = ['#ff5a7f', '#2ea8e0', '#ffc93c', '#5fce7a', '#a06be8', '#ff9340'], balls = cols.map(c => { const b = document.createElement('canvas'); b.width = b.height = Math.ceil(0.8 * pp); const q = b.getContext('2d'); q.setTransform(b.width / 0.8, 0, 0, b.width / 0.8, b.width / 2, b.width / 2); disc(q, 0, 0, 0.36, S(c, -0.62)); disc(q, 0.03, -0.04, 0.31, S(c, -0.28)); disc(q, 0.1, -0.12, 0.1, S(c, 0.45)); return b; }); for (let k = 0; k < 3600; k++) { const a = r() * TAU, d = Math.sqrt(lerp((R0 - 3) ** 2, FENCE * FENCE, r())), x = Math.cos(a) * d, y = Math.sin(a) * d, c = balls[r() * 6 | 0]; g.drawImage(c, x - 0.4, y - 0.4, 0.8, 0.8); }
-  // the pit is in shade: the platform's shadow falls down and left, the wall's from the upper right
-  g.fillStyle = 'rgba(24,8,66,.34)'; g.fillRect(-FENCE, -FENCE, 2 * FENCE, 2 * FENCE); for (let i = 0; i < 4; i++) { disc(g, -1.5 + i * 0.12, 2.9 - i * 0.2, R0 + 0.6 - i * 0.25, 'rgba(18,4,54,.24)'); g.fillStyle = 'rgba(18,4,54,.2)'; g.beginPath(); g.rect(-40, -40, 80, 80); g.arc(-0.35 * i, 0.4 * i, FENCE - 0.4, 0, TAU); g.fill('evenodd'); } g.restore();
-  for (let k = 0; k < 40; k++) { const a = k * TAU / 40, b = a + TAU / 40, m = Math.cos(a + TAU / 80 + Math.PI / 4), c = ['#ff5a7f', '#fff3dc', '#2ea8e0', '#fff3dc'][k & 3]; for (const [w, q, e] of [[1.9, -0.45, 0], [1.5, -0.05 + m * 0.12, 0.1], [0.5, 0.4 + m * 0.15, 0.32]]) { g.strokeStyle = S(c, q); g.lineWidth = w; g.beginPath(); g.arc(e, -e - 0.05, FENCE, a + 0.012, b - 0.012); g.stroke(); } }
-  // string lights on posts
-  for (let k = 0; k < 20; k++) { const a = k * TAU / 20, q = FENCE + 1.3, x = Math.cos(a) * q, y = Math.sin(a) * q; for (let m = 1; m < 6; m++) { const b = a + m * TAU / 120, d = q + Math.sin(m / 6 * Math.PI) * 0.5, u = Math.cos(b) * d, v = Math.sin(b) * d; Art.glow(g, u, v, 0.85, BULBS[(k + m) % 3], 0.6); disc(g, u, v, 0.17, '#fffbe8'); } disc(g, x - 0.12, y + 0.16, 0.36, 'rgba(20,6,50,.5)'); disc(g, x, y, 0.33, '#6a4a7a'); disc(g, x + 0.06, y - 0.08, 0.17, '#ffe0b0'); }
-  g.setTransform(1, 0, 0, 1, 0, 0); Art.vignette(g, p.width, p.height, 0.62, 0.5);
-  Pic.floor = f; Pic.pit = p; Cam.still = false; Bg.key = '';
+function up(g) { for (let i = 0; i < g.i.length; i += 3) { const [a, b, c] = [g.i[i], g.i[i + 1], g.i[i + 2]], P = g.p, z = (P[b * 3] - P[a * 3]) * (P[c * 3 + 1] - P[a * 3 + 1]) - (P[b * 3 + 1] - P[a * 3 + 1]) * (P[c * 3] - P[a * 3]); if (z < 0) { g.i[i + 1] = c; g.i[i + 2] = b; } } return g; }
+// midnight blue with a gold sun, stars and hoops of cream: all four cars stand out on it
+function paintDrum(g, w) {
+  const u = w / 2 / R0, r = Art.rng(4), star = (x, y, R, k, n = 5, a0 = 0) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = a0 + i * Math.PI / n, d = i & 1 ? R * k : R; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.fill(); }; g.translate(w / 2, w / 2);
+  g.fillStyle = '#26357c'; g.fillRect(-w, -w, w * 2, w * 2); for (let i = 0; i < 24; i++) { g.fillStyle = i & 1 ? '#2f4290' : '#253377'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, w, i * TAU / 24, (i + 1) * TAU / 24 + 0.002); g.fill(); }
+  g.lineWidth = 0.34 * u; g.strokeStyle = '#fff0d0'; g.beginPath(); g.arc(0, 0, 11.6 * u, 0, TAU); g.stroke(); g.lineWidth = 0.1 * u; g.beginPath(); g.arc(0, 0, 11.1 * u, 0, TAU); g.stroke(); g.beginPath(); g.arc(0, 0, 6.6 * u, 0, TAU); g.stroke();
+  for (let i = 0; i < 16; i++) { const a = i * TAU / 16; g.fillStyle = i & 1 ? '#f6b92e' : '#fff0d0'; star(Math.cos(a) * 8.9 * u, Math.sin(a) * 8.9 * u, (i & 1 ? 0.75 : 1.05) * u, 0.42, 5, a); }
+  g.fillStyle = '#c42a3a'; g.beginPath(); g.arc(0, 0, 5.6 * u, 0, TAU); g.fill(); g.fillStyle = '#f6b92e'; star(0, 0, 5.3 * u, 0.62, 16); g.fillStyle = '#fff0d0'; star(0, 0, 3.4 * u, 0.6, 8, 0.2); g.fillStyle = '#c42a3a'; star(0, 0, 2.2 * u, 0.42, 5, -Math.PI / 2);
+  for (let k = 0; k < 72; k++) { g.strokeStyle = k & 1 ? '#fff0d0' : '#d8303a'; g.lineWidth = 0.9 * u; g.beginPath(); g.arc(0, 0, 15.35 * u, k * TAU / 72, (k + 1) * TAU / 72 + 0.002); g.stroke(); } g.lineWidth = 0.14 * u; g.strokeStyle = '#f6b92e'; g.beginPath(); g.arc(0, 0, 14.85 * u, 0, TAU); g.stroke();
+  g.lineCap = 'round'; for (let k = 0; k < 160; k++) { const a = r() * TAU, d = Math.sqrt(r()) * 14 * u, q = (0.8 + r() * 2.4) * u, b = r() * TAU; g.strokeStyle = `rgba(8,10,40,${0.05 + r() * 0.07})`; g.lineWidth = 0.16 * u; for (const o of [0, 0.4 * u]) { g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, q + o, b, b + 0.4 + r()); g.stroke(); } }
 }
-// the thickness of the platform: a drum with a lit band, in the current world transform
-const DRUM = [[1, '#1c0f38'], [0.8, '#3a2468'], [0.62, '#ff9a4a'], [0.5, '#4a2e80'], [0.12, '#7a5cc0']];
-function drawDrum(g, R) { for (const [k, c] of DRUM) { g.fillStyle = c; g.beginPath(); g.arc(0, DROP * k, R, 0, TAU); g.fill(); } }
-const drawPit = g => g.drawImage(Pic.pit, -Pic.hx, -Pic.hy, 2 * Pic.hx, 2 * Pic.hy);
-// the pit and the full floor (the floor art is already a disc of radius R0, so it needs no clip), in the current world transform
-function drawGround(g) { drawPit(g); drawDrum(g, R0); g.drawImage(Pic.floor, -R0, -R0, 2 * R0, 2 * R0); }
-
-// ---------- cars: solid shapes built from stacked slices, seen from a little in front of overhead, lit from the upper right.
-// Baked the first time each is needed, for DIRS headings. The last few degrees are turned at draw time, so the motion stays smooth
-const SPR = 26, DIRS = 48, BOX = 4.6, UP = 0.62, sprites = new Map();   // UP: how far a metre of height moves up the screen
-function carSprite(c, d) {
-  const key = c.i * DIRS + d; let s = sprites.get(key); if (s) return s;
-  s = document.createElement('canvas'); s.width = s.height = Math.ceil(BOX * SPR); sprites.set(key, s);
-  const g = s.getContext('2d'), a = d * TAU / DIRS, ca = Math.cos(a), sa = Math.sin(a), S = Art.shade, L = CAR.len / 2, Wd = CAR.wid / 2, col = c.color, o = s.width / 2;
-  const at = z => g.setTransform(SPR, 0, 0, SPR, o, o + (0.4 - z * UP) * SPR), turn = z => { at(z); g.rotate(a); };
-  const round = (x0, y0, x1, y1, q) => { g.beginPath(); g.roundRect(x0, y0, x1 - x0, y1 - y0, q); }, ball = (x, y, z, q, c1, c2, c3) => { at(z); const X = x * ca - y * sa, Y = x * sa + y * ca; g.beginPath(); g.arc(X, Y, q + 0.05, 0, TAU); g.fillStyle = Art.OUT; g.fill(); const h = g.createRadialGradient(X + q * 0.4, Y - q * 0.45, q * 0.05, X, Y, q * 1.05); h.addColorStop(0, c1); h.addColorStop(0.45, c2); h.addColorStop(1, c3); g.fillStyle = h; g.beginPath(); g.arc(X, Y, q, 0, TAU); g.fill(); };
-  // one block: an outline, sides, then a top lit across the screen whatever way the car points
-  const block = (x0, y0, x1, y1, q, z0, z1, side, c1, c2, out) => {
-    if (out) { turn(z0); round(x0 - 0.06, y0 - 0.06, x1 + 0.06, y1 + 0.06, q); g.fillStyle = Art.OUT; g.fill(); turn(z1); round(x0 - 0.05, y0 - 0.05, x1 + 0.05, y1 + 0.05, q); g.fill(); }
-    for (let z = z0; z < z1; z += 0.055) { turn(z); round(x0, y0, x1, y1, q); g.fillStyle = side; g.fill(); }
-    turn(z1); round(x0, y0, x1, y1, q); at(z1); g.fillStyle = Art.grad(g, -1.3, 1.1, 1.3, -1.1, c1, c2); g.fill();
+// ---------- the cars: a fibreglass tub on a fat rubber ring, with somebody different in each
+function buildCar() {
+  const G = Geo, S = Stage, M = o => S.mat(o), PI = Math.PI, B = (x, y, z, a, b, c, col, n = 16) => [G.ball(n), X.at(x, y, z).sc(a, b, c).copy(), col], T = (p, q, col, n = 8) => [G.tube(p, q, n), null, col], hull = o => G.rrect(CAR.len + o * 2, CAR.wid + o * 2, 0.78 + o, 10);
+  const sh = (o, f) => hull(o).map(([x, y]) => [x, y * (x > 0 ? 1 - 0.1 * (x / 1.25) ** 2 : 1)]);
+  const tub = G.sweep(sh(-0.16), [[0, 0.12], [0.03, 0.5], [-0.04, 0.72], [-0.14, 0.82], [-0.26, 0.84], [-0.3, 0.78], [-0.3, 0.3]], true);
+  S3.car = {
+    shell: S.mesh(G.join([[tub], B(0.72, 0, 0.6, 0.42, 0.6, 0.33), B(-0.98, 0, 0.78, 0.2, 0.5, 0.42), [G.sweep([[-1.02, -0.08], [-0.62, -0.08], [-0.62, 0.08], [-1.02, 0.08]], [[0, 0.8], [-0.03, 0.8]], true)]])), paint: M({ rough: 0.18, clear: 1, two: 1, metal: 0.12 }),
+    trim: S.mesh(G.join([[G.sweep(sh(0), [[-0.18, 0.12], [-0.02, 0.1], [0.08, 0.2], [0.1, 0.32], [0.08, 0.44], [-0.02, 0.54], [-0.18, 0.52]], true), null, '#2a2433'], [G.sweep(sh(0.1), [[0, 0.29], [0.012, 0.32], [0, 0.35]], true), null, '#fff3da'], [G.poly(sh(-0.42), 0.3, 1), null, '#3a2634'], B(-0.55, 0, 0.62, 0.16, 0.42, 0.46, '#8a2038'), B(-0.3, 0, 0.42, 0.34, 0.42, 0.14, '#8a2038'), [G.tube(Array.from({ length: 16 }, (_, i) => [0, Math.cos(i / 16 * TAU) * 0.2, Math.sin(i / 16 * TAU) * 0.2]), 0.034, 6, true), X.at(0.3, 0, 0.94).ry(-0.7).copy(), '#fff3da'], T([[0.5, 0, 0.72], [0.3, 0, 0.94]], 0.04, '#d8dce8'), ...[-1, 1].flatMap(s => [B(1.06, s * 0.36, 0.7, 0.13, 0.15, 0.15, '#d8dce8'), T([[0.55, s * 0.15, 0.93], [1.0, s * 0.1, 0.83]], 0.03, '#fff3da')]), T([[-1.12, 0, 0.7], [-1.16, 0, 2.05]], 0.028, '#d8dce8'), B(-1.16, 0, 2.08, 0.07, 0.07, 0.07, GOLD)])), trimM: M({ rough: 0.42, clear: 0.4, two: 1 }),
+    lamp: S.mesh(G.join([-1, 1].map(s => B(1.13, s * 0.36, 0.7, 0.1, 0.12, 0.12)))), lampM: M({ col: '#fff2c0', flat: 1, glow: 1, cast: 0 }), flag: S.mesh(G.poly([[0, -0.17], [-0.5, 0], [0, 0.17]].reverse(), 0, 1)), flagM: M({ rough: 0.8, two: 1 }),
+    body: S.mesh(G.join([B(-0.25, 0, 0.82, 0.24, 0.3, 0.34)])), suit: M({ rough: 0.7, sheen: 0.3 }), arms: S.mesh(G.join([-1, 1].flatMap(s => [T([[-0.22, s * 0.28, 0.98], [0.02, s * 0.34, 0.86], [0.26, s * 0.16, 0.96]], 0.08), B(0.27, s * 0.16, 0.97, 0.1, 0.1, 0.1)]))),
+    head: S.mesh(G.join([B(0, 0, 0.3, 0.31, 0.3, 0.32, null, 24)])), skin: M({ rough: 0.6, skin: 1 }), face: S.mesh(G.join([...[-1, 1].flatMap(s => [B(0.275, s * 0.11, 0.34, 0.045, 0.045, 0.06, '#241826', 10)]), B(0.31, 0, 0.26, 0.05, 0.05, 0.045, '#e8705a', 10)])), faceM: M({ rough: 0.25, clear: 0.8 }),
+    hats: [ // a helmet with a stripe, a top hat, a mop of curls, a party cone
+      G.join([[G.lathe([[0.345, 0.24], [0.36, 0.4], [0.3, 0.56], [0.17, 0.67], [0, 0.7]], 24), X.at(-0.03, 0, 0).copy(), '#ffffff'], [G.tube([[0.33, 0, 0.42], [0.2, 0, 0.63], [-0.03, 0, 0.71], [-0.26, 0, 0.62], [-0.38, 0, 0.36]], 0.05, 8), null, CREAM]]),
+      G.join([[G.lathe([[0, 0.5], [0.46, 0.5], [0.47, 0.54], [0.3, 0.56], [0.27, 0.6], [0.29, 1.02], [0.27, 1.05], [0, 1.05]], 24), X.at(-0.04, 0, -0.02).ry(-0.12).copy(), '#2a2433'], [G.lathe([[0.285, 0.58], [0.29, 0.7]], 24), X.at(-0.04, 0, -0.02).ry(-0.12).copy(), '#ffffff']]),
+      G.join([...Array.from({ length: 13 }, (_, i) => { const a = 0.75 + i / 12 * (TAU - 1.5); return B(Math.cos(a) * 0.27 - 0.03, Math.sin(a) * 0.29, 0.42 + 0.06 * Math.sin(i * 2.4), 0.17, 0.17, 0.17, '#ff7a3a', 10); }), ...[0, 1, 2, 3, 4].map(i => B(Math.cos(i * 1.26) * 0.15 - 0.05, Math.sin(i * 1.26) * 0.15, 0.6, 0.16, 0.16, 0.15, '#ff7a3a', 10))]),
+      G.join([[G.lathe([[0.26, 0.5], [0, 1.08]], 20), X.at(-0.05, 0, -0.02).ry(-0.18).copy(), '#ffffff'], [G.lathe([[0.235, 0.56], [0.175, 0.69]], 20), X.at(-0.045, 0, -0.01).ry(-0.18).copy(), GOLD], B(-0.24, 0, 1.06, 0.09, 0.09, 0.09, GOLD, 10)])].map(g => S.mesh(g)), crown: S.mesh(G.join([[G.lathe([[0.27, 0.5], [0.31, 0.5], [0.33, 0.72], [0.29, 0.72], [0.27, 0.5]], 24), null, GOLD], ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => { const a = i * TAU / 8; return [[G.lathe([[0.1, 0], [0, 0.26]], 8), X.at(Math.cos(a) * 0.31, Math.sin(a) * 0.31, 0.7).copy(), GOLD], B(Math.cos(a) * 0.31, Math.sin(a) * 0.31, 0.97, 0.05, 0.05, 0.05, i & 1 ? '#ff4a5a' : '#fff3da', 8)]; }), B(-0.02, 0, 0.55, 0.27, 0.27, 0.16, '#8a1430')])), hatM: M({ rough: 0.4, clear: 0.6, two: 1 }),
   };
-  block(-L, -Wd, L, Wd, 0.72, 0.12, 0.46, '#1b1426', '#3a3048', '#8a7f9c', 1);   // the rubber bumper
-  block(-L + 0.17, -Wd + 0.17, L - 0.17, Wd - 0.17, 0.56, 0.46, 0.9, S(col, -0.5), S(col, -0.22), S(col, 0.28), 1);   // the body
-  turn(0.91); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 0.07; round(-L + 0.3, -Wd + 0.3, L - 0.3, Wd - 0.3, 0.46); g.stroke(); g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(0.74, 0, 0.36, 0.4, 0, 0, TAU); g.fill();
-  g.save(); g.translate(0.74, 0); g.rotate(-a); g.fillStyle = Art.OUT; g.font = `italic 900 0.62px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(c.i + 1), 0, 0.04); g.restore();
-  for (const y of [-0.5, 0.5]) { ball(1.02, y, 0.8, 0.13, '#ffffff', '#ffe9a0', '#d9973c'); }   // headlamps
-  turn(0.92); round(-0.86, -0.5, 0.3, 0.5, 0.28); g.fillStyle = '#26163a'; g.fill();
-  const back = () => block(-1.0, -0.5, -0.78, 0.5, 0.1, 0.9, 1.35, S(col, -0.55), S(col, -0.35), S(col, 0.1), 1), pole = () => { at(0); const X = -1.02 * ca, Y = -1.02 * sa; g.lineCap = 'round'; for (const [q, w] of [[Art.OUT, 0.18], ['#d9d2e8', 0.09]]) { g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.moveTo(X, Y - 0.9 * UP); g.lineTo(X, Y - 2.5 * UP); g.stroke(); } ball(-1.02, 0, 2.55, 0.13, '#ffffff', '#ffd23f', '#d9822c'); };
-  if (sa > -0.2) { pole(); back(); }   // the back of the car is further up the screen
-  ball(-0.32, 0, 1.15, 0.36, S(col, 0.7), '#fff3dc', '#b9a0b8'); for (const y of [-0.3, 0.3]) { at(1.1); const p = (x, y) => [x * ca - y * sa, x * sa + y * ca], [x0, y0] = p(-0.3, y), [x1, y1] = p(0.16, y * 0.6); g.lineCap = 'round'; for (const [q, w] of [[Art.OUT, 0.26], [Art.SKIN[c.i], 0.16]]) { g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } }
-  turn(1.12); g.strokeStyle = '#1b1426'; g.lineWidth = 0.1; g.beginPath(); g.arc(0.2, 0, 0.26, 0, TAU); g.stroke();
-  ball(-0.3, 0, 1.62, 0.4, '#ffffff', S(col, 0.15), S(col, -0.5)); turn(1.64); g.fillStyle = '#1b1426'; g.beginPath(); g.ellipse(-0.02, 0, 0.15, 0.31, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(150,220,255,.8)'; g.beginPath(); g.ellipse(0.03, -0.08, 0.05, 0.13, 0, 0, TAU); g.fill(); turn(1.8); g.strokeStyle = '#fff6e0'; g.lineWidth = 0.1; g.beginPath(); g.moveTo(-0.62, 0); g.lineTo(-0.18, 0); g.stroke();
-  if (sa <= -0.2) { back(); pole(); }
-  return s;
 }
-// sprites have text, so they are rebaked once the web font is ready
-if (document.fonts) document.fonts.ready.then(() => sprites.clear());
-
-// ---------- sparks and shock rings, from fixed pools so a frame allocates nothing
-const SPLASH = ['#ff5a7f', '#2ea8e0', '#ffc93c', '#5fce7a', '#a06be8', '#ff9340'];
+const SUIT = ['#fff3da', '#7a2f9a', '#2f7fd0', '#f08a2a'], SKIN4 = ['#f0b48a', '#8a5636', '#f6c8a4', '#c08458'], LK = Array.from({ length: NCARS }, () => ({ pi: 0, ro: 0, vf: 0, vl: 0, look: 0, sp: 0, mk: null, wet: false }));
+function drawCar(c, a, dt) {
+  const S = Stage, K = S3.car, L = LK[c.i], x = lerp(c.ox, c.x, a), y = -lerp(c.oy, c.y, a), h = -(c.oa + wrapPI(c.a - c.oa) * a); let z = TOP, fall = 0; c.px = x; c.py = -y;
+  if (!c.alive) { const t = c.fallT; z = TOP - 7 * t * t; fall = t; if (z < 0.9 && !L.wet) { L.wet = true; splash(x, y, c); } if (z < -1.9 || t >= FALL_T) return; } else L.wet = false;
+  if (dt) { const ca = Math.cos(h), sa = Math.sin(h), vx = c.vx, vy = -c.vy, f = vx * ca + vy * sa, l = -vx * sa + vy * ca, q = Math.min(1, dt * 12); L.pi += (clamp((f - L.vf) / dt * 0.006, -0.22, 0.22) - L.pi) * q; L.ro += (clamp((l - L.vl) / dt * 0.006, -0.22, 0.22) - L.ro) * q; L.vf = f; L.vl = l; const I = c.in, want = I.x || I.y ? clamp(wrapPI(Math.atan2(-I.y, I.x) - h), -0.9, 0.9) : 0; L.look += (want - L.look) * Math.min(1, dt * 8); L.sp += dt * (2 + c.speed * 0.9); }
+  const base = () => { X.at(x, y, z).rz(h); if (fall) X.ry(fall * 1.5).rx(fall * 0.8); else X.ry(-L.pi * 0.6).rx(L.ro * 0.6); }, put = (m, M_, col) => { base(); S.putX(K[m], M_, col); };
+  put('shell', K.paint, c.color); put('trim', K.trimM); put('lamp', K.lampM); put('body', K.suit, SUIT[c.i]); base(); S.putX(K.arms, K.suit, SUIT[c.i]);
+  // the head leans with the push and looks where the driver wants to go
+  const head = () => { base(); X.go(-0.22 + L.pi * 0.5, L.ro * -0.5, 1.08).ry(-L.pi * 1.6).rx(L.ro * 1.8).rz(L.look); }; head(); S.putX(K.head, K.skin, SKIN4[c.i]); head(); S.putX(K.face, K.faceM); head(); S.putX(c.champ ? K.crown : K.hats[c.i], K.hatM, c.champ ? '#ffffff' : c.color);
+  base(); X.go(-1.16, 0, 1.86).rz(Math.sin(L.sp * 3) * 0.3).rx(Math.PI / 2); S.putX(K.flag, K.flagM, c.color);
+  if (fall) return; const ca = Math.cos(h), sa = Math.sin(h);
+  if (c.boostT > 0) for (let k = 0; k < 7; k++) { const b = 1.4 + k * 0.32, e = (Math.random() - 0.5) * 1.1; S.spark(x - ca * b - sa * e, y - sa * b + ca * e, TOP + 0.3 + Math.random() * 0.3, 0.2 - k * 0.02, k & 1 ? '#fff6c8' : '#6ad4ff', 0.9, true); }
+  if (c.human) { const f = clamp(1 - c.cd / CAR.boostCD, 0, 1); arc3(x, y, 1.95, 0.13, Math.PI / 2 - f * TAU, Math.PI / 2, f >= 1 ? '#ffd23f' : '#fff3da', TOP + 0.05); }
+  const slide = Math.abs(-c.vx * sa * 1 - c.vy * ca) > 3.2; if (dt && slide) { const w = [x - ca * 0.7, y - sa * 0.7, TOP + 0.02], o = L.mk; if (o && Math.hypot(w[0] - o[0], w[1] - o[1]) < 2.5) { if (Math.hypot(w[0] - o[0], w[1] - o[1]) > 0.3) { S3.marks.add(...o, ...w); L.mk = w; } } else L.mk = w; } else if (dt) L.mk = null;
+}
+function splash(x, y, c) { for (let k = 0; k < 18; k++) { const q = S3.toss[S3.tn++ % S3.toss.length], a = Math.random() * TAU, v = 1.5 + Math.random() * 4; q.t = 0; q.x = x + Math.cos(a) * 0.7; q.y = y + Math.sin(a) * 0.7; q.z = 0.9; q.u = Math.cos(a) * v; q.v = Math.sin(a) * v; q.w = 6 + Math.random() * 5; q.c = S3.BC[k % 6]; } Puffs.ring(x, -y, 1.1, 5, '#fff3da', 0.5); }
+// ---------- effects the game asks for
 const Fx = {
-  p: Array.from({ length: 120 }, () => ({ life: 0, max: 1, x: 0, y: 0, vx: 0, vy: 0, s: 0.14, col: '#fff' })), i: 0,
-  rings: Array.from({ length: 6 }, () => ({ life: 0, x: 0, y: 0, v: 0 })), ri: 0,
-  emit(x, y, vx, vy, life, s, col) { const q = this.p[this.i]; this.i = (this.i + 1) % this.p.length; q.life = q.max = life; q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.s = s; q.col = col; },
-  hit(x, y, v) {
-    const n = Math.min(22, 4 + Math.floor(v * 1.5));
-    for (let k = 0; k < n; k++) { const a = Math.random() * TAU, s = (0.3 + Math.random()) * (2 + v * 0.5); this.emit(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.25 + Math.random() * 0.3, 0.14, k % 3 ? '#ffd23f' : '#fff6dc'); }
-    if (v > 6) { const q = this.rings[this.ri]; this.ri = (this.ri + 1) % this.rings.length; q.life = 0.35; q.x = x; q.y = y; q.v = v; }
-  },
-  // a car lands in the ball pit
-  splash(x, y) { for (let k = 0; k < 26; k++) { const a = Math.random() * TAU, s = 2 + Math.random() * 5; this.emit(x, y, Math.cos(a) * s, Math.sin(a) * s - 1.5, 0.5 + Math.random() * 0.4, 0.34, SPLASH[k % 6]); } },
-  clear() { for (const q of this.p) q.life = 0; for (const q of this.rings) q.life = 0; },
-  draw(dt) {
-    for (const q of this.rings) {
-      if (q.life <= 0) continue;
-      q.life -= dt; const k = 1 - q.life / 0.35;
-      ctx.globalAlpha = clamp(1 - k, 0, 1) * 0.7; ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.34 * (1 - k) + 0.05; ctx.beginPath(); ctx.arc(q.x, q.y, 0.4 + k * q.v * 0.25, 0, TAU); ctx.stroke();
-    }
-    for (const q of this.p) {
-      if (q.life <= 0) continue;
-      q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx -= q.vx * 3 * dt; q.vy -= q.vy * 3 * dt;
-      ctx.globalAlpha = clamp(q.life / q.max, 0, 1); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.s * (0.35 + 0.65 * q.life / q.max), 0, TAU); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  },
+  clear() { Puffs.clear(); if (S3) { S3.marks.n = 0; for (const q of S3.toss) q.t = 9; } },
+  hit(x, y, v) { const n = clamp(v * 1.3 | 0, 3, 16); Puffs.burst(x, y, TOP + 0.5, n, 2 + v * 0.35, ['#fff6c8', '#ffd23f', '#8adcff'], 3.4, 0.45); if (v > 5) Puffs.ring(x, y, TOP + 0.06, 1 + v * 0.16, '#fff6c8', 0.3); },
 };
-
-// a falling car must go under the floor's edge, so the cached ground (floor included) is not used while one is visible
-function anyFalling(cars) { for (const c of cars) if (!c.alive && c.fallT < FALL_T) return true; return false; }
-// ---------- the arena view. alpha interpolates between the last two physics steps
-function drawView(M, alpha, dt) {
-  const R = M.R, vr = Math.max(R + 3.5, VIEW_MIN), tz = Math.min(W, H * 0.94) / (2 * vr);
-  if (Cam.snap) { Cam.z = tz; Cam.snap = false; } else Cam.z += (tz - Cam.z) * (1 - Math.exp(-dt * 1.5));
-  if (Math.abs(tz - Cam.z) < tz * 0.002) Cam.z = tz;   // settle exactly, so the cached ground can be used
-  let sx = 0, sy = 0;
-  if (Cam.shake > 0) { sx = (Math.random() * 2 - 1) * Cam.shake * 0.45; sy = (Math.random() * 2 - 1) * Cam.shake * 0.45; Cam.shake = Math.max(0, Cam.shake - dt * 2.5); }
-  // the platform sits a little below the middle, leaving room for the scoreboard
-  Cam.ox = W / 2 + sx * Cam.z; Cam.oy = H * 0.53 + sy * Cam.z;
-  const z = Cam.z * DPR, cars = M.cars, still = Cam.z === tz && R === R0 && !anyFalling(cars);
-  if (still) {
-    const key = cv.width + 'x' + cv.height + ':' + z + ':' + Pic.ppm;
-    if (Bg.key !== key) {
-      if (!Bg.c) Bg.c = document.createElement('canvas');
-      Bg.c.width = cv.width; Bg.c.height = cv.height; const g = Bg.c.getContext('2d', { alpha: false });
-      g.fillStyle = BG; g.fillRect(0, 0, cv.width, cv.height);
-      g.setTransform(z, 0, 0, z, W / 2 * DPR, H * 0.53 * DPR); drawGround(g); Bg.key = key;
-    }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (sx || sy) { ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height); }
-    ctx.drawImage(Bg.c, Math.round(sx * z), Math.round(sy * z));
-  } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height); }
-  ctx.setTransform(z, 0, 0, z, Cam.ox * DPR, Cam.oy * DPR);
-  if (!still) drawPit(ctx);
-  for (const c of cars) {
-    c.px = lerp(c.ox, c.x, alpha); c.py = lerp(c.oy, c.y, alpha); c.pa = c.oa + wrapPI(c.a - c.oa) * alpha;
-  }
-  // falling cars go under the platform's edge
-  for (const c of cars) if (!c.alive) { drawCar(c); if (c.fallT < FALL_T * 0.6) c.wet = false; else if (!c.wet) { c.wet = true; Fx.splash(c.px, c.py); } }
-  if (R > 0.05) {
-    // a falling car is drawn between the pit and the floor, so the floor is drawn here unless the cached ground holds it
-    if (!still) { drawDrum(ctx, R); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip(); ctx.drawImage(Pic.floor, -R0, -R0, 2 * R0, 2 * R0); ctx.restore(); }
-    drawRim(M);
-  }
-  // boost trails
-  if (dt > 0) for (const c of cars) if (c.alive && c.boostT > 0) {
-    const hx = Math.cos(c.pa), hy = Math.sin(c.pa);
-    Fx.emit(c.px - hx * 1.3, c.py - hy * 1.3, -hx * 3 + (Math.random() - 0.5) * 2, -hy * 3 + (Math.random() - 0.5) * 2, 0.3, 0.2, Math.random() < 0.5 ? '#7fe8ff' : '#ffffff');
-  }
-  // the boost ring under each human car: a full ring when ready, an arc filling up while it recharges
-  for (const c of cars) {
-    if (!c.human || !c.alive) continue;
-    const k = c.cd > 0 ? 1 - c.cd / CAR.boostCD : 1;
-    ctx.lineWidth = 0.2; ctx.strokeStyle = k >= 1 ? c.color : 'rgba(255,255,255,0.45)';
-    ctx.globalAlpha = k >= 1 ? 1 : 0.7; ctx.beginPath(); ctx.arc(c.px, c.py, 1.8, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke(); ctx.globalAlpha = 1;
-  }
-  // cars from the back of the arena to the front, then sparks over them
-  for (const c of cars) if (c.alive) drawShadow(c);
-  let last = -1e9; for (let n = 0; n < cars.length; n++) { let b = null; for (const c of cars) { const y = c.py + c.i * 1e-4; if (y > last && (!b || y < b.py + b.i * 1e-4)) b = c; } if (!b) break; last = b.py + b.i * 1e-4; if (b.alive) drawCar(b); }
-  Fx.draw(dt);
+// ---------- one frame
+function camera(M, dt) {
+  const snap = Cam.snap, tall = H > W; Cam.snap = false;
+  if (UI.screen === 'title') { const t = Eye.t * 0.1; Eye.shot({ x: 0, y: 0, z: TOP + 0.6, d: tall ? 34 : 27, pitch: 0.3 + 0.05 * Math.sin(t), yaw: 0.35 * Math.sin(t * 0.7) - 0.3, fov: 42, ease: 2, sx: tall ? 0 : 0.2, sy: tall ? 0.12 : -0.02 }, dt || 0.001, snap); return; }
+  let x0 = 99, x1 = -99, y0 = 99, y1 = -99; for (const c of M.cars) if (c.alive) { x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x); y0 = Math.min(y0, -c.y); y1 = Math.max(y1, -c.y); } if (x0 > x1) x0 = x1 = y0 = y1 = 0;
+  const pitch = tall ? 1.02 : 0.88, fov = 32, w = clamp(x1 - x0 + 11, 17, 2 * R0 + 3), h = clamp(y1 - y0 + 9, tall ? 20 : 14, 2 * R0 + 1), k = M.phase === 'count' ? 1 : 0.85, over = M.phase === 'end' && M.roundWinner;
+  Eye.shot(over ? { x: M.roundWinner.x, y: -M.roundWinner.y, z: TOP + 0.5, d: 14, pitch: 0.46, yaw: 0.3, fov, ease: 3, slow: 1.8 } : { x: (x0 + x1) / 2 * k, y: (y0 + y1) / 2 * k + 0.5, z: TOP, d: Math.max(20, Eye.dist(w, h, pitch, fov)), pitch, yaw: 0, fov, ease: 3, slow: 1.7, sy: tall ? -0.03 : -0.03 }, dt, snap);
 }
-// the rim: a ring of chasing bulbs. Once the edge moves in, a red line pulses with it
-function drawRim(M) {
-  const R = M.R, n = Math.max(12, Math.round(TAU * R / 1.4)), chase = Math.floor(Math.max(M.t, 0) * 6), s = 0.34;
-  if (M.shrinking) { ctx.globalAlpha = 0.5 + 0.4 * Math.sin(M.t * 10); ctx.strokeStyle = '#ff3030'; ctx.lineWidth = 0.22; ctx.beginPath(); ctx.arc(0, 0, R - 0.1, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
-  if (R < R0) { ctx.strokeStyle = '#2a1c3c'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(0, 0, R - 0.3, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#efe6ff'; ctx.lineWidth = 0.14; ctx.beginPath(); ctx.arc(0, 0, R - 0.07, 0, TAU); ctx.stroke(); }
-  for (let p = 0; p < 2; p++) for (let k = 0; k < 3; k++) {   // a soft halo, then the bright bulb
-    ctx.fillStyle = p ? (k ? BULBS[k] : '#fffbe0') : BULBS[k]; ctx.globalAlpha = p ? 1 : 0.35; const q = p ? s * 0.5 : s * 1.05; ctx.beginPath();
-    for (let i = 0; i < n; i++) { if ((i + chase) % 3 !== k) continue; const a = i * TAU / n, x = Math.cos(a) * (R - 0.28), y = Math.sin(a) * (R - 0.28); ctx.moveTo(x + q, y); ctx.arc(x, y, q, 0, TAU); }
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
+function drawView(M, a, dt) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); if (!Stage.ready) return; const S = Stage, R = M.R; S.blur = UI.screen && UI.screen !== 'title' ? 0.8 : 0; clockT += dt; camera(M, dt); S.cheer = M.phase === 'end' || M.phase === 'over' ? 1 : Math.max(0.12, S.cheer - dt * 0.6);
+  // the hoops: each drops when the edge has passed the middle of it, and comes back up for the next round
+  let last = HOOPS - 1; const low = R < R0 - 0.01; for (const s of S3.under) s.on = low || S3.z[HOOPS - 1] < -0.05;
+  for (let k = HOOPS; k--;) { const mid = (k + 0.5) * HOOP, to = R < mid ? -TOP - 0.4 : 0; if (dt) S3.z[k] = to < S3.z[k] ? Math.max(to, S3.z[k] - dt * (0.6 + (S3.z[k] < -0.04 ? 5 : 0))) : Math.min(to, S3.z[k] + dt * 4); else S3.z[k] = to; const z = S3.z[k]; if (z < -TOP) { last = Math.min(last, k - 1); continue; } const warn = R < R0 && mid - R < 0 && R - mid < 0.75 && Math.sin(clockT * 14) > 0; S.put(S3.hoops[k], S3.art, 0, 0, TOP + z, 1, 0, warn ? '#ff8a7a' : '#ffffff', warn ? 0.25 : 0); if (z < 0 || k === HOOPS - 1 || S3.z[k + 1] < 0) { const q = (k + 1) * HOOP; S.put(S3.wall, S3.wm, 0, 0, z, [q, q, 1], 0); } }
+  if (R > 0.4) { S.put(S3.rim, S3.rimM, 0, 0, TOP + 0.05, [R - 0.12, R - 0.12, 9]); const n = 60, hot = M.shrinking; for (let i = 0; i < n; i++) { const t = i / n * TAU, on = (i + (clockT * (hot ? 9 : 3) | 0)) % 3; S.put(S3.bulb, S3.lit, Math.cos(t) * (R - 0.12), Math.sin(t) * (R - 0.12), TOP + 0.16, 0.13, 0, on ? (hot ? '#ff6a4a' : '#ffd98a') : '#fffbe8', on ? 0 : 0.9); } }
+  for (const c of M.cars) drawCar(c, a, dt); S3.marks.draw((x, y) => x * x + y * y < (R - 0.3) * (R - 0.3));
+  for (const q of S3.toss) if (q.t < 1.6) { q.t += dt; q.w -= 16 * dt; q.x += q.u * dt; q.y += q.v * dt; q.z += q.w * dt; if (Math.hypot(q.x, q.y) > FENCE - 0.9) { q.u *= -0.4; q.v *= -0.4; } if (q.z > 0.5) S.put(S3.ball, S3.bm, q.x, q.y, q.z, 0.5, 0, q.c); }
+  Puffs.step(dt); Puffs.draw3(); S.draw(dt);
 }
-function drawShadow(c) { ctx.fillStyle = 'rgba(22,6,58,.46)'; ctx.beginPath(); ctx.ellipse(c.px - 0.34, c.py + 0.42, CAR.len * 0.55, CAR.wid * 0.58, c.pa, 0, TAU); ctx.fill(); }
-function drawCar(c) {
-  let sc = 1, turn = 0;
-  if (!c.alive) { const k = c.fallT / FALL_T; if (k >= 1) return; sc = 1 - 0.55 * k; turn = k * 1.6; ctx.globalAlpha = Math.min(1, (1 - k) * 3); }
-  const a = (c.pa + turn) / TAU * DIRS, d = Math.round(a), w = BOX * sc;
-  ctx.save(); ctx.translate(c.px, c.py); ctx.rotate((a - d) * TAU / DIRS); ctx.drawImage(carSprite(c, ((d % DIRS) + DIRS) % DIRS), -w / 2, -w / 2 - 0.4 * sc, w, w); ctx.restore();
-  ctx.globalAlpha = 1;
-}
-
-// ---------- HUD (CSS pixels)
-function txt(s, x, y, size, col, align = 'left', italic = true) {
-  ctx.font = `${italic ? 'italic ' : ''}800 ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
-  ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(12,6,28,0.85)'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y);
-}
-// a big word in the middle (countdown and round messages). age is seconds since it appeared
-function banner(text, sub, age, col, alpha = 1) { Art.banner(ctx, W, H, text, sub, age, col, alpha, 0.4, 100); }
-function prompt(text) { Art.prompt(ctx, W, text, H * 0.74); }
-const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-// strings that change rarely are rebuilt only when their number changes
-const HC = { round: -1, rs: '', sec: -1, ss: '' };
+// ---------- the score, on a circus bill
+const DIGITS = ['0', '1', '2', '3'];
+const txt = (s, x, y, size, col, al = 'left', w = 800) => { ctx.font = `${w} ${size}px ${FONT}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); };
+const bill = (x, y, w, h) => { const g = ctx; g.fillStyle = 'rgba(40,8,16,.4)'; Art.rr(g, x, y + 4, w, h, 9); g.fill(); g.fillStyle = CREAM; Art.rr(g, x, y, w, h, 9); g.fill(); g.strokeStyle = RED; g.lineWidth = 2; Art.rr(g, x + 4, y + 4, w - 8, h - 8, 6); g.stroke(); };
+const starAt = (x, y, r) => { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i & 1 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } ctx.fill(); };
 function hud(G) {
-  const M = G.m, u = clamp(Math.min(W, H) / 20, 13, 24);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  // P1 and P2 tags over the human cars
-  for (const c of M.cars) {
-    if (!c.human || !c.alive) continue;
-    txt(M.humans > 1 ? (c.human === 1 ? 'P1' : 'P2') : 'YOU', Cam.ox + c.px * Cam.z, Cam.oy + (c.py - 2.2) * Cam.z, u * 0.7, c.color, 'center');
-  }
-  // scoreboard: one row per car with its round wins as pips
-  const bw = u * 8.6, rh = u * 1.3;
-  Art.plate(ctx, 10, 10, bw, rh * NCARS + u * 0.5, null, 7);
-  for (let i = 0; i < NCARS; i++) {
-    const c = M.cars[i], y = 10 + u * 0.25 + rh * (i + 0.5);
-    ctx.globalAlpha = c.alive || M.phase === 'count' ? 1 : 0.4;
-    ctx.fillStyle = c.color; ctx.fillRect(10, y - rh * 0.4, u * 0.36, rh * 0.8);
-    txt(c.name, 10 + u * 0.85, y, u * 0.72, '#fff', 'left', false);
-    for (let k = 0; k < M.need; k++) {
-      ctx.fillStyle = k < c.wins ? '#ffd23f' : 'rgba(255,255,255,0.2)'; ctx.beginPath(); ctx.arc(10 + bw - u * 0.65 - (M.need - 1 - k) * u * 0.78, y, u * 0.26, 0, TAU); ctx.fill();
-    }
-  }
-  ctx.globalAlpha = 1;
-  // round and the time before the edge moves
-  if (HC.round !== M.round) { HC.round = M.round; HC.rs = 'ROUND ' + M.round; }
-  const cx = W / 2, top = W < 640 ? 10 + rh * NCARS + u * 1.1 : 10;
-  Art.plate(ctx, cx - u * 4.4, top, u * 8.8, u * 2.4, null, 7);
-  txt(HC.rs, cx, top + u * 0.85, u * 0.95, '#fff', 'center');
-  if (M.phase === 'play' && !M.shrinking) {
-    const sec = Math.ceil(SHRINK_T - M.t);
-    if (sec !== HC.sec) { HC.sec = sec; HC.ss = 'Edge moves in ' + sec; }
-    txt(HC.ss, cx, top + u * 1.75, u * 0.62, sec <= 5 ? '#ffb03a' : '#c5b9ef', 'center', false);
-  } else if (M.shrinking) {
-    if ((M.t * 2) % 1 < 0.7) txt('EDGE MOVING IN', cx, top + u * 1.75, u * 0.62, '#ff5a5a', 'center', false);
-  }
-  // who knocked whom off, newest at the top, fading after a few seconds
-  let fy = top + u * 3.2;
-  for (let i = G.feed.length - 1; i >= 0; i--) {
-    const e = G.feed[i]; if (e.age > 5) continue;
-    ctx.globalAlpha = clamp((5 - e.age) * 2, 0, 1); txt(e.text, cx, fy, u * 0.66, e.col, 'center', false); fy += u * 1.05;
-  }
-  ctx.globalAlpha = 1;
-  // messages
-  if (M.phase === 'count') { const n = Math.ceil(-M.t); banner(DIGITS[n], '', 1 - (-M.t - (n - 1)), '#ffd23f'); if (M.round === 1 && G.help) prompt(G.help); }
-  else if (M.phase === 'play' && M.t < 0.8) banner('BUMP!', '', M.t, '#7cf25a', clamp((0.8 - M.t) * 4, 0, 1));
-  else if (G.banner) banner(G.banner.text, G.banner.sub, G.banner.age, G.banner.col, clamp((G.banner.dur - G.banner.age) * 3, 0, 1));
-  // the touch stick under player 1's thumb
-  const S = Input.stick;
-  if (S.on) {
-    const rad = stickR();
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(S.ox, S.oy, rad, 0, TAU); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(S.ox + clamp(S.x, -1, 1) * rad, S.oy + clamp(S.y, -1, 1) * rad, rad * 0.42, 0, TAU); ctx.fill();
-  }
+  const M = G.m, g = ctx, u = clamp(Math.min(W, H) / 22, 14, 22); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (const c of M.cars) { if (!c.human || !c.alive) continue; const p = Stage.on(c.px, -c.py, TOP + 2.5); if (!p.ok) continue; const y = p.y - u * 0.5; if (M.humans > 1) { const w = u * 1.9; g.fillStyle = INK; Art.rr(g, p.x - w / 2, y - u * 0.75, w, u * 1.15, 5); g.fill(); txt('P' + c.human, p.x, y - u * 0.14, u * 0.8, c.color, 'center', 900); } g.fillStyle = '#ffd23f'; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(p.x - u * 0.42, y + u * 0.5); g.lineTo(p.x + u * 0.42, y + u * 0.5); g.lineTo(p.x, y + u * 1.05); g.closePath(); g.stroke(); g.fill(); }
+  // everybody and the rounds they have won
+  const slim = W < 640, rh = u * 1.35, bw = u * (8 + M.need * 0.95), x0 = 12, y0 = 12; bill(x0, y0, bw, rh * NCARS + u * 0.8);
+  M.cars.forEach((c, i) => { const y = y0 + u * 0.4 + rh * (i + 0.5), up_ = c.alive || M.phase === 'count'; g.globalAlpha = up_ ? 1 : 0.38; g.fillStyle = INK; g.beginPath(); g.arc(x0 + u * 1.15, y, u * 0.48, 0, TAU); g.fill(); g.fillStyle = c.color; g.beginPath(); g.arc(x0 + u * 1.15, y, u * 0.36, 0, TAU); g.fill(); txt(c.name, x0 + u * 1.95, y + 1, u * 0.78, INK); if (c.champ) { g.fillStyle = '#c87a08'; const X_ = x0 + u * 2.3 + g.measureText(c.name).width, q = u * 0.34; g.beginPath(); g.moveTo(X_, y + q); g.lineTo(X_, y - q * 0.7); g.lineTo(X_ + q * 0.7, y); g.lineTo(X_ + q * 1.2, y - q); g.lineTo(X_ + q * 1.7, y); g.lineTo(X_ + q * 2.4, y - q * 0.7); g.lineTo(X_ + q * 2.4, y + q); g.fill(); } if (!up_) { g.strokeStyle = RED; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x0 + u * 1.9, y); g.lineTo(x0 + u * 1.9 + Math.min(u * 4.6, g.measureText(c.name).width + 4), y); g.stroke(); } g.globalAlpha = 1; for (let k = 0; k < M.need; k++) { g.fillStyle = k < c.wins ? '#e8960e' : 'rgba(58,20,32,.16)'; starAt(x0 + bw - u * 0.95 - (M.need - 1 - k) * u * 0.95, y, u * 0.46); } });
+  // the round, and how much floor time is left
+  const w = u * 9, cx = slim ? x0 + w / 2 : W / 2, ty = slim ? y0 + rh * NCARS + u * 1.4 : 12, left = clamp(1 - Math.max(0, M.t) / SHRINK_T, 0, 1), hot = M.shrinking; bill(cx - w / 2, ty, w, u * 2.5); txt(hot ? 'The edge is moving!' : 'Round ' + M.round, cx, ty + u * 0.92, u * (hot ? 0.8 : 0.95), hot && (M.t * 2) % 1 < 0.6 ? RED : INK, 'center', 900); g.fillStyle = 'rgba(58,20,32,.16)'; Art.rr(g, cx - w / 2 + u * 0.8, ty + u * 1.6, w - u * 1.6, u * 0.36, u * 0.18); g.fill(); const k = hot ? M.R / R0 : left; if (k > 0.02) { g.fillStyle = hot ? RED : left < 0.2 ? '#f0682e' : GOLD; Art.rr(g, cx - w / 2 + u * 0.8, ty + u * 1.6, (w - u * 1.6) * k, u * 0.36, Math.min(u * 0.18, (w - u * 1.6) * k / 2)); g.fill(); }
+  // who knocked whom off, newest at the top
+  let fy = slim ? ty + u * 3.6 : 12 + u * 0.8; for (let i = G.feed.length - 1; i >= 0; i--) { const e = G.feed[i]; if (e.age > 4) continue; g.globalAlpha = clamp((4 - e.age) * 2, 0, 1); g.font = `700 ${u * 0.7}px ${FONT}`; const tw = g.measureText(e.text).width + u * 1.6, x = slim ? x0 : W - 72 - tw; g.fillStyle = INK; Art.rr(g, x, fy - u * 0.62, tw, u * 1.24, 6); g.fill(); g.fillStyle = e.col; g.fillRect(x + u * 0.4, fy - u * 0.32, u * 0.22, u * 0.64); txt(e.text, x + u * 0.95, fy + 1, u * 0.7, CREAM, 'left', 700); fy += u * 1.45; } g.globalAlpha = 1;
+  if (M.phase === 'count') { const n = Math.ceil(-M.t); Art.banner(g, W, H, DIGITS[n], '', 1 - (-M.t - (n - 1)), '#ffd23f', 1); if (M.round === 1 && G.help) Art.prompt(g, W, G.help, H - u * (isTouch ? 9 : 4)); }
+  else if (M.phase === 'play' && M.t < 0.8) Art.banner(g, W, H, 'Bump!', '', M.t, '#ffd23f', clamp((0.8 - M.t) * 4, 0, 1));
+  else if (G.banner) Art.banner(g, W, H, G.banner.text, G.banner.sub, G.banner.age, G.banner.col, clamp((G.banner.dur - G.banner.age) * 3, 0, 1));
+  const S = Input.stick; if (S.on) { const q = stickR(); g.lineWidth = 3; g.strokeStyle = 'rgba(255,243,218,.6)'; g.beginPath(); g.arc(S.ox, S.oy, q, 0, TAU); g.stroke(); g.fillStyle = 'rgba(255,243,218,.7)'; g.beginPath(); g.arc(S.ox + clamp(S.x, -1, 1) * q, S.oy + clamp(S.y, -1, 1) * q, q * 0.42, 0, TAU); g.fill(); }
 }
-// the touch stick's radius in CSS pixels
-const stickR = () => clamp(Math.min(W, H) * 0.13, 44, 84);
+const stickR = () => clamp(Math.min(W, H) * 0.13, 44, 84);   // the touch stick's radius in CSS pixels

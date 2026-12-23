@@ -17,8 +17,8 @@ if (on('rules')) {
 }
 const play = o => { const M = new V.Match(o); run(M, 700, () => M.phase === 'over'); return M; };
 if (on('cpu')) {
-  for (let L = 0; L < 3; L++) { let g = 0, sh = 0, sv = 0, ot = 0, w = 0; for (let i = 0; i < N; i++) { const M = play({ humans: [], level: L, secs: 120, seed: 40 + i }); g += M.score[0] + M.score[1]; sh += M.stats.shots[0] + M.stats.shots[1]; sv += M.stats.saves[0] + M.stats.saves[1]; ot += M.ot; w += M.winner; } console.log(`     ${V.LEVELS[L].name}: ${(g / N).toFixed(1)} goals, ${(sh / N).toFixed(1)} shots, ${(sv / N).toFixed(1)} saves, overtime ${ot} of ${N}, right side wins ${w}`); ok(g / N > 1.5 && g / N < 10, 'a sensible number of goals'); }
-  for (const L of [1, 2]) { let w = 0; for (let i = 0; i < N; i++) { const t = i & 1, M = play({ humans: [], levels: t ? [L - 1, L] : [L, L - 1], secs: 120, seed: 700 + i }); w += M.winner === t; } ok(w / N > 0.68, `${V.LEVELS[L].name} beats ${V.LEVELS[L - 1].name} in ${(w / N * 100).toFixed(0)}% of matches`); }
+  for (let L = 0; L < 4; L++) { let g = 0, sh = 0, sv = 0, ot = 0, w = 0; for (let i = 0; i < N; i++) { const M = play({ humans: [], level: L, secs: 120, seed: 40 + i }); g += M.score[0] + M.score[1]; sh += M.stats.shots[0] + M.stats.shots[1]; sv += M.stats.saves[0] + M.stats.saves[1]; ot += M.ot; w += M.winner; } console.log(`     ${V.LEVELS[L].name}: ${(g / N).toFixed(1)} goals, ${(sh / N).toFixed(1)} shots, ${(sv / N).toFixed(1)} saves, overtime ${ot} of ${N}, right side wins ${w}`); ok(g / N > 1.5 && g / N < 10, 'a sensible number of goals'); }
+  for (const L of [1, 2, 3]) { let w = 0; for (let i = 0; i < N; i++) { const t = i & 1, M = play({ humans: [], levels: t ? [L - 1, L] : [L, L - 1], secs: 120, seed: 700 + i }); w += M.winner === t; } ok(w / N > (L === 3 ? 0.56 : 0.68), `${V.LEVELS[L].name} beats ${V.LEVELS[L - 1].name} in ${(w / N * 100).toFixed(0)}% of matches`); }
 }
 // people drive one car next to a CPU team-mate of the same level as the rivals
 if (on('people')) {

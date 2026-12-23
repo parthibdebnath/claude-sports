@@ -109,7 +109,7 @@ const N = +process.argv[2] || 24;
   // ---------- full CPU matches: rules, timing, determinism, levels
   const m = await pg.evaluate((N) => {
     const B = window.__bump, r = { bad: 0, rounds: 0, len: 0, maxLen: 0, falls: 0, credited: 0, overNeed: 0 };
-    for (const lv of [0, 1, 2]) for (let s = 1; s <= N / 2; s++) {
+    for (const lv of [0, 1, 2, 3]) for (let s = 1; s <= N / 2; s++) {
       const M = new B.Match({ humans: 0, level: lv, need: 3, seed: s * 31 + lv, sfx: true, count: false });
       while (!M.done && M.round < 30) {
         M.tick();
@@ -132,10 +132,12 @@ const N = +process.argv[2] || 24;
       while (!M.done) M.tick(); wins[M.winner.i]++;
     }
     r.mixed = wins;
+    // Expert against three Hard cars
+    { const w = [0, 0]; for (let s = 1; s <= N * 4; s++) { const M = new B.Match({ humans: 0, level: 2, need: 1, seed: s * 11 + 5, count: false }), me = s & 3; M.drive = function (c) { this.level = c.i === me ? 3 : 2; d0.call(this, c); this.level = 2; }; M.cars[me].champ = true; while (!M.done) M.tick(); w[M.winner.i === me ? 0 : 1]++; } r.expert = w[0] / (w[0] + w[1]); }
     // a human-like bot in seat 0 (the CPU's own logic with a person's reaction, aim and caution, full speed) against three CPUs
-    const bots = { casual: { react: 0.45, err: 0.25, edge: 1.6, boost: 0.3, spd: 1 }, avg: { react: 0.3, err: 0.13, edge: 2.6, boost: 0.5, spd: 1 }, sharp: { react: 0.2, err: 0.08, edge: 3.2, boost: 0.65, spd: 1 } };
+    const bots = { casual: { react: 0.45, err: 0.25, edge: 1.6, boost: 0.3, spd: 1, dodge: 0 }, avg: { react: 0.3, err: 0.13, edge: 2.6, boost: 0.5, spd: 1, dodge: 0.2 }, sharp: { react: 0.2, err: 0.08, edge: 3.2, boost: 0.65, spd: 1, dodge: 0.4 } };
     r.bot = {};
-    for (const [bn, bot] of Object.entries(bots)) for (const lv of [0, 1, 2]) {
+    for (const [bn, bot] of Object.entries(bots)) for (const lv of [0, 1, 2, 3]) {
       B.LEVELS.push(bot); const bi = B.LEVELS.length - 1; let rw = 0, rounds = 0;
       for (let s = 1; s <= N; s++) {
         const M = new B.Match({ humans: 0, level: lv, need: 2, seed: s * 13 + lv, sfx: true, count: false });
@@ -157,7 +159,9 @@ const N = +process.argv[2] || 24;
   ok(m.credited / m.falls > 0.8, 'most falls are knock-offs, not cars driving off: ' + (m.credited / m.falls).toFixed(2));
   ok(m.same, 'the same seed plays the same match');
   ok(m.mixed[2] > m.mixed[1] && m.mixed[2] > m.mixed[3] && m.mixed[2] > m.mixed[0] && m.mixed[0] <= Math.min(m.mixed[1], m.mixed[3]) + 2, 'in one arena Hard wins most and Easy least ' + m.mixed);
+  ok(m.expert > 0.3, 'the champion wins more than its share against three Hard ones: ' + m.expert.toFixed(2));
   const b = m.bot;
+  ok(b['sharp v Expert'] <= b['sharp v Hard'] + 0.02 && b['sharp v Expert'] >= 0.08, 'Expert is harder than Hard and can still be beaten ' + b['sharp v Expert']);
   ok(b['casual v Easy'] >= 0.2, 'a casual player holds their own against Easy CPUs');
   ok(b['avg v Easy'] >= 0.3, 'an average player beats Easy CPUs more than their share');
   ok(b['avg v Medium'] >= 0.17 && b['avg v Medium'] <= 0.38, 'Medium is an even fight for an average player');

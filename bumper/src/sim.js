@@ -15,11 +15,12 @@ const CREDIT_T = 4;       // a hit up to this many seconds before a fall counts 
 // rest: restitution of the rubber bumpers. stun: seconds of low grip after a hard hit, so a struck car slides
 const CAR = { len: 2.5, wid: 1.7, r: 0.85, off: 0.42, vmax: 9, acc: 13, turn: 4.4, grip: 26, roll: 4, boostV: 6.5, boostMax: 15, boostT: 0.45, boostCD: 2.6, rest: 0.75, stun: 0.6, spin: 0.8 };
 // CPU levels. react: seconds between decisions. err: aiming error in radians (standard deviation). edge: metres of margin kept from the rim
-// boost: chance of boosting when lined up at a decision. spd: share of the top speed it drives at
+// plan: one of them is the champion (the last seat, with a crown and the full top speed), who looks this many seconds ahead, trying ways to go on the real physics (try_). dodge: chance of stepping out of the way of a charge. boost: chance of boosting when lined up at a decision. spd: share of the top speed it drives at
 const LEVELS = [
-  { name: 'Easy', react: 0.7, err: 0.5, edge: 1.2, boost: 0.07, spd: 0.67 },
-  { name: 'Medium', react: 0.35, err: 0.22, edge: 2.4, boost: 0.35, spd: 0.86 },
-  { name: 'Hard', react: 0.16, err: 0.09, edge: 3.4, boost: 0.7, spd: 0.96 },
+  { name: 'Easy', react: 0.7, err: 0.5, edge: 1.2, boost: 0.07, spd: 0.67, dodge: 0 },
+  { name: 'Medium', react: 0.35, err: 0.22, edge: 2.4, boost: 0.35, spd: 0.86, dodge: 0.1 },
+  { name: 'Hard', react: 0.16, err: 0.09, edge: 3.4, boost: 0.7, spd: 0.96, dodge: 0.35 },
+  { name: 'Expert', react: 0.16, err: 0.09, edge: 3.4, boost: 0.7, spd: 0.96, dodge: 0.35, plan: 0.6 },
 ];
 const NAMES = ['Sparky', 'Volt', 'Fizz', 'Ziggy'];   // CPU drivers by slot
 const COLORS = ['#ff3b6b', '#2ec5ff', '#ffd23f', '#7cf25a'];
@@ -42,7 +43,7 @@ class Car {
   place(x, y, a) {
     this.x = this.ox = x; this.y = this.oy = y; this.a = this.oa = a; this.vx = this.vy = this.w = 0; this.speed = this.fwd = this.th = 0;
     this.alive = true; this.fallT = 0; this.by = null; this.byT = 0; this.boostT = this.cd = this.stunT = 0; this.bPrev = false; this.boosted = false;
-    this.in.x = this.in.y = 0; this.in.b = false; this.tgt = null; this.tgtT = this.think = 0; this.wantX = this.wantY = 0; this.wantB = false;
+    this.in.x = this.in.y = 0; this.in.b = false; this.tgt = null; this.tgtT = this.think = 0; this.wantX = this.wantY = 0; this.wantB = false; this.dodgeT = this.think0 = this.sawT = this.dx = this.dy = 0;
   }
   // one physics step. The car turns toward the wanted direction and drives forward when it faces it
   // The tyres scrub off sideways speed up to the grip limit, much less while stunned, so a hard hit makes it slide
@@ -92,7 +93,7 @@ class Match {
     this.cars = [];
     for (let i = 0; i < NCARS; i++) {
       const h = i < this.humans ? i + 1 : 0, c = new Car(i, h ? (this.humans > 1 ? 'Player ' + h : 'You') : NAMES[i], h);
-      c.spd = h ? 1 : LEVELS[this.level].spd; this.cars.push(c);
+      c.spd = h ? 1 : LEVELS[this.level].spd; c.champ = !h && i === NCARS - 1 && !!LEVELS[this.level].plan; if (c.champ) c.spd = 1; this.cars.push(c);
     }
     this.newRound();
   }
@@ -195,8 +196,8 @@ class Match {
     const lv = LEVELS[this.level], I = c.in, R = this.R, r = this.rnd;
     c.think -= STEP; c.tgtT -= STEP;
     if (c.think <= 0) {
-      c.think = lv.react * (0.7 + 0.6 * r());
-      c.aimErr = gaussOf(r) * lv.err;
+      c.think = c.think0 = lv.react * (0.7 + 0.6 * r());
+      c.aimErr = c.aimErr * 0.75 + gaussOf(r) * lv.err * 0.66;   // it wanders, so the car weaves a little and never twitches
       // target: close, near the rim, or leading the match. Keep the same one for a while
       if (!c.tgt || !c.tgt.alive || c.tgtT <= 0) {
         let best = Infinity, top = 0; c.tgt = null;
@@ -227,7 +228,18 @@ class Match {
         c.wantB = lined && dist > 2.5 && dist < 8 && c.cd <= 0 && fx * fx + fy * fy < (R - 1) * (R - 1) && r() < lv.boost;
       } else { c.wantX = 0; c.wantY = 0; c.wantB = false; }
     }
-    let wx = c.wantX - c.x, wy = c.wantY - c.y;
+    // somebody charging at it: seen at a decision, stepped aside from until they are past. Better drivers notice more often
+    if (c.dodgeT > 0) c.dodgeT -= STEP;
+    if (c.think > lv.react * 0.3 && c.dodgeT <= 0 && c.sawT !== c.think0) {
+      c.sawT = c.think0;
+      for (const q of this.cars) {
+        if (q === c || !q.alive || q.speed < 7) continue; const dx = c.x - q.x, dy = c.y - q.y, d = Math.hypot(dx, dy), v = ((q.vx - c.vx) * dx + (q.vy - c.vy) * dy) / Math.max(d, 0.01), miss = Math.abs(q.vx * dy - q.vy * dx) / q.speed;
+        if (d > 7 || v < 5 || d / v > 0.8 || miss > 2 || Math.hypot(c.x, c.y) < R * 0.3) continue;
+        if (r() < lv.dodge) { const s = c.x * -q.vy + c.y * q.vx < 0 ? 1 : -1; c.dodgeT = 0.45; c.dx = -q.vy / q.speed * s; c.dy = q.vx / q.speed * s; }   // across its path, on the side of the middle
+        break;
+      }
+    }
+    let wx = c.wantX - c.x, wy = c.wantY - c.y; if (c.dodgeT > 0) { wx = c.dx; wy = c.dy; }
     // the rim: if the spot 0.5 s ahead is inside the margin and the car is moving outward, head for the middle
     // A target right in front is ignored here, because the hit will stop the car, unless the rim is very close
     const d = Math.hypot(c.x, c.y), lx = c.x + c.vx * 0.5, ly = c.y + c.vy * 0.5, vr = (c.x * c.vx + c.y * c.vy) / Math.max(d, 0.01);
@@ -236,9 +248,23 @@ class Match {
     if (T && T.alive) { const tdx = T.x - c.x, tdy = T.y - c.y, td = Math.hypot(tdx, tdy); blocked = td < 3.2 && tdx * hx + tdy * hy > 0.7 * td; }
     const margin = Math.max(R - lv.edge, 0);
     if ((Math.hypot(lx, ly) > margin && vr > 0 && (!blocked || d > R - 1.2)) || d > margin + 0.5 * lv.edge) { wx = -c.x; wy = -c.y; c.wantB = false; }
+    if (lv.plan && c.champ) { if (c.planT <= 0 || c.planT == null) { c.planT = 0.36; this.try_(c, lv, wx, wy); } c.planT -= STEP; wx = c.px_; wy = c.py_; c.wantB = c.pb_; c.pb_ = false; }
     const m = Math.hypot(wx, wy);
     if (m > 0.01) { I.x = wx / m; I.y = wy / m; } else { I.x = I.y = 0; }
     I.b = c.wantB; c.wantB = false;
+  }
+  // looks a second ahead: the car tries its own idea, the way it is going now and seven others, with and without a boost, while the rest hold their line,
+  // and takes the one that leaves the others nearest the rim and itself furthest from it
+  try_(c, lv, wx, wy) {
+    const W_ = this.shadow || (this.shadow = { cars: this.cars.map(q => new Car(q.i, '', 0)), sfx: false, t: 0, collide: this.collide }), H = 1 / 40, n = Math.round(lv.plan / H), R = Math.max(0.5, this.R - (this.shrinking ? 0.5 : 0)), a0 = Math.atan2(wy, wx); let best = -1e9;
+    for (let k = 0; k < 18; k++) {
+      const boost = k & 1, j = k >> 1; if (boost && c.cd > 0) continue; const a = j === 0 ? a0 : j === 1 ? Math.atan2(c.in.y, c.in.x) : a0 + (j - 1) * TAU / 8;
+      for (let i = 0; i < NCARS; i++) { const p = W_.cars[i], q = this.cars[i]; p.x = q.x; p.y = q.y; p.a = q.a; p.vx = q.vx; p.vy = q.vy; p.w = q.w; p.boostT = q.boostT; p.cd = q.cd; p.stunT = q.stunT; p.bPrev = true; p.spd = q.spd; p.alive = q.alive; p.fallT = 9; p.speed = q.speed; p.fwd = q.fwd; p.by = null; p.in.x = q.in.x; p.in.y = q.in.y; p.in.b = false; }
+      const me = W_.cars[c.i]; me.in.x = Math.cos(a); me.in.y = Math.sin(a); me.in.b = !!boost; me.bPrev = !boost; let v = j === 1 ? 0.12 : j ? 0 : 0.06; if (boost) v -= 0.25;
+      for (let t = 0; t < n; t++) { for (const p of W_.cars) if (p.alive) p.step(H); W_.collide(); for (const p of W_.cars) if (p.alive && p.x * p.x + p.y * p.y > R * R) { p.alive = false; v += p === me ? -8 : p.by === me ? 3.2 : 0.6; } if (!me.alive) break; }
+      for (const p of W_.cars) { if (!p.alive) continue; const d = Math.hypot(p.x, p.y), out = clamp((d + (p.x * p.vx + p.y * p.vy) / Math.max(d, 0.1) * 0.25) / R, 0, 1.2) ** 3; v += p === me ? -1.5 * out : (p.by === me ? 1.1 : 0.35) * out; }
+      if (v > best) { best = v; c.px_ = Math.cos(a); c.py_ = Math.sin(a); c.pb_ = !!boost; }
+    }
   }
   // final standings: round wins, then knock-offs, then fewest falls
   standings() { return this.cars.slice().sort((a, b) => b.wins - a.wins || b.kos - a.kos || a.falls - b.falls); }

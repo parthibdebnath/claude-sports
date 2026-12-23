@@ -3,12 +3,13 @@ const STEP = 1 / 120, HX = 28, HY = 17, CR = 7, GW = 6.2, GH = 6.4, GD = 5, BR =
 const CAR = { hl: 2.0, hw: 1.15, h: 1.5, v: 15, boost: 24, acc: 19, jump: 7.2 };
 const PADS = [[-20, -12], [-20, 12], [20, -12], [20, 12], [0, -14], [0, 14], [-10, 0], [10, 0]], FULL = 4;   // the first four fill the tank, the rest a third
 const GOAL_T = 3.2, READY = 2.6;
-// see: seconds between looks, err: metres off the aim point, lead: how well it reads the ball, use: how freely it boosts, top: its best speed
-const LEVELS = [{ name: 'Easy', see: 0.42, err: 2.2, lead: 0.35, use: 0.12, jump: 0.15, top: 0.72 }, { name: 'Medium', see: 0.24, err: 1.1, lead: 0.75, use: 0.5, jump: 0.5, top: 0.87 }, { name: 'Hard', see: 0.12, err: 0.4, lead: 1, use: 0.95, jump: 0.9, top: 1 }];
+// see: seconds between looks, err: metres off the aim point, lead: how well it reads the ball, use: how freely it boosts, top: its best speed,
+// read: sees where the ball will really go, bounces and all
+const LEVELS = [{ name: 'Easy', see: 0.42, err: 2.2, lead: 0.35, use: 0.12, jump: 0.15, top: 0.72 }, { name: 'Medium', see: 0.24, err: 1.1, lead: 0.75, use: 0.5, jump: 0.5, top: 0.87 }, { name: 'Hard', see: 0.12, err: 0.4, lead: 1, use: 0.95, jump: 0.9, top: 1 }, { name: 'Expert', see: 0.1, err: 0.25, lead: 1, use: 0.85, jump: 0.9, top: 1, read: 1 }];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const blank = () => ({ x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false }), wrap = a => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 // how far a circle of radius r at (x, y) is into the wall: N.d over 0, N.x, N.y the way back in. The goal mouths are open below the bar
-const N = { d: 0, x: 0, y: 0 };
+const N = { d: 0, x: 0, y: 0 }, MT = { x: 0, y: 0 };
 function walls(x, y, r, z) {
   const ax = Math.abs(x), ay = Math.abs(y), sx = x > 0 ? 1 : -1, sy = y > 0 ? 1 : -1; N.d = 0;
   if (ax > HX - r && ay < GW && z < GH) { // in the mouth: side nets and the back net
@@ -77,6 +78,14 @@ class Match {
   }
   // is the ball on its way into the goal at s * HX?
   aimed(B, s) { if (B.vx * s < 5) return false; const t = (s * HX - B.x) / B.vx; return t > 0 && t < 2.6 && Math.abs(B.y + B.vy * t) < GW; }
+  // where the ball will be over the next 2.4 s, every tenth: places, and the end (own: -1 or 1) whose goal it rolls into. Worked out once a tick at most
+  path() {
+    if (this.pathT === this.t) return this.pathP; const B = this.ball, P = this.pathP = this.pathP || { n: 24, x: new Float64Array(24), y: new Float64Array(24), z: new Float64Array(24), own: 0, ownY: 0 }, h = 0.05; this.pathT = this.t; P.own = 0; let x = B.x, y = B.y, z = B.z, vx = B.vx, vy = B.vy, vz = B.vz;
+    for (let i = 0; i < P.n * 2; i++) { vz -= G * h; x += vx * h; y += vy * h; z += vz * h; if (z < BR) { z = BR; vz = vz < -2.2 ? vz * -0.66 : 0; } const d = 1 - h * 0.2; vx *= d; vy *= d; if (Math.abs(x) > HX && Math.abs(y) < GW && z < GH && !P.own) { P.own = x > 0 ? 1 : -1; P.ownY = y; } const w = walls(x, y, BR, z); if (w.d > 0) { x += w.x * w.d; y += w.y * w.d; const v = vx * w.x + vy * w.y; if (v < 0) { vx -= w.x * v * 1.72; vy -= w.y * v * 1.72; } } if (i & 1) { P.x[i >> 1] = x; P.y[i >> 1] = y; P.z[i >> 1] = z; } }
+    return P;
+  }
+  // the first place on that path the car can be at in time, low enough to hit
+  meet(c, P, s) { const v = Math.max(11, Math.hypot(c.vx, c.vy)) * 0.62 + (c.fuel > 0.15 ? CAR.boost : CAR.v) * 0.38; for (let i = 0; i < P.n; i++) { if (P.z[i] > 3.4) continue; const dx = P.x[i] - s * 1.6 - c.x, dy = P.y[i] - c.y, d = Math.max(0, Math.hypot(dx, dy) - 1.6), turn = Math.abs(wrap(Math.atan2(dy, dx) - c.a)); if (d / v + turn * 0.22 <= (i + 1) * 0.1) return MT.x = P.x[i], MT.y = P.y[i], MT; } return null; }
   norm() { return (this.rnd() + this.rnd() + this.rnd() + this.rnd() - 2) * 1.73; }
   // ---------- the CPU. The car best placed goes for the ball, the others cover the goal and fetch boost
   think(c) {
@@ -85,7 +94,9 @@ class Match {
       b.t = L.see * (0.7 + this.rnd() * 0.6); if (this.rnd() < 0.35) { b.e = this.norm() * L.err; b.ey = this.norm() * L.err; b.use = this.rnd() < L.use; b.j = this.rnd() < L.jump; }
       const cost = q => { const d = Math.hypot(B.x - q.x, B.y - q.y); return d + ((B.x - q.x) * s < 0 ? 9 : 0) - (q === c && !b.role ? 2.5 : 0); }, mine = cost(c); let r = 0; for (const q of this.cars) if (q !== c && q.team === c.team) { if (q.human ? cost(q) < mine - 1 : cost(q) < mine) r++; } b.role = r;
       // where the ball will be when the car gets there
-      const sp = Math.max(9, Math.hypot(c.vx, c.vy)); let t = Math.hypot(B.x - c.x, B.y - c.y) / (sp + 3); t = Math.min(t, 1.6) * L.lead; let bx = clamp(B.x + B.vx * t * 0.85, -HX + BR, HX - BR), by = B.y + B.vy * t * 0.85; if (Math.abs(by) > HY - BR) by = Math.sign(by) * (2 * (HY - BR) - Math.abs(by)); by = clamp(by, -HY + BR, HY - BR);
+      const sp = Math.max(9, Math.hypot(c.vx, c.vy)); let t = Math.hypot(B.x - c.x, B.y - c.y) / (sp + 3); t = Math.min(t, 1.6) * L.lead; let bx = clamp(B.x + B.vx * t * 0.85, -HX + BR, HX - BR), by = B.y + B.vy * t * 0.85; if (Math.abs(by) > HY - BR) by = Math.sign(by) * (2 * (HY - BR) - Math.abs(by)); by = clamp(by, -HY + BR, HY - BR); let save = false;
+      if (L.read) { const P = this.path(), q = this.meet(c, P, s); if (q) { bx = q.x; by = q.y; } if (P.own === -s && (r || (B.x - c.x) * s < 0)) { save = true; b.x = -s * (HX - 1.6); b.y = clamp(P.ownY, -GW + 1, GW - 1); b.use = true; } }
+      if (save) { /* already on its way to the line */ } else
       if (!r) { const gx = s * (HX + 2), gy = clamp(b.ey * 1.2, -GW, GW) * 0.8; let ax = gx - bx, ay = gy - by, m = Math.hypot(ax, ay) || 1; ax /= m; ay /= m; if ((B.x - c.x) * s < -0.5) { // on the wrong side: round the ball, on the side away from the middle of the goal
           const side = c.y > by ? 1 : -1; b.x = bx - s * 6; b.y = clamp(by + side * 5, -HY + 2, HY - 2); if (Math.abs(b.y - by) < 3.4) b.y = by - side * 5; } else { const dx = bx - c.x, dy = by - c.y, d = Math.hypot(dx, dy), off = d > 4 ? Math.min(d * 0.45, 7) : 0.6; b.x = bx - ax * (off + 0.4) + b.e * 0.35; b.y = by - ay * (off + 0.4) + b.e * 0.35; if (d < 6) { b.x = bx - ax * 0.4; b.y = by - ay * 1.5 + b.e * 0.55; } } }
       else { const p = c.fuel < 0.35 && Math.abs(B.x + s * HX) > 22 ? this.pads.reduce((a, q) => q.t <= 0 && q.x * s < 6 && (!a || Math.hypot(q.x - c.x, q.y - c.y) < Math.hypot(a.x - c.x, a.y - c.y)) ? q : a, null) : null; if (p) { b.x = p.x; b.y = p.y; } else if (r === 1) { const k = this.size > 2 ? 0.5 : 0.42; b.x = lerp(-s * (HX - 1), bx, k); b.y = lerp(0, by, k); } else { b.x = -s * (HX - 3); b.y = by * 0.3; } }

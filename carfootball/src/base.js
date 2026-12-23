@@ -1,21 +1,23 @@
 // base.js: Car Football's settings, key map, the description shared/sport.js builds its menus from, and the sounds
 const ST = store('carfootball.'), { load, save } = ST;
-const SETTINGS = ST.settings({ sound: 1, shake: 1 });
+const SETTINGS = ST.settings({ sound: 1, shake: 1, chase: 0 });
 const TEAMS = [{ name: 'Rust', col: '#f2622e', dark: '#9c2f24', second: '#ffe3b0', seat: '#5a2430' }, { name: 'Tide', col: '#2f9fd8', dark: '#1d4f96', second: '#f4fbff', seat: '#1d2c5c' }];
 const LENGTHS = [60, 120, 180], SIZES = [2, 1, 3];
 const GAME = {
   name: 'Car Football', hook: '__carfoot', act: 'Boost', alt: 'Jump', light: true,
-  tag: 'Buggies, a giant ball, two goals.',
+  tag: 'Buggies, a giant ball and two goals made of containers.',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You and a CPU team-mate against the CPU', humans: [0], names: ['You', 'CPU'] }, { name: '2 players, one team', sub: 'Two people against the CPU', humans: [0, 0], names: ['P1 & P2', 'CPU'] }, { name: '2 players, head to head', sub: 'Two people against each other', humans: [0, 1], names: ['P1', 'P2'] }],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'size', name: 'Cars', opts: ['2 against 2', '1 against 1', '3 against 3'], def: 0 }, { k: 'len', name: 'Length', opts: ['1 minute', '2 minutes', '3 minutes'], def: 1 }],
-  toggles: [{ k: 'sound', name: 'Sound' }, { k: 'shake', name: 'Screen shake' }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'size', name: 'Cars', opts: ['2 against 2', '1 against 1', '3 against 3'], def: 0 }, { k: 'len', name: 'Length', opts: ['1 minute', '2 minutes', '3 minutes'], def: 1 }],
+  toggles: [{ k: 'sound', name: 'Sound' }, { k: 'shake', name: 'Screen shake' }, { k: 'chase', name: 'Camera behind the car' }],
+  board: { bg: '#f2b829', ink: '#1f2430', num: 'team', numInk: '#fff', mid: '#1f2430', midInk: '#ffd23f', low: '#e8dcc0', line: '#1f2430', r: 4 },
   tips: () => [
     '<b>Drive.</b> Point where you want to go and the buggy turns that way. At speed it slides, so turn early.',
     '<b>Hit the ball.</b> It goes the way you are driving, and faster the faster you are. Get behind it, line up the goal, then hit it.',
-    `<b>Boost.</b> Hold ${lab('act')}. The four big orbs in the corners fill the tank, the small ones a third of it. A boosted hit from the side spins a rival round.`,
-    `<b>Jump.</b> ${soloLab('alt', 'KeyK')} hops the way you point. Jump into the ball to lift it over a defender, or to reach one in the air. The ring on the grass shows where it is.`,
-    '<b>The match.</b> The walls keep the ball in play. When the clock runs out, play goes on until the ball touches the grass. A draw goes to the next goal.',
+    `<b>Boost.</b> Hold ${lab('act')}. The four big cells in the corners fill the tank, the small ones a third of it. A boosted hit from the side spins a rival round.`,
+    `<b>Jump.</b> ${soloLab('alt', 'KeyK')} hops the way you point. Jump into the ball to lift it over a defender, or to reach one in the air. The ring on the turf shows where it is.`,
+    '<b>The match.</b> The walls keep the ball in play. When the clock runs out, play goes on until the ball touches the turf. A draw goes to the next goal.',
+    '<b>The camera.</b> In Settings it can follow behind your car with an eye on the ball. Up on the stick is then the way you look.',
   ],
 };
 const Sfx = (() => {

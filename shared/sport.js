@@ -168,7 +168,7 @@ function frame(dt) {
 }
 // gives people's input to the match's controllers and runs its fixed steps. ctl: [{n, in}]
 function runMatch(M, st, dt) {
-  const solo = M.ctl.length === 1; for (const c of M.ctl) playerInput(c.n, solo, c.in);
+  const solo = M.ctl.length === 1; for (const c of M.ctl) { playerInput(c.n, solo, c.in); if (Game.turn) Game.turn(M, c.in); }   // turn: a camera behind the player turns the stick with it
   st.run(dt, () => { if (GAME.moving) GAME.moving(M, Blend.keep); M.tick(); for (const c of M.ctl) clearIn(c.in); return M.phase === 'over'; });
 }
 function boot(debug) {
