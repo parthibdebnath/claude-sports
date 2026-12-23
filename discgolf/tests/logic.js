@@ -132,7 +132,7 @@ const N = +process.argv[2] || 6;
   ok(!cpu.bad, 'every CPU throw is a valid throw');
   ok(cpu.out[0] > cpu.out[1] && cpu.out[1] > cpu.out[2], 'the levels rank in order');
   ok(cpu.out[2] >= 21 && cpu.out[2] <= 29, 'Hard shoots a little under par');
-  ok(cpu.out[1] >= 27 && cpu.out[1] <= 35, 'Medium shoots around par');
+  ok(cpu.out[1] >= 25 && cpu.out[1] <= 33, 'Medium shoots around par or a little under');
   ok(cpu.out[0] >= 33 && cpu.out[0] <= 46, 'Easy shoots well over par');
 
   ok(!errs.length, 'no page errors ' + errs.join(' | '));

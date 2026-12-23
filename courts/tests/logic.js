@@ -27,6 +27,8 @@ const ok = (c, msg) => { if (!c) { fails.push(msg); console.log('FAIL', msg); } 
   ok(s.call(names) === '3–2' || s.call(names) === '2–3', 'tiebreak call in numbers: ' + s.call(names));
   s.point(0); s.point(0); s.point(1); s.point(0); s.point(0);
   ok(s.done && s.winner === 0 && s.hist[0].join() === '7,6', 'tiebreak decides the set 7-6: ' + JSON.stringify(s.hist));
+  // a quick match: one deuce as usual, then a deciding point
+  const q = new X.TennisScore({ sets: 1, games: 2, quick: true }); for (let i = 0; i < 3; i++) { q.point(0); q.point(1); } q.point(0); ok(q.games[0] === 0, 'quick match: advantage does not win the game'); q.point(1); ok(q.call(names) === 'Deciding point', 'the second deuce is a deciding point: ' + q.call(names)); ok(q.point(1) === 'game' && q.games[1] === 1, 'which wins the game');
   // best of three short sets
   const t = new X.TennisScore({ sets: 2, games: 4 }); let res;
   for (let g = 0; g < 4; g++) for (let i = 0; i < 4; i++) res = t.point(1);

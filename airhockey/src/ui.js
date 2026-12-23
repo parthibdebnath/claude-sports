@@ -52,7 +52,7 @@ const Game = {
   },
   // once per step: point each human mallet at its pointer, or along its keys
   control() {
-    const M = this.M;
+    const M = this.M; M.keys = M.cpu >= 0 && !!this.ctl[0].kb;
     for (let s = 0; s < 2; s++) {
       if (s === 1 && M.ai) continue;
       const c = this.ctl[s], m = M.m[s];

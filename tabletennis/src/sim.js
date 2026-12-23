@@ -2,6 +2,7 @@
 // Metres and seconds, no DOM. x across the table, y along it (the near player at y < 0), z up from the floor. Side s: -1 near, 1 far
 const STEP = 1 / 120, HL = 1.37, HW = 0.7625, TOP = 0.76, NET = TOP + 0.1525, BR = 0.024;
 const GR = 6.2, UP = 0.86;                                   // gravity is lighter than life so that rallies can be read. Bounce off the table
+const OWN = 0.06;   // the most a person's steady offset may be, in seconds
 const LEAD = 0.13, EARLY = 0.17, LATE = 0.085, WHIFF = 0.5;   // a swing is best LEAD s before the ball arrives. How fast quality falls off, and when a swing is just air
 const REACH = 0.62, HIGH = TOP + 0.37;                      // arm and bat, and how high a ball must be to smash it
 const KIND = { drive: { t: 0.56, spin: 1 }, chop: { t: 0.82, spin: -1 }, smash: { t: 0.28, spin: 0.4 } };
@@ -63,7 +64,9 @@ class Match {
   press(P, alt) {
     if (P.hit || P.cool > 0) return; const a = this.arrive(P); if (this.ball.last === P.team || !this.ball.live) { P.cool = 0.25; return; }
     if (a.t > WHIFF + 0.25) return; if (a.t > WHIFF) { P.cool = 0.32; P.swing = 0.3; P.kind = alt ? 'chop' : 'drive'; this.emit('air', { P }); return; }
-    P.hit = { t: Math.max(0.02, a.t), e: a.t - LEAD, x: a.x, alt }; P.side = a.x >= P.x - 0.06 ? 1 : -1; P.kind = alt ? 'chop' : a.z > HIGH ? 'smash' : 'drive'; P.swing = P.hit.t + 0.26; this.emit('swing', { P });
+    // a person's screen and keys are always late by about the same: their steady offset (own) is learnt and taken off
+    let e = a.t - LEAD; if (this.human(P)) { const o = P.own || 0; P.own = clamp(o + (clamp(e, -0.12, 0.12) - o) * 0.12, -OWN, OWN); e -= o; }
+    P.hit = { t: Math.max(0.02, a.t), e, x: a.x, alt }; P.side = a.x >= P.x - 0.06 ? 1 : -1; P.kind = alt ? 'chop' : a.z > HIGH ? 'smash' : 'drive'; P.swing = P.hit.t + 0.26; this.emit('swing', { P });
   }
   strike(P) {
     const H = P.hit, b = this.ball; const c = this.human(P); if (c && (c.in.ap || c.in.bp)) this.press(P, c.in.bp && !c.in.ap); if (!H) return; if (!b.live || b.last === P.team) { P.hit = null; return; } H.t -= STEP; if (H.t > 0 || b.n < 1) { if (H.t < -0.3) P.hit = null; return; }

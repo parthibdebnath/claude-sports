@@ -4,9 +4,10 @@
 module.exports = V => {
 const { STEP } = V;
 const bot = (o, seed) => { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; let mv = 0; const go2 = d => (mv = Math.abs(d) > (mv ? 0.28 : 0.5) ? Math.sign(d) : 0);   // a step starts when it is worth one and stops a little early
-  let next = 0, tx = -5, go = 0, id = -1, off = 0, hold = -1; return M => {
+  let next = 0, tx = -5, go = 0, id = -1, off = 0, hold = -1, served = false; return M => {
   const c = M.ctl[0], P = c.cur, I = c.in, b = M.ball; I.mx = 0;
-  if (M.phase === 'serve') { if (M.sv === P) { if (hold < 0 && M.pt > 0.6) { hold = 0; I.ap = I.a = true; go = 0.2 + r() * o.power; } else if (hold >= 0) { hold += STEP; if (hold > go * 0.9) { I.a = false; I.ar = true; hold = -1; } } } return; }
+  if (M.phase !== 'serve') { served = false; if (I.a) { I.a = false; I.ar = true; hold = -1; } }
+  if (M.phase === 'serve') { if (M.sv === P) { if (hold < 0 && !served && M.pt > 0.6) { hold = 0; I.ap = I.a = true; go = 0.2 + r() * o.power; } else if (hold >= 0) { hold += STEP; if (hold > go * 0.9) { I.a = false; I.ar = true; hold = -1; served = true; } } } return; }
   if (M.phase !== 'rally') return; const mine = M.plan[0] && M.plan[0].p === P;
   if (M.rallyTouches !== id) { id = M.rallyTouches; next = o.react * (0.7 + r() * 0.6); off = (r() - 0.5) * 2 * o.miss; go = (r() - 0.5) * 2 * o.timing; }
   next -= STEP; if (next > 0) { I.mx = go2(tx - P.x); return; }

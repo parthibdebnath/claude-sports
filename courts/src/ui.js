@@ -147,7 +147,7 @@ const UI = {
       <p><b>Aim</b> by holding a direction as you hit. Left and right pick the side. Towards the net hits deep, away from it hits short and angled.</p>
       <p><b>${k.lob}</b> plays ${t ? 'a lob, or a drop shot if you hold away from the net' : 'a clear to the back, or a drop shot if you hold away from the net. Low down it lifts or plays a net shot'}.${t ? ' A high ball near the net is smashed automatically.' : ' A high shuttle is smashed when you press ' + k.hit + '.'}</p>
       <p><b>Serve</b> with ${k.hit} (${t ? 'toss, then hit at the top; with swing assist on it hits itself' : 'a low, short serve'}) or ${k.lob} (${t ? 'a slower, safer serve' : 'a high, long serve'}). Left and right aim it.</p>
-      <p><b>Scoring.</b> ${t ? 'Points go 15, 30, 40, game. At 40-all it is deuce: win two in a row. Two faults lose the point. A tiebreak (first to 7) settles a set at all square.' : 'Every rally scores a point and the winner serves next. First to 11 or 21, two clear, with a cap.'}</p>
+      <p><b>Scoring.</b> ${t ? 'Points go 15, 30, 40, game. At 40-all it is deuce: win two in a row. In a quick match the second deuce is one deciding point. Two faults lose the point. A tiebreak (first to 7) settles a set at all square.' : 'Every rally scores a point and the winner serves next. First to 11 or 21, two clear, with a cap.'}</p>
       <p><b>Swing assist</b> (Settings) swings for you when you forget, with less power and accuracy.</p></div>
       <button data-i data-act="back" class="go">Got it</button></div>`;
   },

@@ -233,8 +233,8 @@ function holeResult(par, throws) {
 // ---------- the CPU thrower
 // aim: standard deviation of the angle error (radians). pow: relative error of the power. cur: error of the curve
 const CPU_LEVELS = [
-  { name: 'Easy', aim: 0.085, pow: 0.14, cur: 0.3 },
-  { name: 'Medium', aim: 0.045, pow: 0.08, cur: 0.16 },
+  { name: 'Easy', aim: 0.07, pow: 0.115, cur: 0.26 },
+  { name: 'Medium', aim: 0.04, pow: 0.072, cur: 0.15 },
   { name: 'Hard', aim: 0.025, pow: 0.05, cur: 0.09 },
 ];
 // does the straight line from (x, y) to the basket pass through a tree? Bushes are low enough to throw over

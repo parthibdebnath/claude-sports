@@ -11,19 +11,20 @@ const TIME = [[0.85, 0.55], [0.65, 0.42], [0.5, 0.32]];
 // a game: hook, m: the match, over(m), won(m), win: the least and most share of matches a newcomer should win at first, threat(m): an id while something is coming
 const sport = (hook, o = {}) => ({ hook, m: 'H.Game.m', over: 'm.phase === "over"', won: 'm.winner === 0', win: [0.4, 0.95], lvl: 'H.UI.setup.level', ...o });
 const OWN = { lag: 0.015 };   // this game's person has the whole delay from eye to hand in its own numbers (react, look), so only the keyboard's is added
+const AHEAD = OWN;   // a beat or a power meter is seen coming and pressed ahead for, not reacted to: the person's own numbers say how far off the press is
 const race = { win: [0.3, 0.95] };   // against three others
 const COURT = { ...OWN, m: 'H.Game.m', over: 'm.score.done', won: 'm.score.winner === 0', points: 'm.stats.pts', lvl: 'H.SETTINGS.cpu', threat: 'm.phase === "rally" && m.ball.live && !m.ball.dead && m.ball.lastSide === 1 && !(m.ball.serve && m.S.bounce) ? m.opHitT : 0' };
 const PUCK = { m: 'H.Game.M', over: 'm.phase === "over"', won: 'm.win === 0', threat: 'm.phase === "play" && m.p.vx < -0.4 && m.last === 1 && m.p.x > -0.76 ? m.hits1 : 0' };
-const AIM = { m: 'H.Game', over: 'm.phase === "over"', won: 'P[0] <= P[1]', points: 'm.players.map(p => H.cardTotal(p.card))', lvl: 'H.UI.slots[1]', level0: 1, long: 16, n: 4 };
+const AIM = { ...AHEAD, m: 'H.Game', over: 'm.phase === "over"', won: 'P[0] <= P[1]', points: 'm.players.map(p => H.cardTotal(p.card))', lvl: 'H.UI.slots[1]', level0: 1, long: 16, n: +process.env.N || 8 };
 const GAMES = {
   airhockey: sport('__puck', PUCK), airhockeyKeys: sport('__puck', { dir: 'airhockey', mix: { keys: 1 }, ...PUCK }),
-  basketball: sport('__hoop', OWN), football: sport('__foot', OWN), frisbee: sport('__fris', OWN), icehockey: sport('__ice', OWN), pool: sport('__pool'), curling: sport('__curl'), skiing: sport('__ski', OWN),
+  basketball: sport('__hoop', OWN), football: sport('__foot', OWN), frisbee: sport('__fris', OWN), icehockey: sport('__ice', OWN), pool: sport('__pool'), curling: sport('__curl', AHEAD), skiing: sport('__ski', OWN),
   sumo: sport('__sumo', { ...OWN, threat: 'm.pl[1].st === "load" ? m.pl[1].t0 : 0' }),
   tabletennis: sport('__table', { ...OWN, threat: 'm.phase === "rally" && m.ball.live && m.ball.last === 1 && m.ball.serve !== 1 && m.arrive(m.pl[0]).t > 0 && !m.arr.out && m.arr.t < 8 ? m.rally : 0' }),
   // a throw is seen coming: the arm goes back first, so the time counts from the wind-up to the ball's arrival
   dodgeball: sport('__dodge', { ...OWN, threat: '(() => { const P = m.ctl[0].cur; for (const b of m.balls) if (b.live === 1 && !P.out && (P.x - b.x) * b.vx > 0 && Math.abs(b.y + b.vy * (P.x - b.x) / b.vx - P.y) < 0.8) { if (b.seen !== b.id) { b.seen = b.id; b.eta = b.pow * WIND + (P.x - b.x) / b.vx; } return { id: b.id, eta: b.eta }; } return 0; })()' }),
   volleyball: sport('__volley', { ...OWN, over: 'm.phase === "over" || m.done' }),
-  athletics: sport('__track', race), waterslides: sport('__slide', race), carfootball: sport('__carfoot'),
+  athletics: sport('__track', { ...race, ...AHEAD }), waterslides: sport('__slide', race), carfootball: sport('__carfoot'),
   bumper: sport('__bump', { ...OWN, over: 'm.done', won: 'm.standings()[0].human > 0', ...race }),
   pinball: sport('__pinball', { lag: 0.015 }),   // flippers are timed by eye along the ball's way, which its numbers hold already
   // three games of aim, nobody hurries anybody: the lowest round or the highest score wins

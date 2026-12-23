@@ -15,7 +15,7 @@ const SURFACES = [
   { name: 'Clay', e: 0.8, mu: 0.63, court: '#c8673a', out: '#b85a32', line: '#f6efe6' },
   { name: 'Grass', e: 0.64, mu: 0.86, court: '#5fae4c', out: '#4f9a40', line: '#fff' },
 ];
-const TLEN = [{ name: 'Quick: first to 2 games', sets: 1, games: 2 }, { name: 'Short set: 4 games', sets: 1, games: 4 }, { name: 'Full set: 6 games', sets: 1, games: 6 }, { name: 'Best of 3 short sets', sets: 2, games: 4 }];
+const TLEN = [{ name: 'Quick: first to 2 games', sets: 1, games: 2, quick: true }, { name: 'Short set: 4 games', sets: 1, games: 4 }, { name: 'Full set: 6 games', sets: 1, games: 6 }, { name: 'Best of 3 short sets', sets: 2, games: 4 }];
 const BLEN = [{ name: 'One game to 11', pts: 11, cap: 15, games: 1 }, { name: 'Best of 3 to 11', pts: 11, cap: 15, games: 2 }, { name: 'One game to 21', pts: 21, cap: 30, games: 1 }, { name: 'Best of 3 to 21', pts: 21, cap: 30, games: 2 }];
 // react: seconds before the CPU starts to move. speed: share of top speed. err: aim scatter in metres. wide: how near the lines it aims. away: how often
 // it plays to the empty side. short: how much of the time it plays the short balls that make a person run
@@ -93,7 +93,9 @@ class TennisScore {
   constructor(cfg) { this.cfg = cfg; this.pts = [0, 0]; this.games = [0, 0]; this.sets = [0, 0]; this.hist = []; this.tb = false; this.tbStart = 0; this.server = 0; this.done = false; this.winner = -1; }
   get total() { return this.pts[0] + this.pts[1]; }
   get deuceSide() { return this.total % 2 === 0; }
-  gameWonBy(w, pts = this.pts) { const l = 1 - w; return this.tb ? pts[w] >= 7 && pts[w] - pts[l] >= 2 : pts[w] >= 4 && pts[w] - pts[l] >= 2; }
+  gameWonBy(w, pts = this.pts) { const l = 1 - w; const win = this.tb ? 7 : 4; return pts[w] >= win && (pts[w] - pts[l] >= 2 || this.last(pts[w] - 1, pts[l])); }
+  // a quick match has no endless deuces: at the second deuce (or 7-all in the tie-break) one point decides
+  last(a, b) { return !!this.cfg.quick && a === b && a >= (this.tb ? 7 : 4); }
   setWonBy(w, games) { const l = 1 - w, N = this.cfg.games; return this.tb || (games[w] >= N && games[w] - games[l] >= 2); }
   // returns what happened: 'point', 'game', 'set' or 'match'
   point(w) {
@@ -112,6 +114,7 @@ class TennisScore {
   // the umpire's call, server's score first
   call(names) {
     const p = this.pts, s = this.server, r = 1 - s;
+    if (this.last(p[0], p[1])) return 'Deciding point';
     if (this.tb) return `${p[s]}–${p[r]}`;
     if (p[0] >= 3 && p[1] >= 3) return p[0] === p[1] ? 'Deuce' : 'Advantage ' + names[p[0] > p[1] ? 0 : 1];
     const N = ['0', '15', '30', '40'];
@@ -499,7 +502,8 @@ class Match {
   cpuChoose(P, opp) {
     const S = this.S, b = this.ball, h = this.half, lv = CPU_LV[P.cpu], r = Math.random();
     const away = opp.x > 0.4 ? -1 : opp.x < -0.4 ? 1 : (Math.random() < 0.5 ? -1 : 1);
-    let ax = (Math.random() < lv.away ? away : -away) * rnd(0.35, 0.95) * lv.wide, fwd = rnd(-0.2, 1), kind, pow = clamp(lv.pow + rnd(-0.2, 0.2), 0, 1);
+    const sure = Math.max(1, S.sure[P.cpu]), hits = P.cpu > 1 && !S.bounce ? 1 : 0;   // a good badminton player hits down at anything high
+    let ax = (Math.random() < Math.min(1, lv.away * sure) ? away : -away) * rnd(0.35, 0.95) * Math.min(1, lv.wide * sure), fwd = rnd(-0.2, 1), kind, pow = clamp(lv.pow + rnd(-0.2, 0.2), 0, 1);
     const oppNet = Math.abs(opp.y) < h * 0.5;
     if (S.bounce) {
       if (b.z > 2.0 && b.bounces === 0) kind = 'smash';
@@ -511,7 +515,7 @@ class Match {
       if (kind === 'drive' && P.cpu > 0 && Math.abs(b.y) < h * 0.55 && r < 0.45) P.net = true;
     } else {
       const deep = Math.abs(P.y) > h * 0.6, nearNet = Math.abs(b.y) < 2.6;
-      if (b.z > 2.0) kind = !deep ? (r < 0.7 * lv.short ? 'smash' : r < 0.7 ? 'clear' : 'drop') : r < 0.3 * lv.short ? 'smash' : r < 1 - 0.25 * lv.short ? 'clear' : 'drop';
+      if (b.z > 2.0) kind = !deep ? (r < 0.7 * lv.short + 0.2 * hits ? 'smash' : r < 0.7 ? 'clear' : 'drop') : r < 0.3 * lv.short + 0.25 * hits ? 'smash' : r < 1 - 0.25 * lv.short ? 'clear' : 'drop';
       else if (b.z > 1.0) kind = r < 0.5 ? 'drive' : r < 0.5 + 0.25 * lv.short ? 'drop' : 'clear';
       else kind = nearNet ? (r < 0.6 * lv.short ? 'netshot' : 'lift') : (r < 0.7 ? 'lift' : 'drive');
     }
