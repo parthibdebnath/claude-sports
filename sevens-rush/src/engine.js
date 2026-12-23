@@ -28,7 +28,7 @@ const AIR_K = 0.12;               // linear horizontal air drag
 
 // ---------- settings ----------
 const SETTINGS = {
-  minutes: 4, difficulty: 1, speed: 1, assist: 1, autoSwitch: 1, sound: 1, camera: 0, radar: 1, replays: 1, weather: 0, helpSeen: 0, offside: 1,
+  minutes: 4, difficulty: 0, speed: 1, assist: 1, autoSwitch: 1, sound: 1, camera: 0, radar: 1, replays: 1, weather: 0, helpSeen: 0, offside: 1,
 };
 const DIFFS = ['Easy', 'Medium', 'Hard', 'Expert'];
 const SPEEDS = [['Steady', 0.9], ['Normal', 1], ['Turbo', 1.15]];

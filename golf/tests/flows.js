@@ -35,9 +35,9 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 
   // setup: one human and one Easy CPU
   await pg.click('[data-act=setup]'); await wait(100);
-  await pg.click('[data-k=slot1] [data-lr="-1"]'); await wait(50);
+  await pg.click('[data-k=slot1] [data-lr="1"]'); await pg.click('[data-k=slot1] [data-lr="-1"]'); await wait(50);   // the first match is already on Easy
   const slots = await pg.evaluate(() => window.__golf.UI.slots.join());
-  ok(slots === '0,1,4,4', 'setup slots after one click: ' + slots);
+  ok(slots === '0,1,4,4', 'setup slots after a click up and one down: ' + slots);
   await shot('05_setup');
   await pg.click('[data-act=go]');
   await until(pg, () => window.__golf.Game.phase === 'aim', null, 8000, 'the first turn');

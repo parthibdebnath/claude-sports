@@ -88,7 +88,7 @@ const srow = ([k, n, v]) => `<div class="srow" data-i data-k="${k}"><span>${n}</
 const UI = {
   screen: 'title', paused: false, el: null, sel: 0,
   setup: (() => {
-    const s = Object.assign({ track: 0, laps: 1, level: 1 }, load('setup', {}));
+    const s = Object.assign({ track: 0, laps: 1, level: 0 }, load('setup', {}));
     s.track = clamp(s.track | 0, 0, TRACKS.length - 1); s.laps = clamp(s.laps | 0, 0, LAP_OPTS.length - 1); s.level = clamp(s.level | 0, 0, LEVELS.length - 1); return s;
   })(),
   players: clamp(load('players', 1) | 0, 1, 2),   // people racing on this device, kept apart from the setup

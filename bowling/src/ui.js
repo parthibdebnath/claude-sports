@@ -187,7 +187,7 @@ const Game = {
 // ---------- menus
 const UI = {
   screen: 'title', paused: false, el: null, sel: 0,
-  slots: load('setup', [0, 2, 4, 4]),
+  slots: load('setup', [0, 1, 4, 4]),
   init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },
   show(name) {
     this.screen = name; this.sel = 0;

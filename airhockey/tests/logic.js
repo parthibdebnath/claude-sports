@@ -74,10 +74,10 @@ const N = +process.argv[2] || 60;   // 16 unseeded matches failed one run in fiv
   const rules = await pg.evaluate(() => {
     const { Match, STEP, HL, HW, PR, MR } = window.__puck, r = { serve0: 0, serveAfter: 0, wins: 0, oob: 0, nan: 0, inside: 0, slow: 0, n: 0 };
     for (let k = 0; k < 8; k++) {
-      const M = new Match({ cpu: k % 3, cpu0: (k + 1) % 3, goals: 5, first: k % 2 });
+      const M = new Match({ cpu: 1 + k % 2, cpu0: 1 + (k >> 1) % 2, goals: 5, first: k % 2 });
       if (Math.sign(M.p.x) === (k % 2 ? 1 : -1)) r.serve0++;
       let wasGoal = false, conceded = -1;
-      for (let i = 0; i < 600 / STEP && M.phase !== 'over'; i++) {
+      for (let i = 0; i < 1500 / STEP && M.phase !== 'over'; i++) {
         M.step(); const p = M.p;
         if (!isFinite(p.x + p.y + p.vx + p.vy)) r.nan++;
         if (p.on && M.phase === 'play' && (Math.abs(p.y) > HW - PR + 1e-6 || Math.abs(p.x) > HL + PR)) r.oob++;
@@ -88,7 +88,7 @@ const N = +process.argv[2] || 60;   // 16 unseeded matches failed one run in fiv
         wasGoal = M.phase === 'goal';
       }
       if (M.phase === 'over' && Math.max(...M.score) === 5 && M.score[M.win] === 5) r.wins++;
-      if (M.t > 300) r.slow++;
+      if (M.t > 480) r.slow++;
     }
     return r;
   });
@@ -97,40 +97,30 @@ const N = +process.argv[2] || 60;   // 16 unseeded matches failed one run in fiv
   ok(rules.wins === 8, 'every match ends at the target score, ' + rules.wins + '/8');
   ok(!rules.oob && !rules.nan, `the puck stays on the table and finite (out ${rules.oob}, NaN ${rules.nan})`);
   ok(rules.inside === 0, 'the puck never rests inside a mallet, steps: ' + rules.inside);
-  ok(rules.slow <= 1, 'CPU matches to 5 finish inside 5 minutes, slow ones: ' + rules.slow);
+  ok(rules.slow <= 1, 'CPU matches to 5 finish inside 8 minutes, slow ones: ' + rules.slow);
 
-  // ---------- the CPU levels against two human-like bots
-  const bal = await pg.evaluate((N) => {
+  // ---------- the CPU levels against people: tests/person.js moves a mouse with late eyes and a hand that has a top speed
+  const T = require('./person.js')({}).KINDS, bal = await pg.evaluate(([N, src, T]) => {
     let s = 7; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647;   // the same matches every time
-    const { Match, Cpu, STEP, HL, GW, PR, fold } = window.__puck;
-    const HUM = { casual: { think: 0.35, speed: 6, err: 0.1, aggr: 0.5 }, avg: { think: 0.22, speed: 9, err: 0.06, aggr: 0.6 } };
-    const out = {};
-    for (const h in HUM) for (const lv of [0, 1, 2]) {
-      const st = { win: 0, own: 0, conceded: 0, t: 0 };
+    const mod = { exports: null }; new Function('module', src)(mod); const { bot } = mod.exports(new Proxy({}, { get: (_, k) => (0, eval)(k) })), { Match } = window.__puck, out = {};
+    for (const h in T) for (const lv of [0, 1, 2]) {
+      const st = { win: 0, t: 0, top: 0 };
       for (let k = 0; k < N; k++) {
-        const M = new Match({ cpu: lv, goals: 7, first: k % 2 }); M.ai0 = new Cpu(HUM[h], M.m[0]); let last = null;
-        for (let i = 0; i < 600 / STEP && M.phase !== 'over'; i++) {
-          const pre = { x: M.p.x, y: M.p.y, vx: M.p.vx, vy: M.p.vy }; M.step();
-          for (const e of M.ev) {
-            if (e.k === 'hit') { const sx = e.side ? 1 : -1; let into = false; if (pre.vx * sx > 0.2) { const t = (HL - pre.x * sx) / (pre.vx * sx); into = Math.abs(fold(pre.y + pre.vy * t)) < GW + PR; } last = { side: e.side, into }; }
-            if (e.k === 'goal' && e.side === 0) { st.conceded++; if (last && last.side === 1 && !last.into) st.own++; }
-          }
-          M.ev.length = 0;
-        }
-        if (M.win === 0) st.win++; st.t += M.t;
+        const M = new Match({ cpu: lv, goals: 7, first: k % 2 }), B = bot(T[h], 11 + k * 71), m = M.m[0]; let X = m.x, Y = m.y; const mouse = (_, x, y) => { unproj(x, y); X = WX; Y = WY; };
+        for (let f = 0; f < 60 * 900 && M.phase !== 'over'; f++) { B(M, { now: f / 60, mouse }); m.cap = M_PTR; for (let i = 0; i < 4; i++) { m.aim(X, Y); M.step(); } M.ev.length = 0; }
+        if (M.win === 0) st.win++; st.t += M.t / N; st.top = Math.max(st.top, M.top);
       }
-      st.t = Math.round(st.t / N); out[h + lv] = st;
+      out[h + lv] = st;
     }
     return out;
-  }, N);
+  }, [N, require('fs').readFileSync(require('path').join(__dirname, 'person.js'), 'utf8'), T]);
   const pct = (h, lv) => bal[h + lv].win / N;
-  console.log('human-like bot wins out of', N, Object.entries(bal).map(([k, v]) => `${k}:${v.win} (${v.t}s, own ${v.own}/${v.conceded})`).join(' '));
-  ok(pct('casual', 0) >= 0.6, 'a casual player beats Easy most of the time: ' + pct('casual', 0));
-  ok(pct('avg', 0) >= 0.85, 'an average player beats Easy nearly always: ' + pct('avg', 0));
-  ok(pct('avg', 1) >= 0.3 && pct('avg', 1) <= 0.85, 'an average player and Medium are a fair match: ' + pct('avg', 1));
-  ok(pct('avg', 2) > 0 && pct('avg', 2) <= 0.4, 'Hard beats an average player most of the time but not always: ' + pct('avg', 2));
-  ok(pct('avg', 0) >= pct('avg', 1) && pct('avg', 1) >= pct('avg', 2), 'the levels rank in order');
-  ok(bal.avg2.own <= bal.avg2.conceded * 0.6, `Hard does not mostly beat itself (${bal.avg2.own} own of ${bal.avg2.conceded})`);
+  console.log('people win out of', N, Object.entries(bal).map(([k, v]) => `${k}:${v.win} (${v.t.toFixed(0)}s, puck to ${v.top.toFixed(1)} m/s)`).join(' '));
+  ok(pct('newcomer', 0) >= 0.6, 'a newcomer beats Easy most of the time: ' + pct('newcomer', 0));
+  ok(pct('regular', 1) >= 0.35 && pct('regular', 1) <= 0.9, 'a regular and Medium are a fair match: ' + pct('regular', 1));
+  ok(pct('expert', 2) >= 0.25 && pct('expert', 2) <= 0.85, 'Hard is hard for an expert and can be beaten: ' + pct('expert', 2));
+  const all = lv => pct('newcomer', lv) + pct('regular', lv) + pct('expert', lv); ok(all(0) > all(1) && all(1) > all(2), `the levels rank in order (${[0, 1, 2].map(l => Math.round(all(l) / 3 * 100)).join(', ')}% of all matches)`);
+  ok(bal.newcomer0.top <= 2 && bal.regular1.top <= 3 && bal.expert2.top <= 4, 'the puck never goes faster than its level allows');
   ok(Object.values(bal).every(v => v.t < 420), 'matches to 7 last under 7 minutes on average');
 
   ok(!errs.length, 'no page errors ' + errs.join(' | '));

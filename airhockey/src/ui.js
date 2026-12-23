@@ -62,16 +62,20 @@ const Game = {
           m.cap = M_DASH;
           // a dash with no direction held goes for the puck
           if (!dx && !dy && M.p.on) { dx = M.p.x - m.x; dy = M.p.y - m.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; }
-        } else m.cap = M_KEY;
-        m.aim(m.x + dx * 0.3, m.y + dy * 0.3);
+        } else { c.run = dx || dy ? Math.min(RAMP, (c.run || 0) + STEP) : 0; m.cap = lerp(M_TAP, M_KEY, c.run / RAMP); }
+        // keys cannot line a mallet up as finely as a hand can: with no key held across the table it drifts onto the puck's line by itself
+        let vy = dy * m.cap; const p = M.p; if (Math.abs(dy) < 0.1 && p.on && M.phase === 'play' && p.x * m.sx > -0.35) {
+          const v = p.vx * m.sx, gap = m.x * m.sx - p.x * m.sx, y = v > 0.3 && gap > 0 ? clamp(fold(p.y + p.vy * gap / v), -0.2, 0.2) : p.y; if (gap > 0) vy = clamp((y - m.y) * 9, -PULL, PULL);
+        }
+        const vx = dx * m.cap; m.cap = Math.hypot(vx, vy) || 1; m.aim(m.x + vx * STEP, m.y + vy * STEP);
       } else if (c.ptr) { m.cap = M_PTR; m.aim(c.px, c.py); }
     }
   },
   event(e) {
     const M = this.M;
     if (e.k === 'go') { Sfx.beep(1040, 0.3); this.msg = { text: 'Go!', sub: '', col: '#fff6a8', t: 0, dur: 0.6 }; }
-    else if (e.k === 'hit') { Sfx.clack(e.v); Fx.burst(e.x, e.y, e.v > 4 ? 8 : 4, e.side, 0.4 + e.v * 0.12); }
-    else if (e.k === 'wall') { Sfx.tick(e.v); if (e.v > 3) Fx.burst(e.x, e.y, 3, 2, 0.4); }
+    else if (e.k === 'hit') { Sfx.clack(e.v); Fx.burst(e.x, e.y, e.v > 2.4 ? 8 : 4, e.side, 0.4 + e.v * 0.2); }
+    else if (e.k === 'wall') { Sfx.tick(e.v); if (e.v > 1.8) Fx.burst(e.x, e.y, 3, 2, 0.4); }
     else if (e.k === 'goal') {
       const who = this.names[e.side];
       Sfx.horn(); this.flash = 1; this.flashCol = e.side; Fx.clearTrail(); Fx.burst(e.x, e.y, 20, e.side, 1.6);
@@ -127,7 +131,7 @@ const Ptr = {
 const pr = a => Input.pr(a) || Input.pr('p2' + a), rep = a => Input.rep(a) || Input.rep('p2' + a);
 const UI = {
   screen: 'title', paused: false, el: null, sel: 0,
-  setup: Object.assign({ mode: 0, level: 1 }, load('setup', {})),
+  setup: Object.assign({ mode: 0, level: 0 }, load('setup', {})),
   init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },
   show(name) {
     this.screen = name; this.sel = 0; View.dirty = true;
@@ -279,7 +283,7 @@ function boot() {
   document.getElementById('pause').addEventListener('click', () => { Sfx.unlock(); UI.pause(); });
   window.__puck = {
     Game, UI, Input, SETTINGS, View, Fx, Ptr, Match, Mallet, Cpu, CPU_LEVELS, GOAL_OPTS, inHalf, fold,
-    STEP, SUB, HL, HW, PR, MR, GW, CR, VMAX, FRICTION, MREST, WREST, M_PTR, M_KEY, M_DASH, DASH_T, STUCK_V, STUCK_T, COUNT_T, GOAL_T,
+    STEP, SUB, HL, HW, PR, MR, GW, CR, VMAX, M_TAP, RAMP, FRICTION, MREST, WREST, M_PTR, M_KEY, M_DASH, DASH_T, STUCK_V, STUCK_T, COUNT_T, GOAL_T,
   };
   // a hidden page runs nothing, its audio is suspended and a live match pauses
   Loop.start({ frame, busy, hide() { Sfx.hold(true); UI.pause(); }, show() { Sfx.hold(false); } });

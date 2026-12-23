@@ -1126,7 +1126,7 @@ const AIR_K = 0.12;               // linear horizontal air drag
 
 // ---------- settings ----------
 const SETTINGS = {
-  minutes: 4, difficulty: 1, speed: 1, assist: 1, autoSwitch: 1, sound: 1, camera: 0, radar: 1, replays: 1, weather: 0, helpSeen: 0, offside: 1,
+  minutes: 4, difficulty: 0, speed: 1, assist: 1, autoSwitch: 1, sound: 1, camera: 0, radar: 1, replays: 1, weather: 0, helpSeen: 0, offside: 1,
 };
 const DIFFS = ['Easy', 'Medium', 'Hard', 'Expert'];
 const SPEEDS = [['Steady', 0.9], ['Normal', 1], ['Turbo', 1.15]];
@@ -1417,14 +1417,16 @@ const Sfx = (() => {
 //  SEVENS RUSH — simulation: ball, players, AI, keepers, rules
 // ============================================================
 const DIFF = {
-  dec: [0.5, 0.36, 0.26, 0.18],
-  err: [0.07, 0.045, 0.025, 0.012],
-  spd: [0.9, 0.95, 1.0, 1.04],
+  dec: [0.72, 0.48, 0.3, 0.18],
+  err: [0.12, 0.08, 0.036, 0.012],
+  spd: [0.82, 0.89, 0.96, 1.04],
   aggr: [0.45, 0.75, 1.05, 1.35],
-  keep: [-0.16, -0.07, 0, 0.05],
+  keep: [-0.22, -0.09, 0, 0.05],
   react: [0.1, 0.05, 0.02, 0],
-  vision: [0.35, 0.6, 0.85, 1],
+  vision: [0.2, 0.55, 0.85, 1],
+  rob: [0.45, 0.6, 0.8, 1],   // a CPU player's chance to take the ball off a person, against its chance against another CPU player
 };
+const REST = 0.7; // seconds without a touch of the controls after which a person's player defends by itself, until the next touch (assist)
 // game seconds of added time per stoppage. Real referees add roughly 30 s per
 // substitution or booking and about a minute per goal or treated injury
 const ADD_T = { base: 25, foul: 15, yellow: 25, red: 45, pen: 40, goal: 45, offside: 8, injury: [55, 95] };
@@ -2188,6 +2190,11 @@ class Match {
     p.want = mag > 0.15 ? Math.atan2(iy, ix) : null;
     if (mag < 0.15) { p.lookX = b.x; p.lookY = b.y; }
   }
+  // nobody at the controls for a moment, and the ball is not at this player's feet: play on with the team instead of standing still
+  resting(p, c, dt) {
+    const s = c.dev.s; if (Math.abs(s.x) + Math.abs(s.y) > 0.15 || s.pass || s.shoot || s.lob || s.thru || s.sprint || this.ball.owner === p || p.chargeK) c.idle = 0; else c.idle += dt;
+    return !!SETTINGS.assist && c.idle > REST;
+  }
   humanThink(p, c, dt) {
     const d = c.dev, b = this.ball, T = p.team;
     this.humanMove(p, c, dt, false);
@@ -2731,7 +2738,7 @@ class Match {
       for (const p of this.players) {
         if (p.off) { this.walkOff(p); continue; }
         if (p.gk && !p.ctrl) this.keeperThink(p, dt);
-        else if (p.ctrl) this.humanThink(p, p.ctrl, dt);
+        else if (p.ctrl) { if (this.resting(p, p.ctrl, dt)) this.aiThink(p, dt); else this.humanThink(p, p.ctrl, dt); }
         else this.aiThink(p, dt);
       }
     } else if (ph === 'set') {
@@ -2871,6 +2878,7 @@ class Match {
       const behind = ((p.x - o.x) * Math.cos(o.face) + (p.y - o.y) * Math.sin(o.face)) < -0.15;
       let ch = 0.6 + (p.defS - o.ctrlS) * 0.6 + (o.sprinting ? 0.12 : 0) + (p.ctrl ? 0.05 : DIFF.aggr[p.team.level] * 0.05);
       if (behind) ch *= 0.45;
+      if (o.ctrl && !p.ctrl) ch *= DIFF.rob[p.team.level];
       p.state = 'run'; p.st = 0;
       if (Math.random() < ch) {
         o.noTouch = 0.35; b.owner = null; p.pts += 0.5;
@@ -3009,6 +3017,7 @@ class Match {
           const o = b.owner; p.tackleCD = 0.5;
           const behind = ((p.x - o.x) * Math.cos(o.face) + (p.y - o.y) * Math.sin(o.face)) < -0.1;
           let ch = 0.4 + (p.defS - o.ctrlS) * 0.6 + (o.sprinting ? 0.15 : 0) - (behind ? 0.25 : 0) + (p.ctrl ? 0 : (DIFF.aggr[p.team.level] - 1) * 0.15);
+          if (o.ctrl && !p.ctrl) ch *= DIFF.rob[p.team.level];
           if (Math.random() < ch) {
             o.noTouch = 0.3; b.owner = null;
             const a = Math.atan2(b.y - p.y, b.x - p.x) + gauss() * 0.4, s = rnd(3, 5.5);

@@ -35,8 +35,9 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 
   // setup: against the CPU at Easy, started from the keyboard
   await pg.click('[data-act=setup]'); await wait(100);
-  await pg.click('[data-k=level] [data-lr="-1"]'); await wait(50);
-  ok(await G(() => window.__puck.UI.setup.level === 0), 'CPU level set to Easy');
+  ok(await G(() => window.__puck.UI.setup.level === 0), 'the first match is on Easy');
+  await pg.click('[data-k=level] [data-lr="1"]'); await wait(50); ok(await G(() => window.__puck.UI.setup.level === 1), 'CPU level set to Medium');
+  await pg.click('[data-k=level] [data-lr="-1"]'); await wait(50); ok(await G(() => window.__puck.UI.setup.level === 0), 'and back to Easy');
   await shot('03_setup');
   const nItems = await G(() => window.__puck.UI.items().length);
   for (let i = 0; i < nItems - 1; i++) { await pg.keyboard.press('ArrowDown'); await wait(110); }

@@ -1,0 +1,13 @@
+// frisbee/tests/person.js: somebody new, somebody regular and an expert, as numbers, and how they play with the stick and the two buttons
+// Used by logic.js here (many quick matches) and by shared/tests/play.js (real keys on the real page). V: the constants of sim.js
+// a person-like bot: looks every so often, steers in eight directions, throws at someone who looks open
+module.exports = V => {
+const { STEP } = V;
+const bot = (o, seed, who = 0) => { let s = seed, wait = 0, hold = 0; const r = () => (s = s * 16807 % 2147483647) / 2147483647, steer = (I, x, y) => { if (Math.hypot(x, y) < 0.3) { I.x = I.y = 0; return; } const a = Math.round(Math.atan2(y, x) / (Math.PI / 4)) * Math.PI / 4; I.x = Math.cos(a); I.y = Math.sin(a); }; return M => {
+  const c = M.ctl[who], I = c.in, P = c.cur, D = M.disc, d = c.team ? -1 : 1; if (M.phase !== 'live') { I.a = I.b = false; I.x = I.y = 0; return; } if (hold > 0) { hold -= STEP; if (hold <= 0) { I.a = false; I.ar = true; } return; } wait -= STEP; if (wait > 0) return; wait = o.look * (0.7 + r() * 0.6);
+  if (D.own === P) { let b = null, bs = -9; for (let i = 0; i < 5; i++) { const Q = M.T(c.team, i); if (Q === P) continue; const fl = Math.min(4, M.open(P, Q, 0)), hi = r() < o.float ? Math.min(4, M.open(P, Q, 1)) - 0.2 : 0, op = Math.max(fl, hi) + (r() - 0.5) * o.miss, s = op + (Q.x - P.x) * d * 0.09; if (s > bs) { bs = s; b = Q; b.op = op; b.hi = hi > fl; } } if (!b) return; steer(I, b.x - P.x, b.y - P.y); if (b.op > o.read - Math.max(0, M.stall - 4) * 0.5 || M.stall > 6) { const k = b.op < o.read ? r() : 0; if (k > 0.5) { I.bp = I.br = true; } else { I.a = I.ap = true; hold = b.hi ? 0.35 : 0.08; } } return; }
+  const A = D.air; if (A && !M.pulling) { if (A.to === P) { I.x = I.y = 0; if (A.T - A.t < 0.25 && Math.hypot(P.x - A.x1, P.y - A.y1) > 1.2 && r() < o.dive) I.ap = true; } else { steer(I, A.x1 - P.x, A.y1 - P.y); if (c.team !== M.off && Math.hypot(P.x - D.x, P.y - D.y) < 2.2 && r() < o.dive) I.bp = true; } return; }
+  if (c.team === M.off || r() < o.trust) { I.x = I.y = 0; if (c.team === M.off || !D.own || Math.hypot(P.x - D.x, P.y - D.y) < 11) return; } const Q = M.mark && M.mark[P.i]; if (D.own && Math.hypot(P.x - D.x, P.y - D.y) > 11 && r() < 0.3) { I.ap = true; return; } if (Q) steer(I, Q.x + Q.vx * 0.25 - d * 1 - P.x, Q.y + Q.vy * 0.25 - P.y); }; };
+const KINDS = { newcomer: { look: 0.42, miss: 2.6, read: 1.5, trust: 0.5, float: 0.3, dive: 0.15 }, regular: { look: 0.28, miss: 1.5, read: 1.9, trust: 0.6, float: 0.6, dive: 0.35 }, expert: { look: 0.17, miss: 0.8, read: 2.2, trust: 0.7, float: 0.85, dive: 0.5 } };
+return { bot, KINDS };
+};

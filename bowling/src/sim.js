@@ -256,7 +256,7 @@ function isSplit(standing) {
 
 // ---------- CPU bowler
 const CPU_LEVELS = [
-  { name: 'Easy', aim: 0.011, pow: 0.16, spin: 0.25, hook: 0.25 },
+  { name: 'Easy', aim: 0.0145, pow: 0.2, spin: 0.25, hook: 0.25 },
   { name: 'Medium', aim: 0.0055, pow: 0.09, spin: 0.14, hook: 0.55 },
   { name: 'Hard', aim: 0.0009, pow: 0.018, spin: 0.025, hook: 0.8 },
 ];

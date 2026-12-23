@@ -34,7 +34,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 
   // setup: second track, two laps, Easy rivals
   await pg.click('[data-act=setup]'); await wait(100);
-  await pg.click('[data-k=track] [data-lr="1"]'); await pg.click('[data-k=laps] [data-lr="-1"]'); await pg.click('[data-k=level] [data-lr="-1"]'); await wait(100);
+  await pg.click('[data-k=track] [data-lr="1"]'); await pg.click('[data-k=laps] [data-lr="-1"]'); await wait(100);   // the first race is on Easy
   const su = await pg.evaluate(() => JSON.stringify(window.__race.UI.setup));
   ok(su === '{"track":1,"laps":0,"level":0}', 'setup after the clicks: ' + su);
   ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('racing.setup')).track === 1), 'the setup is saved');

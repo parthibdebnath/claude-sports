@@ -20,7 +20,7 @@ const side = t => t ? 1 : -1;
 // block: chance it jumps to block a spike it sees coming. smart: how well it picks spike spots and serve power. pace: how hard it spikes (m/s):
 // at 15 a ball lands 0.35 s after the hit, faster than a person can react and run, so pace is what makes a level fair to defend
 const LEVELS = [
-  { name: 'Easy', react: 0.32, err: 2.6, dig: 0.2, block: 0.25, smart: 0.2, speed: 0.75, pace: 8 },
+  { name: 'Easy', react: 0.36, err: 2.9, dig: 0.17, block: 0.15, smart: 0.12, speed: 0.72, pace: 7 },
   { name: 'Medium', react: 0.22, err: 1.7, dig: 0.3, block: 0.4, smart: 0.4, speed: 0.84, pace: 9.5 },
   { name: 'Hard', react: 0.14, err: 1.45, dig: 0.37, block: 0.5, smart: 0.7, speed: 0.9, pace: 11 },
 ];

@@ -74,18 +74,9 @@ if (on('cpu')) {
     ok(!bad.size && tr > 3 && tr < 25 && S.a / S.r < 0.25 && S.w / N > 0.3 && S.w / N < 0.7, `${V.LEVELS[L].name}: ${tr.toFixed(1)} touches a rally, kills ${p(S.k)}, aces ${p(S.a)}, blocks ${p(S.b)}, errors ${p(S.e)}, a set to 11 in ${(S.m / N / 60).toFixed(1)} min, left wins ${(S.w / N * 100).toFixed(0)}% ${[...bad]}`); }
   for (const [x, y] of [[1, 0], [2, 1]]) { let w = 0; for (let k = 0; k < N * 2; k++) w += play({ humans: [], levels: k & 1 ? [y, x] : [x, y], len: 0, seed: 5000 + k }).winner === (k & 1); ok(w / N / 2 > 0.55, `${V.LEVELS[x].name} beats ${V.LEVELS[y].name} ${(w / N / 2 * 100).toFixed(0)}%`); }
 }
-// ---------- a person-like bot: it sees the ball late, runs with the keys, and presses with a timing error
-const bot = (o, seed) => { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; let next = 0, tx = -5, go = 0, id = -1, off = 0, hold = -1; return M => {
-  const c = M.ctl[0], P = c.cur, I = c.in, b = M.ball; I.mx = 0;
-  if (M.phase === 'serve') { if (M.sv === P) { if (hold < 0 && M.pt > 0.6) { hold = 0; I.ap = I.a = true; go = 0.2 + r() * o.power; } else if (hold >= 0) { hold += STEP; if (hold > go * 0.9) { I.a = false; I.ar = true; hold = -1; } } } return; }
-  if (M.phase !== 'rally') return; const mine = M.plan[0] && M.plan[0].p === P;
-  if (M.rallyTouches !== id) { id = M.rallyTouches; next = o.react * (0.7 + r() * 0.6); off = (r() - 0.5) * 2 * o.miss; go = (r() - 0.5) * 2 * o.timing; }
-  next -= STEP; if (next > 0) { I.mx = Math.abs(tx - P.x) > 0.25 ? Math.sign(tx - P.x) : 0; return; }
-  const n = M.lastTeam === 0 ? M.touches + 1 : 1, at = n === 3 ? V.SPIKE_Y : 1.4; let t = V.tDown(b, at); if (t === Infinity) t = V.tDown(b, 0.5); tx = mine && t < Infinity ? clampx(b.x + b.vx * t - 0.2) + off : -4.5; I.mx = Math.abs(tx - P.x) > 0.25 ? Math.sign(tx - P.x) : 0;
-  const lead = n === 3 ? 0.5 : 0.15; if (mine && t < lead + go && !P.pressed) { I.ap = true; P.pressed = true; } if (!mine || t > 1) P.pressed = false; } };
-const clampx = x => Math.max(-10, Math.min(-0.4, x));
+const { bot, KINDS } = require('./person.js')(V);
 if (on('people')) {
-  const T = { newcomer: { react: 0.4, miss: 0.7, timing: 0.22, power: 0.3 }, regular: { react: 0.27, miss: 0.4, timing: 0.13, power: 0.5 }, expert: { react: 0.18, miss: 0.2, timing: 0.06, power: 0.65 } }, W = {};
+  const T = KINDS, W = {};
   for (const k in T) { W[k] = []; for (let L = 0; L < 3; L++) { let w = 0; const bad = new Set(); for (let i = 0; i < N; i++) { const M = play({ humans: [[0, -1]], level: L, len: 0, seed: 9000 + i }, bot(T[k], 77 + i * 31)); if (M.bad) bad.add(M.bad); w += M.winner === 0; } W[k].push(Math.round(w / N * 100)); if (bad.size) ok(false, `${k} against ${V.LEVELS[L].name}: ${[...bad]}`); } console.log(`     a ${k} wins ${W[k].join('%, ')}% against Easy, Medium, Hard`); }
   ok(W.newcomer[0] >= 45, 'a newcomer holds their own against Easy'); ok(W.regular[1] >= 35 && W.regular[1] <= 75, 'a regular has an even fight with Medium'); ok(W.expert[2] >= 30 && W.expert[2] <= 75, 'Hard is hard for an expert and can be beaten'); ok(W.regular[0] >= W.regular[1] && W.regular[1] >= W.regular[2], 'the levels rank in order for the same person');
 }

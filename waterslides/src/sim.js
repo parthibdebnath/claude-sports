@@ -8,7 +8,7 @@ const SLIDES = [
   { name: 'Skyline', parts: [[40, 0, 1.2], [28, 0, 1.7, 'j'], [40, 0, 1], [60, 0.03, 1], [30, 0, 1.3], [60, -0.032, 1.1], [26, 0, 1.9, 'j'], [40, 0, 1], [35, 0.036, 1.1], [35, -0.036, 1.1], [35, 0.036, 1.1], [55, 0, 1.3, 't'], [26, 0, 1.9, 'j'], [40, 0, 1], [70, -0.034, 1.1], [45, 0.03, 1.2], [70, 0, 1.4]] },
 ];
 // err: radians of error in the line it wants, slow: seconds it looks ahead less, use: how readily it boosts, miss: how often it does not see a duck
-const LEVELS = [{ name: 'Easy', err: 0.5, gain: 5, use: 0.25, miss: 0.6, start: 0.1, shove: 0.1 }, { name: 'Medium', err: 0.3, gain: 8, use: 0.7, miss: 0.25, start: 0.45, shove: 0.4 }, { name: 'Hard', err: 0.12, gain: 11, use: 1, miss: 0.06, start: 0.85, shove: 0.8 }];
+const LEVELS = [{ name: 'Easy', err: 0.66, gain: 4.2, use: 0.12, miss: 0.72, start: 0.05, shove: 0.05 }, { name: 'Medium', err: 0.3, gain: 8, use: 0.7, miss: 0.25, start: 0.45, shove: 0.4 }, { name: 'Hard', err: 0.12, gain: 11, use: 1, miss: 0.06, start: 0.85, shove: 0.8 }];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const blank = () => ({ x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false });
 // a slide, sampled every metre: turn, slope, half opening (RIM, or pi in a tunnel), the current's angle, and the things on it

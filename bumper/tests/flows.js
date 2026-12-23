@@ -37,7 +37,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 
   // setup: Easy, best of 3, started from the keyboard
   await pg.click('[data-act=setup]'); await wait(100);
-  await pg.click('[data-k=level] [data-lr="-1"]'); await wait(50);
+  ok(await G(() => window.__bump.UI.setup.level === 0), 'the first match is on Easy'); await pg.click('[data-k=level] [data-lr="1"]'); await pg.click('[data-k=level] [data-lr="-1"]'); await wait(50);
   ok(await G(() => window.__bump.UI.setup.level === 0 && JSON.parse(localStorage.getItem('bumper.setup')).level === 0), 'CPU level set to Easy and saved');
   await shot('03_setup');
   for (let i = 0; i < 3; i++) { await pg.keyboard.press('ArrowDown'); await wait(110); }

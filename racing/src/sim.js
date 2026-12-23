@@ -10,7 +10,7 @@ const CAR = { wb: 2.6, len: 4.4, wid: 2.0, r: 1.05, off: 1.0, vmax: 62, acc: 26,
 // road, kerb, run-off: grip multiplier, engine power, extra linear drag
 const SURF = [{ grip: 1.45, pow: 1, drag: 0 }, { grip: 1.3, pow: 1, drag: 0.05 }, { grip: 0.62, pow: 0.55, drag: 0.55 }];
 // CPU levels: spd scales the speed the driver asks for, err is the standard deviation of its sideways wobble in metres
-const LEVELS = [{ name: 'Easy', spd: 0.80, err: 1.6 }, { name: 'Medium', spd: 0.91, err: 0.9 }, { name: 'Hard', spd: 0.985, err: 0.3 }];
+const LEVELS = [{ name: 'Easy', spd: 0.80, err: 1.6 }, { name: 'Medium', spd: 0.885, err: 0.9 }, { name: 'Hard', spd: 0.95, err: 0.3 }];
 const NAMES = ['Nova', 'Vega', 'Rook', 'Dash', 'Kestrel', 'Mako'];   // CPU drivers. People are "You", "Player 1" and "Player 2", or their online names
 const COLORS = ['#ff4f5e', '#3fb6ff', '#ffd23f', '#6ee37a', '#ff8a3d', '#c58bff'];
 

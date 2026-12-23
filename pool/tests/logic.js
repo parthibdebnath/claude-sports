@@ -29,12 +29,9 @@ if (on('cpu')) {
   for (const [x, y] of [[1, 0], [2, 1]]) { let w = 0; for (let k = 0; k < N * 2; k++) w += play({ people: 0, levels: k & 1 ? [y, x] : [x, y], seed: 700 + k }).winner === (k & 1); ok(w / N / 2 > 0.6, `${V.LEVELS[x].name} beats ${V.LEVELS[y].name} ${(w / N / 2 * 100).toFixed(0)}%`); }
   { const M = new V.Match({ people: 0, level: 2, seed: 4 }); let worst = 0; for (let i = 0; i < 120 * 90; i++) { const t = process.hrtime.bigint(); M.tick(); M.ev.length = 0; worst = Math.max(worst, Number(process.hrtime.bigint() - t) / 1e6); } ok(worst < 60, `the longest single step while a Hard thinks: ${worst.toFixed(1)} ms`); }
 }
-// a person-like bot: picks an easy-looking shot, aims it by eye with an error, and lets go near the power it wants
-const bot = (o, seed) => { let s = seed, aim = null, target = 0; const r = () => (s = s * 16807 % 2147483647) / 2147483647, ga = () => (r() + r() + r() + r() - 2) * 1.73; return M => {
-  if (!M.human() || !M.ctl.length) return; const I = M.ctl[0].in; if (M.phase === 'place') { I.ap = true; aim = null; return; } if (M.phase !== 'aim') { I.a = false; aim = null; return; } if (M.pt < 0.2) return;
-  if (!aim) { const c = M.shots(M.T, M.turn).slice(0, 4), q = c[Math.min(c.length - 1, r() < o.pick ? 0 : 1)]; aim = M.first ? { a: 0, p: 0.95 } : q ? { a: q.a + ga() * o.aim, p: Math.min(0.95, M.need(q) * (1.15 + ga() * o.pow)) } : { a: M.a + ga() * 0.02, p: 0.45 }; M.a = aim.a; I.a = I.ap = true; return; } if (M.pow >= aim.p || M.charge > 1.1) I.a = false; }; };
+const { bot, KINDS } = require('./person.js')(V);
 if (on('people')) {
-  const T = { newcomer: { aim: 0.019, pow: 0.2, pick: 0.6 }, regular: { aim: 0.0085, pow: 0.12, pick: 0.8 }, expert: { aim: 0.0035, pow: 0.07, pick: 0.95 } }, W = {}, bad = new Set();
+  const T = KINDS, W = {}, bad = new Set();
   // a win rate needs a good many frames before a band means anything: 16 were too few for the even game
   const who = process.argv[4]; for (const k in T) { if (who && who !== k) continue; W[k] = []; for (let l = 0; l < 3; l++) { let w = 0; const n = k === 'regular' && l === 1 ? N * 4 : N; for (let i = 0; i < n; i++) { const M = play({ people: 1, level: l, nine: i % 4 === 3, seed: 300 + i }, bot(T[k], 11 + i * 71)); if (M.bad) bad.add(M.bad); w += M.winner === 0; } W[k].push(Math.round(w / n * 100)); } console.log(`     a ${k} wins ${W[k].join('%, ')}% against Easy, Medium, Hard`); }
   for (let i = 0; i < 4; i++) { const M = play({ people: 2, seed: 40 + i, nine: i & 1 }, bot(T.regular, 5 + i)); if (M.bad) bad.add('two people: ' + M.bad); } ok(!bad.size, 'no frame breaks with people in it ' + [...bad]);

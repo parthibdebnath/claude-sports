@@ -71,7 +71,7 @@ const Game = {
 const UI = {
   screen: 'title', paused: false, el: null, sel: 0,
   setup: (() => {
-    const s = Object.assign({ humans: 1, level: 1, rounds: 0 }, load('setup', {}));
+    const s = Object.assign({ humans: 1, level: 0, rounds: 0 }, load('setup', {}));
     s.humans = clamp(s.humans | 0, 1, 2); s.level = clamp(s.level | 0, 0, LEVELS.length - 1); s.rounds = clamp(s.rounds | 0, 0, ROUND_OPTS.length - 1); return s;
   })(),
   init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },

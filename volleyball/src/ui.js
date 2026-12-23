@@ -90,7 +90,7 @@ const Game = {
 const UI = {
   screen: 'title', paused: false, el: null, sel: 0,
   setup: (() => {
-    const s = Object.assign({ mode: 0, level: 1, len: 1 }, load('setup', {}));
+    const s = Object.assign({ mode: 0, level: 0, len: 1 }, load('setup', {}));
     s.mode = clamp(s.mode | 0, 0, MODES.length - 1); s.level = clamp(s.level | 0, 0, LEVELS.length - 1); s.len = clamp(s.len | 0, 0, LENGTHS.length - 1); return s;
   })(),
   init() { this.el = document.getElementById('menu'); this.el.addEventListener('click', e => this.click(e)); this.show('title'); },

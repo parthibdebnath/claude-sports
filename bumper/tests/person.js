@@ -1,0 +1,4 @@
+// bumper/tests/person.js: somebody new, somebody regular and an expert, as numbers, and how they play. Used by shared/tests/play.js, which turns what they
+// want into real keys (or a real mouse) with a delay. V: the constants of sim.js
+const KINDS = { newcomer: { react: 0.5, err: 0.3, edge: 1.5, boost: 0.2, spd: 1 }, regular: { react: 0.32, err: 0.15, edge: 2.5, boost: 0.5, spd: 1 }, expert: { react: 0.2, err: 0.08, edge: 3.2, boost: 0.65, spd: 1 } };
+module.exports = V => ({ KINDS, bot: o => { const f = M => { const c = M.cars.find(c => c.human), was = { ...c.in }, l = M.level, L = V.LEVELS; if (M.phase !== 'play' || !c.alive) return null; L[9] = o; M.level = 9; let b = false; for (let k = 0; k < 2; k++) { M.drive(c); b = b || c.in.b; } M.level = l; const I = { x: c.in.x, y: c.in.y, ap: b }; Object.assign(c.in, was); return I; }; f.view = true; return f; } });

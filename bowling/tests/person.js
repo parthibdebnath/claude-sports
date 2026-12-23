@@ -1,0 +1,8 @@
+// bowling/tests/person.js: somebody new, somebody regular and an expert, as numbers, and how they play. Used by shared/tests/play.js, which turns what they
+// want into real keys with a delay. V: the constants of sim.js
+// aim: radians off the line they want, pow: seconds early or late when letting go of the ball
+const KINDS = { newcomer: { aim: 0.01, pow: 0.12, spin: 0.2 }, regular: { aim: 0.0055, pow: 0.07, spin: 0.1 }, expert: { aim: 0.0025, pow: 0.04, spin: 0.05 } };
+module.exports = V => ({ KINDS, bot: (o, seed) => { let s = seed, S = null, was = '', rest = 0, up = 0; const r = () => (s = s * 16807 % 2147483647) / 2147483647, ga = () => (r() + r() + r() + r() - 2) * 1.73;
+  const f = (G, h) => { const P = G.players[0]; if (G.P !== P || !['pos', 'aim', 'spin', 'power'].includes(G.phase)) { was = ''; up = 0; return null; } const k = 'r' + P.rolls.length; if (k !== was) { was = k; const p = V.cpuPlan(G.lane.standing(), 0, -1); S = { y: p.y0, a: p.ang + ga() * o.aim, s: p.spin + ga() * o.spin, t: 0.85 * Math.acos(1 - 2 * p.power) / Math.PI + ga() * o.pow }; rest = h.now + 0.8; up = 0; }
+    if (up) { if (h.now < up) return { x: 0, y: 0, a: true }; up = 0; rest = h.now + 1; return { x: 0, y: 0 }; } if (h.now < rest) return null; const next = () => { rest = h.now + 0.35; return { x: 0, y: 0, ap: true }; }, to = (d, e) => Math.abs(d) > e ? { x: Math.sign(d), y: 0 } : next();
+    if (G.phase === 'pos') return to(S.y - P.y0, 0.02); if (G.phase === 'aim') return to(S.a - P.ang, 0.0012); if (G.phase === 'spin') return to(S.s - P.spin, 0.04); up = h.now + Math.max(0.15, S.t); return { x: 0, y: 0, a: true }; }; f.view = true; return f; } });

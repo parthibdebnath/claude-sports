@@ -14,7 +14,7 @@ function load(k, d) { try { const v = JSON.parse(localStorage.getItem('rallypoin
 function save(k, v) { try { localStorage.setItem('rallypoint.' + k, JSON.stringify(v)); } catch (e) { } }
 
 // sport: 0 tennis, 1 badminton. cpu: 0-2. tlen/blen: match length index. surf: tennis surface. assist: auto swing
-const SETTINGS = Object.assign({ sound: 1, sport: 0, cpu: 1, tlen: 1, blen: 0, surf: 0, assist: 1 }, load('settings', {}));
+const SETTINGS = Object.assign({ sound: 1, sport: 0, cpu: 0, tlen: 0, blen: 0, surf: 0, assist: 1 }, load('settings', {}));
 const saveSettings = () => save('settings', SETTINGS);
 
 // ---------- keyboard: one shared set of held keys, plus taps latched until the next frame

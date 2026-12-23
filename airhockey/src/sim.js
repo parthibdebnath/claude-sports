@@ -1,21 +1,24 @@
 // sim.js: table, puck and mallet physics, the match rules and the CPU player
 // Units are metres. x runs along the table and y across it. Side 0 defends the end at x = -HL, side 1 the end at x = +HL
 
-const STEP = 1 / 240, SUB = 4, DT = STEP / SUB;   // four substeps keep a 10 m/s puck from passing through a fast mallet
+const STEP = 1 / 240, SUB = 4, DT = STEP / SUB;   // four substeps keep a fast puck from passing through a fast mallet
 const HL = 1.0, HW = 0.52;                        // half length and half width of the playing surface
 const PR = 0.035, MR = 0.05, GW = 0.145, CR = 0.1; // puck and mallet radius, goal mouth half width, corner radius
-const VMAX = 10, FRICTION = 0.18, MREST = 0.8, WREST = 0.88, FR_K = Math.exp(-FRICTION * STEP);
-const M_PTR = 11, M_KEY = 5, M_DASH = 8, DASH_T = 0.18; // mallet speed caps in m/s: pointer, keys, a dash
-const STUCK_V = 1, STUCK_T = 5;   // a puck slower than STUCK_V in one half for STUCK_T seconds goes to the other side
+const VMAX = 4, FRICTION = 0.18, MREST = 0.8, WREST = 0.88, FR_K = Math.exp(-FRICTION * STEP);
+const M_PTR = 11, M_KEY = 3.2, M_TAP = 1.1, RAMP = 0.24, PULL = 1.6, M_DASH = 5, DASH_T = 0.18; // mallet speed caps in m/s: pointer, keys (from M_TAP up to M_KEY in RAMP seconds, so a tap is a small step), a dash
+const STUCK_V = 0.7, STUCK_T = 5;   // a puck slower than STUCK_V in one half for STUCK_T seconds goes to the other side
 const COUNT_T = 3, GOAL_T = 1.6;
 const GOAL_OPTS = [5, 7, 10];
 const HOME_X = HL - 0.16;
 // think: seconds between decisions (its reaction time), speed: mallet cap, err: aim and position error in metres,
+// puck: the fastest the puck goes at this level, in m/s. The table is 2 m long and a person needs about half a second to see, choose and move, so this is what
+// makes a level playable (shared/tests/play.js measures it). VMAX is the same for two people
 // aggr: the chance it attacks a fast puck rather than guards, and the chance of a bank shot
+// brave: above this share of the level's top speed a puck in its half is blocked, not attacked
 const CPU_LEVELS = [
-  { name: 'Easy', think: 0.22, speed: 3.2, err: 0.11, aggr: 0.35 },
-  { name: 'Medium', think: 0.15, speed: 4.7, err: 0.064, aggr: 0.6 },
-  { name: 'Hard', think: 0.13, speed: 5, err: 0.06, aggr: 0.85 },
+  { name: 'Easy', puck: 1.9, think: 0.27, speed: 1.65, err: 0.13, aggr: 0.38, brave: 0.95 },
+  { name: 'Medium', puck: 2.5, think: 0.15, speed: 3, err: 0.065, aggr: 0.65, brave: 0.85 },
+  { name: 'Hard', puck: 3.25, think: 0.12, speed: 3.7, err: 0.05, aggr: 0.88, brave: 0.75 },
 ];
 
 // the y a puck reaches after bouncing between the side rails (no corners)
@@ -50,7 +53,7 @@ class Mallet {
 // one match. o: {cpu: CPU level for side 1, or -1 for a second human, cpu0: CPU level for side 0 (watch mode and tests), or -1, goals: goals to win}
 class Match {
   constructor(o) {
-    this.cpu = o.cpu; this.goals = o.goals;
+    this.cpu = o.cpu; this.goals = o.goals; this.vmax = o.cpu >= 0 ? CPU_LEVELS[o.cpu].puck : VMAX;
     this.m = [new Mallet(0), new Mallet(1)];
     this.p = { x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, on: true };
     this.score = [0, 0]; this.phase = 'count'; this.pt = 0; this.t = 0; this.ev = [];
@@ -115,7 +118,7 @@ class Match {
     if (vn >= 0) return;
     p.vx -= (1 + MREST) * vn * nx; p.vy -= (1 + MREST) * vn * ny;
     let sp = Math.hypot(p.vx, p.vy);
-    if (sp > VMAX) { p.vx *= VMAX / sp; p.vy *= VMAX / sp; sp = VMAX; }
+    const v = this.vmax * Math.tanh(sp / this.vmax); if (sp > 1e-6) { p.vx *= v / sp; p.vy *= v / sp; } sp = v;   // harder is faster, but never past the cap
     if (sp > this.top) this.top = sp;
     if (this.last !== m.side) { if (this.last >= 0) this.rally++; this.last = m.side; if (this.rally > this.bestRally) this.bestRally = this.rally; }
     if (-vn > 2) this.shots[m.side]++;
@@ -175,7 +178,7 @@ class Cpu {
   }
   think(M) {
     // a puck just over the centre line is still in reach of this mallet
-    const p = M.p, L = this.L, sx = this.sx, mine = p.x * sx > -(PR + MR) * 0.6, coming = p.vx * sx > 0.3, fast = Math.hypot(p.vx, p.vy) > 2.5;
+    const p = M.p, L = this.L, sx = this.sx, mine = p.x * sx > -(PR + MR) * 0.6, coming = p.vx * sx > 0.3, fast = Math.hypot(p.vx, p.vy) > M.vmax * L.brave;
     if (!mine) this.mode = coming ? 'guard' : 'home';
     // a fast puck in its half is covered, not chased: running round a fast puck to get behind it carries the mallet towards
     // its own goal just as the puck comes off a rail, which knocks it in. It attacks once the puck is slow or heading away

@@ -12,7 +12,7 @@ if (on('rules')) {
   run(M, 5, m => m.phase === 'turn'); ok(M.turn === 0, 'then the next player'); M.pl[1].lives = 1; M.pl[2].lives = 0; M.turn = 1; run(M, 20, m => m.phase === 'over'); ok(M.winner === 0, 'the last player in wins'); const Q = new Match({ people: 1, players: 4, seed: 2 }); Q.pl[0].lives = 1; run(Q, 30, m => m.phase === 'over'); ok(Q.winner > 0 && Q.place === 4, 'a match against the CPU ends when the person is out');
 }
 if (on('people')) {
-  const KIND = { newcomer: { find: 6.5, know: 0.3, type: 2.4 }, regular: { find: 4.6, know: 0.55, type: 4 }, expert: { find: 3.1, know: 0.95, type: 6.5 } }, W = {}; let long = 0;
+  const { KINDS: KIND } = require('./person.js')(), W = {}; let long = 0;
   for (const k in KIND) { W[k] = [0, 1, 2].map(level => { let w = 0, p = 0, s = 0, words = 0; for (let i = 0; i < N; i++) { const M = new Match({ people: 0, players: 4, level, seed: 70 + i, ai: [KIND[k]] }); run(M, 1500, m => m.phase === 'over'); if (M.phase !== 'over') fails.push('no end'); if (M.winner === 0) w++; s += M.t; p += M.passes; words += M.pl[0].words; } long = Math.max(long, s / N); console.log(`     ${k} in ${LEVELS[level].name}: wins ${(w / N * 100).toFixed(0)}% of four-player games, ${(s / N).toFixed(0)} s, ${(p / N).toFixed(0)} words, ${(words / N).toFixed(1)} of their own`); return w / N * 100; }); }
   ok(W.newcomer[0] >= 25, 'a newcomer has a fair chance with Easy CPUs'); ok(W.regular[1] >= 25 && W.regular[1] < 75, 'a regular in the Medium'); ok(W.expert[2] >= 22 && W.expert[2] < 78, 'an expert among Pros'); ok(W.regular[0] > W.regular[2] && W.expert[0] >= W.expert[2], 'and the levels are in order'); ok(long < 420, 'no game drags on');
 }
