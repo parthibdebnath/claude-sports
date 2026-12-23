@@ -1060,7 +1060,7 @@ Commands:
 - Car Football: `node shared/tests/perf.js carfootball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
 - Pinball: `node shared/tests/perf.js pinball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
 - Word Bomb: `node shared/tests/perf.js wordbomb --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 16 --max-kb 370`
-- The island: `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 290`
+- The island: `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 310`
 - Wiki Race: `node shared/tests/perf.js wikirace --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
 - Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 160` (p95 is the shrinking phase, when the ground is drawn in full each frame)
 
@@ -1092,13 +1092,14 @@ The resort as a place. `site/index.html` opens with a panel, "Enter the resort",
 **Traps.**
 
 - The menus' class is the screen's name, so the map's own box is `.isle`, not `.map`.
-- The fountain (`src/fountain.js`) is worked out from the clock alone. Every jet is a throw from a spout into water at one gravity, which `tests/logic.js` checks.
+- The fountain (`src/fountain.js`) is worked out from the clock alone. Every jet is a throw from a spout into water at one gravity, which `tests/logic.js` checks. The still body of the water is baked into the basin's picture (`Fountain.body`), and only drops, rings and spray are drawn each frame, in three paths. Drawn stroke by stroke it cost 13 ms on the slowed phone, enough for `pace()` to lower the resolution and repaint every ground tile, a freeze of half a second. When measuring drawing, read a pixel back, or only the script is counted.
+- The hub paints its island panel with the island's own `map`, `paint`, `places`, `fountain` and `scene` files (`ISLE` in `resort/build.js`). If one of these starts to need another file, add it there too.
 - A guest leaving a building is set down outside its walls (`pushOut`), or they stand in the door frame for a moment.
 - A gamepad button still down when a screen changes must not count as a new press (`UI.show` marks it as held).
 - A picture's box has to hold all of it, or it is cut off with a straight edge (tree tops, flags).
 - Things north of a south-side gate hide the walker. `one()` fades them, and `gate` marks the arches.
 
-**Cost.** `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 290` sprints between far doors on the slowed phone. An untouched island keeps full rate for 25 seconds, then drops to the idle rate. Menus and the map stand still.
+**Cost.** `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 310` sprints between far doors on the slowed phone. An untouched island keeps full rate for 25 seconds, then drops to the idle rate. Menus and the map stand still.
 
 ## The resort hub
 

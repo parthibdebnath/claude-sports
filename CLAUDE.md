@@ -328,7 +328,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### The island (world)
 
-- Build order: shared core, art, figure, then map → sim → base → paint → places → scene → fountain → render → ui. `map.js` (data and maths) and `sim.js` (walking, guests, dog, balls) have no DOM.
+- Build order: shared core, art, figure, then map → sim → base → paint → places → fountain → scene → render → ui. `map.js` (data and maths) and `sim.js` (walking, guests, dog, balls) have no DOM.
 - Metres, `y` runs south. On the screen `x·K`, `y·K·TY − z·K·TZ` (`TY` .66, `TZ` .8).
 - Ground is painted into tiles and each building, tree and guest pose into one picture, at most one new one a frame just ahead of the walker (`ahead` in `render.js`). A frame only copies pictures. Put anything still into `ground` or a sprite, never into the frame.
 - `resort/build.js` also puts map, paint, places and scene into the hub, wrapped in `Isle`, to paint its top panel. Those four files must therefore not use `base.js`, `sim.js` or the DOM outside functions.
