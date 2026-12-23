@@ -9,7 +9,7 @@ const GAME = {
   // act (a): hold for power and let go, put the ball down. alt (b): spin, or call off a shot
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You against the CPU', humans: [0], people: 1, names: ['You', 'CPU'] }, { name: '2 players', sub: 'Take turns on the same controls', humans: [0], people: 2, names: ['P1', 'P2'] }],
-  rows: [{ k: 'nine', name: 'Game', opts: ['8-ball', '9-ball'], def: 0 }, { k: 'level', name: 'CPU', opts: ['Rookie', 'League', 'Pro'], def: 0 }, { k: 'len', name: 'Length', opts: ['One frame', 'First to 2', 'First to 3'], def: 0 }],
+  rows: [{ k: 'nine', name: 'Game', opts: ['8-ball', '9-ball'], def: 0 }, { k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['One frame', 'First to 2', 'First to 3'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'assist', name: 'Long aim line' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     `<b>A shot.</b> Aim with the mouse, a finger or the arrow keys. Hold ${lab('act')} (or the mouse button) to build power and let go to shoot. ${soloLab('alt', 'KeyK')} while holding calls it off.`,

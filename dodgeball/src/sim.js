@@ -3,7 +3,7 @@
 const STEP = 1 / 120, HL = 7.4, HW = 3.8, SIDE = 4, BALLS = 4, BR = 0.17, G = 9.8, LATE = 60;
 const RUN = 4.7, ACC = 26, BODY = 0.36, TALL = 1.72, LOW = 0.72, WIND = 0.65, DODGE = { t: 0.42, v: 6.4, cool: 0.45 }, CATCH = { t: 0.36, rest: 0.26 }, HOLD = 6;
 // react s. dodge, catch: chance to try. err: aim (metres at 8 m). wait: seconds with the ball before winding up. pace: running. lead: how well it aims ahead
-const LEVELS = [{ name: 'Rookie', react: 0.35, dodge: 0.52, catch: 0.1, err: 1.12, wait: 2.4, pace: 0.86, lead: 0.3 }, { name: 'League', react: 0.25, dodge: 0.66, catch: 0.16, err: 0.84, wait: 1.75, pace: 0.95, lead: 0.65 }, { name: 'Pro', react: 0.21, dodge: 0.71, catch: 0.19, err: 0.7, wait: 1.45, pace: 1, lead: 0.9 }];
+const LEVELS = [{ name: 'Easy', react: 0.35, dodge: 0.52, catch: 0.1, err: 1.12, wait: 2.4, pace: 0.86, lead: 0.3 }, { name: 'Medium', react: 0.25, dodge: 0.66, catch: 0.16, err: 0.84, wait: 1.75, pace: 0.95, lead: 0.65 }, { name: 'Hard', react: 0.21, dodge: 0.71, catch: 0.19, err: 0.7, wait: 1.45, pace: 1, lead: 0.9 }];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const blank = () => ({ x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false }), dist = (A, B) => Math.hypot(A.x - B.x, A.y - B.y);
 class Player {

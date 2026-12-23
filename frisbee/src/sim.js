@@ -11,9 +11,9 @@ const dirOf = t => t ? -1 : 1;
 // speed: share of top speed. react: how late a marker follows a cut. think: seconds between looks. block: chance to get a hand to a disc in reach
 // err: throw scatter. read: how much room a thrower wants before throwing. dive: how keen a defender is to lay out
 const LEVELS = [
-  { name: 'Rookie', rk: 0, speed: 0.87, react: 0.55, think: 0.6, block: 0.26, err: 1.5, read: 1.7, dive: 0.06 },
-  { name: 'League', rk: 1, speed: 0.91, react: 0.48, think: 0.5, block: 0.3, err: 1.1, read: 1.9, dive: 0.12 },
-  { name: 'Pro', rk: 2, speed: 0.935, react: 0.42, think: 0.4, block: 0.35, err: 0.85, read: 2.1, dive: 0.16 },
+  { name: 'Easy', rk: 0, speed: 0.87, react: 0.55, think: 0.6, block: 0.26, err: 1.5, read: 1.7, dive: 0.06 },
+  { name: 'Medium', rk: 1, speed: 0.91, react: 0.48, think: 0.5, block: 0.3, err: 1.1, read: 1.9, dive: 0.12 },
+  { name: 'Hard', rk: 2, speed: 0.935, react: 0.42, think: 0.4, block: 0.35, err: 0.85, read: 2.1, dive: 0.16 },
   { name: 'Team', rk: 1, speed: 0.97, react: 0.34, think: 0.34, block: 0.42, err: 0.9, read: 2, dive: 0.18 },   // a person's team-mates
 ];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

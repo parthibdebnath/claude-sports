@@ -8,7 +8,7 @@ const GAME = {
   tag: 'Buggies, a giant ball, two goals.',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You and a CPU team-mate against the CPU', humans: [0], names: ['You', 'CPU'] }, { name: '2 players, one team', sub: 'Two people against the CPU', humans: [0, 0], names: ['P1 & P2', 'CPU'] }, { name: '2 players, head to head', sub: 'Two people against each other', humans: [0, 1], names: ['P1', 'P2'] }],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Rookie', 'League', 'Pro'], def: 0 }, { k: 'size', name: 'Cars', opts: ['2 against 2', '1 against 1', '3 against 3'], def: 0 }, { k: 'len', name: 'Length', opts: ['1 minute', '2 minutes', '3 minutes'], def: 1 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'size', name: 'Cars', opts: ['2 against 2', '1 against 1', '3 against 3'], def: 0 }, { k: 'len', name: 'Length', opts: ['1 minute', '2 minutes', '3 minutes'], def: 1 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     '<b>Drive.</b> Point where you want to go and the buggy turns that way. At speed it slides, so turn early.',

@@ -30,7 +30,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(await pg.evaluate(() => /Hold Space/.test(document.querySelector('.help').textContent)), 'help names the keyboard keys');
   await pg.keyboard.press('Escape'); await wait(100);
 
-  // setup: one human and one Rookie CPU
+  // setup: one human and one Easy CPU
   await pg.click('[data-act=setup]'); await wait(100);
   await pg.click('[data-k=slot1] [data-lr="-1"]'); await wait(50);
   const slots = await pg.evaluate(() => window.__bowl.UI.slots.join());

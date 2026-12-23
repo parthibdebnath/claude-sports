@@ -8,6 +8,17 @@ function load() {
   throw new Error('Playwright not found. Install it outside package.json, see CLAUDE.md');
 }
 const pw = load();
+// every page a test opens has been told the rules of every game already, so that a match starts at once, unless FIRST=1 is set or the
+// browser is opened with chromium.launch({ first: true }): shared/tests/coach.js looks at the first-play card itself
+const chromium = {
+  async launch(o = {}) {
+    const { first, ...rest } = o, b = await pw.chromium.launch(rest); if (first || process.env.FIRST) return b;
+    const all = JSON.stringify(Object.fromEntries(Object.keys(require('../lessons')).map(k => [k, 1]))), make = b.newContext.bind(b);
+    b.newContext = async q => { const c = await make(q); await c.addInitScript(v => { try { const put = () => { if (!localStorage.getItem('resort.coach')) localStorage.setItem('resort.coach', v); }, clear = Storage.prototype.clear; put(); Storage.prototype.clear = function () { clear.call(this); put(); }; } catch (e) { } }, all); return c; };
+    b.newPage = async q => { const c = await b.newContext(q), p = await c.newPage(), close = p.close.bind(p); p.close = async () => { await close(); await c.close(); }; return p; };
+    return b;
+  },
+};
 // a file:// URL for a built page, or GAME_URL when set (to test a deployed copy)
 function url(file, query = '') {
   if (process.env.GAME_URL) return process.env.GAME_URL + query;
@@ -27,4 +38,4 @@ async function until(page, fn, arg, ms = 15000, what = 'condition') {
   while (Date.now() - t0 < ms) { if (await page.evaluate(fn, arg)) return true; await wait(50); }
   throw new Error('timed out waiting for ' + what);
 }
-module.exports = { ...pw, url, checker, wait, until };
+module.exports = { ...pw, chromium, url, checker, wait, until };

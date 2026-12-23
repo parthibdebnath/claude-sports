@@ -6,7 +6,7 @@ const GAME = {
   name: 'Table Tennis', hook: '__table', act: 'Swing', alt: 'Chop', tag: 'Quick hands, heavy spin and a crowd right behind the barriers.', watchSub: 'Two CPU players',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You against the CPU', humans: [0], names: ['You', 'CPU'] }, { name: '2 players', sub: 'Against each other', humans: [0, 1], names: ['P1', 'P2'] }],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Rookie', 'League', 'Pro'], def: 0 }, { k: 'len', name: 'Length', opts: ['One game to 11', 'Best of 3', 'Best of 5'], def: 0 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['One game to 11', 'Best of 3', 'Best of 5'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'ring', name: 'Timing ring' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     `<b>Timing.</b> Move behind the ball and press ${lab('act')} just before it reaches you: when the ring closes on the ball. A clean hit is low and fast. An early or late one floats up, sprays wide or finds the net.`,

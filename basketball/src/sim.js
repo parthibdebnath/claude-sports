@@ -9,9 +9,9 @@ const dirOf = t => t ? -1 : 1, hoopX = t => dirOf(t) * HX;     // the hoop team 
 // speed: share of top speed. react: seconds before a shot is contested. think: between looks. aim: how well shots are timed (0..1)
 // steal: tries per second when close. block: chance to jump with a shot. gap: how far off they guard
 const LEVELS = [
-  { name: 'Rookie', rk: 0, speed: 0.84, react: 0.4, think: 0.6, aim: 0.5, steal: 0.08, block: 0.2, gap: 1.9 },
-  { name: 'League', rk: 1, speed: 0.91, react: 0.27, think: 0.42, aim: 0.66, steal: 0.2, block: 0.4, gap: 1.5 },
-  { name: 'Pro', rk: 2, speed: 0.97, react: 0.18, think: 0.28, aim: 0.88, steal: 0.32, block: 0.58, gap: 1.2 },
+  { name: 'Easy', rk: 0, speed: 0.84, react: 0.4, think: 0.6, aim: 0.5, steal: 0.08, block: 0.2, gap: 1.9 },
+  { name: 'Medium', rk: 1, speed: 0.91, react: 0.27, think: 0.42, aim: 0.66, steal: 0.2, block: 0.4, gap: 1.5 },
+  { name: 'Hard', rk: 2, speed: 0.97, react: 0.18, think: 0.28, aim: 0.88, steal: 0.32, block: 0.58, gap: 1.2 },
   { name: 'Team', rk: 1, speed: 0.95, react: 0.22, think: 0.36, aim: 0.76, steal: 0.25, block: 0.5, gap: 1.3 },   // a person's team-mates
 ];
 const SPOTS = [[1.2, -5.6], [1.2, 5.6], [6.6, -3.8], [6.6, 3.8], [7.6, 0], [2.4, -2.6], [2.4, 2.6]];   // places to wait: metres back from the hoop, across

@@ -8,7 +8,7 @@ const GAME = {
   tag: 'Two courses, two skiers, one finish line.', watchSub: 'Two CPU skiers race',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You against the CPU', humans: [0], names: ['You', 'CPU'] }, { name: '2 players', sub: 'Side by side', humans: [0, 1], names: ['P1', 'P2'] }],
-  rows: [{ k: 'event', name: 'Event', opts: ['Slalom', 'Giant slalom'], def: 0 }, { k: 'level', name: 'CPU', opts: ['Rookie', 'League', 'Pro'], def: 0 }, { k: 'len', name: 'Length', opts: ['1 run', 'First to 2', 'First to 3'], def: 0 }],
+  rows: [{ k: 'event', name: 'Event', opts: ['Slalom', 'Giant slalom'], def: 0 }, { k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['1 run', 'First to 2', 'First to 3'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'guide', name: 'Mark the next gate' }, { k: 'shake', name: 'Screen shake' }],
   best() { const b = load('best', [0, 0]), f = v => v ? v.toFixed(2) + ' s' : 'none yet'; const s = load('stats', { played: 0, won: 0 }); return `${s.played ? `Won against the CPU: ${s.won} of ${s.played}. ` : ''}Your best on this device: slalom ${f(b[0])}, giant slalom ${f(b[1])}`; },
   tips: () => [

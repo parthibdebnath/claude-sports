@@ -6,7 +6,9 @@ const COLORS = ['#ff4f8b', '#3fb6ff'];
 const CPU_NAMES = ['Juniper', 'Orbit', 'Maple'];
 const LEVEL_SUB = ['Gentle rallies, slow to the corners', 'Steady, punishes short balls', 'Quick, sharp angles, comes to the net'];
 const sportId = () => SPORT_IDS[SETTINGS.sport] || 'tennis';
-{ const q = /[?&]sport=(\w+)/.exec(location.search); if (q && SPORT_IDS.includes(q[1])) { SETTINGS.sport = SPORT_IDS.indexOf(q[1]); } }
+// Tennis and Badminton share this code and nothing else: the address says which one the page is, and no menu changes it
+{ const q = /[?&]sport=(\w+)/.exec(location.search), i = q ? SPORT_IDS.indexOf(q[1]) : 0; SETTINGS.sport = Math.max(0, i); const c = window.LOOK && LOOK.by[sportId()].c; if (c) { document.documentElement.style.setProperty('--c1', c[0]); document.documentElement.style.setProperty('--c2', c[1]); } }
+const TAGS = { tennis: 'Centre court. Time your swing, find the lines and take the set.', badminton: 'The fastest racket sport there is. Never let the shuttle land.' };
 
 // ---------- the live match (Game.m), plus a muted CPU match that plays behind the menus (Game.demo)
 const Game = {
@@ -81,10 +83,10 @@ const UI = {
   },
   ch(k, d) {
     Sfx.blip(0.9);
-    const n = { sport: 2, cpu: 3, tlen: TLEN.length, blen: BLEN.length, surf: SURFACES.length, sound: 2, assist: 2 }[k];
+    const n = { cpu: 3, tlen: TLEN.length, blen: BLEN.length, surf: SURFACES.length, sound: 2, assist: 2 }[k];
     SETTINGS[k] = (SETTINGS[k] + d + n) % n; saveSettings();
     if (k === 'sound') Sfx.setOn(SETTINGS.sound);
-    if (k === 'sport' || k === 'surf') Game.makeDemo();
+    if (k === 'surf') Game.makeDemo();
     const sel = this.sel; this.el.innerHTML = this['render_' + this.screen](); this.sel = sel; this.focus();
   },
   nav(dt) {
@@ -103,7 +105,7 @@ const UI = {
   render_title() {
     document.title = SPORTS[sportId()].name;
     return `<div class="title-wrap"><h1 class="logo"><span>${SPORTS[sportId()].name}</span></h1>
-      <p class="tag">Aim with the stick, time your swing, and play a friend or the CPU.</p>
+      <p class="tag">${TAGS[sportId()]}</p>
       <button class="press" data-i data-act="play">${isTouch ? 'Tap to play' : 'Play'}</button>${FROM_RESORT ? '<button class="toresort" data-i data-act="resort">← Resort</button>' : ''}
       <p class="hint">${isTouch ? 'Touch, keyboard or gamepad' : 'Click, press Enter or press A on a gamepad'}</p></div>`;
   },
@@ -114,7 +116,6 @@ const UI = {
     const w = load('wins', {}), sp = sportId(), rec = w[sp] ? `Wins against the CPU in ${SPORTS[sp].name.toLowerCase()}: ${CPU_LV.map((l, i) => `${l.name} ${w[sp][i] || 0}`).join(', ')}` : 'No wins against the CPU yet on this device';
     document.title = SPORTS[sp].name;
     return `<div class="side"><h1 class="logo small"><span>${SPORTS[sp].name}</span></h1>
-      <div class="list set">${this.row('sport', 'Sport', SPORTS[sp].name)}</div>
       <nav class="list">${this.btns(it)}</nav><p class="foot">${rec}</p></div>`;
   },
   back_main() { this.show('title'); },
@@ -126,7 +127,7 @@ const UI = {
   act_help() { this.from = this.screen; this.show('help'); },
   act_settings() { this.from = this.screen; this.show('settings'); },
   render_setup() {
-    const sp = sportId(), tennis = sp === 'tennis', rows = [this.row('sport', 'Sport', SPORTS[sp].name)];
+    const sp = sportId(), tennis = sp === 'tennis', rows = [];
     rows.push(tennis ? this.row('tlen', 'Match', TLEN[SETTINGS.tlen].name) : this.row('blen', 'Match', BLEN[SETTINGS.blen].name));
     if (tennis) rows.push(this.row('surf', 'Surface', SURFACES[SETTINGS.surf].name));
     if (this.mode === 'cpu') rows.push(this.row('cpu', 'Opponent', `${CPU_NAMES[SETTINGS.cpu]} · ${CPU_LV[SETTINGS.cpu].name}`));
@@ -171,7 +172,7 @@ const UI = {
   gameOver() {
     const m = Game.m;
     if (Game.mode === 'cpu' && m.score.winner === 0) { const w = load('wins', {}), sp = m.sport; w[sp] = w[sp] || [0, 0, 0]; w[sp][SETTINGS.cpu]++; save('wins', w); }
-    setTimeout(() => { if (Game.m === m) this.show('result'); }, m.fast ? 0 : 1400);
+    setTimeout(() => { if (Game.m === m) { this.show('result'); if (Game.mode === 'cpu' && m.score.winner === 0) Pass.award(m.sport, SETTINGS.cpu + 1, `Beat ${CPU_NAMES[SETTINGS.cpu]}, ${CPU_LV[SETTINGS.cpu].name}`); } }, m.fast ? 0 : 1400);
   },
   render_result() {
     const m = Game.m, sc = m.score, w = m.players[sc.winner], st = m.stats;
@@ -189,12 +190,13 @@ const UI = {
 };
 function surfNote() { return ['A hard court gives a true, medium-pace bounce.', 'Clay slows the ball and kicks it up: longer rallies.', 'Grass skids low and fast: big serves win points.'][SETTINGS.surf]; }
 
+Coach.wire(UI, { id: sportId, name: () => SPORTS[sportId()].name, two: () => UI.mode === 'two', medals: CPU_NAMES.map((n, i) => `beat ${n}, ${CPU_LV[i].name}`) });
 // ---------- main loop
 let lastT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, Math.max(0, (now - (lastT || now)) / 1000)); lastT = now;
-  Input.frame(dt);
+  if (Coach.open) return; Input.frame(dt);
   const m = Game.m;
   if (UI.screen) UI.nav(dt);
   else if (m) { if (Input.pr('pause')) UI.pause(); else if (!UI.paused) Game.update(dt); }
@@ -204,6 +206,7 @@ function frame(now) {
   if (!m) { const d = Game.demo; d.update(dt); Game.effects(d, false); Game.trail(d); }
   drawWorld(show, UI.paused ? 1 : show.acc / STEP, UI.paused);
   if (m && !UI.screen) hud(m);
+  Post.tick(dt);
 }
 function hud(m) {
   const bottom = scoreboard(m), ph = m.phase;
@@ -224,7 +227,7 @@ function hud(m) {
 
 function boot() {
   initView(document.getElementById('game'));
-  Touch.init(); UI.init(); Game.makeDemo();
+  Touch.init(); UI.init(); Game.makeDemo(); Post.start(document.getElementById('game'));
   window.__courts = { Game, UI, SETTINGS, Match, SPORTS, SURFACES, TLEN, BLEN, CPU_LV, Input, solveShot, flight, TennisScore, BadScore };
   requestAnimationFrame(frame);
 }

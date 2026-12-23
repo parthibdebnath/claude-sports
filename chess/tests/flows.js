@@ -42,15 +42,15 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(await G(() => { const t = document.querySelector('.help').textContent, I = window.__chess.Input; return t.includes(I.label('undo')) && t.includes(I.label('hint')) && t.includes(I.label('act')); }), 'help names the real keys');
   await pg.keyboard.press('Backspace'); await wait(100);
 
-  // a game against Rookie as White, started from the keyboard
+  // a game against Easy as White, started from the keyboard
   await pg.click('[data-act=setup]'); await wait(100);
   await pg.click('[data-k=level] [data-lr="-1"]'); await wait(50);
-  ok(await G(() => window.__chess.UI.setup.level === 0), 'CPU level set to Rookie');
+  ok(await G(() => window.__chess.UI.setup.level === 0), 'CPU level set to Easy');
   await shot('04_setup');
   const nItems = await G(() => window.__chess.UI.items().length);
   for (let i = 0; i < nItems - 1; i++) { await pg.keyboard.press('ArrowDown'); await wait(30); }
   await pg.keyboard.press('Enter'); await wait(200);
-  ok(await screen() === null && await G(() => { const g = window.__chess.Game; return g.live && g.mode === 0 && g.level === 0 && g.human === 0 && !window.__chess.View.flip; }), 'Start game: you are White against Rookie, White at the bottom');
+  ok(await screen() === null && await G(() => { const g = window.__chess.Game; return g.live && g.mode === 0 && g.level === 0 && g.human === 0 && !window.__chess.View.flip; }), 'Start game: you are White against Easy, White at the bottom');
   ok(await G(() => !document.getElementById('tools').hidden && document.getElementById('undo').disabled), 'Undo and Hint show, Undo off before any move');
 
   // clicks: pick up the e-pawn, see its two moves, put it on e4. The CPU answers from its worker
@@ -150,7 +150,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await wait(300);
   ok(await G(() => { const U = window.__chess.UI; return U.screen === null || !!U.el.innerHTML; }), 'menus survive key mashing');
 
-  // a phone: tap a piece, tap a square, against League as Black
+  // a phone: tap a piece, tap a square, against Medium as Black
   const ph = await br.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 }); watch(ph);
   await ph.goto(url('index.html')); await ph.waitForFunction(() => window.__chess);
   await ph.evaluate(() => { const U = window.__chess.UI; U.setup.mode = 0; U.setup.level = 1; U.setup.side = 1; U.act_go(); });

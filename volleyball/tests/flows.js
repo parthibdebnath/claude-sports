@@ -23,10 +23,10 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.click('[data-act=help]'); await wait(100); await shot('02_help');
   ok(await G(() => { const t = document.querySelector('.help').textContent, I = window.__volley.Input; return t.includes(I.label('act')) && t.includes(I.label('jump2')); }), 'the help names the real keys'); await K.press('Escape'); await wait(100); ok(await screen() === 'main', 'Esc leaves the help');
 
-  // setup: Rookie, one set to 11, started from the keyboard
+  // setup: Easy, one set to 11, started from the keyboard
   await pg.click('[data-act=setup]'); await wait(100); await G(() => { const U = window.__volley.UI; while (U.setup.level) U.ch('level', -1); while (U.setup.len) U.ch('len', -1); }); await shot('03_setup');
   for (let i = 0; i < 3; i++) { await K.press('ArrowDown'); await wait(40); } await K.press('Enter'); await wait(150);
-  ok(await screen() === null && await G(() => { const M = window.__volley.Game.m; return M.ctl.length === 1 && M.level === 0 && M.len.pts === 11 && M.levels[0] === 1; }), 'Start match by keyboard: one player, Rookie, to 11, with a League partner');
+  ok(await screen() === null && await G(() => { const M = window.__volley.Game.m; return M.ctl.length === 1 && M.level === 0 && M.len.pts === 11 && M.levels[0] === 1; }), 'Start match by keyboard: one player, Easy, to 11, with a Medium partner');
 
   // a real serve: hold Space, see the meter, let go
   await G(() => { const M = window.__volley.Game.m; M.serveTeam = 0; M.newPoint(); }); await wait(60);

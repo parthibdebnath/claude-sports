@@ -123,7 +123,7 @@ const N = +process.argv[2] || 24;
     // the same seed plays the same match
     const play = () => { const M = new B.Match({ humans: 0, level: 1, need: 2, seed: 77, count: false }); while (!M.done) M.tick(); return M.cars.map(c => c.wins + ':' + c.kos).join() + '@' + M.t.toFixed(4); };
     r.same = play() === play();
-    // mixed levels in one arena: Rookie, League, Pro, League
+    // mixed levels in one arena: Easy, Medium, Hard, Medium
     const lvOf = [0, 1, 2, 1], wins = [0, 0, 0, 0], d0 = B.Match.prototype.drive;
     for (let s = 1; s <= N * 2; s++) {
       const M = new B.Match({ humans: 0, level: 1, need: 1, seed: s * 7 + 3, count: false });
@@ -156,13 +156,13 @@ const N = +process.argv[2] || 24;
   ok(m.len / m.rounds > 12 && m.len / m.rounds < 40, 'rounds last 12 to 40 s on average');
   ok(m.credited / m.falls > 0.8, 'most falls are knock-offs, not cars driving off: ' + (m.credited / m.falls).toFixed(2));
   ok(m.same, 'the same seed plays the same match');
-  ok(m.mixed[2] > m.mixed[1] && m.mixed[2] > m.mixed[3] && m.mixed[2] > m.mixed[0] && m.mixed[0] <= Math.min(m.mixed[1], m.mixed[3]) + 2, 'in one arena Pro wins most and Rookie least ' + m.mixed);
+  ok(m.mixed[2] > m.mixed[1] && m.mixed[2] > m.mixed[3] && m.mixed[2] > m.mixed[0] && m.mixed[0] <= Math.min(m.mixed[1], m.mixed[3]) + 2, 'in one arena Hard wins most and Easy least ' + m.mixed);
   const b = m.bot;
-  ok(b['casual v Rookie'] >= 0.2, 'a casual player holds their own against Rookies');
-  ok(b['avg v Rookie'] >= 0.3, 'an average player beats Rookies more than their share');
-  ok(b['avg v League'] >= 0.17 && b['avg v League'] <= 0.38, 'League is an even fight for an average player');
-  ok(b['sharp v Pro'] >= 0.12 && b['sharp v Pro'] <= 0.35, 'Pro is an even fight for a sharp player');
-  ok(b['avg v Pro'] < b['avg v League'] && b['avg v League'] < b['avg v Rookie'], 'the levels rank in order for the same player');
+  ok(b['casual v Easy'] >= 0.2, 'a casual player holds their own against Easy CPUs');
+  ok(b['avg v Easy'] >= 0.3, 'an average player beats Easy CPUs more than their share');
+  ok(b['avg v Medium'] >= 0.17 && b['avg v Medium'] <= 0.38, 'Medium is an even fight for an average player');
+  ok(b['sharp v Hard'] >= 0.12 && b['sharp v Hard'] <= 0.35, 'Hard is an even fight for a sharp player');
+  ok(b['avg v Hard'] < b['avg v Medium'] && b['avg v Medium'] < b['avg v Easy'], 'the levels rank in order for the same player');
 
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   console.log(ok.fails.length ? `logic FAILED (${ok.fails.length})` : 'logic ok');

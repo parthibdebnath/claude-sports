@@ -256,9 +256,9 @@ function isSplit(standing) {
 
 // ---------- CPU bowler
 const CPU_LEVELS = [
-  { name: 'Rookie', aim: 0.011, pow: 0.16, spin: 0.25, hook: 0.25 },
-  { name: 'League', aim: 0.0055, pow: 0.09, spin: 0.14, hook: 0.55 },
-  { name: 'Pro', aim: 0.0009, pow: 0.018, spin: 0.025, hook: 0.8 },
+  { name: 'Easy', aim: 0.011, pow: 0.16, spin: 0.25, hook: 0.25 },
+  { name: 'Medium', aim: 0.0055, pow: 0.09, spin: 0.14, hook: 0.55 },
+  { name: 'Hard', aim: 0.0009, pow: 0.018, spin: 0.025, hook: 0.8 },
 ];
 // pick a line for the standing pins. Returns {y0, ang, spin, power} before the human-like error is added
 function cpuPlan(standing, level, hand) {

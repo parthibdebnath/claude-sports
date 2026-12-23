@@ -1,6 +1,6 @@
 // Set-piece aiming: the human can turn the aim, the arrow's plan is the kick that happens,
 // and lofted balls land where the preview says. Expect every line "ok" and "no errors"
-const { chromium } = require('playwright');
+const { chromium } = require('../../shared/tests/pw');
 (async()=>{
  const b=await chromium.launch(); const p=await b.newPage();
  const errs=[]; p.on('pageerror',e=>errs.push(e.message+' '+e.stack));

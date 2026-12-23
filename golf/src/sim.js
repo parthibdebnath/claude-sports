@@ -264,9 +264,9 @@ function holeResult(par, strokes, picked) {
 // ---------- the CPU golfer
 // aim: standard deviation of the angle error (radians). pow: relative error of the power
 const CPU_LEVELS = [
-  { name: 'Rookie', aim: 0.075, pow: 0.18 },
-  { name: 'League', aim: 0.03, pow: 0.09 },
-  { name: 'Pro', aim: 0.008, pow: 0.03 },
+  { name: 'Easy', aim: 0.075, pow: 0.18 },
+  { name: 'Medium', aim: 0.03, pow: 0.09 },
+  { name: 'Hard', aim: 0.008, pow: 0.03 },
 ];
 const POWERS = [0.1, 0.17, 0.25, 0.35, 0.47, 0.6, 0.78, 1.0];
 const ROB = [[0.006, 0], [-0.006, 0], [0, 0.04], [0, -0.04]];

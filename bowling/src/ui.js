@@ -2,7 +2,7 @@
 
 const COLORS = ['#ff4f8b', '#3fb6ff', '#ffd23f', '#6ee37a'];
 const CPU_NAMES = ['Nova', 'Juniper', 'Orbit', 'Maple'];
-const SLOT_KINDS = ['Human', 'CPU · Rookie', 'CPU · League', 'CPU · Pro', 'Off'];
+const SLOT_KINDS = ['Human', 'CPU · Easy', 'CPU · Medium', 'CPU · Hard', 'Off'];
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 const GUIDES = ['Off', 'Near', 'Full'];
 
@@ -297,7 +297,8 @@ const UI = {
     const best = load('best', 0), me = Game.players.filter(mine);
     this.newBest = me.some(p => liveTotal(p.rolls) > best);
     if (this.newBest) save('best', Math.max(...me.map(p => liveTotal(p.rolls))));
-    setTimeout(() => { if (Game.phase === 'over') this.show('result'); }, Game.fast ? 0 : 900);
+    this.prize = () => { const hum = Game.players.filter(p => p.cpu < 0), cpu = Game.players.filter(p => p.cpu >= 0); if (hum.length === 1 && !Net.role) { const mine = liveTotal(hum[0].rolls); const beat = cpu.length && cpu.every(p => liveTotal(p.rolls) < mine) ? Math.max(...cpu.map(p => p.cpu)) + 1 : 0, pts = mine >= 200 ? 3 : mine >= 150 ? 2 : mine >= 100 ? 1 : 0; Pass.award('bowling', Math.max(beat, pts), pts >= beat ? `${mine} points in one game` : `Beat the ${CPU_LEVELS[beat - 1].name} CPU`); } };
+    setTimeout(() => { if (Game.phase === 'over') { this.show('result'); this.prize(); } }, Game.fast ? 0 : 900);
   },
   render_result() {
     const ps = Game.players.map(p => ({ p, s: liveTotal(p.rolls) })).sort((a, c) => c.s - a.s);
@@ -333,6 +334,7 @@ const Touch = {
 // ---------- main loop
 // frames run at the idle rate (see Loop in shared/core.js) when nothing on screen moves
 const STILL = new Set(['pos', 'aim', 'spin']);
+Coach.wire(UI, { id: () => GAME_ID, medals: ['beat the Easy CPU or score 100', 'beat the Medium CPU or score 150', 'beat the Hard CPU or score 200'] });
 function busy() {
   if (Confetti.list.length) return true;
   if (UI.paused || !Game.players.length || Game.phase === 'over') return false;
@@ -348,7 +350,7 @@ function frame(dt) {
   }
   // behind a menu the alley is a still picture with a light blur. Online games keep drawing, because the host's game runs on
   // it is drawn once, then again after a resize, a change of players or phase (a quit, a new game) or while confetti falls
-  const still = !!UI.screen && !Net.role, sk = Game.players.length + Game.phase;
+  const still = !!UI.screen && !Net.role && !Loop.attract(), sk = Game.players.length + Game.phase;
   if (still && Cam.still === sk && !Confetti.list.length) return;
   Cam.still = still ? sk : null;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -358,7 +360,7 @@ function frame(dt) {
     const pins = Game.lane.pins; for (let i = pins.length - 1; i >= 0; i--) drawPin(pins[i]);
   }
   // browsers without a canvas filter skip the blur and keep the sharp picture
-  if (still) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+  if (still && UI.screen !== 'title') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
   else if (Game.players.length && !UI.screen) hud(dt);
   Confetti.draw(dt);
 }

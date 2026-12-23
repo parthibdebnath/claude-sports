@@ -9,9 +9,9 @@ const dirOf = t => t ? -1 : 1;
 // speed: share of top speed. react: how late a defender sees a cut. think: seconds between a carrier's or passer's looks. tackle: chance a tackle holds
 // shed: seconds a rusher needs to beat a block. err: pass scatter. pick: how often a defender with position takes the ball. read: how open a passer wants a target
 const LEVELS = [
-  { name: 'Rookie', rk: 0, speed: 0.87, react: 0.44, think: 0.5, tackle: 0.55, shed: 3.9, err: 1.5, pick: 0.13, read: 1.5, kick: 0.62 },
-  { name: 'League', rk: 1, speed: 0.92, react: 0.32, think: 0.36, tackle: 0.67, shed: 3, err: 1.05, pick: 0.2, read: 1.9, kick: 0.78 },
-  { name: 'Pro', rk: 2, speed: 0.95, react: 0.27, think: 0.27, tackle: 0.73, shed: 2.5, err: 0.75, pick: 0.27, read: 2.2, kick: 0.9 },
+  { name: 'Easy', rk: 0, speed: 0.87, react: 0.44, think: 0.5, tackle: 0.55, shed: 3.9, err: 1.5, pick: 0.13, read: 1.5, kick: 0.62 },
+  { name: 'Medium', rk: 1, speed: 0.92, react: 0.32, think: 0.36, tackle: 0.67, shed: 3, err: 1.05, pick: 0.2, read: 1.9, kick: 0.78 },
+  { name: 'Hard', rk: 2, speed: 0.95, react: 0.27, think: 0.27, tackle: 0.73, shed: 2.5, err: 0.75, pick: 0.27, read: 2.2, kick: 0.9 },
   { name: 'Team', rk: 1, speed: 0.95, react: 0.26, think: 0.3, tackle: 0.75, shed: 2.7, err: 0.9, pick: 0.27, read: 2, kick: 0.8 },   // a person's team-mates
 ];
 // offence: 0 passer, 1 and 2 wide receivers, 3 runner, 4 and 5 line. Where they line up behind the ball (x back, y), and each play's routes as

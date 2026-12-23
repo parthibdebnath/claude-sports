@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium } = require('../../shared/tests/pw');
 (async()=>{
  const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1280,height:720}});
  const errs=[]; p.on('pageerror',e=>errs.push(e.message+' '+e.stack));

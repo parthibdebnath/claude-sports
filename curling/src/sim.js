@@ -3,7 +3,7 @@
 const STEP = 1 / 120, TEE = 22, HOG = 15.6, BACK = TEE + 1.83, SIDE = 2.25, SR = 0.19, RINGS = [1.83, 1.22, 0.61, 0.17], HOUSE = 1.83;
 const FR = 0.42, CURL = 0.047, SWF = 0.8, SWC = 0.5;    // slowing in m/s², curl, and what is left of both under a broom
 const V0 = 3.35, VP = 2.45, STONES = 4, SLIDE = 1.15;                 // speed at no weight and what full weight adds. Stones per team in an end
-const LEVELS = [{ name: 'Rookie', aim: 0.17, pow: 0.05, look: 8, sweep: 0.35 }, { name: 'League', aim: 0.07, pow: 0.021, look: 20, sweep: 0.85 }, { name: 'Pro', aim: 0.03, pow: 0.009, look: 34, sweep: 1, deep: 5 }];
+const LEVELS = [{ name: 'Easy', aim: 0.17, pow: 0.05, look: 8, sweep: 0.35 }, { name: 'Medium', aim: 0.07, pow: 0.021, look: 20, sweep: 0.85 }, { name: 'Hard', aim: 0.03, pow: 0.009, look: 34, sweep: 1, deep: 5 }];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const speedOf = p => V0 + VP * p, weightFor = d => (Math.sqrt(2 * FR * d) - V0) / VP;   // weight that stops after d metres
 class Sheet {
@@ -91,7 +91,7 @@ class Match {
   }
   think() {
     const t = this.turn, V = LEVELS[this.levels[t]]; if (this.pt < 0.4) return; if (!this.plan) { this.plan = { L: this.list(t, V.look), i: 0, best: null, v: -1e9 }; return; } const P = this.plan; if (P.i < P.L.length) { const s = P.L[P.i++]; let v = this.try(s, t); if (V.look > 10 && v > P.v) { const e = V.aim, a = this.try({ b: s.b + e, p: s.p + V.pow * 0.6, w: s.w }, t), b = this.try({ b: s.b - e, p: s.p - V.pow * 0.6, w: s.w }, t); v = v * 0.5 + (a + b) * 0.25; } s.v = v; if (v > P.v) { P.v = v; P.best = s; } return; }
-    // Pro takes its best few ideas and looks at what the other side could answer
+    // Hard takes its best few ideas and looks at what the other side could answer
     if (V.deep && this.n < STONES * 2 - 1) { if (!P.top) { P.top = P.L.sort((a, b) => b.v - a.v).slice(0, V.deep); P.j = 0; P.v = -1e9; } if (P.j < P.top.length) { const s = P.top[P.j++], v = s.v * 0.35 + this.reply(s, t); if (v > P.v) { P.v = v; P.best = s; } return; } }
     const s = P.best; if (P.t == null) { P.t = 0; this.w = s.w; P.b = s.b + this.gauss() * V.aim; P.p = clamp(s.p + this.gauss() * V.pow - (s.p < 0.6 ? V.pow * 0.4 : 0), 0.02, 1); P.b0 = this.b; } P.t += STEP; const u = Math.min(1, P.t / 0.8); this.aim(lerp(P.b0, P.b, u * u * (3 - 2 * u))); if (P.t > 1) { this.charge = P.t - 1; this.pow = Math.min(P.p, this.charge / 1.1); if (this.pow >= P.p) this.release(P.p); }
   }

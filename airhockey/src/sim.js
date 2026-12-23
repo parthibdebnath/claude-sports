@@ -13,9 +13,9 @@ const HOME_X = HL - 0.16;
 // think: seconds between decisions (its reaction time), speed: mallet cap, err: aim and position error in metres,
 // aggr: the chance it attacks a fast puck rather than guards, and the chance of a bank shot
 const CPU_LEVELS = [
-  { name: 'Rookie', think: 0.22, speed: 3.2, err: 0.11, aggr: 0.35 },
-  { name: 'League', think: 0.15, speed: 4.7, err: 0.064, aggr: 0.6 },
-  { name: 'Pro', think: 0.13, speed: 5, err: 0.06, aggr: 0.85 },
+  { name: 'Easy', think: 0.22, speed: 3.2, err: 0.11, aggr: 0.35 },
+  { name: 'Medium', think: 0.15, speed: 4.7, err: 0.064, aggr: 0.6 },
+  { name: 'Hard', think: 0.13, speed: 5, err: 0.06, aggr: 0.85 },
 ];
 
 // the y a puck reaches after bouncing between the side rails (no corners)

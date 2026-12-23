@@ -2,12 +2,12 @@
 
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 const Eng = makeEngine();
-// o: what the CPU's search gets (engine.js think()). Rookie looks one move ahead with captures and picks loosely,
-// League three moves with a little scatter, Pro thinks for 1.2 s with no scatter
+// o: what the CPU's search gets (engine.js think()). Easy looks one move ahead with captures and picks loosely,
+// Medium three moves with a little scatter, Hard thinks for 1.2 s with no scatter
 const LEVELS = [
-  { name: 'Rookie', cpu: 'Pip', o: { depth: 1, noise: 150 } },
-  { name: 'League', cpu: 'Marlowe', o: { depth: 3, noise: 25 } },
-  { name: 'Pro', cpu: 'Duchess', o: { ms: 1200 } },
+  { name: 'Easy', cpu: 'Pip', o: { depth: 1, noise: 150 } },
+  { name: 'Medium', cpu: 'Marlowe', o: { depth: 3, noise: 25 } },
+  { name: 'Hard', cpu: 'Duchess', o: { ms: 1200 } },
 ];
 const SIDES = ['White', 'Black', 'Random'];
 const MODES = ['Against the CPU', 'Two players'];
@@ -385,7 +385,7 @@ const UI = {
     if (!pr) return; const m = pr.moves.find(x => Eng.mPromo(x) === +b.dataset.p); if (m) Game.play(m);
   },
   back_promo() { Game.promo = null; this.show(null); Input.clear(); },
-  resultSoon() { const n = Game.moves.length; setTimeout(() => { if (Game.over && Game.moves.length === n && !this.screen) this.show('result'); }, Game.over.kind === 'resign' ? 0 : 1100); },
+  resultSoon() { const n = Game.moves.length; setTimeout(() => { if (Game.over && Game.moves.length === n && !this.screen) { this.show('result'); if (Game.mode === 0 && Game.over.winner === Game.human) Pass.award('chess', Game.level + 1, `Beat ${LEVELS[Game.level].cpu}`); } }, Game.over.kind === 'resign' ? 0 : 1100); },
   render_result() {
     const o = Game.over, you = Game.mode === 0, side = c => c ? 'Black' : 'White';
     const head = o.winner < 0 ? 'A draw' : you ? (o.winner === Game.human ? 'You win!' : `${LEVELS[Game.level].cpu} wins`) : `${side(o.winner)} wins!`;
@@ -400,6 +400,7 @@ const UI = {
 
 // ---------- main loop: frames run at the idle rate (Loop in shared/core.js) unless a piece slides, is dragged or a key is held
 let lastTools = '';
+Coach.wire(UI, { id: () => GAME_ID, medals: LEVELS.map(l => `beat ${l.cpu}`) });
 const busy = () => View.dirty || !!Game.anim || !!Game.drag || Input.active;
 function frame(dt) {
   Input.poll(dt);
@@ -414,7 +415,7 @@ function frame(dt) {
   View.dirty = false;
   drawScene(Game);
   // behind a menu the board is a still picture with a light blur. Browsers without a canvas filter keep it sharp
-  if (UI.screen && UI.screen !== 'promo' && UI.screen !== 'result') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+  if (UI.screen && UI.screen !== 'title' && UI.screen !== 'promo' && UI.screen !== 'result') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
 }
 
 function boot() {

@@ -33,7 +33,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.keyboard.press('Escape'); await wait(100);
   ok(await screen() === 'main', 'Esc leaves the help');
 
-  // setup: one human and one Rookie CPU
+  // setup: one human and one Easy CPU
   await pg.click('[data-act=setup]'); await wait(100);
   await pg.click('[data-k=slot1] [data-lr="-1"]'); await wait(50);
   const slots = await pg.evaluate(() => window.__golf.UI.slots.join());
@@ -92,7 +92,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.keyboard.press('Escape'); await wait(150);
   ok(await screen() === null, 'Esc again resumes');
 
-  // fast-forward the rest: the human putts the Pro plan through the game's own stroke function
+  // fast-forward the rest: the human putts the Hard plan through the game's own stroke function
   await pg.evaluate(() => {
     const { Game, planNow, cpuShot } = window.__golf; Game.fast = true;
     let n = 0;

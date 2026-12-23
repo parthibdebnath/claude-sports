@@ -7,7 +7,7 @@ const GAME = {
   tag: 'Four events. Four athletes. Find the beat.', playSub: 'For medals, alone or with a friend', watchSub: 'Four CPU athletes compete',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You and three CPU athletes', humans: [0], names: ['You', 'Bruno', 'Chidi', 'Dara'] }, { name: '2 players', sub: 'Two people and two CPU athletes', humans: [0, 1], names: ['P1', 'P2', 'Chidi', 'Dara'] }],
-  rows: [{ k: 'event', name: 'Events', opts: ['All four', 'Sprint', 'Hurdles', 'Long jump', 'Javelin'], def: 0 }, { k: 'level', name: 'CPU', opts: ['Rookie', 'League', 'Pro'], def: 0 }],
+  rows: [{ k: 'event', name: 'Events', opts: ['All four', 'Sprint', 'Hurdles', 'Long jump', 'Javelin'], def: 0 }, { k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'tick', name: 'Beat you can hear' }, { k: 'shake', name: 'Screen shake' }],
   best() { const b = load('best', [0, 0, 0, 0]), st = load('stats', { played: 0, won: 0 }); return `${st.played ? `Won against the CPU: ${st.won} of ${st.played}. ` : ''}Your records: ${EVENTS.map((E, i) => `${E.name.toLowerCase()} ${b[i] ? fmt(E, b[i]) : '–'}`).join(', ')}`; },
   tips: () => [

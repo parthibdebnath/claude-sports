@@ -1,6 +1,6 @@
 // Added time: every half shows a board of 1-9 minutes, the half ends only after it,
 // stoppages raise it, and the clock and goal minutes read 45+m / 90+m. Expect "ok" and "no errors"
-const { chromium } = require('playwright');
+const { chromium } = require('../../shared/tests/pw');
 (async()=>{
  const b=await chromium.launch(); const p=await b.newPage();
  const errs=[]; p.on('pageerror',e=>errs.push(e.message+' '+e.stack));

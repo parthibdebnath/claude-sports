@@ -2,7 +2,7 @@
 
 const COLORS = ['#ff8a3d', '#4cc3ff', '#ff5d8f', '#c78bff'];
 const CPU_NAMES = ['Juniper', 'Moss', 'Cedar', 'Fern'];
-const SLOT_KINDS = ['Human', 'CPU · Rookie', 'CPU · League', 'CPU · Pro', 'Off'];
+const SLOT_KINDS = ['Human', 'CPU · Easy', 'CPU · Medium', 'CPU · Hard', 'Off'];
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 const GUIDES = ['Off', 'Short', 'Full'];
 const PHASES = ['idle', 'intro', 'aim', 'cpu', 'fly', 'settle', 'caught', 'water', 'ob', 'pick', 'holeend', 'over'];
@@ -337,7 +337,8 @@ const UI = {
     const best = load('best', 0), me = Game.players.filter(p => p.cpu < 0).map(p => cardTotal(p.card));
     this.newBest = me.length > 0 && (!best || Math.min(...me) < best);
     if (this.newBest) save('best', Math.min(...me));
-    setTimeout(() => { if (Game.phase === 'over') this.show('result'); }, Game.fast ? 0 : 900);
+    this.prize = () => { const hum = Game.players.filter(p => p.cpu < 0), cpu = Game.players.filter(p => p.cpu >= 0); if (hum.length === 1) { const mine = cardTotal(hum[0].card); const beat = cpu.length && cpu.every(p => cardTotal(p.card) > mine) ? Math.max(...cpu.map(p => p.cpu)) + 1 : 0, d = mine - HOLES.reduce((s, h) => s + h.par, 0), pts = d <= -5 ? 3 : d <= 0 ? 2 : d <= 6 ? 1 : 0; Pass.award('discgolf', Math.max(beat, pts), pts >= beat ? `${mine} throws for nine holes` : `Beat the ${CPU_LEVELS[beat - 1].name} CPU`); } };
+    setTimeout(() => { if (Game.phase === 'over') { this.show('result'); this.prize(); } }, Game.fast ? 0 : 900);
   },
   render_result() {
     const par = HOLES.reduce((s, h) => s + h.par, 0);
@@ -356,6 +357,7 @@ const UI = {
 // ---------- main loop
 // frames run at the idle rate (see Loop in shared/core.js) when nothing on screen moves or is being aimed
 let lastKey = NaN;
+Coach.wire(UI, { id: () => GAME_ID, medals: ['beat the Easy CPU or finish within 6 over par', 'beat the Medium CPU or finish at par', 'beat the Hard CPU or finish 5 under par'] });
 const busy = () => View.dirty || View.moving || Game.animating() || Input.active || !!Game.drag;
 function frame(dt) {
   Input.poll(dt);
@@ -370,7 +372,7 @@ function frame(dt) {
     View.dirty = false; lastKey = key;
     drawScene(Game, dt);
     // behind a menu the hole is a still picture with a light blur. Browsers without a canvas filter keep it sharp
-    if (UI.screen) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+    if (UI.screen) { if (UI.screen === 'title') return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
     else if (Game.players.length) hud();
     Confetti.draw(dt);
   }

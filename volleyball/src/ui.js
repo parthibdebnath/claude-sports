@@ -201,7 +201,7 @@ const UI = {
     if (this.screen) return;
     const M = Game.m;
     if (Game.mine() === 0) { const st = load('stats', { played: 0, won: 0 }); st.played++; if (M.winner === 0) st.won++; save('stats', st); }
-    this.show('result');
+    this.show('result'); if (Game.mine() === 0 && M.winner === 0) Pass.award('volleyball', M.level + 1, `Beat the ${LEVELS[M.level].name} CPU`);
   },
   render_result() {
     const M = Game.m, w = M.winner, n = Game.names[w];
@@ -253,6 +253,7 @@ const Touch = {
 // ---------- main loop
 // behind a menu the scene is a still picture with a light blur (the demo match, or the paused or finished one), drawn once
 // busy() is false behind a menu, so the loop drops to the idle rate (Loop in shared/core.js)
+Coach.wire(UI, { id: () => GAME_ID, two: () => MODES[UI.setup.mode].name[0] === '2', medals: ['beat the Easy CPU', 'beat the Medium CPU', 'beat the Hard CPU'] });
 function frame(dt) {
   Input.poll(dt);
   // touch taps are latched until the step loop has seen them
@@ -260,9 +261,10 @@ function frame(dt) {
   if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
   if (UI.screen) {
     T.tapAct = T.tapJump = false;
+    if (Loop.attract() && Game.demo) { Game.st.run(dt, () => { Game.demo.tick(); Game.demo.ev.length = 0; return Game.demo.phase === 'over'; }); if (Game.demo.phase === 'over') Game.startDemo(); Game.draw(dt); Cam.still = false; return; }
     if (Cam.still) return;
     Game.draw(0); Cam.still = true;
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore();
+    if (UI.screen !== 'title') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
     return;
   }
   Cam.still = false;

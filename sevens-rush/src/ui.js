@@ -13,7 +13,7 @@ const CAN_FULL = !!(document.documentElement.requestFullscreen || document.docum
 const UI = {
   screen: null, items: [], focus: 0, sel: { home: 0, away: 1, mode: 'exhibition', forms: {} }, assign: {}, paused: false, cup: null,
   show(name, opts) {
-    this.screen = name; this.focus = (opts && opts.focus) || 0;
+    this.screen = name; View.still = false; this.focus = (opts && opts.focus) || 0;
     const el = $('#menu');
     el.className = 'menu ' + name;
     el.innerHTML = this['render_' + name]();
@@ -87,7 +87,7 @@ const UI = {
     const pad = Devices.find(d => d.type === 'pad');
     return `<div class="side"><h1 class="logo small"><span>Soccer</span></h1>
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
-      <p class="foot">${Devices.filter(d => d.type === 'pad').length} gamepad(s) connected · keyboard ready${isTouch ? ' · touch ready' : ''}${pad ? ` · gamepad menus: stick or D-pad, ${keyFor(pad, 'pass')} select, ${keyFor(pad, 'shoot')} back` : ''}</p></div>`;
+      <p class="foot">${Pass.line('sevens-rush', ['beat the Easy CPU', 'beat the Medium CPU', 'beat the Hard CPU'])}. ${Devices.filter(d => d.type === 'pad').length} gamepad(s) connected · keyboard ready${isTouch ? ' · touch ready' : ''}${pad ? ` · gamepad menus: stick or D-pad, ${keyFor(pad, 'pass')} select, ${keyFor(pad, 'shoot')} back` : ''}</p></div>`;
   },
   act_quick() { this.sel.mode = 'exhibition'; this.show('teams'); },
   act_shoot() { this.sel.mode = 'shootout'; this.show('teams'); },
@@ -195,7 +195,7 @@ const UI = {
     const rows = [
       ['minutes', 'Match length', SETTINGS.minutes + ' minutes'], ['difficulty', 'CPU difficulty', DIFFS[SETTINGS.difficulty]], ['speed', 'Game speed', SPEEDS[SETTINGS.speed][0]],
       ['assist', 'Movement assist', ASSISTS[SETTINGS.assist]], ['autoSwitch', 'Auto switch player', SETTINGS.autoSwitch ? 'On' : 'Off'], ['camera', 'Camera', CAMERAS[SETTINGS.camera]], ['weather', 'Pitch & weather', WEATHERS[SETTINGS.weather]],
-      ['offside', 'Offside', SETTINGS.offside ? 'On' : 'Off'], ['radar', 'Radar', SETTINGS.radar ? 'On' : 'Off'], ['replays', 'Goal replays', SETTINGS.replays ? 'On' : 'Off'], ['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'],
+      ['offside', 'Offside', SETTINGS.offside ? 'On' : 'Off'], ['radar', 'Radar', SETTINGS.radar ? 'On' : 'Off'], ['replays', 'Goal replays', SETTINGS.replays ? 'On' : 'Off'], ['light', 'Light effects', Post.want ? 'On' : 'Off'], ['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'],
     ];
     return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-ch="set" data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Decrease">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Increase">›</button></span></div>`).join('')}
       <button data-i data-act="keys"><b>Keyboard controls</b></button>
@@ -209,6 +209,7 @@ const UI = {
     else if (k === 'speed') S.speed = cyc(S.speed, 3);
     else if (k === 'assist') S.assist = cyc(S.assist, 3);
     else if (k === 'camera') { S.camera = cyc(S.camera, 3); setCamera(); }
+    else if (k === 'light') Post.set(!Post.want);
     else if (k === 'weather') S.weather = cyc(S.weather, 5);
     else {
       S[k] = S[k] ? 0 : 1; if (k === 'sound') Sfx.setOn(S.sound);
@@ -251,11 +252,11 @@ const UI = {
       ? [['Move', 'Stick, under your left thumb', 'Left stick · D-pad'], ['Pass · tackle', 'Pass · Tackle', 'A'], ['Shoot (hold) · slide tackle', 'Shoot · Slide', 'B'], ['Lob · cross (hold)', 'Lob · Kick', 'X'], ['Sprint', 'Sprint', 'RB · RT'], ['Switch player', 'Switch', 'LB'], ['Pause', 'II button', 'Start']]
       : [['Move', moveLabel(A), moveLabel(B), 'Left stick · D-pad'], [...kb('pass', 'Pass · tackle'), 'A'], [...kb('shoot', 'Shoot (hold) · slide tackle'), 'B'], [...kb('lob', 'Lob · cross (hold)'), 'X'], [...kb('thru', 'Through ball'), 'Y'], [...kb('sprint', 'Sprint'), 'RB · RT'], [...kb('swit', 'Switch player'), 'LB'], ['Pause', 'Esc or P', 'Backspace', 'Start']];
     const tips = ['Hold shoot for power. Overdo it and it flies over the bar.', 'After a shot or cross, steer to bend it. Pull back to lift it, push forward to dip it.', 'Press shoot before a pass or cross arrives for a first-time volley or header.', 'With a high ball behind you and your back to goal, shoot for a bicycle kick.', 'Hold sprint while you shoot for a hard low drive, or while you cross for a low cross.', 'Run into a dribbler to knock the ball loose. Slide tackles from behind give away fouls and cards.', 'Sprinting pushes the ball further ahead, and your sprint fades as you tire.', 'Your keeper holds the ball: press pass to throw it, lob to kick it long.', 'Without the ball, hold pass to chase down the ball carrier. A quick tap near the ball makes a standing tackle.', 'Missed something? Pause and choose Watch replay to see the last few seconds again.'];
-    return `<div class="center help"><h2 class="hd">How to play</h2>
+    return `<div class="side coach-help"><div class="coach-card">${Coach.html('sevens-rush', { name: 'Soccer' })}<div class="coach-extra">
       <div class="scroll"><table><thead><tr>${(isTouch ? ['Action', 'Touch', 'Gamepad'] : ['Action', 'Keyboard · player 1', 'Keyboard · player 2', 'Gamepad']).map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => i ? `<td><kbd>${esc(c)}</kbd></td>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="sub">${isTouch ? 'The stick appears wherever your left thumb lands. The buttons rename themselves: Tackle and Slide without the ball, Throw and Kick when your keeper holds it.' : 'Two on one keyboard? Player 1 can use the second key in each list so both players have room. Change any key in Settings › Keyboard controls.'}</p>
       <ul class="tips">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="row-btns"><button data-i data-act="setback" class="go">Got it</button></div></div>`;
+      </div></div><button data-i data-act="setback" class="go">Got it</button></div>`;
   },
   // ---------------- pause
   render_pause() {
@@ -350,15 +351,21 @@ const UI = {
 
   // ---------------- match control
   startMatch(opts) {
+    const kb = opts.ctrls.filter(c => /^kb/.test(c.dev.type)).length;
+    Coach.first({ id: 'sevens-rush', name: 'Soccer', two: kb > 1, skip: !!opts.online || !opts.ctrls.length }, () => this.begin(opts));
+  },
+  begin(opts) {
     // online: guests who have left since the last match are dropped, so the CPU plays for them
     if (opts.online) opts = Object.assign({}, opts, { ctrls: opts.ctrls.filter(c => !c.dev.gone) });
     DEMO = null;
-    M = new Match(Object.assign({ minutes: SETTINGS.minutes, onEnd: (res, m) => { setTimeout(() => { if (M === m) { this.lastMatch = m; this.paused = true; m.banner = null; m.toast = null; Sfx.silence(); this.show('result'); } }, 600); } }, opts));
+    M = new Match(Object.assign({ minutes: SETTINGS.minutes, onEnd: (res, m) => { setTimeout(() => { if (M === m) { this.lastMatch = m; this.paused = true; m.banner = null; m.toast = null; Sfx.silence(); this.show('result'); this.prize(m); } }, 600); } }, opts));
     M.opts = opts; View.snap = true; acc = 0; this.paused = false;
-    if (M.ctrls.some(c => c.dev.type !== 'net') && SETTINGS.helpSeen < 3) { M.helpCard = 9; SETTINGS.helpSeen++; saveSettings(); }
+    if (M.ctrls.some(c => c.dev.type !== 'net') && opts.online && SETTINGS.helpSeen < 3) { M.helpCard = 9; SETTINGS.helpSeen++; saveSettings(); }
     if (opts.online && Online.role === 'host') Online.broadcastStart(M);
     this.hide();
   },
+  // a win over the CPU by people who are all on one side
+  prize(m) { const w = m.result.winner, c = m.ctrls; if (w < 0 || !c.length || m.online || m.mode === 'training' || c.some(q => q.side !== w)) return; const d = SETTINGS.difficulty; Pass.award('sevens-rush', d + 1, `Beat the ${DIFFS[d]} CPU`); },
   ensureDemo() {
     if (DEMO) return;
     const a = Math.floor(Math.random() * TEAMS.length); let b = (a + 1 + Math.floor(Math.random() * (TEAMS.length - 1))) % TEAMS.length;
@@ -442,7 +449,7 @@ function frame(now) {
   idleTimer = 0;
   if (View.still && !document.hidden && performance.now() - lastInputAt > 1500) idleTimer = setTimeout(() => frame(performance.now()), 66);
   else requestAnimationFrame(frame);
-  const dt = clamp((now - last) / 1000, 0, 0.1); last = now;
+  const dt = clamp((now - last) / 1000, 0, 0.1); last = now; if (Coach.open) return;
   pollPads();
   const g = M || DEMO;
   let alpha = 1;
@@ -451,7 +458,8 @@ function frame(now) {
   // behind a menu the pitch is a still picture with a light blur: the demo match (never ticked) or a paused offline match
   // it is drawn once, then again only after setCamera (resize or camera setting), ensureDemo or the page font loading
   // tests pause with UI.paused and no menu, and still need touchLabels and the HUD, so a paused match counts only under a menu
-  const still = g === DEMO || (UI.paused && !!UI.screen && !g.mirror && !g.online);
+  const show = UI.screen === 'title' && g === DEMO && performance.now() - lastInputAt < 26000; if (show) { View.still = false; acc += dt; let n = 0; while (acc >= STEP && n < 14) { g.tick(); acc -= STEP; n++; } if (n >= 14) acc = 0; alpha = acc / STEP; }
+  const still = (g === DEMO && !show) || (UI.paused && !!UI.screen && !g.mirror && !g.online);
   if (g && !(still && View.still)) {
     View.still = still;
     // an online guest never ticks its match: the host's snapshots pose it (online.js)
@@ -472,11 +480,12 @@ function frame(now) {
     drawWorld(g, alpha, dt);
     if (g === M) { drawHUD(g, dt); touchLabels(g); }
     // browsers without a canvas filter skip the blur and keep the sharp picture
-    if (still) { const c = View.ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = `blur(${2 * View.dpr}px)`; c.drawImage(View.cv, 0, 0); c.restore(); }
+    if (still && UI.screen !== 'title') { const c = View.ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = `blur(${2 * View.dpr}px)`; c.drawImage(View.cv, 0, 0); c.restore(); }
     const rot = $('#rotate'); if (rot.hidden === needRot) rot.hidden = !needRot;
     if (g === M) { const pb = $('#pausebtn'); const hideP = g.phase === 'replay' || !!UI.screen; if (pb.hidden !== hideP) pb.hidden = hideP; }
     if (g === M && g.wantPause) { g.wantPause = false; UI.pause(); }
   }
+  Post.tick(dt);
   if (Online.role === 'host') Online.hostTick(dt);
   UI.update(dt);
   if (UI.screen && document.querySelector('canvas.kit:not([data-drawn])')) { drawKits(); document.querySelectorAll('canvas.kit').forEach(c => c.dataset.drawn = 1); }
@@ -501,7 +510,7 @@ addEventListener('keydown', wake, true); addEventListener('pointerdown', wake, t
 Object.assign(UI, Online.ui);
 function boot() {
   try { const s = JSON.parse(localStorage.getItem('sevensrush.sel') || 'null'); if (s && TEAMS[s.home] && TEAMS[s.away] && s.home !== s.away) { UI.sel.home = s.home; UI.sel.away = s.away; Object.assign(UI.assign, s.assign || {}); if (s.forms) UI.sel.forms = s.forms; } } catch (e) { }
-  initView($('#game'));
+  initView($('#game')); Post.start($('#game')); Coach.keys = r => { const a = { a: 'pass', b: 'shoot', x: 'lob', hold: 'sprint', l: 'swit' }[r]; return a ? keyFor(Devices[0], a) : null; };
   setupTouch();
   UI.ensureDemo();
   UI.show('title');

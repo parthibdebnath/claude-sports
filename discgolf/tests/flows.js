@@ -36,9 +36,9 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.keyboard.press('Escape'); await wait(100);
   ok(await screen() === 'main', 'Esc leaves the help');
 
-  // setup: you and one League CPU (the default), started from the keyboard
+  // setup: you and one Medium CPU (the default), started from the keyboard
   await pg.click('[data-act=setup]'); await wait(100);
-  ok(await G(() => window.__disc.UI.slots.join() === '0,2,4,4'), 'default players: you and a League CPU');
+  ok(await G(() => window.__disc.UI.slots.join() === '0,2,4,4'), 'default players: you and a Medium CPU');
   await pg.click('[data-k=slot0] [data-lr="1"]'); await wait(50);
   ok(await G(() => window.__disc.UI.slots[0] === 1), 'player 1 can be a CPU');
   await pg.click('[data-k=slot0] [data-lr="-1"]'); await wait(50);

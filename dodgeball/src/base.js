@@ -8,7 +8,7 @@ const GAME = {
   tag: 'Four red balls on a rooftop. Throw, dodge, catch.',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You and three team-mates against the CPU', humans: [[0, 1]], names: ['You', 'CPU'] }, { name: '2 together', sub: 'Two people on one side against the CPU', humans: [[0, 1], [0, 2]], names: ['You', 'CPU'] }, { name: '2 against each other', sub: 'One person on each side', humans: [[0, 1], [1, 1]], names: ['P1', 'P2'] }],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Rookie', 'League', 'Pro'], def: 0 }, { k: 'len', name: 'Length', opts: ['1 round', 'First to 2', 'First to 3'], def: 1 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['1 round', 'First to 2', 'First to 3'], def: 1 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'ring', name: 'Timing ring' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     '<b>Win a round</b> by getting all four rivals out. After a minute the side with more players left takes it.',

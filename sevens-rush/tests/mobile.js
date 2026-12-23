@@ -1,4 +1,4 @@
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('../../shared/tests/pw');
 (async()=>{
  const b=await chromium.launch(); const errs=[], bad=[];
  const dir=process.argv[2];
@@ -15,8 +15,10 @@ const { chromium, devices } = require('playwright');
  const ctx=await b.newContext({...devices['iPhone 13 landscape']}); const p=await ctx.newPage();
  p.on('pageerror',e=>errs.push(e.message+' '+e.stack));
  await p.goto(url); await p.waitForTimeout(600);
+ // the title shows the match playing; the menus after it hold it still
+ await p.evaluate(()=>__game.UI.show('main')); await p.waitForTimeout(300);
  const d0=await p.evaluate(()=>__game.DEMO.tick_); await p.waitForTimeout(1000);
- const demoTicks=await p.evaluate(t=>__game.DEMO.tick_-t,d0);
+ const demoTicks=await p.evaluate(t=>__game.DEMO.tick_-t,d0); await p.evaluate(()=>__game.UI.show('title')); await p.waitForTimeout(200);
  check(demoTicks===0,'the match behind the menus should be a still picture, got '+demoTicks+' steps in 1 s');
  await p.tap('.press',{force:true}); await p.waitForTimeout(300);
  await p.screenshot({path:dir+'/mob_main.png'});

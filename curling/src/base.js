@@ -8,7 +8,7 @@ const GAME = {
   tag: 'Granite, ice and frantic brooms in a mountain hall.', playSub: 'Against the CPU, or two players', watchSub: 'Two CPU teams play',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You against the CPU', people: 1, names: ['You', 'CPU'] }, { name: '2 players', sub: 'Take turns on the same controls', people: 2, names: ['P1', 'P2'] }],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Rookie', 'League', 'Pro'], def: 0 }, { k: 'len', name: 'Length', opts: ['2 ends', '4 ends', '6 ends'], def: 0 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['2 ends', '4 ends', '6 ends'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'path', name: 'Path preview' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     `<b>Throwing.</b> Up and down move the broom, which is where you aim. ${soloLab('alt', 'KeyK')} chooses which way the stone curls. Hold ${lab('act')} for weight and let go: a little for a guard, more for a draw, a lot for a takeout.`,

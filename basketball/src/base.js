@@ -13,7 +13,7 @@ const GAME = {
     { name: '2 players, one team', sub: 'Two people against the CPU', humans: [0, 0], names: ['P1 & P2', 'CPU'] },
     { name: '2 players, head to head', sub: 'Two people against each other', humans: [0, 1], names: ['P1', 'P2'] },
   ],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Rookie', 'League', 'Pro'], def: 0 }, { k: 'len', name: 'Length', opts: ['2 minutes', '3 minutes', '4 minutes'], def: 0 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['2 minutes', '3 minutes', '4 minutes'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'assist', name: 'Shot help' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     '<b>The aim.</b> Score more than the other side before the clock runs out. A basket is 2 points, or 3 from outside the arc. Level at the horn means a minute of overtime.',

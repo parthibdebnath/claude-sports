@@ -4,7 +4,7 @@ const CAR = { hl: 2.0, hw: 1.15, h: 1.5, v: 15, boost: 24, acc: 19, jump: 7.2 };
 const PADS = [[-20, -12], [-20, 12], [20, -12], [20, 12], [0, -14], [0, 14], [-10, 0], [10, 0]], FULL = 4;   // the first four fill the tank, the rest a third
 const GOAL_T = 3.2, READY = 2.6;
 // see: seconds between looks, err: metres off the aim point, lead: how well it reads the ball, use: how freely it boosts, top: its best speed
-const LEVELS = [{ name: 'Rookie', see: 0.42, err: 2.2, lead: 0.35, use: 0.12, jump: 0.15, top: 0.72 }, { name: 'League', see: 0.24, err: 1.1, lead: 0.75, use: 0.5, jump: 0.5, top: 0.9 }, { name: 'Pro', see: 0.12, err: 0.4, lead: 1, use: 0.95, jump: 0.9, top: 1 }];
+const LEVELS = [{ name: 'Easy', see: 0.42, err: 2.2, lead: 0.35, use: 0.12, jump: 0.15, top: 0.72 }, { name: 'Medium', see: 0.24, err: 1.1, lead: 0.75, use: 0.5, jump: 0.5, top: 0.9 }, { name: 'Hard', see: 0.12, err: 0.4, lead: 1, use: 0.95, jump: 0.9, top: 1 }];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const blank = () => ({ x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false }), wrap = a => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 // how far a circle of radius r at (x, y) is into the wall: N.d over 0, N.x, N.y the way back in. The goal mouths are open below the bar

@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium } = require('../../shared/tests/pw');
 (async()=>{
  const b=await chromium.launch(); const p=await b.newPage();
  await p.goto((process.env.GAME_URL || 'file://' + require('path').resolve(__dirname, '../index.html'))); await p.waitForTimeout(300);

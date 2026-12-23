@@ -13,7 +13,7 @@ const GAME = {
     { name: '2 players, one team', sub: 'Two people against the CPU', humans: [0, 0], names: ['P1 & P2', 'CPU'] },
     { name: '2 players, head to head', sub: 'Two people against each other', humans: [0, 1], names: ['P1', 'P2'] },
   ],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Rookie', 'League', 'Pro'], def: 0 }, { k: 'len', name: 'Length', opts: ['3 × 1 minute', '3 × 2 minutes', '3 × 3 minutes'], def: 0 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['3 × 1 minute', '3 × 2 minutes', '3 × 3 minutes'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'assist', name: 'Aim help' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     `<b>With the puck.</b> ${lab('act')} passes to the team-mate you point at. Hold ${soloLab('alt', 'KeyK')} to wind up a shot and let go. Point up or down as you let go to pick a corner. A longer wind-up is harder and higher, and gives defenders more time.`,

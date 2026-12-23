@@ -16,15 +16,13 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(!(await pg.$('.toresort')), 'no resort button when the game is opened on its own');
   await key('Enter');
   ok(await pg.evaluate(() => document.querySelector('.on').dataset.act) === 'cpu', '"Play the CPU" is selected first on the main menu');
-  // the sport row changes with left and right from the keyboard
-  await key('ArrowUp'); await key('ArrowRight');
-  ok(await pg.evaluate(() => __courts.SETTINGS.sport) === 1 && /Badminton/.test(await pg.textContent('.srow')), 'Right switches the sport to badminton');
-  await key('ArrowLeft');
-  ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('rallypoint.settings')).sport) === 0, 'the sport is saved');
-  await key('ArrowDown'); await key('Enter');
+  // Tennis and Badminton are two sports: no menu switches between them
+  ok(!(await pg.$('[data-k=sport]')) && await pg.evaluate(() => __courts.SETTINGS.sport) === 0, 'on its own the page is Tennis, with no sport to choose');
+  await key('Enter');
   ok((await st()).screen === 'setup', 'Play the CPU opens the match setup');
   await pg.screenshot({ path: `${out}/c01_setup.png` });
-  for (let i = 0; i < 4; i++) await key('ArrowDown', 120);
+  for (let i = 0; i < 3; i++) await key('ArrowDown', 120);
+  ok(!(await pg.$('[data-k=sport]')), 'nor in the match setup');
   await key('Enter', 300);
   let s = await st();
   ok(s.screen === null && s.ph === 'intro', 'Start match begins with the walk-in: ' + JSON.stringify(s));

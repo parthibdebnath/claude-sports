@@ -13,7 +13,7 @@ const GAME = {
     { name: '2 players, one team', sub: 'P1 passes, P2 is a receiver. In defence each has a player', humans: [0, 0], names: ['P1 & P2', 'CPU'] },
     { name: '2 players, head to head', sub: 'Two people against each other', humans: [0, 1], names: ['P1', 'P2'] },
   ],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Rookie', 'League', 'Pro'], def: 0 }, { k: 'len', name: 'Length', opts: ['3 drives each', '4 drives each', '6 drives each'], def: 0 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['3 drives each', '4 drives each', '6 drives each'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'assist', name: 'Steady passing' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     `<b>The aim.</b> You have four tries (downs) to gain ten yards, up to the yellow line. Make it and you get four more. Reach the end zone for 7 points, kick a field goal for 3.`,

@@ -164,11 +164,11 @@ const N = +process.argv[2] || 6;
     const total = r.per.reduce((s, v) => s + v, 0); avgs.push(total);
     console.log(`${r.name}: ${total.toFixed(1)} strokes a round (par ${sc.pars.reduce((s, v) => s + v, 0)}), per hole ${r.per.map(v => v.toFixed(1)).join(' ')}, picked up ${r.fails.length} times`);
     if (level === 2) {
-      ok(r.fails.length === 0, `Pro holes out within the stroke limit on every hole in ${N} rounds, failures: ${[...new Set(r.fails)]}`);
-      r.per.forEach((v, i) => ok(v <= sc.pars[i] + 3, `Pro averages ${v.toFixed(1)} on hole ${i + 1} (par ${sc.pars[i]})`));
+      ok(r.fails.length === 0, `Hard holes out within the stroke limit on every hole in ${N} rounds, failures: ${[...new Set(r.fails)]}`);
+      r.per.forEach((v, i) => ok(v <= sc.pars[i] + 3, `Hard averages ${v.toFixed(1)} on hole ${i + 1} (par ${sc.pars[i]})`));
     }
   }
-  ok(avgs[0] > avgs[1] + 0.2 && avgs[1] > avgs[2] + 0.1, 'CPU levels rank in order (strokes per round): Rookie ' + avgs[0].toFixed(1) + ', League ' + avgs[1].toFixed(1) + ', Pro ' + avgs[2].toFixed(1));
+  ok(avgs[0] > avgs[1] + 0.2 && avgs[1] > avgs[2] + 0.1, 'CPU levels rank in order (strokes per round): Easy ' + avgs[0].toFixed(1) + ', Medium ' + avgs[1].toFixed(1) + ', Hard ' + avgs[2].toFixed(1));
 
   // ---------- a whole round of four CPU players through the real game flow
   const full = await pg.evaluate(() => {

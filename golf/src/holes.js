@@ -8,7 +8,7 @@
 //          slide: a block w x h travelling a -> b and back, one round trip per `per` seconds, `ph` shifts the phase (0..1)
 // per must be a whole number of 1/240 s ticks (a whole number of seconds is fine): the CPU relies on movers repeating exactly
 // bridge   decoration only: planks drawn over the gap between two water pools
-// par      the League CPU's average strokes on the hole, rounded up
+// par      the Medium CPU's average strokes on the hole, rounded up
 const HOLES = [
   {
     name: 'Warm-Up Strip', par: 2,

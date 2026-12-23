@@ -180,7 +180,7 @@ const UI = {
     if (this.screen) return;
     Sfx.silence();
     const st = load('stats', { played: 0, won: 0 }); st.played++; if (Game.m.winner.human) st.won++; save('stats', st);
-    this.show('result');
+    this.show('result'); if (Game.m.winner.human && this.setup.humans === 1) Pass.award('bumper', Game.m.level + 1, `Beat three ${LEVELS[Game.m.level].name} cars`);
   },
   render_result() {
     const M = Game.m, w = M.winner, list = M.standings();
@@ -228,14 +228,16 @@ const Touch = {
 // ---------- main loop
 // behind a menu the scene is a still picture with a light blur: the demo arena (never simulated after its start) or the paused or finished match
 // it is drawn once, then again only after resize or startDemo. busy() is false behind a menu, so the loop drops to the idle rate (see Loop in shared/core.js)
+Coach.wire(UI, { id: () => GAME_ID, two: () => UI.setup.humans === 2, medals: ['win a match against Easy cars', 'win against Medium cars', 'win against Hard cars'] });
 function frame(dt) {
   Input.poll(dt);
   if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
   if (UI.screen) {
+    if (Loop.attract() && Game.demo) { const D = Game.demo; D.update(dt); D.ev.length = 0; if (D.done) Game.startDemo(); Game.draw(dt); Cam.still = false; return; }
     if (Cam.still) return;
     Game.draw(0); Cam.still = true;
     // browsers without a canvas filter skip the blur and keep the sharp picture
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore();
+    if (UI.screen !== 'title') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
     return;
   }
   Cam.still = false;

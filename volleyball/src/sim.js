@@ -20,9 +20,9 @@ const side = t => t ? 1 : -1;
 // block: chance it jumps to block a spike it sees coming. smart: how well it picks spike spots and serve power. pace: how hard it spikes (m/s):
 // at 15 a ball lands 0.35 s after the hit, faster than a person can react and run, so pace is what makes a level fair to defend
 const LEVELS = [
-  { name: 'Rookie', react: 0.32, err: 2.2, dig: 0.2, block: 0.25, smart: 0.2, speed: 0.75, pace: 8 },
-  { name: 'League', react: 0.22, err: 1.7, dig: 0.3, block: 0.4, smart: 0.4, speed: 0.84, pace: 9.5 },
-  { name: 'Pro', react: 0.14, err: 1.45, dig: 0.37, block: 0.5, smart: 0.7, speed: 0.9, pace: 11 },
+  { name: 'Easy', react: 0.32, err: 2.2, dig: 0.2, block: 0.25, smart: 0.2, speed: 0.75, pace: 8 },
+  { name: 'Medium', react: 0.22, err: 1.7, dig: 0.3, block: 0.4, smart: 0.4, speed: 0.84, pace: 9.5 },
+  { name: 'Hard', react: 0.14, err: 1.45, dig: 0.37, block: 0.5, smart: 0.7, speed: 0.9, pace: 11 },
 ];
 const LENGTHS = [{ name: 'One set to 11', pts: 11, sets: 1 }, { name: 'One set to 15', pts: 15, sets: 1 }, { name: 'One set to 21', pts: 21, sets: 1 }, { name: 'Best of 3 sets', pts: 15, sets: 2 }];
 
@@ -90,7 +90,7 @@ class Match {
     this.level = o.level == null ? 1 : o.level; this.L = LEVELS[this.level]; this.len = LENGTHS[o.len == null ? 1 : o.len];
     this.rnd = rng(o.seed || 1); this.sfx = !!o.sfx; this.ev = [];
     this.levels = o.levels ? o.levels.slice() : [this.level, this.level];   // per team
-    if (!o.levels) for (const [t] of o.humans || []) this.levels[t] = Math.max(1, this.level);   // a person's partner is never a Rookie
+    if (!o.levels) for (const [t] of o.humans || []) this.levels[t] = Math.max(1, this.level);   // a person's partner is never an Easy one
     this.p = [new Player(0, 0, 0), new Player(0, 1, 0), new Player(1, 0, 0), new Player(1, 1, 0)];
     this.ctl = [];   // per person: {team, fixed (a player) or null for auto}
     for (const [k, h] of (o.humans || []).entries()) {

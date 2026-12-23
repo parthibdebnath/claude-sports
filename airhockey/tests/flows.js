@@ -33,15 +33,15 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.keyboard.press('Escape'); await wait(100);
   ok(await screen() === 'main', 'Esc leaves the help');
 
-  // setup: against the CPU at Rookie, started from the keyboard
+  // setup: against the CPU at Easy, started from the keyboard
   await pg.click('[data-act=setup]'); await wait(100);
   await pg.click('[data-k=level] [data-lr="-1"]'); await wait(50);
-  ok(await G(() => window.__puck.UI.setup.level === 0), 'CPU level set to Rookie');
+  ok(await G(() => window.__puck.UI.setup.level === 0), 'CPU level set to Easy');
   await shot('03_setup');
   const nItems = await G(() => window.__puck.UI.items().length);
   for (let i = 0; i < nItems - 1; i++) { await pg.keyboard.press('ArrowDown'); await wait(30); }
   await pg.keyboard.press('Enter'); await wait(200);
-  ok(await screen() === null && await G(() => window.__puck.Game.live && window.__puck.Game.M.cpu === 0), 'Start match from the keyboard begins a Rookie match');
+  ok(await screen() === null && await G(() => window.__puck.Game.live && window.__puck.Game.M.cpu === 0), 'Start match from the keyboard begins a Easy match');
   ok(await G(() => window.__puck.Game.M.phase === 'count' && window.__puck.Game.M.p.x < 0), 'countdown, and you serve first from your half');
   await shot('04_countdown');
   await until(pg, () => window.__puck.Game.M.phase === 'play', null, 5000, 'the countdown to end');
@@ -88,7 +88,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await until(pg, () => window.__puck.UI.screen === 'result', null, 6000, 'the result screen');
   await shot('09_result');
   ok(await G(() => /You win/.test(document.querySelector('.menu').textContent)), 'the result says you win');
-  ok(await G(() => JSON.parse(localStorage.getItem('airhockey.record')).w[0] === 1), 'the win against Rookie is recorded');
+  ok(await G(() => JSON.parse(localStorage.getItem('airhockey.record')).w[0] === 1), 'the win against Easy is recorded');
   await pg.keyboard.press('Enter'); await wait(200);
   ok(await screen() === null && await G(() => window.__puck.Game.M.score.join() === '0,0' && window.__puck.Game.M.phase === 'count'), 'Rematch starts a fresh match');
 

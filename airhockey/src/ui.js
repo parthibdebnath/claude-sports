@@ -89,7 +89,7 @@ const Game = {
       const rec = load('record', { w: [0, 0, 0], l: [0, 0, 0] }); (side === 0 ? rec.w : rec.l)[M.cpu]++; save('record', rec);
       if (side === 0) Sfx.win(); else Sfx.lose();
     } else Sfx.win();
-    setTimeout(() => { if (this.done && this.live && this.M === M && !UI.screen) UI.show('result'); }, 900);
+    setTimeout(() => { if (this.done && this.live && this.M === M && !UI.screen) { UI.show('result'); if (M.cpu >= 0 && M.win === 0) Pass.award('airhockey', M.cpu + 1, `Beat the ${CPU_LEVELS[M.cpu].name} CPU`); } }, 900);
   },
   // a live match runs at full frame rate, mallets follow pointers even while the puck rests
   animating() { return this.live && !UI.screen && !UI.paused; },
@@ -239,6 +239,7 @@ const UI = {
 
 // ---------- main loop
 // frames run at the idle rate (see Loop in shared/core.js) when no match is live and no spark is fading
+Coach.wire(UI, { id: () => GAME_ID, two: () => UI.setup.mode !== 0, medals: ['beat the Easy CPU', 'beat the Medium CPU', 'beat the Hard CPU'] });
 const busy = () => View.dirty || Game.animating() || Input.active || Fx.alive > 0;
 function frame(dt) {
   Input.poll(dt);
@@ -251,7 +252,7 @@ function frame(dt) {
     View.dirty = false;
     drawScene(Game, run ? Game.stepper.alpha : 1);
     // behind a menu the table is a still picture with a light blur. Browsers without a canvas filter keep it sharp
-    if (UI.screen) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
+    if (UI.screen) { if (UI.screen === 'title') return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
     else if (Game.live) hud();
   }
 }

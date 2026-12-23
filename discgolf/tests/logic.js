@@ -128,12 +128,12 @@ const N = +process.argv[2] || 6;
     }
     return { out, bad };
   }, N);
-  console.log('CPU average rounds (par 30): Rookie', cpu.out[0].toFixed(1), 'League', cpu.out[1].toFixed(1), 'Pro', cpu.out[2].toFixed(1));
+  console.log('CPU average rounds (par 30): Easy', cpu.out[0].toFixed(1), 'Medium', cpu.out[1].toFixed(1), 'Hard', cpu.out[2].toFixed(1));
   ok(!cpu.bad, 'every CPU throw is a valid throw');
   ok(cpu.out[0] > cpu.out[1] && cpu.out[1] > cpu.out[2], 'the levels rank in order');
-  ok(cpu.out[2] >= 21 && cpu.out[2] <= 29, 'Pro shoots a little under par');
-  ok(cpu.out[1] >= 27 && cpu.out[1] <= 35, 'League shoots around par');
-  ok(cpu.out[0] >= 33 && cpu.out[0] <= 46, 'Rookie shoots well over par');
+  ok(cpu.out[2] >= 21 && cpu.out[2] <= 29, 'Hard shoots a little under par');
+  ok(cpu.out[1] >= 27 && cpu.out[1] <= 35, 'Medium shoots around par');
+  ok(cpu.out[0] >= 33 && cpu.out[0] <= 46, 'Easy shoots well over par');
 
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   console.log(ok.fails.length ? `logic FAILED (${ok.fails.length})` : 'logic ok');

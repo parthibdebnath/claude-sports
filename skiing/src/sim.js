@@ -4,7 +4,7 @@ const STEP = 1 / 120, LANE = 5.2, NET = 5.6, WIDE = 3.6, GRAV = 9.8, PEN = 1, ST
 // two courses. gap: metres between gates, off: how far they sit from the middle, vn, vt: top speed standing and tucked, turn: rad/s
 const EVENTS = [{ name: 'Slalom', gates: 30, gap: 12.5, off: [1.1, 2.1], vn: 13, vt: 16.5, g: 5.2, turn: 2.7, jumps: 0 }, { name: 'Giant slalom', gates: 26, gap: 19, off: [1.7, 3.1], vn: 17.5, vt: 22, g: 5.6, turn: 2.0, jumps: 3 }];
 // miss: chance of a bad gate. near: metres kept from the pole. err: how much that varies. tuck: how boldly it tucks. late: seconds behind the ideal line
-const LEVELS = [{ name: 'Rookie', miss: 0.055, near: 1.75, err: 0.7, tuck: 0, late: 0.1, push: 0.1 }, { name: 'League', miss: 0.022, near: 1.2, err: 0.45, tuck: 0.1, late: 0.03, push: 0.5 }, { name: 'Pro', miss: 0.006, near: 0.7, err: 0.2, tuck: 0.36, late: 0, push: 0.9 }];
+const LEVELS = [{ name: 'Easy', miss: 0.055, near: 1.75, err: 0.7, tuck: 0, late: 0.1, push: 0.1 }, { name: 'Medium', miss: 0.022, near: 1.2, err: 0.45, tuck: 0.1, late: 0.03, push: 0.5 }, { name: 'Hard', miss: 0.006, near: 0.7, err: 0.2, tuck: 0.36, late: 0, push: 0.9 }];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const blank = () => ({ x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false }), IDLE = blank();
 class Skier {

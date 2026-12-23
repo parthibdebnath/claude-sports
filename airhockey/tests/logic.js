@@ -124,12 +124,12 @@ const N = +process.argv[2] || 16;
   }, N);
   const pct = (h, lv) => bal[h + lv].win / N;
   console.log('human-like bot wins out of', N, Object.entries(bal).map(([k, v]) => `${k}:${v.win} (${v.t}s, own ${v.own}/${v.conceded})`).join(' '));
-  ok(pct('casual', 0) >= 0.6, 'a casual player beats Rookie most of the time: ' + pct('casual', 0));
-  ok(pct('avg', 0) >= 0.85, 'an average player beats Rookie nearly always: ' + pct('avg', 0));
-  ok(pct('avg', 1) >= 0.3 && pct('avg', 1) <= 0.85, 'an average player and League are a fair match: ' + pct('avg', 1));
-  ok(pct('avg', 2) > 0 && pct('avg', 2) <= 0.4, 'Pro beats an average player most of the time but not always: ' + pct('avg', 2));
+  ok(pct('casual', 0) >= 0.6, 'a casual player beats Easy most of the time: ' + pct('casual', 0));
+  ok(pct('avg', 0) >= 0.85, 'an average player beats Easy nearly always: ' + pct('avg', 0));
+  ok(pct('avg', 1) >= 0.3 && pct('avg', 1) <= 0.85, 'an average player and Medium are a fair match: ' + pct('avg', 1));
+  ok(pct('avg', 2) > 0 && pct('avg', 2) <= 0.4, 'Hard beats an average player most of the time but not always: ' + pct('avg', 2));
   ok(pct('avg', 0) >= pct('avg', 1) && pct('avg', 1) >= pct('avg', 2), 'the levels rank in order');
-  ok(bal.avg2.own <= bal.avg2.conceded * 0.6, `Pro does not mostly beat itself (${bal.avg2.own} own of ${bal.avg2.conceded})`);
+  ok(bal.avg2.own <= bal.avg2.conceded * 0.6, `Hard does not mostly beat itself (${bal.avg2.own} own of ${bal.avg2.conceded})`);
   ok(Object.values(bal).every(v => v.t < 420), 'matches to 7 last under 7 minutes on average');
 
   ok(!errs.length, 'no page errors ' + errs.join(' | '));

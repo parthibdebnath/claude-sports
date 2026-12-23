@@ -4,7 +4,7 @@ const STEP = 1 / 120, RING = 2.35, BODY = 0.5, REACH = 1.24;
 const WALK = 2.0, ACC = 15, DRAG = 6.5;
 const SHOVE = { t: 0.13, v: 2.6, push: 4.4, bal: 0.062, sta: 0.12, cool: 0.24 }, CHARGE = { min: 0.22, full: 0.75, t: 0.36, v: 5.4, push: 8.4, bal: 0.2, sta: 0.24 }, STEPS = { t: 0.25, v: 4.9, sta: 0.2, cool: 0.55 }, THROW = { t: 0.34, at: 0.32, sta: 0.2 };
 // react s. dodge, throw, charge: how often it takes the chance. wit: how well it keeps off the edge. press: shoves per second. power
-const LEVELS = [{ name: 'Rookie', react: 0.42, dodge: 0.12, throw: 0.3, charge: 0.25, wit: 0.35, press: 2.0, power: 0.9 }, { name: 'League', react: 0.27, dodge: 0.38, throw: 0.65, charge: 0.45, wit: 0.7, press: 2.35, power: 0.97 }, { name: 'Pro', react: 0.17, dodge: 0.7, throw: 0.95, charge: 0.55, wit: 1, press: 3.1, power: 1.03 }];
+const LEVELS = [{ name: 'Easy', react: 0.42, dodge: 0.12, throw: 0.3, charge: 0.25, wit: 0.35, press: 2.0, power: 0.9 }, { name: 'Medium', react: 0.27, dodge: 0.38, throw: 0.65, charge: 0.45, wit: 0.7, press: 2.35, power: 0.97 }, { name: 'Hard', react: 0.17, dodge: 0.7, throw: 0.95, charge: 0.55, wit: 1, press: 3.1, power: 1.03 }];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const blank = () => ({ x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false });
 class Wrestler {

@@ -104,7 +104,7 @@ console.log('perft', Date.now() - t0, 'ms');
   r = T('6k1/5ppp/8/8/8/8/5PPP/1R4K1 w - - 0 1', { depth: 3 }); ok(r.move === 'b1b8', 'finds a back-rank mate: ' + r.move);
   r = T('r5k1/5ppp/8/8/8/8/1Q3PPP/1R4K1 w - - 0 1', { depth: 4 }); ok(r.move === 'b2b8' || r.move === 'b1b8' ? r.score > 29000 : false, 'mate in two through a sacrifice on b8: ' + r.move + ' ' + r.score);
   r = T('4k3/8/8/3q4/8/8/8/3QK3 w - - 0 1', { depth: 1 }); ok(r.move === 'd1d5', 'takes a hanging queen even at depth one: ' + r.move);
-  r = T('4k3/8/8/8/8/2n5/8/3QK3 w - - 0 1', { depth: 3 }); ok(r.move !== 'd1d3' && r.move !== 'd1c2' && r.move !== 'd1e2', 'League depth does not walk the queen onto a defended square: ' + r.move);
+  r = T('4k3/8/8/8/8/2n5/8/3QK3 w - - 0 1', { depth: 3 }); ok(r.move !== 'd1d3' && r.move !== 'd1c2' && r.move !== 'd1e2', 'Medium depth does not walk the queen onto a defended square: ' + r.move);
   const t = Date.now(); r = T(E.START, { ms: 400 }); const el = Date.now() - t;
   ok(el < 700 && r.depth >= 4, `a timed search stops in time (${el} ms) and reaches depth ${r.depth}`);
   ok(['e2e4', 'd2d4', 'g1f3', 'b1c3', 'c2c4', 'e2e3', 'd2d3'].includes(r.move), 'a sensible first move: ' + r.move);
@@ -113,9 +113,9 @@ console.log('perft', Date.now() - t0, 'ms');
   for (const o of [{ depth: 1, noise: 150 }, { depth: 3, noise: 25 }, { ms: 300 }]) { const q = E.think(mid, null, o); ok(!!E.fromUci(E.fromFen(mid), q.move), 'a legal move with ' + JSON.stringify(o)); }
 }
 
-// ---------- the levels, CPU against CPU. Pro gets a node budget instead of a clock so the test is the same on any machine
+// ---------- the levels, CPU against CPU. Hard gets a node budget instead of a clock so the test is the same on any machine
 {
-  const LV = { random: { depth: 1, noise: 5000 }, Rookie: { depth: 1, noise: 150 }, League: { depth: 3, noise: 25 }, Pro: { nodes: 60000 } };
+  const LV = { random: { depth: 1, noise: 5000 }, Easy: { depth: 1, noise: 150 }, Medium: { depth: 3, noise: 25 }, Hard: { nodes: 60000 } };
   function game(wo, bo, seed) {
     const p = E.fromFen(E.START); let st = 'play';
     for (let ply = 0; ply < 240; ply++) {
@@ -129,11 +129,11 @@ console.log('perft', Date.now() - t0, 'ms');
   }
   const score = (a, b, n) => { let s = 0; for (let g = 0; g < n; g++) s += g % 2 ? -game(LV[b], LV[a], g + 1) : game(LV[a], LV[b], g + 1); return (s + n) / 2 / n; };
   t0 = Date.now();
-  const s1 = score('Rookie', 'random', N), s2 = score('League', 'Rookie', N), s3 = score('Pro', 'League', Math.max(4, N / 2));
-  console.log(`level scores (1 = every game won): Rookie v random ${s1.toFixed(2)}, League v Rookie ${s2.toFixed(2)}, Pro v League ${s3.toFixed(2)} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
-  ok(s1 >= 0.7, 'Rookie beats a random mover');
-  ok(s2 >= 0.75, 'League beats Rookie');
-  ok(s3 >= 0.65, 'Pro beats League');
+  const s1 = score('Easy', 'random', N), s2 = score('Medium', 'Easy', N), s3 = score('Hard', 'Medium', Math.max(4, N / 2));
+  console.log(`level scores (1 = every game won): Easy v random ${s1.toFixed(2)}, Medium v Easy ${s2.toFixed(2)}, Hard v Medium ${s3.toFixed(2)} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  ok(s1 >= 0.7, 'Easy beats a random mover');
+  ok(s2 >= 0.75, 'Medium beats Easy');
+  ok(s3 >= 0.65, 'Hard beats Medium');
 }
 
 console.log(fails.length ? `logic FAILED (${fails.length})` : 'logic ok');

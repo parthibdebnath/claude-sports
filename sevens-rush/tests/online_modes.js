@@ -3,7 +3,7 @@
 // Covers: penalty shoot-out (mirror, tally, kicker direction), training (co-op, one half), cup (bracket on every device,
 // a guest joining mid-match, finishing a match, the next round), a late guest dropping, the host ending the match
 // Only link() depends on how devices find each other: change it alone if the join screens change
-const { chromium } = require('playwright');
+const { chromium } = require('../../shared/tests/pw');
 const path = require('path');
 const tracker = require('../../shared/tests/tracker');
 const URL = process.env.GAME_URL || 'file://' + path.resolve(__dirname, '../index.html');

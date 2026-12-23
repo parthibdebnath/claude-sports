@@ -23,7 +23,7 @@ const Game = {
   },
   startDemo(i) {
     const T = getTrack(i); releaseArt(T); makeArt(T);
-    this.race = null; this.locals = []; this.demo = new Race(T, { laps: 999, level: 1, humans: 0, seed: (Math.random() * 1e9) | 0, count: false });
+    this.race = null; this.locals = []; this.demo = new Race(T, { laps: 999, level: 1, humans: 0, seed: (Math.random() * 1e9) | 0, count: false }); for (let i = 0; i < 480; i++) this.demo.update(1 / 60); this.demo.ev.length = 0;   // eight seconds in: the field has left the grid
     Cam.snap = true; Cam.still = false;
   },
   // one frame of the race. A guest only draws it: Online.guestTick has already placed the cars from the host's snapshots
@@ -204,7 +204,7 @@ const UI = {
   act_restart() { this.act_go(); },
   act_quit() { if (Net.role) Online.leave(); this.paused = false; Sfx.silence(); Game.startDemo(this.setup.track); this.show('main'); },
   // the race is over: show the results (called once by Game.update, and by a guest's 'over' message)
-  finish() { if (this.screen) return; if (Net.role === 'host') Online.over(); Sfx.silence(); this.show('result'); },
+  finish() { if (this.screen) return; if (Net.role === 'host') Online.over(); Sfx.silence(); this.show('result'); const L = Game.locals; if (!Net.role && L.length === 1 && L[0].fin && L[0].place === 1) Pass.award('racing', this.setup.level + 1, `Won a race against ${LEVELS[this.setup.level].name} drivers`); },
   render_result() {
     const R = Game.race, L = Game.locals, P = L[0], res = R.results(), best = Game.bestLap(R.T.id);
     let head;
@@ -243,6 +243,7 @@ const Touch = {
 // it is drawn once, then again only after resize or startDemo. busy() is false behind a menu, so the loop drops to the idle rate (see Loop in shared/core.js)
 // Online, the network work runs every frame, menus or not. A guest's race also keeps drawing behind its menu, because it goes on
 const onlineRace = () => !!Net.role && !!Game.race && Game.race.phase !== 'over';
+Coach.wire(UI, { id: () => GAME_ID, two: () => UI.players === 2, skip: () => !!Net.role, medals: ['win a race against Easy drivers', 'win against Medium drivers', 'win against Hard drivers'] });
 const busy = () => !UI.screen || (Net.role === 'guest' && onlineRace());
 function frame(dt) {
   Input.poll(dt);
@@ -250,10 +251,11 @@ function frame(dt) {
   const live = onlineRace();
   if (live) Online.update(dt);
   if (UI.screen && !(live && Net.role === 'guest')) {
+    if (Loop.attract() && Game.demo) { Game.demo.update(dt); Game.demo.ev.length = 0; Game.draw(dt); Cam.still = false; return; }
     if (Cam.still) return;
     Game.draw(0); Cam.still = true;
     // browsers without a canvas filter skip the blur and keep the sharp picture
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore();
+    if (UI.screen !== 'title') { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
     return;
   }
   Cam.still = false;

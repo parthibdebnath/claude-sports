@@ -9,7 +9,7 @@ const GAME = {
   // act (a): the plunger, and both flippers in play. alt (b): a nudge
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You against the house score', humans: [0], people: 1, names: ['You', 'House'] }, { name: '2 players', sub: 'Take turns, ball by ball', humans: [0], people: 2, names: ['P1', 'P2'] }],
-  rows: [{ k: 'table', name: 'Table', opts: ['Lagoon', 'Night Flight'], def: 0 }, { k: 'level', name: 'House score', opts: ['Rookie', 'League', 'Pro'], def: 0 }, { k: 'balls', name: 'Balls', opts: ['3 balls', '5 balls'], def: 0 }],
+  rows: [{ k: 'table', name: 'Table', opts: ['Lagoon', 'Night Flight'], def: 0 }, { k: 'level', name: 'House score', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'balls', name: 'Balls', opts: ['3 balls', '5 balls'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'shake', name: 'Screen shake' }],
   best: () => { const st = load('stats', { played: 0, won: 0 }); return best(0) || best(1) ? `Best scores: Lagoon ${fmt(best(0))}, Night Flight ${fmt(best(1))}. House beaten: ${st.won} of ${st.played}` : 'No scores yet on this device'; },
   tips: () => [

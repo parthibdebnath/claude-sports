@@ -4,7 +4,7 @@ const SETTINGS = ST.settings({ sound: 1, big: 0 });
 const PLAY = [{ name: 'Atlas', col: '#ff6a3d' }, { name: 'Wren', col: '#2f9fe0' }, { name: 'Juno', col: '#ffc52e' }, { name: 'Pip', col: '#4fbf6a' }];
 const mode = n => ({ name: n === 1 ? '1 player' : n + ' players', sub: n === 1 ? 'You against par' : 'The same two articles for everyone, one after the other', humans: [0], people: n });
 const GAME = {
-  name: 'Wiki Race', hook: '__wiki', act: 'follow the link', alt: 'go back', turns: true, move: 'pick a link and scroll', touch: 'tap a link, drag to scroll',
+  name: 'Wiki Race', still: true, hook: '__wiki', act: 'follow the link', alt: 'go back', turns: true, move: 'pick a link and scroll', touch: 'tap a link, drag to scroll',
   tag: 'From one article to another, by links alone.', playSub: 'On your own, or up to four in turns', watchSub: 'Two CPU readers',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [1, 2, 3, 4].map(mode),

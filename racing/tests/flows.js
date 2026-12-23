@@ -32,7 +32,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.keyboard.press('Escape'); await wait(100);
   ok(await screen() === 'main', 'Esc leaves the help');
 
-  // setup: second track, two laps, Rookie rivals
+  // setup: second track, two laps, Easy rivals
   await pg.click('[data-act=setup]'); await wait(100);
   await pg.click('[data-k=track] [data-lr="1"]'); await pg.click('[data-k=laps] [data-lr="-1"]'); await pg.click('[data-k=level] [data-lr="-1"]'); await wait(100);
   const su = await pg.evaluate(() => JSON.stringify(window.__race.UI.setup));

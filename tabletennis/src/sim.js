@@ -6,7 +6,7 @@ const LEAD = 0.13, EARLY = 0.17, LATE = 0.085, WHIFF = 0.5;   // a swing is best
 const REACH = 0.62, HIGH = TOP + 0.37;                      // arm and bat, and how high a ball must be to smash it
 const KIND = { drive: { t: 0.56, spin: 1 }, chop: { t: 0.82, spin: -1 }, smash: { t: 0.28, spin: 0.4 } };
 // pace: of every rally at this level. speed m/s, time: spread of the CPU's swing timing, aim: how well it goes for the corners, react s, slip: how often it loses the ball
-const LEVELS = [{ name: 'Rookie', pace: 0.84, speed: 1.05, time: 0.125, aim: 0.4, react: 0.3, smash: 0.35, slip: 0.05, chop: 0.2 }, { name: 'League', pace: 0.95, speed: 1.4, time: 0.07, aim: 0.68, react: 0.2, smash: 0.75, slip: 0.05, chop: 0.28 }, { name: 'Pro', pace: 1.06, speed: 1.75, time: 0.033, aim: 0.88, react: 0.16, smash: 1, slip: 0.05, chop: 0.24 }];
+const LEVELS = [{ name: 'Easy', pace: 0.84, speed: 1.05, time: 0.125, aim: 0.4, react: 0.3, smash: 0.35, slip: 0.05, chop: 0.2 }, { name: 'Medium', pace: 0.95, speed: 1.4, time: 0.07, aim: 0.68, react: 0.2, smash: 0.75, slip: 0.05, chop: 0.28 }, { name: 'Hard', pace: 1.06, speed: 1.75, time: 0.033, aim: 0.88, react: 0.16, smash: 1, slip: 0.05, chop: 0.24 }];
 const SPEED = 1.75, ACC = 13, YMIN = HL + 0.2, YMAX = HL + 1.5, YHOME = HL + 0.5;
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 class Player {

@@ -10,7 +10,7 @@ const TABLES = [
 ];
 // aim: where on a flipper to meet the ball for the targets, the hole and the ramps. down, ready: a player's targets and lit hole last from ball to ball
 // err: how far off its flip timing is, miss: how often it is late, nudge: how often it saves an outlane ball
-const LEVELS = [{ name: 'Rookie', err: 0.7, miss: 0.55, nudge: 0 }, { name: 'League', err: 0.42, miss: 0.33, nudge: 0.15 }, { name: 'Pro', err: 0.28, miss: 0.23, nudge: 0.5, aim: true }];
+const LEVELS = [{ name: 'Easy', err: 0.7, miss: 0.55, nudge: 0 }, { name: 'Medium', err: 0.42, miss: 0.33, nudge: 0.15 }, { name: 'Hard', err: 0.28, miss: 0.23, nudge: 0.5, aim: true }];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const blank = () => ({ x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false });
 // a rail as evenly spaced points, with its height: up from the table over the first metre and a half, down at the end

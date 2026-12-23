@@ -35,14 +35,14 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.keyboard.press('Escape'); await wait(100);
   ok(await screen() === 'main', 'Esc leaves the help');
 
-  // setup: Rookie, best of 3, started from the keyboard
+  // setup: Easy, best of 3, started from the keyboard
   await pg.click('[data-act=setup]'); await wait(100);
   await pg.click('[data-k=level] [data-lr="-1"]'); await wait(50);
-  ok(await G(() => window.__bump.UI.setup.level === 0 && JSON.parse(localStorage.getItem('bumper.setup')).level === 0), 'CPU level set to Rookie and saved');
+  ok(await G(() => window.__bump.UI.setup.level === 0 && JSON.parse(localStorage.getItem('bumper.setup')).level === 0), 'CPU level set to Easy and saved');
   await shot('03_setup');
   for (let i = 0; i < 3; i++) { await pg.keyboard.press('ArrowDown'); await wait(40); }
   await pg.keyboard.press('Enter'); await wait(200);
-  ok(await screen() === null && await G(() => { const M = window.__bump.Game.m; return M && M.humans === 1 && M.level === 0 && M.need === 2 && M.phase === 'count'; }), 'Start match from the keyboard: one player, Rookie, best of 3, countdown');
+  ok(await screen() === null && await G(() => { const M = window.__bump.Game.m; return M && M.humans === 1 && M.level === 0 && M.need === 2 && M.phase === 'count'; }), 'Start match from the keyboard: one player, Easy, best of 3, countdown');
   await shot('04_count');
   // nothing moves during the countdown, even with a key held
   await pg.keyboard.down('KeyW'); await wait(400);

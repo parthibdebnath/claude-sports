@@ -8,7 +8,7 @@ const VMAX = 6.2;
 const POCK = [[-L - 0.012, -B - 0.012], [0, -B - 0.036], [L + 0.012, -B - 0.012], [-L - 0.012, B + 0.012], [0, B + 0.036], [L + 0.012, B + 0.012]], PR = [0.064, 0.056, 0.064, 0.064, 0.056, 0.064];
 const JAWS = []; for (const s of [-1, 1]) for (const [x, y] of [[-L + CM, B], [-SM, B], [SM, B], [L - CM, B]]) JAWS.push([x, y * s]); for (const s of [-1, 1]) for (const y of [-B + CM, B - CM]) JAWS.push([s * L, y]);
 // aim: spread of the angle in radians, pow: of the power. look: shots tried before choosing. next: does it plan the following shot
-const LEVELS = [{ name: 'Rookie', aim: 0.034, pow: 0.18, look: 4, next: 0 }, { name: 'League', aim: 0.0095, pow: 0.09, look: 12, next: 0.4 }, { name: 'Pro', aim: 0.0042, pow: 0.05, look: 26, next: 1 }];
+const LEVELS = [{ name: 'Easy', aim: 0.034, pow: 0.18, look: 4, next: 0 }, { name: 'Medium', aim: 0.0095, pow: 0.09, look: 12, next: 0.4 }, { name: 'Hard', aim: 0.0042, pow: 0.05, look: 26, next: 1 }];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const powV = p => 0.35 + (VMAX - 0.35) * Math.pow(p, 1.5);
 

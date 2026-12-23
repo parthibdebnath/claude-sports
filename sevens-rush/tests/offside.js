@@ -1,7 +1,7 @@
 // Offside: scripted positions must be called (or not) as the laws say, and CPU matches
 // with offside on must stay healthy. Usage: node tests/offside.js [matches]
 // Expect every line "ok" and "no errors"
-const { chromium } = require('playwright');
+const { chromium } = require('../../shared/tests/pw');
 (async()=>{
  const b=await chromium.launch(); const p=await b.newPage();
  const errs=[]; p.on('pageerror',e=>errs.push(e.message+' '+e.stack));

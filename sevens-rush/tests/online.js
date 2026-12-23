@@ -2,7 +2,7 @@
 // Run: node tests/online.js OUTDIR   Nothing leaves the machine: STUN is off, mDNS hiding is disabled and the tracker is local
 // Checks: the lobby flow, guest input moving its player on the host, the guest mirror matching the
 // host's snapshots, events arriving, host pause, a guest dropping (CPU takes over) and the host dropping
-const { chromium } = require('playwright');
+const { chromium } = require('../../shared/tests/pw');
 const path = require('path'), fs = require('fs');
 const tracker = require('../../shared/tests/tracker');
 const URL = process.env.GAME_URL || 'file://' + path.resolve(__dirname, '../index.html');

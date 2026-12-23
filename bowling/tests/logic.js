@@ -71,10 +71,10 @@ const N = +process.argv[2] || 300;
     ok(r.pins > 5.5 && r.pins < 9.8, `level ${i}: pins per first ball ${r.pins.toFixed(2)} in a believable range`);
   });
   ok(ph.lv[0].pins < ph.lv[1].pins && ph.lv[1].pins < ph.lv[2].pins, 'CPU levels rank in order by pins per first ball');
-  ok(ph.lv[0].strike < ph.lv[2].strike, 'Pro strikes more often than Rookie');
+  ok(ph.lv[0].strike < ph.lv[2].strike, 'Hard strikes more often than Easy');
   // 300 balls a level leave about 4 points of noise on the strike gap, so the pin gap carries the check
-  ok(ph.lv[2].pins - ph.lv[1].pins >= 0.4 && ph.lv[2].strike > ph.lv[1].strike, `Pro is clearly stronger than League: ${(ph.lv[2].pins - ph.lv[1].pins).toFixed(2)} more pins (at least 0.4) and more strikes`);
-  ok(ph.spare[0] > 0.5 && ph.spare[1] > 0.5, 'Pro CPU converts single corner pins more often than not: 7 pin ' + ph.spare[0] + ', 10 pin ' + ph.spare[1]);
+  ok(ph.lv[2].pins - ph.lv[1].pins >= 0.4 && ph.lv[2].strike > ph.lv[1].strike, `Hard is clearly stronger than Medium: ${(ph.lv[2].pins - ph.lv[1].pins).toFixed(2)} more pins (at least 0.4) and more strikes`);
+  ok(ph.spare[0] > 0.5 && ph.spare[1] > 0.5, 'Hard CPU converts single corner pins more often than not: 7 pin ' + ph.spare[0] + ', 10 pin ' + ph.spare[1]);
 
   // ---------- whole games: four CPU bowlers, fast-forwarded through the real game flow
   const games = await pg.evaluate(() => {
@@ -90,8 +90,8 @@ const N = +process.argv[2] || 300;
   const flat = games.flat();
   ok(flat.every(p => p.done && p.t >= 0 && p.t <= 300 && !p.bad && p.n >= 11 && p.n <= 21), 'every CPU game finishes with 11 to 21 balls and a total from 0 to 300');
   const avg = l => flat.filter((_, i) => i % 4 === l).reduce((s, p) => s + p.t, 0) / games.length;
-  console.log('average game: Rookie ' + avg(0).toFixed(0) + ', League ' + avg(1).toFixed(0) + ', Pro ' + ((avg(2) + avg(3)) / 2).toFixed(0));
-  ok(avg(0) < (avg(2) + avg(3)) / 2, 'Rookie averages less than Pro');
+  console.log('average game: Easy ' + avg(0).toFixed(0) + ', Medium ' + avg(1).toFixed(0) + ', Hard ' + ((avg(2) + avg(3)) / 2).toFixed(0));
+  ok(avg(0) < (avg(2) + avg(3)) / 2, 'Easy averages less than Hard');
 
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs));
   console.log(ok.fails.length ? `logic FAILED (${ok.fails.length})` : 'logic ok');
