@@ -8,9 +8,10 @@ const GAME = {
   tag: 'Four rings, one flume, all the way down.', playSub: 'Race the CPU, or two on a split screen', watchSub: 'Four CPU riders race',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You and three CPU riders', humans: [0], names: ['You', 'Otto', 'Pia', 'Ravi'] }, { name: '2 players', sub: 'Split screen, with two CPU riders', humans: [0, 1], names: ['P1', 'P2', 'Pia', 'Ravi'] }],
-  rows: [{ k: 'slide', name: 'Slide', opts: ['Lagoon', 'Volcano', 'Skyline', 'Cup of all three'], def: 0 }, { k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }],
+  rows: [{ k: 'slide', name: 'Slide', opts: ['Lagoon', 'Volcano', 'Skyline', 'Cup of all three'], def: 0 }, { k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'shake', name: 'Screen shake' }],
   best() { const b = load('best', [0, 0, 0]), st = load('stats', { played: 0, won: 0 }); return `${st.played ? `Won against the CPU: ${st.won} of ${st.played}. ` : ''}Your best times: ${SLIDES.map((s, i) => `${s.name} ${b[i] ? b[i].toFixed(1) + ' s' : '–'}`).join(', ')}`; },
+  board: { bg: '#ffffff', ink: '#0b3a52', num: 'team', numInk: '#fff', mid: '#0f6a86', midInk: '#ffffff', low: '#bfeaf4', r: 8 },
   tips: () => [
     '<b>Lean.</b> Left and right take you up the walls. Turns throw you outwards by themselves, so lean into them. Go over the rim and you lose time.',
     '<b>The current.</b> The bright, foaming stream snakes down the slide. Stay in it: it carries you faster and fills your boost.',

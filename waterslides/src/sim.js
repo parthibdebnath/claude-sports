@@ -7,8 +7,8 @@ const SLIDES = [
   { name: 'Volcano', parts: [[35, 0, 1.1], [40, 0.028, 1.1], [40, -0.028, 1.1], [50, 0, 1.2, 't'], [50, 0.03, 1.2, 't'], [45, -0.03, 1.1, 't'], [28, 0, 1.7, 'j'], [35, 0, 1], [40, -0.032, 1.1], [35, 0.034, 1.1], [30, 0, 1.3], [60, -0.026, 1.2, 't'], [26, 0, 1.8, 'j'], [36, 0, 1], [40, 0.034, 1.1], [40, -0.034, 1.1], [35, 0.03, 1.1], [60, 0, 1.4]] },
   { name: 'Skyline', parts: [[40, 0, 1.2], [28, 0, 1.7, 'j'], [40, 0, 1], [60, 0.03, 1], [30, 0, 1.3], [60, -0.032, 1.1], [26, 0, 1.9, 'j'], [40, 0, 1], [35, 0.036, 1.1], [35, -0.036, 1.1], [35, 0.036, 1.1], [55, 0, 1.3, 't'], [26, 0, 1.9, 'j'], [40, 0, 1], [70, -0.034, 1.1], [45, 0.03, 1.2], [70, 0, 1.4]] },
 ];
-// err: radians of error in the line it wants, slow: seconds it looks ahead less, use: how readily it boosts, miss: how often it does not see a duck
-const LEVELS = [{ name: 'Easy', err: 0.66, gain: 4.2, use: 0.12, miss: 0.72, start: 0.05, shove: 0.05 }, { name: 'Medium', err: 0.33, gain: 7.5, use: 0.7, miss: 0.25, start: 0.45, shove: 0.4 }, { name: 'Hard', err: 0.16, gain: 10, use: 1, miss: 0.06, start: 0.85, shove: 0.8 }];
+// err: radians of error in the line it wants, slow: seconds it looks ahead less, use: how readily it boosts, miss: how often it does not see a duck, rings: how far it goes out of its way for a golden ring
+const LEVELS = [{ name: 'Easy', err: 0.66, gain: 4.2, use: 0.12, miss: 0.72, start: 0.05, shove: 0.05 }, { name: 'Medium', err: 0.33, gain: 7.5, use: 0.7, miss: 0.25, start: 0.45, shove: 0.4 }, { name: 'Hard', err: 0.16, gain: 10, use: 1, miss: 0.06, start: 0.85, shove: 0.8 }, { name: 'Expert', err: 0.03, gain: 13, use: 1, miss: 0.02, start: 1, shove: 1, rings: 0.7 }];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const blank = () => ({ x: 0, y: 0, a: false, ap: false, ar: false, b: false, bp: false, br: false });
 // a slide, sampled every metre: turn, slope, half opening (RIM, or pi in a tunnel), the current's angle, and the things on it
@@ -77,6 +77,7 @@ class Match {
     if (P.st === 'wait') { I.x = 0; I.a = false; if (this.clock >= B.at) I.ap = true; return I; }
     B.t -= STEP; if (B.t <= 0) { B.t = 0.5 + this.rnd() * 0.5; B.e = this.norm() * Z.err * P.off; B.go = this.rnd() < Z.use; }
     const ahead = P.s + P.v * 0.4; let want = S.at(S.flow, ahead) + B.e; const D = S.ducks.find(d => d.t <= 0 && d.s > P.s + 0.5 && d.s < P.s + P.v * 0.95); if (D) { if (B.duck !== D) { B.duck = D; B.see = this.rnd() > Z.miss * P.off * 0.7; } if (B.see && Math.abs(want - D.q) < 0.42) want = D.q + (want >= D.q ? 0.44 : -0.44); }
+    if (Z.rings && !D) { const R = S.rings.find(r => !(r.by & 1 << P.team) && r.s > P.s + 1 && r.s < P.s + P.v * 0.8); if (R && Math.abs(R.q - want) < Z.rings) want = R.q; }
     const lim = S.at(S.open, P.s + P.v * 0.3) < 2.6 ? 1.08 : 1.6; want = clamp(want, -lim, lim); const k = S.at(S.turn, P.s + P.v * 0.12), hold = GRAV / RAD * Math.sin(P.q) + k * P.v * P.v / RAD * Math.cos(P.q); I.x = clamp((hold * 0.85 + (want - P.q) * Z.gain - P.w * 2.6) / 6.2, -1, 1); if (Math.abs(I.x) < 0.12) I.x = 0;
     I.a = !!B.go && P.fuel > (P.on ? 0.02 : 0.4) && Math.abs(P.q - want) < 0.5; if (P.cool <= 0 && Z.shove && this.rnd() < Z.shove * STEP * 3) for (const O of this.pl) if (O !== P && O.st === 'ride' && Math.abs(O.s - P.s) < 2 && Math.abs(O.q - P.q) < 0.7) I.bp = true; return I;
   }

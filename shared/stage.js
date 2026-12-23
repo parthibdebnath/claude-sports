@@ -119,7 +119,7 @@ const Stage = (() => {
     bloom: .09, exp: 1, con: 1.05, sat: 1.08, vig: .24, tint: [1, 1, 1], stars: 0, tilt: 0,
   };
   // ---------- a material
-  const MAT = { col: '#fff', rough: .55, metal: 0, clear: 0, sheen: 0, skin: 0, tex: null, bump: 0, rv: 0, tile: 1, tileY: 0, mirror: 0, glow: 0, flat: 0, blend: 0, add: 0, water: 0, cast: 1, recv: 1, two: 0, kind: 0, pull: 0, sway: 0, depth: 1, spec: 1 };
+  const MAT = { col: '#fff', rough: .55, metal: 0, clear: 0, sheen: 0, skin: 0, tex: null, bump: 0, rv: 0, tile: 1, tileY: 0, mirror: 0, glow: 0, flat: 0, blend: 0, add: 0, water: 0, run: 0, cast: 1, recv: 1, two: 0, kind: 0, pull: 0, sway: 0, depth: 1, spec: 1 };
   const VERT = `#version 300 es
 precision highp float;layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;layout(location=3)in vec3 aC;
 layout(location=4)in vec4 i0;layout(location=5)in vec4 i1;layout(location=6)in vec4 i2;layout(location=7)in vec4 iC;layout(location=8)in vec4 iU;
@@ -144,7 +144,7 @@ for(int i=0;i<4;i++){if(bxC[i].w<=0.)continue;float k=dot(d,bxD[i].xyz);if(k<=.0
 return c;}`;
   const FRAG = `#version 300 es
 precision highp float;precision highp sampler2DShadow;in vec3 vP,vN;in vec2 vU;in vec4 vC;layout(location=0)out vec4 o;
-uniform sampler2D tex,mir,top;uniform sampler2DShadow shd;uniform mat4 SM,TM;uniform vec3 eye,mcol,fogC;uniform vec2 px,topZ;uniform vec4 fog;uniform float T,rough,metal,clear,sheen,skin,bump,rv,mirror,glow,flatK,water,soft,ao,aoR,aoH,shOn,topOn,mirOn,recv,spc;uniform vec2 tile;uniform int hasTex,Lk;uniform vec4 lpP[6],lpC[6];uniform float clipZ;
+uniform sampler2D tex,mir,top;uniform sampler2DShadow shd;uniform mat4 SM,TM;uniform vec3 eye,mcol,fogC;uniform vec2 px,topZ;uniform vec4 fog;uniform float T,rough,metal,clear,sheen,skin,bump,rv,mirror,glow,flatK,water,run,soft,ao,aoR,aoH,shOn,topOn,mirOn,recv,spc;uniform vec2 tile;uniform int hasTex,Lk;uniform vec4 lpP[6],lpC[6];uniform float clipZ;
 ${NOISE}
 ${ENV}
 float shade(vec3 p,vec3 n,float nl){if(shOn<.5||recv<.5)return 1.;vec4 q=SM*vec4(p+n*(.012+.03*(1.-nl))*soft,1.);q.xyz=q.xyz*.5+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.)return 1.;vec2 t=soft/vec2(textureSize(shd,0));float s=0.,a=h1(gl_FragCoord.xy)*6.28,c=cos(a),e=sin(a);mat2 R=mat2(c,e,-e,c);q.z-=.0006;
@@ -153,7 +153,7 @@ return texture(shd,q.xyz);
 #endif
 s+=texture(shd,vec3(q.xy+R*vec2(.2,.1)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-.7,.4)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(.6,-.8)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(.9,.7)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-.3,-1.1)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-1.3,-.4)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-.2,1.4)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(1.5,-.1)*t,q.z));return s*.125;}
 float roof(vec3 p,vec3 n){if(topOn<.5||recv<.5)return 1.;vec4 q=TM*vec4(p,1.);vec2 u=q.xy*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 1.;vec2 r=aoR*vec2(TM[0][0],TM[1][1])*.5;float a=h1(gl_FragCoord.yx+3.)*6.28,s=0.;for(int i=0;i<10;i++){float f=float(i)+.5,g=sqrt(f/10.),b=a+f*2.4;float z=mix(topZ.x,topZ.y,texture(top,u+vec2(cos(b),sin(b))*g*r).r),d=z-p.z-.015;s+=step(0.,d)*(1.-smoothstep(0.,aoH,d))*(1.15-g*.6);}return 1.-ao*clamp(s*.125,0.,1.)*clamp(n.z*.7+.5,0.,1.);}
-void main(){if(vP.z<clipZ)discard;vec2 uv=vU*tile;vec4 t=hasTex==1?texture(tex,uv):vec4(1.,1.,1.,.5);vec3 c=mcol*vC.rgb;if(hasTex==1)c*=t.rgb;float ta=1.;if(hasTex==2){vec4 q=texture(tex,uv);ta=q.a;if(ta<.01)discard;if(flatK<.5)c*=q.rgb;}
+void main(){if(vP.z<clipZ)discard;vec2 uv=vU*tile;if(run!=0.)uv.y-=fract(T*run);vec4 t=hasTex==1?texture(tex,uv):vec4(1.,1.,1.,.5);vec3 c=mcol*vC.rgb;if(hasTex==1)c*=t.rgb;float ta=1.;if(hasTex==2){vec4 q=texture(tex,uv);ta=q.a;if(ta<.01)discard;if(flatK<.5)c*=q.rgb;}
 if(flatK>.5){float a=vC.a*(hasTex==2?texture(tex,uv).a:1.);if(hasTex==2)c*=texture(tex,uv).rgb;if(Lk==4)a*=pow(max(0.,1.-length(vU*2.-1.)),1.4);else if(Lk==6)a*=smoothstep(0.,.35,vU.x)*smoothstep(0.,.5,1.-abs(vU.y*2.-1.));if(a<.004)discard;vec3 f=c*(1.+glow);if(fog.w>0.)f=mix(f,fogC,smoothstep(fog.x,fog.y,distance(eye,vP))*(1.-glow*.2));o=vec4(f*a,Lk==4&&glow<0.?0.:a);return;}
 vec3 V=normalize(eye-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;float R=rough;
 if(hasTex==1&&bump!=0.){vec2 du=dFdx(uv),dv=dFdy(uv);float h=t.a,hx=texture(tex,uv+du).a-h,hy=texture(tex,uv+dv).a-h;vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,N),r2=cross(N,sx);float dt=dot(sx,r1);vec3 g=sign(dt)*(hx*r1+hy*r2)*bump;g=abs(dt)*N-g;float gl=length(g);if(gl>1e-14&&gl<1e6)N=g/gl;}
@@ -351,7 +351,7 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
     const one_ = b => { if (!b.on || !b.n || b.mat.blend || clip > -1e5 && b.mat.mirror || !seen(b)) return; dress(b); go(b); }; for (let i = stills.length; i--;) one_(stills[i]); live.forEach(one_);   // last laid first: what covers a floor hides it before it is worked out
   }
   function dress(b) {
-    const u = main.u, m = b.mat; gl.uniform1i(u.K, b.K); if (last === m.id) return; last = m.id; m.two ? gl.disable(gl.CULL_FACE) : gl.enable(gl.CULL_FACE); gl.uniform3fv(u.mcol, m.c3); gl.uniform1f(u.rough, m.rough); gl.uniform1f(u.metal, m.metal); gl.uniform1f(u.clear, m.clear); gl.uniform1f(u.sheen, m.sheen); gl.uniform1f(u.skin, m.skin); gl.uniform1f(u.bump, m.bump); gl.uniform1f(u.rv, m.rv); gl.uniform1f(u.mirror, m.mirror); gl.uniform1f(u.glow, m.glow); gl.uniform1f(u.flatK, m.flat); gl.uniform1f(u.water, m.water); gl.uniform1f(u.sway, m.sway); gl.uniform1f(u.pull, m.pull); gl.uniform1f(u.recv, m.recv); gl.uniform1f(u.spc, m.spec);
+    const u = main.u, m = b.mat; gl.uniform1i(u.K, b.K); if (last === m.id) return; last = m.id; m.two ? gl.disable(gl.CULL_FACE) : gl.enable(gl.CULL_FACE); gl.uniform3fv(u.mcol, m.c3); gl.uniform1f(u.rough, m.rough); gl.uniform1f(u.metal, m.metal); gl.uniform1f(u.clear, m.clear); gl.uniform1f(u.sheen, m.sheen); gl.uniform1f(u.skin, m.skin); gl.uniform1f(u.bump, m.bump); gl.uniform1f(u.rv, m.rv); gl.uniform1f(u.mirror, m.mirror); gl.uniform1f(u.glow, m.glow); gl.uniform1f(u.flatK, m.flat); gl.uniform1f(u.water, m.water); gl.uniform1f(u.run, m.run); gl.uniform1f(u.sway, m.sway); gl.uniform1f(u.pull, m.pull); gl.uniform1f(u.recv, m.recv); gl.uniform1f(u.spc, m.spec);
     gl.uniform2f(u.tile, m.tile, m.tileY || m.tile); gl.uniform1i(u.hasTex, m.tex ? (m.tex.clear ? 2 : 1) : 0); gl.uniform1i(u.Lk, m.kind === 3 ? 0 : m.blend && !m.flat ? 7 : m.kind); bind(0, m.tex ? m.tex.t : blankT);
   }
   // see-through things, after everything solid: first those that cover, then those that add light

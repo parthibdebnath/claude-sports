@@ -58,6 +58,7 @@ The cause in Air Hockey: the CPU chose a new target from exact puck data every s
 | Car Football | measured, fine | done | done: a container port in the morning, a camera behind the car, CPU cars that work out where the ball will be, Expert |
 | Bumper Cars | measured, fine | done | done: a circus big top, a drum that loses its hoops, four drivers, a crowned champion on Expert who plans ahead |
 | Skiing | measured, fine | done | done: a real slope above a sea of clouds, camera behind the skier, a screen half each for two, Expert |
+| Water Slides | measured, fine | done | done: a real flume down a jungle island, a volcano at dusk and a night city, the camera inside the pipe, split screen, Expert |
 | Tennis | carries on with its last move while it reads the shot, runs as hard as the ball asks, walks back to its mark; the shot solver is ten times faster | done | done: the centre court of a garden club in the afternoon, on all three surfaces |
 | Badminton | the same | done | done: a market hall on a rainy night |
-| the other 5 | measured, not changed | to do | to do |
+| the other 4 | measured, not changed | to do | to do |
