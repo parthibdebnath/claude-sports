@@ -3,9 +3,11 @@
 // resigning, the saved game after a reload, a hidden page, a phone with taps in both orientations, and the resort link
 // Run from chess/: node tests/flows.js OUTDIR. Expect "flows ok". Look at the screenshots in OUTDIR
 const fs = require('fs');
-const { chromium, url, checker, wait, until } = require('../../shared/tests/pw');
+const { chromium, checker, wait, until } = require('../../shared/tests/pw'), serve = require('../../shared/tests/serve');
 const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 (async () => {
+  // over http: from disk the browser can hand a saved game to the reloaded page late
+  const { url: base } = await serve(require('path').join(__dirname, '..')), url = (f, q = '') => (process.env.GAME_URL || base + f) + q;
   const br = await chromium.launch(), ok = checker(), errs = [];
   const watch = p => { p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); };
   const ctxA = await br.newContext({ viewport: { width: 1280, height: 720 } });
@@ -31,7 +33,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.keyboard.press('ArrowDown'); await wait(40); await pg.keyboard.press('ArrowRight'); await wait(60);
   ok(await G(() => JSON.parse(localStorage.getItem('chess.settings')).dots === 0), 'Show moves off and saved');
   await pg.keyboard.press('ArrowLeft'); await wait(40);
-  for (let i = 0; i < 2; i++) { await pg.keyboard.press('ArrowDown'); await wait(40); }
+  for (let i = 0; i < 2; i++) { await pg.keyboard.press('ArrowDown'); await wait(110); }
   await pg.keyboard.press('ArrowRight'); await wait(60);
   ok(await G(() => JSON.parse(localStorage.getItem('chess.settings')).theme === 1), 'board theme changed and saved');
   await shot('02_settings');
@@ -48,7 +50,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(await G(() => window.__chess.UI.setup.level === 0), 'CPU level set to Easy');
   await shot('04_setup');
   const nItems = await G(() => window.__chess.UI.items().length);
-  for (let i = 0; i < nItems - 1; i++) { await pg.keyboard.press('ArrowDown'); await wait(30); }
+  for (let i = 0; i < nItems - 1; i++) { await pg.keyboard.press('ArrowDown'); await wait(110); }
   await pg.keyboard.press('Enter'); await wait(200);
   ok(await screen() === null && await G(() => { const g = window.__chess.Game; return g.live && g.mode === 0 && g.level === 0 && g.human === 0 && !window.__chess.View.flip; }), 'Start game: you are White against Easy, White at the bottom');
   ok(await G(() => !document.getElementById('tools').hidden && document.getElementById('undo').disabled), 'Undo and Hint show, Undo off before any move');

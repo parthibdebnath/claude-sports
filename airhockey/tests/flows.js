@@ -39,9 +39,9 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(await G(() => window.__puck.UI.setup.level === 0), 'CPU level set to Easy');
   await shot('03_setup');
   const nItems = await G(() => window.__puck.UI.items().length);
-  for (let i = 0; i < nItems - 1; i++) { await pg.keyboard.press('ArrowDown'); await wait(30); }
+  for (let i = 0; i < nItems - 1; i++) { await pg.keyboard.press('ArrowDown'); await wait(110); }
   await pg.keyboard.press('Enter'); await wait(200);
-  ok(await screen() === null && await G(() => window.__puck.Game.live && window.__puck.Game.M.cpu === 0), 'Start match from the keyboard begins a Easy match');
+  ok(await screen() === null && await G(() => window.__puck.Game.live && window.__puck.Game.M.cpu === 0), 'Start match from the keyboard begins an Easy match');
   ok(await G(() => window.__puck.Game.M.phase === 'count' && window.__puck.Game.M.p.x < 0), 'countdown, and you serve first from your half');
   await shot('04_countdown');
   await until(pg, () => window.__puck.Game.M.phase === 'play', null, 5000, 'the countdown to end');

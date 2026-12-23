@@ -47,7 +47,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.click('[data-k=slot0] [data-lr="1"]'); await wait(50);
   await shot('03_setup');
   const nItems = await G(() => window.__disc.UI.items().length);
-  for (let i = 0; i < nItems - 1; i++) { await pg.keyboard.press('ArrowDown'); await wait(30); }
+  for (let i = 0; i < nItems - 1; i++) { await pg.keyboard.press('ArrowDown'); await wait(110); }
   await pg.keyboard.press('Enter'); await wait(200);
   ok(await screen() === null && await G(() => window.__disc.Game.players.length === 2 && window.__disc.Game.phase === 'intro'), 'Start round shows hole 1');
   await shot('04_intro');

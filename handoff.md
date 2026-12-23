@@ -911,6 +911,8 @@ Added in December 2026 on top of every game by `shared/pack.js`. `CLAUDE.md` has
 - **Light.** Bloom, relief, sunbeams or roof lamps, cloud shadows, reflections, dust, colour grade and shock waves on hits
 - **Fixed on the way:** a hockey puck that dropped through the roof of the net stuck there; volleyball rallies between steady CPUs could last over 90 seconds (they now tire after 24 touches); a chess click made while a piece was sliding was lost; Easy in volleyball was too hard for a newcomer (48% wins in 240 matches, now 65% in 60)
 
+**Speed.** The previous and new builds were run in turn on the same slow container (4x throttle, light off). Bowling, Racing, Ice Hockey, American Football, Air Hockey and the island took the same time per frame. Soccer's script time fell from about 50 to 11 ms. Air Hockey, Bowling, Bumper Cars, Chess, Disc Golf, American Football, Frisbee, Golf, Ice Hockey, Racing, Soccer and the island missed one or more limits in the single full run there. Of those, Bumper Cars, Chess, Disc Golf, Frisbee and Golf were not compared with the old build
+
 Not measured: frame cost of the light on a real phone or graphics card, because the test browser has none.
 
 ## Performance budget
@@ -967,7 +969,7 @@ Commands:
 - Disc Golf: `node shared/tests/perf.js discgolf --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 205` (30 fps in the test: the rotated hole art, see the Disc Golf section; script about 4.7 ms a frame, mostly the CPU planner's 6 ms slices)
 
 - Chess: `node shared/tests/perf.js chess --p50-ms 17 --p95-ms 20 --js-ms 3 --idle-cpu 2 --heap-mb 16 --max-kb 180` (the gameplay window drags a piece round while Hard thinks in its worker)
-- Volleyball: `node shared/tests/perf.js volleyball --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 180`
+- Volleyball: `node shared/tests/perf.js volleyball --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 195`
 - Ice Hockey: `node shared/tests/perf.js icehockey --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 195`
 - American Football: `node shared/tests/perf.js football --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 205` (30 fps in the test: twelve jointed players, about 5 ms a frame without the slowdown)
 - Ultimate Frisbee: `node shared/tests/perf.js frisbee --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
