@@ -38,7 +38,7 @@ const copyGame = (from, to) => {
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 // the picture of the island is painted by the island's own code, kept in a function so that its names stay apart from the cards'
 const ISLE = 'const Isle = (() => {\n' + ['map', 'paint', 'places', 'scene'].map(f => read(`world/src/${f}.js`)).join('\n') + '\nScene.TY = TY; return Scene; })();';
-fs.writeFileSync(path.join(site, 'index.html'), read('resort/src/index.html').replace('/*__ART__*/', () => ['shared/art.js', 'shared/figure.js', 'resort/src/art.js'].map(read).join('\n') + '\n' + ISLE));
+fs.writeFileSync(path.join(site, 'index.html'), read('resort/src/index.html').replace('/*__MEDAL__*/', () => read('shared/ui.css').split('\n').filter(l => l.startsWith('.medal{') || l.startsWith('.medal::') || l.startsWith('.medal i')).join('\n')).replace('/*__ART__*/', () => ['shared/pass.js', 'shared/art.js', 'shared/figure.js', 'resort/src/art.js'].map(read).join('\n') + '\n' + ISLE));
 const web = path.join(root, 'sevens-rush/web');
 // web/ also holds .gitignore and .vercel/ for the Vercel deploy, which the site does not need
 for (const f of fs.readdirSync(web)) if (!f.startsWith('.')) (f === 'index.html' ? copyGame : copy)(path.join(web, f), path.join(site, 'sevens-rush', f));

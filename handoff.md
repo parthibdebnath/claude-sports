@@ -279,7 +279,7 @@ Load order: `../shared/core.js` → base → sim → render → `../shared/net.j
 
 **Turn phases** (`Game.phase`): `intro`, then `pos` (walk left and right), `aim` (swing the arrow), `spin` (curve meter), `power` (hold and let go), then `roll`, `settle`, `result`, `sweep` (the rake clears fallen pins before a second ball), `cpu` (CPU turns), `over`. Backspace steps back through the aiming phases. `Input` latches a key tap, so a press shorter than one frame still counts.
 
-**CPU** (`CPU_LEVELS`). `cpuPlan` picks a line for the standing pins (pocket for a full rack, cross-lane for corner spares), and `cpuThrow` adds per-level error to aim, power, spin and hook. Pro has `aim` 0.0009, `pow` 0.018 and `spin` 0.025. One run of `tests/logic.js` (300 first balls per level) gave Rookie 7.44 pins and 21% strikes, League 8.51 pins and 33%, Pro 9.08 pins and 41%. Whole-game averages in that run: Rookie 129, League 149, Pro 196. The strike rate varies by about 4 points between runs, so `logic.js` requires Pro to beat League by 0.4 pins and to strike more often. To raise Pro's strike rate further, check `cpuPlan` (the pocket offset and power 0.72) before shrinking the errors.
+**CPU** (`CPU_LEVELS`). `cpuPlan` picks a line for the standing pins (pocket for a full rack, cross-lane for corner spares), and `cpuThrow` adds per-level error to aim, power, spin and hook. Hard has `aim` 0.0009, `pow` 0.018 and `spin` 0.025. One run of `tests/logic.js` (300 first balls per level) gave Easy 7.44 pins and 21% strikes, Medium 8.51 pins and 33%, Hard 9.08 pins and 41%. Whole-game averages in that run: Easy 129, Medium 149, Hard 196. The strike rate varies by about 4 points between runs, so `logic.js` requires Hard to beat Medium by 0.4 pins and to strike more often. To raise Hard's strike rate further, check `cpuPlan` (the pocket offset and power 0.72) before shrinking the errors.
 
 **Scoring.** `scoreCard(rolls)` returns per-frame marks and running totals (`null` until a strike's or spare's bonus balls exist). `frameState(rolls)` gives the current frame, ball number, whether the rack is fresh and whether the game is done, including the tenth-frame bonus balls.
 
@@ -292,13 +292,13 @@ Load order: `../shared/core.js` → base → sim → render → `../shared/net.j
 | `ln` | fast, 30 Hz while rolling | `lt` lane time, `ev` sound events, `b` ball `[x, y, z, rot, gutter, done, speed]`, `p` per pin `[state, x, y, tilt, dx, dy, wobble, z]` |
 | `lobby` | reliable | the host went back to the lobby |
 
-Guests draw the lane about 80 ms behind the newest `ln` snapshot, interpolating ball and pins. A guest who drops becomes a League CPU named "Name (CPU)". When the host leaves, guests return to the Online menu with "The host left the game". A player belongs to this device when `mine(P)` is true (`P.cpu < 0` and `P.rid` equals this device's net id, or `''` on the host). The best score is saved only for this device's players. Online players' names are saved as `starlight.name`.
+Guests draw the lane about 80 ms behind the newest `ln` snapshot, interpolating ball and pins. A guest who drops becomes a Medium CPU named "Name (CPU)". When the host leaves, guests return to the Online menu with "The host left the game". A player belongs to this device when `mine(P)` is true (`P.cpu < 0` and `P.rid` equals this device's net id, or `''` on the host). The best score is saved only for this device's players. Online players' names are saved as `starlight.name`.
 
 **Tests** (run from `bowling/`, after `node build.js`):
 
 | Script | What it checks |
 | --- | --- |
-| `logic.js [N]` | scoring cases (300, all spares, tenth-frame bonuses, pending totals, marks), frame states, splits, gutter balls, a straight ball, NaN-free physics and settle times, CPU levels ranked in order, Pro at least 0.4 pins above League and striking more often, Pro converting corner spares, 8 fast CPU games. Expect `logic ok`. |
+| `logic.js [N]` | scoring cases (300, all spares, tenth-frame bonuses, pending totals, marks), frame states, splits, gutter balls, a straight ball, NaN-free physics and settle times, CPU levels ranked in order, Hard at least 0.4 pins above Medium and striking more often, Hard converting corner spares, 8 fast CPU games. Expect `logic ok`. |
 | `flows.js OUTDIR` | title, settings saved, help, setup slots, a real keyboard turn (move, aim, step back, hold power), pause freezing the clock, a fast-forwarded game to the result screen, best score saved, Play again, Quit, and the resort link with `window.RESORT` set. Expect `flows ok`. |
 | `online.js OUTDIR` | a host, a desktop guest and a phone guest link through the real lobby (including a bad code), play a frame each on their own keyboards, compare score cards on all three, compare the guest's lane with the host's after a throw, drop the phone (CPU takes over), finish, Play again and the host leaving. Expect `online ok`. |
 
@@ -372,23 +372,23 @@ Load order: `shared/core.js` → base → holes → sim → render → ui. Run `
 
 **Moving parts.** Windmill arms (`spin`) and sliders (`slide`) are rectangles posed by `pose(h, tick, out)` from the ball's tick count. Periods are whole numbers of steps, and `h.cycle` is their least common multiple, so a plan made for tick T is also correct at T + `cycle`. Movers act only while a shot is live. A resting ball is not pushed.
 
-**Holes** (par): 1 Warm-Up Strip (2), 2 Elbow Room (3), 3 Dune Crossing (3), 4 Sidehill Slalom (2), 5 Over the Wall (3), 6 Plank Crossing (2), 7 Windmill Wobble (2), 8 Slider Gate (3), 9 Grand Finale (4). Total par 24. Each par is the League CPU's average on the hole, rounded up, from one run of `logic.js 3` (League per hole 1.3, 2.7, 2.7, 1.3, 2.7, 1.3, 1.7, 2.3, 3.7, about 19.7 a round). Rookie averaged 29.7 and Pro 16.0 in that run.
+**Holes** (par): 1 Warm-Up Strip (2), 2 Elbow Room (3), 3 Dune Crossing (3), 4 Sidehill Slalom (2), 5 Over the Wall (3), 6 Plank Crossing (2), 7 Windmill Wobble (2), 8 Slider Gate (3), 9 Grand Finale (4). Total par 24. Each par is the Medium CPU's average on the hole, rounded up, from one run of `logic.js 3` (Medium per hole 1.3, 2.7, 2.7, 1.3, 2.7, 1.3, 1.7, 2.3, 3.7, about 19.7 a round). Easy averaged 29.7 and Hard 16.0 in that run.
 
 **Turn phases** (`Game.phase`): `intro`, `aim`, `cpu`, `roll`, `settle`, `sunk`, `water`, `pick`, `holeend`, `over`. Players alternate one stroke at a time. The start player of hole n is n modulo the player count. `Game.shoot({angle, power})` is the single entry point for a stroke, so an online mode can send exactly that object. `Game.fast` collapses every timer and runs shots to the end in one call, which the tests use.
 
 **Input.** Mouse and touch: press anywhere, drag back (slingshot), release. Power is the drag length over `clamp(min(W, H) * 0.3, 90, 200)` pixels, with a 14 px dead zone. Keyboard: ← → aim, ↑ ↓ power, Space shoots. Gamepad uses the same actions as bowling.
 
-**CPU** (`CPU_LEVELS`: Rookie aim 0.075 rad and power 0.18, League 0.03 and 0.09, Pro 0.008 and 0.03). `Planner` tries shots on the real physics: 36 even angles plus bank-route angles at 8 powers, a 5 by 5 refinement round the best 6, then a nudge check on the best sinking shots. Shots are scored by the path distance to the cup (`fieldOf`), with a large bonus for sinking and a penalty for water and sand. All levels plan alike, and `cpuShot` adds the level's Gaussian error. `Planner.run(ms)` works in slices (6 ms a frame) so the page stays smooth, and `planNow` runs one to the end and caches it by hole, position and `tick % cycle`. On moving holes the CPU waits for its tick, or a whole number of cycles later.
+**CPU** (`CPU_LEVELS`: Easy aim 0.075 rad and power 0.18, Medium 0.03 and 0.09, Hard 0.008 and 0.03). `Planner` tries shots on the real physics: 36 even angles plus bank-route angles at 8 powers, a 5 by 5 refinement round the best 6, then a nudge check on the best sinking shots. Shots are scored by the path distance to the cup (`fieldOf`), with a large bonus for sinking and a penalty for water and sand. All levels plan alike, and `cpuShot` adds the level's Gaussian error. `Planner.run(ms)` works in slices (6 ms a frame) so the page stays smooth, and `planNow` runs one to the end and caches it by hole, position and `tick % cycle`. On moving holes the CPU waits for its tick, or a whole number of cycles later.
 
 **Drawing.** The static course is drawn once into an offscreen canvas and rebuilt only when the hole or the window size changes. Each frame only draws movers, balls, the guide and the HUD, and a frame is skipped unless the aim, turn, size or a moving part changed (`Game.key()`, `Game.animating()`, `View.dirty`). Nothing allocates per frame in the physics. The aim guide is a straight ray with one bounce, and it ignores slopes, sand and movers. Debug hook: `window.__golf`.
 
-**Known limits.** The CPU plans on the exact physics, so Pro plays far under par (it made hole 1 in one every time). A person has not played the course, so the pars may still be wrong for people. There is no replay, no minified build and no stroke-by-stroke undo.
+**Known limits.** The CPU plans on the exact physics, so Hard plays far under par (it made hole 1 in one every time). A person has not played the course, so the pars may still be wrong for people. There is no replay, no minified build and no stroke-by-stroke undo.
 
 **Tests** (run from `golf/`, after `node build.js`):
 
 | Script | What it checks |
 | --- | --- |
-| `logic.js [N]` | scoring words and totals, hole data (tee and cup on dry ground, whole-tick periods), 400 random shots per hole (inside the course, no NaN, bounded time, correct resting state), sand, water, slope, bank and cup rules on test strips, the game flow for a hole in one, a water penalty and a pick-up, planner slicing, repeat after one mover cycle, CPU levels ranked in order, Pro finishing every hole within the limit over N rounds (default 6), and a four-CPU round. It takes a few minutes. Expect `logic ok`. |
+| `logic.js [N]` | scoring words and totals, hole data (tee and cup on dry ground, whole-tick periods), 400 random shots per hole (inside the course, no NaN, bounded time, correct resting state), sand, water, slope, bank and cup rules on test strips, the game flow for a hole in one, a water penalty and a pick-up, planner slicing, repeat after one mover cycle, CPU levels ranked in order, Hard finishing every hole within the limit over N rounds (default 6), and a four-CPU round. It takes a few minutes. Expect `logic ok`. |
 | `flows.js OUTDIR` | title, settings saved, help, setup slots, a real keyboard stroke, a CPU turn, a mouse drag stroke, pause freezing the clock, the scorecard, a fast-forwarded round to the result screen, best round saved, Play again, Quit, a portrait phone and the resort link with `window.RESORT` set. Expect `flows ok`. |
 
 ## Racing (racing)
@@ -459,9 +459,9 @@ These figures come from a prototype of the geometry written outside the game. `l
 
 | Level | `spd` | `err` |
 | --- | --- | --- |
-| Rookie | 0.80 | 1.6 m |
-| Club | 0.91 | 0.9 m |
-| Pro | 0.985 | 0.3 m |
+| Easy | 0.80 | 1.6 m |
+| Medium | 0.91 | 0.9 m |
+| Hard | 0.985 | 0.3 m |
 
 Each CPU car also has a skill factor of 1 plus or minus 1.5%. The person starts fourth.
 
@@ -475,7 +475,7 @@ Each CPU car also has a skill factor of 1 plus or minus 1.5%. The person starts 
 - Two players on one keyboard need the keyboard to report both key sets at once. Keys are read by physical position (`e.code`), so `Slash` and `Semicolon` are the keys in those places on any layout, even where the printed symbol differs.
 - Gamepads are assigned in the browser's gamepad order.
 - No tests cover two players or online play. A `tests/online.js` modelled on bowling's would.
-- Best laps from `logic.js` (CPU, one seed): Harbour Loop 30.3 s, Pine Ridge 47.0 s, Mesa Run 39.7 s. Mean finish times by level: Rookie 91.1 s, Club 81.2 s, Pro 76.2 s.
+- Best laps from `logic.js` (CPU, one seed): Harbour Loop 30.3 s, Pine Ridge 47.0 s, Mesa Run 39.7 s. Mean finish times by level: Easy 91.1 s, Medium 81.2 s, Hard 76.2 s.
 - `logic.js` checks wall overshoot from the car centre, while the physics probes nose and tail, so a tight corner may report a false overshoot.
 
 **Tests** (run from `racing/`, after `node build.js`):
@@ -494,7 +494,7 @@ Built, played by bots and tested (`tests/logic.js`, `tests/flows.js`). Not yet p
 - Units are metres. `x` runs along the table and `y` across it. Side 0 defends `x = -HL` and side 1 defends `x = +HL`. On a tall screen the view turns so side 0 sits at the bottom (`layout()` in `render.js`).
 - Physics (`sim.js`): fixed step `1/240` s with 4 substeps (`SUB`), so a 10 m/s puck cannot pass through a fast mallet or a rail. The mallet counts as infinitely heavy, so the puck takes the relative speed with restitution `MREST` 0.8. Rails use `WREST` 0.88 and rounded corners of radius `CR`. Each goal mouth (±`GW`) has two point posts. A goal is scored once the puck centre passes `|x| > HL` inside the mouth.
 - Table: half length 1.0 m, half width 0.52 m, puck radius 0.035 m, mallet radius 0.05 m, goal mouth ±0.145 m. Top puck speed 10 m/s, air friction 0.18/s. The mallet was 0.055 m and the mouth ±0.13 m in the first version: evenly matched players then averaged 2 goals a minute and many matches to 7 ran past 6 minutes. Now it is about 2.5 to 4.5 goals a minute.
-- A mallet heads for its target `(tx, ty)` at its speed cap (`M_PTR` 11, `M_KEY` 5, `M_DASH` 8 m/s for 0.18 s). `M_KEY` was 4.2, slower than the League CPU. `inHalf()` keeps it in its own half, corners included. A mallet that pins the puck against a rail is pushed back (`unpin`).
+- A mallet heads for its target `(tx, ty)` at its speed cap (`M_PTR` 11, `M_KEY` 5, `M_DASH` 8 m/s for 0.18 s). `M_KEY` was 4.2, slower than the Medium CPU. `inHalf()` keeps it in its own half, corners included. A mallet that pins the puck against a rail is pushed back (`unpin`).
 - Rules: the first serve is from the serving side's spot at `±0.45 HL` (`o.first`, default side 0, the human). Never start the puck on the centre line: it belongs to neither half and the first version deadlocked there. A puck slower than `STUCK_V` (1 m/s) in one half for `STUCK_T` (5 s) goes to the other side (event `hand`, yellow countdown pill from 3 s left). The rule counts anywhere on the table, the centre line included. The side that conceded serves. First to 5, 7 or 10 (`SETTINGS.goals` indexes `GOAL_OPTS`).
 - `Match.ev` carries `go`, `hit`, `wall`, `goal`, `hand` and `over`. `Game.event` in `ui.js` turns them into sounds, sparks, flashes and banners.
 - `Match` options: `cpu` (side 1 level or -1 for a second human), `cpu0` (side 0 level, for tests and the perf preset), `goals`, `first`.
@@ -510,15 +510,15 @@ It works for either side (`sx`). It decides every `think` seconds (with ±30% ji
   - `go()` replaces a straight path that would brush the puck with any push towards its own goal by a detour round the slot side of the puck.
   - With the puck behind it (between it and its goal) it steps forward and aside instead of standing still.
   - Fast pucks in its half are covered, not chased: running round a fast puck carried the mallet goal-ward just as the puck came off a rail.
-- What is left is mostly scrambles in the crease, which also happen in real air hockey: about 20 to 30% of the goals Rookie and League concede, and 25% for Pro.
+- What is left is mostly scrambles in the crease, which also happen in real air hockey: about 20 to 30% of the goals Easy and Medium concede, and 25% for Hard.
 
 | Level | think | speed | aim error | aggr |
 | --- | --- | --- | --- | --- |
-| Rookie | 0.22 s | 3.2 m/s | 0.11 m | 0.35 |
-| League | 0.15 s | 4.7 m/s | 0.064 m | 0.6 |
-| Pro | 0.13 s | 5 m/s | 0.06 m | 0.85 |
+| Easy | 0.22 s | 3.2 m/s | 0.11 m | 0.35 |
+| Medium | 0.15 s | 4.7 m/s | 0.064 m | 0.6 |
+| Hard | 0.13 s | 5 m/s | 0.06 m | 0.85 |
 
-Balance is measured against two human-like bots, the same `Cpu` with a person's numbers: casual (think 0.35 s, 6 m/s, error 0.1) and average (0.22 s, 9 m/s, 0.06). Matches to 7, wins for the bot out of 16 to 24: casual beats Rookie about 90%, League about 10%, Pro almost never; average beats Rookie always, League about 50%, Pro about 15 to 30%. `tests/logic.js` checks these ranges. Small changes to League or Pro move these numbers a lot, so rerun it after any change to the CPU or the table.
+Balance is measured against two human-like bots, the same `Cpu` with a person's numbers: casual (think 0.35 s, 6 m/s, error 0.1) and average (0.22 s, 9 m/s, 0.06). Matches to 7, wins for the bot out of 16 to 24: casual beats Easy about 90%, Medium about 10%, Hard almost never; average beats Easy always, Medium about 50%, Hard about 15 to 30%. `tests/logic.js` checks these ranges. Small changes to Medium or Hard move these numbers a lot, so rerun it after any change to the CPU or the table.
 
 ### Controls, drawing and tests
 
@@ -544,8 +544,8 @@ Built, played and tested (December 2026). `node tests/logic.js` and `node tests/
 - A throw is a plain `{angle, power, curve}` applied only by `Game.throw` (`applyThrow`). Within `PUTT_R` 12 m it is a putt (slower range, flat lift, little curve). A straight putt at `powerFor` drops in from 2 to 11.5 m.
 - `DRIVE_D`/`PUTT_D` are distance tables simulated at load (82 flights). `powerFor(dist, putt)` gives the default power (the mark) and the CPU's power grid. `PUTT_D` is the distance to mid-band, so `powerFor` returns 1 beyond about 8.5 m, and a full putt still drops through the band up to about 12 m.
 - **A person's throw.** Keyboard and gamepad: the arrows set the aim and a mark on the power bar, then the main action is held. The bar swings up and back down (`chargeLevel`, `CHARGE_UP` 1.2 s each way) and the release sets the real power, so a throw needs timing. A hold shorter than `CHARGE_MIN` 0.15 s is not a throw and shows a hint (`tapHint`). Back cancels a wind-up, and pausing drops it. Mouse and touch: the slingshot drag sets the power directly. `Game.humanThrow` then adds a release wobble: angle σ 0.03 rad × (0.4 + 0.6·power), power σ 4 % for the drag (the timing is the keyboard's power error). Before this, the default power was exact, so one tap landed a drive within a metre of the basket.
-- CPU: `Planner` samples a coarse grid on the real physics, refines the best five, then scores them under the level's own error. `run(ms)` is time-sliced (6 ms a frame, a plan takes about 0.1 to 1 s). `cpuThrow` adds the error (σ of aim, power, curve): Rookie .085, .14, .3; League .045, .08, .16; Pro .025, .05, .09.
-- Balance (`tests/logic.js`, CPU rounds on par 30): Rookie about 39, League about 30.5, Pro about 25.5. A scripted human (aims at the basket or the tee pad's line, the default power, timing σ .03 or .06, the wobble) scores about 27 when sharp and 29 when average, so Pro is a strong player and League an even match. The hardest holes are 6 (Dogleg Left) and 8 (Island Basket).
+- CPU: `Planner` samples a coarse grid on the real physics, refines the best five, then scores them under the level's own error. `run(ms)` is time-sliced (6 ms a frame, a plan takes about 0.1 to 1 s). `cpuThrow` adds the error (σ of aim, power, curve): Easy .085, .14, .3; Medium .045, .08, .16; Hard .025, .05, .09.
+- Balance (`tests/logic.js`, CPU rounds on par 30): Easy about 39, Medium about 30.5, Hard about 25.5. A scripted human (aims at the basket or the tee pad's line, the default power, timing σ .03 or .06, the wobble) scores about 27 when sharp and 29 when average, so Hard is a strong player and Medium an even match. The hardest holes are 6 (Dogleg Left) and 8 (Island Basket).
 - Turn order: setup order on hole 1, then by the previous hole's score. Within a hole the farthest from the basket throws next. Pickup at par + `OVER` (5).
 - Camera (`camera()` in `render.js`) rotates so the throw direction points up. Aim view frames lie and basket, follow view in flight, basket view on a catch.
 - Hole art is drawn once per hole into one offscreen canvas (`buildArt`, at most 2048 px, 16 px per metre), plus a copy `LO` (3) times smaller used when the screen shows fewer device pixels per metre (the aim view on a phone). Only the current hole is kept. No per-frame gradients or shadowBlur.
@@ -575,11 +575,11 @@ Built, played and tested (December 2026). `node tests/logic.js` and `node tests/
 
 | Level | react | aim error | rim margin | boost chance | speed share |
 | --- | --- | --- | --- | --- | --- |
-| Rookie | 0.6 s | 0.42 rad | 1.4 m | 0.1 | 0.72 |
-| League | 0.35 s | 0.22 rad | 2.4 m | 0.35 | 0.86 |
-| Pro | 0.16 s | 0.09 rad | 3.4 m | 0.7 | 0.96 |
+| Easy | 0.6 s | 0.42 rad | 1.4 m | 0.1 | 0.72 |
+| Medium | 0.35 s | 0.22 rad | 2.4 m | 0.35 | 0.86 |
+| Hard | 0.16 s | 0.09 rad | 3.4 m | 0.7 | 0.96 |
 
-- Balance (`tests/logic.js`). A human-like bot is the CPU's own logic in seat 0 with a person's numbers at full speed: casual (react .45, err .25, edge 1.6, boost .3), average (.3, .13, 2.6, .5), sharp (.2, .08, 3.2, .65). Their share of round wins against three CPUs, where a fair share is 0.25: casual v Rookie 0.29, average v League 0.25, sharp v Pro 0.21, and average v Rookie 0.40, average v Pro 0.10. The first values (Rookie .45 s, .32 rad, ...) left a casual player 13 % of rounds against Rookies. In one arena of Rookie, League, Pro, League the Pro car wins about half the matches. Rounds last about 28 s on average and at most about 54 s. More than 90 % of falls are knock-offs.
+- Balance (`tests/logic.js`). A human-like bot is the CPU's own logic in seat 0 with a person's numbers at full speed: casual (react .45, err .25, edge 1.6, boost .3), average (.3, .13, 2.6, .5), sharp (.2, .08, 3.2, .65). Their share of round wins against three CPUs, where a fair share is 0.25: casual v Easy 0.29, average v Medium 0.25, sharp v Hard 0.21, and average v Easy 0.40, average v Hard 0.10. The first values (Easy .45 s, .32 rad, ...) left a casual player 13 % of rounds against Easy CPUs. In one arena of Easy, Medium, Hard, Medium the Hard car wins about half the matches. Rounds last about 28 s on average and at most about 54 s. More than 90 % of falls are knock-offs.
 
 - `render.js`: floor and pit art drawn once per resolution change over 15% (`makeArt`). While the camera has settled, the edge has not moved and no car is falling (the first 30 s of a round), the pit and floor are composed once into a screen-sized canvas (`Bg`) and each frame copies it: one plain copy instead of two scaled images and a round clip, 17.6 ms down to 0.6 ms a frame at 4x throttle. A falling car is drawn between the pit and the floor so it goes under the edge, so falls use the full path. Also car sprites cached per colour, pooled sparks and rings, chasing rim bulbs in three batches. The camera zooms in as the edge moves in. HUD: scoreboard with round pips, round panel, knock-off feed, banners.
 - `ui.js`: `Game` (match flow, sounds, feed, banners), `UI` (title, main, setup, help, settings, pause, result), `Touch` (stick on the left 60% of the canvas, Boost button bottom right, pause button).
@@ -601,7 +601,7 @@ Built and tested (December 2026). `node tests/logic.js` (plain Node) and `node t
   - `san()` writes standard notation with disambiguation and +/#. `status()` is play, mate, stalemate, fifty, repetition (third time) or material (kings alone, one minor piece, or bishops all on one colour). Draws are automatic, nobody claims them.
   - Evaluation: material (100, 320, 330, 500, 900), piece-square tables with a middlegame and an endgame king table blended by phase, passed pawns, the bishop pair, +10 for the move.
   - Search: iterative deepening negamax with alpha-beta, a 2^18 transposition table, quiescence on captures with delta pruning, check extension, null move (not in check, not with only pawns), late-move reductions, killers and history. `think(fen, prev, o)`: `o.depth`, `o.ms`, `o.nodes`, `o.noise` (centipawns of Gaussian scatter on the root scores), `o.seed`. With noise every root move gets an exact score, so the scatter compares real values. Without noise the root is plain alpha-beta and the best move is kept by index: a fail-low move only has an upper bound, which once tied with the best and let the start position play g4.
-- Levels (`LEVELS` in `ui.js`): Rookie "Pip" `{depth 1, noise 150}`, League "Marlowe" `{depth 3, noise 25}`, Pro "Duchess" `{ms 1200}` (depth 7 to 10 in the middlegame on a laptop). Hints use `{ms 700}`. In `tests/logic.js` Rookie beats a random mover, League beats Rookie and Pro (60k nodes) beats League in every game so far. Nobody has measured them against people: Pip should be beatable by a beginner who knows the rules, Duchess is strong.
+- Levels (`LEVELS` in `ui.js`): Easy "Pip" `{depth 1, noise 150}`, Medium "Marlowe" `{depth 3, noise 25}`, Hard "Duchess" `{ms 1200}` (depth 7 to 10 in the middlegame on a laptop). Hints use `{ms 700}`. In `tests/logic.js` Easy beats a random mover, Medium beats Easy and Hard (60k nodes) beats Medium in every game so far. Nobody has measured them against people: Pip should be beatable by a beginner who knows the rules, Duchess is strong.
 - `ui.js`:
   - `Brain` runs the search in the worker. `ask()` cancels any search still running by ending the worker (a new one starts next time). If a worker cannot start, it thinks on the page for at most 400 ms. The CPU waits at least `CPU_MIN_T` 0.45 s so its move does not land instantly, and its move slides slower (0.26 s against 0.16 s).
   - `Game`: `start(o, ucis)`, `play(m)` (the only place a move is made: notation, slide, sounds, save, then `next()`), `pick(s)` (select, move, reselect, or open the promotion picker when more than one move goes to that square), `undo()` (two players: one move; against the CPU: back to your last turn, replaying the list from the start), `hint()`, `resign()`, `end()` (result, stats per level `chess.stats` as won, drawn, lost, clears the saved game).
@@ -636,7 +636,7 @@ Three skaters and a CPU keeper a side. Built in December 2026. `node tests/logic
 - **Buttons.** `a` passes to the mate pointed at (`target`, led in `send`) or switches skater. `b` held winds up a shot (`shoot`, 17 to 28 m/s) and released near the arrival of a pass is a one-timer (`hot`, 0.35 s). Without the puck `b` lunges: a hit puts the other one down for 0.95 s, a miss costs 0.75 s.
 - **Keeper.** Sees the puck late (`gr`), slides at `gk` m/s, stops what reaches its body and sometimes more (`glove`). It covers slow pucks, then passes out or clears.
 - **CPU.** One hunts the puck, one marks, one minds the slot (`rank`). With the puck: one runs ahead across the ice, one trails.
-- **Balance.** Wins of human-like bots against Rookie, League, Pro (14 matches each, so rough): newcomer 93, 7, 7%, regular 100, 71, 29%, expert 100, 86, 71%. A person's own team-mates and keeper are always League.
+- **Balance.** Wins of human-like bots against Easy, Medium, Hard (14 matches each, so rough): newcomer 93, 7, 7%, regular 100, 71, 29%, expert 100, 86, 71%. A person's own team-mates and keeper are always Medium.
 - **Drawing.** The ice, far boards and crowd are one baked picture that `layer()` copies pixel for pixel. A scaled copy doubled the frame time. Skate marks are cut into that picture. Skaters are drawn 1.42 times life size so that they read on a phone.
 - **Traps.** `render.js` loads after `shared/sport.js` because it sets `View.onResize`. Clear every skater's `human` at a face-off before handing them out, or a person can end up with nobody.
 - Debug hook `window.__ice`. localStorage keys start with `icehockey.`.
@@ -652,7 +652,7 @@ Six a side on a fifty-yard field. Built in December 2026. `node tests/logic.js [
 - **Passing.** `lead()` finds where the route will be when the ball arrives, `open()` how far the nearest defender will be. The rings, the CPU passer and the aim line all use them. A tap is a bullet (22 yd/s, can be picked in the lane), a hold over 0.24 s a lob. The catch is decided in `flight()` from who is closer. Right after a throw the held stick is ignored until it moves, because it was steering the passer.
 - **Running and defending.** Sidestep 0.38 s (a tackler who tries in it falls), burst 0.8 s, dive 0.24 s. A broken tackle slows the carrier and makes the next one likelier. Blockers hold a defender until `shed` runs out.
 - **Field goal.** Within 40 yards. Stop the needle inside `width()`, which shrinks with distance.
-- **Balance.** Wins of human-like bots against Rookie, League, Pro (16 matches each, so rough): newcomer 69, 38, 13%, regular 94, 56, 19%, expert 100, 50, 31%. A person's team-mates use `LEVELS[3]`.
+- **Balance.** Wins of human-like bots against Easy, Medium, Hard (16 matches each, so rough): newcomer 69, 38, 13%, regular 94, 56, 19%, expert 100, 50, 31%. A person's team-mates use `LEVELS[3]`.
 - **Two people head to head** see each other's cards. Left alone on purpose: they share one screen.
 - Debug hook `window.__foot`. localStorage keys start with `football.`.
 
@@ -666,7 +666,7 @@ Five a side in a park. Built in December 2026. `node tests/logic.js [N] [rules|c
 - **Throws.** `THROWS`: flat (19 m/s, half as likely to be blocked in passing), float (slow, over heads, contested where it lands), bend (bows round the lane, on the clearer side). `lead()` aims where the receiver will be, `open()` is the nearest defender's margin; the ring colour, the CPU thrower and the test bots share them.
 - **People.** You drive the thrower, then the catcher. With the stick at rest your player is run by the CPU's `brain(P, true)`, which guards, cuts and runs to the disc but never dives. The stick held for the throw is ignored for the catcher until it moves.
 - **CPU.** Cutters score random spots for space (`cut`), one stays near as the safe pass. Defenders follow their mark late by `react`. Attackers run 4% faster than defenders, which is what keeps passing worthwhile.
-- **Balance.** Wins of human-like bots against Rookie, League, Pro (16 matches each, so rough): newcomer 63, 25, 0%, regular 63, 38, 19%, expert 88, 63, 31%. A person's team-mates use `LEVELS[3]`.
+- **Balance.** Wins of human-like bots against Easy, Medium, Hard (16 matches each, so rough): newcomer 63, 25, 0%, regular 63, 38, 19%, expert 88, 63, 31%. A person's team-mates use `LEVELS[3]`.
 - Debug hook `window.__fris`. localStorage keys start with `frisbee.`.
 
 ## Basketball (basketball)
@@ -679,7 +679,7 @@ Three a side on a full court. Built in December 2026. `node tests/logic.js [N] [
 - **Shots.** Decided at the moment of release: `odds()` = distance × timing (`quality`, best at `SWEET`) × `contest()`. The ball then flies to the hoop or to the rim and bounces off. Shot help lifts the worst timings. `canDunk()` turns a shot on the run into a dunk.
 - **Defence.** `steal()` is likelier from in front and leaves you stunned on a miss. A block needs a jump within 1.1 m of the ball in the first 0.3 s.
 - **CPU.** The wish to shoot (`want`) falls as the shot clock runs. `room()` rates passing lanes, `openAt()` receivers. Players off the ball take turns at `SPOTS`.
-- **Balance.** Wins of human-like bots against Rookie, League, Pro (16 matches each, so rough): newcomer 56, 38, 13%, regular 63, 50, 19%, expert 88, 75, 38%.
+- **Balance.** Wins of human-like bots against Easy, Medium, Hard (16 matches each, so rough): newcomer 56, 38, 13%, regular 63, 50, 19%, expert 88, 75, 38%.
 - Debug hook `window.__hoop`. localStorage keys start with `basketball.`.
 
 ## Pool (pool)
@@ -691,7 +691,7 @@ Three a side on a full court. Built in December 2026. `node tests/logic.js [N] [
 - **Rules.** `judge()` runs once everything has stopped. 8-ball: the first legal pot after the break picks the group, the eight on the break is put back, the eight too soon loses. Any foul gives ball in hand anywhere. Pockets are not called.
 - **CPU.** `shots()` lists the direct pots, `value()` plays candidates on a copy of the table, one a step so a frame never stalls. `LEVELS`: spread of angle and power, shots tried, and how much it plans the next shot. No bank or combination shots on purpose.
 - **Drawing.** The room and table are one baked picture. On tall screens the table is turned a quarter (`View2.rot`). Balls really roll: `SPOT` is where the number points, `AX` the axis of the stripe.
-- **Balance.** Wins of person-like bots against Rookie, League, Pro: newcomer 55, 25, 5% (20 frames), regular 85, 38, 15% and expert 93, 73, 45% (40 frames).
+- **Balance.** Wins of person-like bots against Easy, Medium, Hard: newcomer 55, 25, 5% (20 frames), regular 85, 38, 15% and expert 93, 73, 45% (40 frames).
 - Debug hook `window.__pool`. localStorage keys start with `pool.`.
 
 ## Table Tennis (tabletennis)
@@ -704,7 +704,7 @@ Built in December 2026 as its own small game: the engine in courts/ is about run
 - **Spin.** Topspin dips and kicks on, backspin floats and holds up (`kick()`). Gravity is lighter than life so that rallies can be read.
 - **CPU.** `LEVELS`: pace of the whole match, feet, spread of the timing, corners, and `slip`, a now and then lapse. `form` differs a little per match.
 - **Drawing.** A fixed perspective camera (`Eye`, `pt`). Room, table and net are three baked layers with the people and the ball between them.
-- **Balance.** Wins of person-like bots (40 games) against Rookie, League, Pro: newcomer 68, 10, 0%, regular 100, 75, 0%, expert 100, 100, 63%.
+- **Balance.** Wins of person-like bots (40 games) against Easy, Medium, Hard: newcomer 68, 10, 0%, regular 100, 75, 0%, expert 100, 100, 63%.
 - Debug hook `window.__table`. localStorage keys start with `tabletennis.`.
 
 ## Curling (curling)
@@ -714,9 +714,9 @@ One sheet, four stones a side an end, 2, 4 or 6 ends. Built in December 2026. `n
 - **World.** Metres along x from the release (0) to the tee (22, shorter than life), y down the screen. Everything runs about twice as fast as life. Stones are drawn and collide a little bigger.
 - **Stones.** `Sheet.step()`: steady slowing, and a curl that grows as the stone slows. Sweeping keeps 80% of the slowing and half of the curl, and costs breath (`sta`).
 - **Rules.** Stones have to pass the hog line. The first four stones of an end cannot remove an opponent's guard (`rule()`). `count()` scores, the scorer gives up the hammer, a blank end keeps it, a tie plays on.
-- **CPU.** `list()` makes ideas (draws, takeouts, guards), `try()` plays each on a copy, one a step. Pro also looks at the other side's best plain answer (`reply()`). Then the hand shakes by `LEVELS`. `cpuSweep()` compares sweeping and not a few times a second.
+- **CPU.** `list()` makes ideas (draws, takeouts, guards), `try()` plays each on a copy, one a step. Hard also looks at the other side's best plain answer (`reply()`). Then the hand shakes by `LEVELS`. `cpuSweep()` compares sweeping and not a few times a second.
 - **Forecast.** `ahead()` gives the cross on the small map, a setting (Path preview) with the curl line.
-- **Balance.** Wins of person-like bots (40 games of 2 ends) against Rookie, League, Pro: newcomer 45, 25, 25%, regular 57, 48, 40%, expert 75, 53, 38%.
+- **Balance.** Wins of person-like bots (40 games of 2 ends) against Easy, Medium, Hard: newcomer 45, 25, 25%, regular 57, 48, 40%, expert 75, 53, 38%.
 - Debug hook `window.__curl`. localStorage keys start with `curling.`.
 
 ## Sumo (sumo)
@@ -728,7 +728,7 @@ Two wrestlers, one ring, first to 2, 3 or 5 bouts. Built in December 2026. `node
 - **Balance (`bal`) and breath (`sta`).** Shoves and charges take balance. Under `THROW.at`, or stunned, a wrestler can be thrown. Tired means soft pushes. Pushes grow with the length of a bout and balance stops coming back, so bouts end.
 - **CPU.** `think()` plays through the same stick and buttons. `LEVELS` sets eyes, dodging, throwing and pressing.
 - **Drawing.** `heavy()` and `face()` in render.js draw the wide bodies on the joints of `Art.solve`, because `Art.fig` is slim. `Pic.roof` hangs in front.
-- **Balance.** Wins of person-like bots (60 matches) against Rookie, League, Pro: newcomer 80, 52, 38%, regular 73, 48, 23%, expert 78, 43, 22%.
+- **Balance.** Wins of person-like bots (60 matches) against Easy, Medium, Hard: newcomer 80, 52, 38%, regular 73, 48, 23%, expert 78, 43, 22%.
 - Debug hook `window.__sumo`. localStorage keys start with `sumo.`.
 
 ## Dodgeball (dodgeball)
@@ -741,7 +741,7 @@ Four a side, four balls, rounds of a minute at most. Built in December 2026. `no
 - **Aim.** `mark()` picks the rival closest to where the stick points, or simply the closest.
 - **CPU.** `think()`: each coming ball gets one roll per player (dodge, catch or nothing), acted on after `react`.
 - **Speed.** Eight big figures were too slow, so shared/sport.js got `sprites()` and `sprite()` (one sheet, half of the figures painted per frame) and `panel()` (a scoreboard painted only when it changes). Other games may use them.
-- **Balance.** Wins of person-like bots (40 matches) against Rookie, League, Pro: newcomer 85, 23, 8%, regular 93, 50, 50%, expert 100, 85, 60%.
+- **Balance.** Wins of person-like bots (40 matches) against Easy, Medium, Hard: newcomer 85, 23, 8%, regular 93, 50, 50%, expert 100, 85, 60%.
 - Debug hook `window.__dodge`. localStorage keys start with `dodgeball.`.
 
 ## Skiing (skiing)
@@ -752,7 +752,7 @@ Two skiers on two equal courses side by side, slalom (30 gates) or giant slalom 
 - **Gates.** `gates[i].x` is the inner pole, the opening goes `s * WIDE` from it. A miss adds a second. Skimming the inner pole gives speed (`hot`), more for each in a row (`tight`).
 - **View.** `ept()` is a perspective camera behind the skier. The hill is a plane; bands of light that stay put make it look rolling. All shapes are straight-sided on purpose: long bent paths cost far more than their pixels on a slow phone.
 - **Speed.** Everything moves every frame, so no layer can be cached. Trees and standing poles come from one sheet. `GAME.light` turns on `View.pace()` in shared/sport.js: when a device cannot keep up, the picture drops once from 1.5 to 1 pixel per CSS pixel. Use it for any game whose camera never rests.
-- **Balance.** Wins of person-like bots (30 races) against Rookie, League, Pro: newcomer 45, 8, 0%, regular 100, 35, 5%, expert 100, 100, 38%.
+- **Balance.** Wins of person-like bots (30 races) against Easy, Medium, Hard: newcomer 45, 8, 0%, regular 100, 35, 5%, expert 100, 100, 38%.
 - Debug hook `window.__ski`. localStorage keys start with `skiing.`.
 
 ## Athletics (athletics)
@@ -765,7 +765,7 @@ Four events in one meeting, or any one alone. Four athletes always compete at th
 - **Points.** 5, 3, 2, 1, none without a mark. `table()` orders by points, golds, then the last event.
 - **View.** `apt()` shears the kit's camera so that lines across the track slant. The stadium is a 20 m opaque tile (`Pic.track`, `Pic.field`), copied along. No other picture is as big.
 - **CPU.** `LEVELS` are errors: seconds off the beat, metres off at a jump, degrees off at a throw. In a meeting the CPU athletes differ (`off`).
-- **Balance.** Meetings won by person-like bots (80) against three Rookies, Leagues, Pros: newcomer 66, 0, 0%, regular 100, 68, 1%, expert 100, 100, 56%.
+- **Balance.** Meetings won by person-like bots (80) against three Easy CPUs, Leagues, Pros: newcomer 66, 0, 0%, regular 100, 68, 1%, expert 100, 100, 56%.
 - Debug hook `window.__track`. localStorage keys start with `athletics.`.
 
 ## Water Slides (waterslides)
@@ -778,7 +778,7 @@ A race of four rubber rings down a half pipe. Built in December 2026. `node test
 - **View.** True perspective, one view per person (`Views`). `aim()` lays the middle line out ahead of the camera, `spt3()` projects, `band()` draws two or four metres of flume, far to near. The world is one painted panorama per slide that turns with the track.
 - **Cost.** Only your own rider is drawn live. Rivals further than 5 m are one of seven baked poses (`Pic.rider`), rings and ducks are sprites. Redrawing small canvases during play was slower than drawing the figure.
 - **CPU.** `LEVELS`: `err` radians off the line, `gain` how firmly it steers, `miss` ducks not seen. `off` makes the three differ.
-- **Balance.** Races won by person-like bots (48) against three Rookies, Leagues, Pros: newcomer 35, 2, 0%, regular 98, 29, 0%, expert 100, 92, 27%.
+- **Balance.** Races won by person-like bots (48) against three Easy CPUs, Leagues, Pros: newcomer 35, 2, 0%, regular 98, 29, 0%, expert 100, 92, 27%.
 - Debug hook `window.__slide`. localStorage keys start with `waterslides.`.
 
 ## Car Football (carfootball)
@@ -790,7 +790,7 @@ Buggies push a giant ball into goals. Built in December 2026. `node tests/logic.
 - **Hits.** `touch()` pushes along the line from the nearest point of the car's box to the ball, leaned towards the way the car drives, so that aiming works. Upward speed is capped: without the cap a ball squeezed between two cars flew 150 m up. A squeezed ball pops out sideways.
 - **CPU.** The best placed car goes for the ball (`role` 0), the next covers the goal or fetches boost. `LEVELS` set how often it looks, how far off it aims and how freely it boosts.
 - **View.** The ground is one baked opaque picture that scrolls both ways, tyre marks are drawn into it. Buggies are small solid models (`solid`, `wheel`, `bars`), sorted and shaded each frame. The ball's patches follow three turning axes (`spin`).
-- **Balance.** Matches won by person-like bots (30) next to a CPU team-mate of the rivals' level, against Rookie, League, Pro: newcomer 47, 23, 23%, regular 83, 40, 17%, expert 90, 57, 33%.
+- **Balance.** Matches won by person-like bots (30) next to a CPU team-mate of the rivals' level, against Easy, Medium, Hard: newcomer 47, 23, 23%, regular 83, 40, 17%, expert 90, 57, 33%.
 - Debug hook `window.__carfoot`. localStorage keys start with `carfootball.`.
 
 ## Pinball (pinball)
@@ -803,7 +803,7 @@ Two tables, Lagoon and Night Flight. Built in December 2026. `node tests/logic.j
 - **Rails.** A ball on a ramp follows `rail` by distance, slows on the climb and rolls back when too slow. It scores after 3.2 units.
 - **Rules.** All targets light the hole, the lit hole starts three balls, ramps are then jackpots. Targets and the lit hole last from ball to ball. Lanes raise the bonus multiplier. `SAVE` seconds of ball save.
 - **View.** The room, the table and the rails are three baked pictures. On a wide phone the table is taller than the screen and the view follows the lowest ball. No figures, so `build.js` leaves shared/figure.js out.
-- **Balance.** House scores beaten by person-like bots (30), Rookie, League, Pro: newcomer 73, 22, 3%, regular 83, 60, 32%, expert 93, 77, 63%.
+- **Balance.** House scores beaten by person-like bots (30), Easy, Medium, Hard: newcomer 73, 22, 3%, regular 83, 60, 32%, expert 93, 77, 63%.
 - Debug hook `window.__pinball`. localStorage keys start with `pinball.`.
 
 ## Word Bomb (wordbomb)
@@ -816,7 +816,7 @@ From the backlog entry on the branch `claude/nifty-ramanujan-m99o90`. Built in D
 - **Rules.** Each word shortens the next fuse. A word of 8 letters or more (`LONG`) makes the next one a fifth shorter. One person's match ends when they are out.
 - **Typing.** `Typing` in ui.js listens before shared/core.js, but only while a match is on the screen, so P and Backspace type there and work the menus elsewhere. The keyboard on the screen shows for touch and gamepads. The scene is laid out again in the space above it (`Typing.h`).
 - **View.** One baked picture for the hut. Each player is baked once per mood (`MOOD`, `face()`), then only moved and squashed. The tiles are painted when the word changes.
-- **Balance.** Four-player games won by person-like bots: newcomer 47% against Rookie, regular 57% in the League, expert 52% against Pro. A game takes about four minutes.
+- **Balance.** Four-player games won by person-like bots: newcomer 47% against Easy, regular 57% against Medium, expert 52% against Hard. A game takes about four minutes.
 - **Not built.** Online play from the backlog entry.
 - Debug hook `window.__bomb`. localStorage keys start with `wordbomb.`.
 
@@ -842,9 +842,9 @@ Beach volleyball, two against two, seen from the side. Built and tested in Decem
 - `sim.js` (no DOM): step `1/120` s, metres, `x` along the court (net at 0, team 0 at `x < 0`), `y` up. The ball flies without drag, so `tDown`, `lob`, `drive` and `heightAtNet` are exact.
 - **Rules.** Rally scoring, sets to 11, 15 or 21 or best of three to 15, two clear points. Partners take turns to serve. Three touches a side, no double touch, and a block counts as the first touch (the blocker may play the next one).
 - **Touches.** The kind follows the count: pass, set, then over. An airborne touch above the tape near the net is a spike. A press on the ground under a set schedules the jump (`jumpAt`) so the hand meets the ball at the top. A third touch from right under the tape goes steeper until it clears. A press also dives for a low ball up to `DIVE` 1.75 m away. Assist plays a missed low ball less cleanly (error × 1.9).
-- **Who you drive.** One person drives whoever the team's plan says plays next (`pickCtl`). On a hard incoming ball control does not switch, and the CPU partner digs what is nearer to them. A person's partner is never below League (`levels` in the constructor).
+- **Who you drive.** One person drives whoever the team's plan says plays next (`pickCtl`). On a hard incoming ball control does not switch, and the CPU partner digs what is nearer to them. A person's partner is never below Medium (`levels` in the constructor).
 - **Levels** (`LEVELS`): `pace` is the CPU's spike speed, 8, 9.5 and 11 m/s plus up to 2. It was 15 to 18 at first, which landed 0.35 s after the hit, and no human-like bot won a set. `dig` is the chance to read a hard ball (rolled once per ball, `dig[t]`), `err` scales every touch error. After 12 to 14 touches digs get less likely and shanks more likely, so rallies end.
-- **Balance** (`tests/logic.js`, sets to 11, 50 per pairing). A newcomer bot (0.4 s reactions, 0.22 s timing error) wins 46% against Rookie, a regular one 60% against League, an expert one 60% against Pro. League beats Rookie 84% and Pro beats League 90%. No person has measured it.
+- **Balance** (`tests/logic.js`, sets to 11, 50 per pairing). A newcomer bot (0.4 s reactions, 0.22 s timing error) wins 46% against Easy, a regular one 60% against Medium, an expert one 60% against Hard. Medium beats Easy 84% and Hard beats Medium 90%. No person has measured it.
 - **Traps.** `point()` must stop the ball (`live = false`), or a four-hit fault scores again when the ball lands. `playerInput` keeps a press set until a step has seen it (`Game.update` clears it), because a 240 Hz screen draws frames with no step.
 - Debug hook `window.__volley`. localStorage keys start with `volleyball.` (settings, setup, stats).
 
@@ -901,6 +901,18 @@ How each game keeps the richer scenes cheap:
 
 Trap: the test machine draws canvases in software, so a full-screen pattern fill or a scaled full-screen image costs far more there than flat fills. Measure with `perf.js` before adding one to every frame.
 
+## The light, first-play lessons, medals and menus
+
+Added in December 2026 on top of every game by `shared/pack.js`. `CLAUDE.md` has the file list and rules.
+
+- **First play.** The first time a game is started, a card says what the goal is, how it is played in three or four steps, and the controls for keyboard, gamepad and touch, read from the real bindings. The match waits behind it. During that first match a row of chips ticks off each control as it is used. How to play shows the same card later. Online matches skip it
+- **Medals.** Bronze, silver and gold in every game, for beating Easy, Medium and Hard, or the nearest thing in games without an opponent. The hub shows them on the cards with a total out of 81
+- **Tennis and Badminton** are separate: only the link says which one opens
+- **Light.** Bloom, relief, sunbeams or roof lamps, cloud shadows, reflections, dust, colour grade and shock waves on hits
+- **Fixed on the way:** a hockey puck that dropped through the roof of the net stuck there; volleyball rallies between steady CPUs could last over 90 seconds (they now tire after 24 touches); a chess click made while a piece was sliding was lost; Easy in volleyball was too hard for a newcomer (48% wins in 240 matches, now 65% in 60)
+
+Not measured: frame cost of the light on a real phone or graphics card, because the test browser has none.
+
 ## Performance budget
 
 A game must stay cheap on a mid-range phone. Check it with `node shared/tests/perf.js` (repo root, after the build, with `$env:PLAYWRIGHT_BROWSERS_PATH='0'`). The test loads the build in Chromium as a landscape phone (844x390 at 3x), slows the CPU 4x with the DevTools Protocol command `Emulation.setCPUThrottlingRate`, measures CPU and script share in each idle state from the `Performance.getMetrics` values `TaskDuration` and `ScriptDuration`, then samples `requestAnimationFrame` intervals over a gameplay window. It also reads the heap through `performance.memory`, the peak steps per frame, and the build size. It prints JSON and exits 1 when a limit passed as a flag is exceeded. A limit that is left out is not checked.
@@ -947,33 +959,33 @@ Each budget is the first measured run rounded up, with the measurement in bracke
 Bowling's idle CPU rose to as much as 9.6%, over its 5% limit. The build limits below were raised to fit the kit. The time limits were left alone, so Bowling, Racing and Disc Golf can fail them in the container.
 
 Commands:
-- Bowling: `node shared/tests/perf.js bowling --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 5 --heap-mb 40 --max-kb 165`
-- Soccer: `node shared/tests/perf.js sevens --p50-ms 17 --p95-ms 34 --js-ms 4 --idle-cpu 2 --heap-mb 20 --max-kb 300`
-- Golf: `node shared/tests/perf.js golf --p50-ms 17 --p95-ms 20 --js-ms 4 --idle-cpu 2 --heap-mb 10 --max-kb 115`
-- Racing: `node shared/tests/perf.js racing --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 165`
-- Air Hockey: `node shared/tests/perf.js airhockey --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 95`
-- Disc Golf: `node shared/tests/perf.js discgolf --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 155` (30 fps in the test: the rotated hole art, see the Disc Golf section; script about 4.7 ms a frame, mostly the CPU planner's 6 ms slices)
+- Bowling: `node shared/tests/perf.js bowling --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 5 --heap-mb 40 --max-kb 215`
+- Soccer: `node shared/tests/perf.js sevens --p50-ms 17 --p95-ms 34 --js-ms 4 --idle-cpu 2 --heap-mb 20 --max-kb 370`
+- Golf: `node shared/tests/perf.js golf --p50-ms 17 --p95-ms 20 --js-ms 4 --idle-cpu 2 --heap-mb 10 --max-kb 165`
+- Racing: `node shared/tests/perf.js racing --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 215`
+- Air Hockey: `node shared/tests/perf.js airhockey --p50-ms 17 --p95-ms 20 --js-ms 2 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 145`
+- Disc Golf: `node shared/tests/perf.js discgolf --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 205` (30 fps in the test: the rotated hole art, see the Disc Golf section; script about 4.7 ms a frame, mostly the CPU planner's 6 ms slices)
 
-- Chess: `node shared/tests/perf.js chess --p50-ms 17 --p95-ms 20 --js-ms 3 --idle-cpu 2 --heap-mb 16 --max-kb 130` (the gameplay window drags a piece round while Pro thinks in its worker)
-- Volleyball: `node shared/tests/perf.js volleyball --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 130`
-- Ice Hockey: `node shared/tests/perf.js icehockey --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 145`
-- American Football: `node shared/tests/perf.js football --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 155` (30 fps in the test: twelve jointed players, about 5 ms a frame without the slowdown)
-- Ultimate Frisbee: `node shared/tests/perf.js frisbee --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Basketball: `node shared/tests/perf.js basketball --p50-ms 34 --p95-ms 51 --js-ms 7 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Pool: `node shared/tests/perf.js pool --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Table Tennis: `node shared/tests/perf.js tabletennis --p50-ms 34 --p95-ms 51 --js-ms 7 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Curling: `node shared/tests/perf.js curling --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Sumo: `node shared/tests/perf.js sumo --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Dodgeball: `node shared/tests/perf.js dodgeball --p50-ms 34 --p95-ms 51 --js-ms 16 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Skiing: `node shared/tests/perf.js skiing --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Athletics: `node shared/tests/perf.js athletics --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Water Slides: `node shared/tests/perf.js waterslides --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Car Football: `node shared/tests/perf.js carfootball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Pinball: `node shared/tests/perf.js pinball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Word Bomb: `node shared/tests/perf.js wordbomb --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 320`
-- The island: `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 260`
-- Wiki Race: `node shared/tests/perf.js wikirace --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 150`
-- Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 110` (p95 is the shrinking phase, when the ground is drawn in full each frame)
+- Chess: `node shared/tests/perf.js chess --p50-ms 17 --p95-ms 20 --js-ms 3 --idle-cpu 2 --heap-mb 16 --max-kb 180` (the gameplay window drags a piece round while Hard thinks in its worker)
+- Volleyball: `node shared/tests/perf.js volleyball --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 180`
+- Ice Hockey: `node shared/tests/perf.js icehockey --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 195`
+- American Football: `node shared/tests/perf.js football --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 205` (30 fps in the test: twelve jointed players, about 5 ms a frame without the slowdown)
+- Ultimate Frisbee: `node shared/tests/perf.js frisbee --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Basketball: `node shared/tests/perf.js basketball --p50-ms 34 --p95-ms 51 --js-ms 7 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Pool: `node shared/tests/perf.js pool --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Table Tennis: `node shared/tests/perf.js tabletennis --p50-ms 34 --p95-ms 51 --js-ms 7 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Curling: `node shared/tests/perf.js curling --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Sumo: `node shared/tests/perf.js sumo --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Dodgeball: `node shared/tests/perf.js dodgeball --p50-ms 34 --p95-ms 51 --js-ms 16 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Skiing: `node shared/tests/perf.js skiing --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Athletics: `node shared/tests/perf.js athletics --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Water Slides: `node shared/tests/perf.js waterslides --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Car Football: `node shared/tests/perf.js carfootball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Pinball: `node shared/tests/perf.js pinball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Word Bomb: `node shared/tests/perf.js wordbomb --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 370`
+- The island: `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 290`
+- Wiki Race: `node shared/tests/perf.js wikirace --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
+- Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 160` (p95 is the shrinking phase, when the ground is drawn in full each frame)
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
 
@@ -1007,7 +1019,7 @@ The resort as a place. `site/index.html` opens with a panel, "Enter the resort",
 - A picture's box has to hold all of it, or it is cut off with a straight edge (tree tops, flags).
 - Things north of a south-side gate hide the walker. `one()` fades them, and `gate` marks the arches.
 
-**Cost.** `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 260` sprints between far doors on the slowed phone. An untouched island keeps full rate for 25 seconds, then drops to the idle rate. Menus and the map stand still.
+**Cost.** `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 290` sprints between far doors on the slowed phone. An untouched island keeps full rate for 25 seconds, then drops to the idle rate. Menus and the map stand still.
 
 ## The resort hub
 
@@ -1017,6 +1029,8 @@ The resort as a place. `site/index.html` opens with a panel, "Enter the resort",
 The card pictures and the dusk sky are in `resort/src/art.js`, one function per game as `art(g, w, h)`. `resort/build.js` puts `shared/art.js`, `shared/figure.js` and that file into the page at `/*__ART__*/`, so open `site/index.html`, not `resort/src/index.html`. All of it is painted once per resize (about 350 ms on the 4x slowed phone profile), then the page idles.
 
 `resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee, Basketball, Pool, Table Tennis, Curling, Sumo, Dodgeball, Skiing, Athletics, Water Slides, Car Football, Pinball, Word Bomb, Wiki Race). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
+
+**Order.** Cards are grouped by the part of the island a game is on (`AREAS`). A game missing from `AREAS` gets no card. The bar above them adds up the medals (`medals()`), read again on `pageshow`.
 
 **Lazy loading.** Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` (`copyGame`) sets `window.RESORT` after `<head>` in each game page it copies into `site/`: the address of the way back, which is the hub, or a door on the island (see "The island"). With it (`FROM_RESORT` in each game's `ui.js`) the game shows a "← Resort" button on its title screen and "Back to the resort" in its main menu and pause menu, all going to `window.RESORT`. It survives a reload and works from disk. The standalone builds (`sevens-rush.vercel.app`, each game's own `index.html`) have no flag and show no resort link. The file names are spelled out so the site also works opened straight from disk: `file://` does not serve a folder's `index.html` and shows a file listing instead. The hub loads no game code, and leaving a game frees everything it used.
 

@@ -316,3 +316,15 @@ The owner asked for a resort you can walk around, with a building or area for ea
 | Things to ride | Golf carts, a boat round the island | M |
 | Interiors | A room to walk through before each game | L: 27 rooms, and a longer way to the game |
 | Weather and seasons | Rain, a snowy winter resort | S–M |
+
+## 9. The better resort: light, lessons, medals (December 2026)
+
+What was chosen: one layer shared by every game, so all 27 gain at once, instead of repainting a few. It has the light (`shared/post.js`), first-play lessons, medals, living title screens, one look for menus, plain level names and detailed crowds.
+
+Options left out, best value first:
+
+1. **Career or season.** A cup across several sports with one table. The medal record is a start.
+2. **A daily challenge.** The same seed for everyone on a day, one try. Needs no server unless scores are compared.
+3. **Repaint Soccer.** Its players and pitch are the plainest art left: small figures from high up. A lower camera would help most, and changes how it plays.
+4. **Closer shots for big moments.** Goals and match points seen from near by, as Soccer's replays already do.
+5. **Smaller pages.** The shared layer adds about 45 KB a game. Minifying it would save roughly half. It is left readable now.

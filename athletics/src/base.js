@@ -4,6 +4,7 @@ const SETTINGS = ST.settings({ sound: 1, tick: 1, shake: 1 });
 const TEAMS = [{ name: 'Ada', col: '#ff5a3c', dark: '#a3222c', second: '#ffe9c8' }, { name: 'Bruno', col: '#22b3a6', dark: '#0f5a66', second: '#ffffff' }, { name: 'Chidi', col: '#ffc52e', dark: '#a86a10', second: '#3a2a6a' }, { name: 'Dara', col: '#9a6bff', dark: '#46268a', second: '#ffd8f2' }];
 const GAME = {
   name: 'Athletics', hook: '__track', act: 'Step', alt: 'Jump', turns: true, move: 'are only for the menus', touch: 'two buttons',
+  medals: ['win a meeting on Easy', 'win a meeting on Medium', 'win a meeting on Hard'],
   tag: 'Four events. Four athletes. Find the beat.', playSub: 'For medals, alone or with a friend', watchSub: 'Four CPU athletes compete',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You and three CPU athletes', humans: [0], names: ['You', 'Bruno', 'Chidi', 'Dara'] }, { name: '2 players', sub: 'Two people and two CPU athletes', humans: [0, 1], names: ['P1', 'P2', 'Chidi', 'Dara'] }],

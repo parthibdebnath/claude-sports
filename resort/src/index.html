@@ -54,13 +54,29 @@ h2{max-width:1180px;margin:30px auto 12px;font-size:14px;letter-spacing:.14em;te
 footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
 @media (max-width:560px){.grid{grid-template-columns:1fr}.grid.soon{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){.card,.card .go,#toast{transition:none}}
+/*__MEDAL__*/
+#open h2{grid-column:1/-1;margin:22px 0 -2px;display:flex;align-items:baseline;gap:12px;font-size:clamp(20px,2.4vw,28px);font-weight:900;font-style:italic;letter-spacing:0;color:#fff;text-shadow:2px 3px 0 #2b1f6a}
+#open h2 i{text-transform:none;font-style:normal;font-size:14px;font-weight:600;color:var(--mut);text-shadow:none}
+.pic{overflow:hidden}
+.pic canvas{transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+.pic::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.3) 50%,transparent 58%) no-repeat 170% 0/260% 100%,linear-gradient(0deg,rgba(14,8,40,.42),transparent 38%)}
+.card:hover .pic canvas,.card:focus-visible .pic canvas,.card.sel .pic canvas{transform:scale(1.06)}
+.card:hover .pic::after,.card:focus-visible .pic::after,.card.sel .pic::after{background-position:-70% 0,0 0;transition:background-position .7s}
+.won{position:absolute;left:10px;top:0;filter:drop-shadow(0 3px 4px rgba(8,2,26,.5))}
+#cup{max-width:1180px;margin:18px auto 0;display:flex;align-items:center;gap:18px;padding:14px 22px;border-radius:20px;background:linear-gradient(100deg,rgba(74,44,140,.92),rgba(36,19,82,.88));border:2px solid #4b3a94;box-shadow:0 6px 0 #0c0a26}
+#cup b{font-size:20px;font-weight:900;font-style:italic}#cup small{display:block;color:#d3c9f2;font-size:14px}
+#cup .bar{flex:1;min-width:60px;height:14px;border-radius:9px;background:#150d38;overflow:hidden;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
+#cup .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(180deg,#fff0a8,#ffd23f 45%,#f2901e)}
+#cup .n{display:flex;gap:14px;font-weight:800;font-size:17px}#cup .n span{display:flex;align-items:center;gap:4px}#cup .medal{width:23px;height:29px}#cup .medal>*{scale:.5;transform-origin:0 100%}#cup .medal::before{scale:.5;transform-origin:0 0;left:6px}
+@media (max-width:760px){#cup{flex-wrap:wrap;gap:10px 18px}#cup .bar{flex-basis:100%;order:9}}
+@media (prefers-reduced-motion:reduce){.pic canvas,.pic::after{transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header><h1><span>Claude Sports</span><span>Resort</span></h1><p>Walk around the island and go into any building, or scroll down and pick a game.</p></header>
 <a class="card" id="world" data-id="world" href="world/index.html"><canvas aria-hidden="true"></canvas><span class="txt"><b>Enter the resort</b><small>An island with twenty-seven games on it. Walk up to a door, play, and come back out when you fancy something else.</small><span class="enter">Start walking</span></span></a>
-<h2>All the games</h2>
+<div id="cup" aria-live="off"></div>
 <div class="grid" id="open"></div>
 <h2 id="soonh">Coming soon</h2>
 <div class="grid soon" id="soon"></div>
@@ -106,7 +122,22 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 const last = store.get('resort.last');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const open = document.getElementById('open'), soon = document.getElementById('soon');
-open.innerHTML = GAMES.map(g => `<a class="card${g.id === last ? ' last' : ''}" href="${g.href || g.id + '/index.html'}" data-id="${g.id}" style="--bg:${g.bg}"><span class="pic"><canvas></canvas><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`).join('');
+// the games by the part of the island they are on
+const AREAS = [
+  ['Fields and tracks', 'grass, tarmac and long afternoons', 'sevens-rush football frisbee athletics racing carfootball golf discgolf'],
+  ['Courts and rings', 'one side against the other', 'tennis badminton basketball volleyball tabletennis dodgeball sumo'],
+  ['Arcade and lounge', 'lights down, sleeves up', 'bowling airhockey pinball bumper pool chess wordbomb wikirace'],
+  ['Ice, snow and water', 'hold on to something', 'icehockey curling skiing waterslides'],
+].map(([n, s, l]) => [n, s, l.split(' ')]);
+GAMES.sort((a, b) => { const at = g => AREAS.findIndex(q => q[2].includes(g.id)) * 100 + AREAS.reduce((v, q) => Math.max(v, q[2].indexOf(g.id)), 0); return at(a) - at(b); });
+const card = g => `<a class="card${g.id === last ? ' last' : ''}" href="${g.href || g.id + '/index.html'}" data-id="${g.id}" style="--bg:${g.bg}"><span class="pic"><canvas></canvas><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`;
+open.innerHTML = AREAS.map(([n, s, l]) => `<h2>${n}<i>${s}</i></h2>` + GAMES.filter(g => l.includes(g.id)).map(card).join('')).join('');
+// medals, read again each time the page is shown
+function medals() {
+  const a = Pass.all(), n = [0, 0, 0, 0]; let sum = 0; for (const g of GAMES) { const t = Math.min(3, a[g.id] | 0), p = open.querySelector(`[data-id="${g.id}"] .pic`), o = p.querySelector('.won'); if (o) o.remove(); if (!t) continue; n[t]++; sum += t; p.insertAdjacentHTML('beforeend', `<span class="won" title="${Pass.NAMES[t]} medal">${Pass.medal(t)}</span>`); }
+  document.getElementById('cup').innerHTML = `<div><b>${sum ? `${sum} of ${GAMES.length * 3} medal points` : 'Your medal cabinet'}</b><small>${sum === GAMES.length * 3 ? 'Gold in every game. The resort is yours.' : 'Every game has a bronze, a silver and a gold to win'}</small></div><div class="bar"><i style="width:${(sum / GAMES.length / 3 * 100).toFixed(1)}%"></i></div><div class="n">${[3, 2, 1].map(t => `<span aria-label="${n[t]} ${Pass.NAMES[t]}">${Pass.medal(t)}${n[t]}</span>`).join('')}</div>`;
+}
+medals(); addEventListener('pageshow', medals);
 soon.innerHTML = SOON.map(([n, s, bg]) => `<button class="card" data-soon="${esc(n)}" style="--bg:${bg}"><canvas></canvas><span class="txt"><b>${esc(n)}</b><small>${esc(s)}</small></span></button>`).join('');
 soon.hidden = document.getElementById('soonh').hidden = !SOON.length;
 const cards = [...document.querySelectorAll('.card')];

@@ -20,7 +20,7 @@ const side = t => t ? 1 : -1;
 // block: chance it jumps to block a spike it sees coming. smart: how well it picks spike spots and serve power. pace: how hard it spikes (m/s):
 // at 15 a ball lands 0.35 s after the hit, faster than a person can react and run, so pace is what makes a level fair to defend
 const LEVELS = [
-  { name: 'Easy', react: 0.32, err: 2.2, dig: 0.2, block: 0.25, smart: 0.2, speed: 0.75, pace: 8 },
+  { name: 'Easy', react: 0.32, err: 2.6, dig: 0.2, block: 0.25, smart: 0.2, speed: 0.75, pace: 8 },
   { name: 'Medium', react: 0.22, err: 1.7, dig: 0.3, block: 0.4, smart: 0.4, speed: 0.84, pace: 9.5 },
   { name: 'Hard', react: 0.14, err: 1.45, dig: 0.37, block: 0.5, smart: 0.7, speed: 0.9, pace: 11 },
 ];
@@ -162,6 +162,8 @@ class Match {
     this.ballStep();
     if (this.phase === 'rally') for (const P of this.p) this.tryTouch(P);
   }
+  // a long rally wears the CPU players down: after 24 touches they place the ball less and less well
+  tired() { return 1 + Math.max(0, this.rallyTouches - 24) * 0.05; }
   speed(P) { return P.human ? 1 : LEVELS[this.levels[P.team]].speed; }
   // a person's movement, jump and hit button; a CPU player's are set by the brain
   moveInput(P) {
@@ -206,7 +208,7 @@ class Match {
   // power 0..1 (a high float serve to a flat hard one), aim -1 short to 1 deep
   serve(power, aim) {
     const P = this.sv, b = this.ball, s = side(P.team), L = LEVELS[this.levels[P.team]], r = this.rnd;
-    const human = !!P.human, errK = human ? 0.6 : L.err;
+    const human = !!P.human, errK = human ? 0.6 : L.err * this.tired();
     b.x = P.x - s * 0.3; b.y = 2.75;
     const depth = clamp(4.8 + aim * 2.2, 2.4, 7.4) + (r() - 0.5) * (0.6 + power * 2.2) * errK;
     const tx = -s * depth, apex = lerp(6.2, 3.3, power) + (r() - 0.5) * 0.5 * errK;
@@ -322,7 +324,7 @@ class Match {
     if (this.touches > 3) { this.point(1 - P.team, 'four'); return; }
     const inSpeed = Math.hypot(b.vx, b.vy), hard = b.hard;
     // the quality of the touch: the player's skill, the pace of the incoming ball, and how cleanly it was met
-    let err = (P.human ? 0.7 : L.err) * (1 + Math.max(0, inSpeed - 8) / 9) * (clean ? 1 : 1.9) * (dive ? 1.3 : 1);
+    let err = (P.human ? 0.7 : L.err * this.tired()) * (1 + Math.max(0, inSpeed - 8) / 9) * (clean ? 1 : 1.9) * (dive ? 1.3 : 1);
     if (hard && this.touches === 1) this.stats.digs++;
     const g = () => (r() + r() + r() - 1.5) * 1.2;
     let kind;

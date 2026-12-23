@@ -5,6 +5,7 @@ const PCOLS = ['#ff6a3d', '#2f9fe0'], BALLS = [3, 5], fmt = n => String(n).repla
 const best = t => load('best', [0, 0])[t] || 0;
 const GAME = {
   name: 'Pinball', hook: '__pinball', act: 'Launch', alt: 'Nudge', turns: true, light: true, move: '(left and right) work the flippers', touch: 'tap the left or right half of the screen for that flipper, hold Launch for the plunger',
+  medals: ['beat the Easy house score', 'beat the Medium house score', 'beat the Hard house score'],
   tag: 'Two tables in the resort arcade.', playSub: 'Beat the house score, or two players', watchSub: 'The CPU plays a table',
   // act (a): the plunger, and both flippers in play. alt (b): a nudge
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),

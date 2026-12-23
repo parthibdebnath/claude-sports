@@ -195,6 +195,7 @@ const Ptr = {
   },
   down(e) {
     Sfx.unlock();
+    if (!UI.screen && Game.anim) { Game.anim = null; View.dirty = true; }   // a press while a piece slides puts it down at once, so that quick players lose no click
     if (UI.screen || !Game.myTurn() || this.id >= 0 || (e.pointerType === 'mouse' && e.button !== 0)) return;
     Input.last = e.pointerType === 'mouse' ? 'mouse' : 'touch'; Game.cursorOn = false;
     const s = sqAt(e.clientX, e.clientY); if (s < 0) { if (Game.sel >= 0) Game.drop(); return; }

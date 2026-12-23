@@ -205,6 +205,7 @@ class Match {
     const s = p.x < 0 ? -1 : 1, ax = Math.abs(p.x); if (p.z > GH || ax < GX || ax > GX + GD || Math.abs(p.y) > GW) return;
     if (this.phase === 'goal') { if (ax > GX + GD - 0.15) { p.x = s * (GX + GD - 0.15); p.vx *= -0.15; } if (Math.abs(p.y) > GW - 0.12) { p.y = Math.sign(p.y) * (GW - 0.12); p.vy *= -0.2; } p.vx *= 0.97; p.vy *= 0.97; return; }
     if (bx > GX + GD) { p.x = s * (GX + GD + 0.02); p.vx = Math.abs(p.vx) * 0.4 * s; } else if (Math.abs(y0) > GW || p.own) { p.y = Math.sign(p.y) * (GW + 0.02); p.vy = Math.abs(p.vy) * 0.4 * Math.sign(p.y); }
+    else if (this.phase === 'play') { p.z = GH + 0.01; p.vz = 1.6; p.vx = s * Math.max(2.5, Math.abs(p.vx) * 0.5); }   // down from above: it bounces off the roof of the net and away behind it
   }
   goal(t) {
     const p = this.puck; this.score[t]++; this.goalT = t; this.phase = 'goal'; this.pt = 0; let S = p.last; if (S && S.team !== t) S = p.prev && p.prev.team === t ? p.prev : null; this.scorer = S && !S.gk ? S : this.nearest(t, null) || this.sk[t * 4];

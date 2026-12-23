@@ -64,8 +64,8 @@ const UI = {
   },
   // ---------- the passport
   render_passport() {
-    const n = Me.stamps.size, b = Sim.found.size, next = HATS.find(h => h[1] && !h[2]());
-    return `<div class="center pass"><h2 class="hd">Passport</h2><p class="foot">${n} of 27 games stamped, ${b} of 12 lost balls found.${next ? ` Next hat: <b>${next[0]}</b> for ${next[1].toLowerCase()}.` : ' You have earned every hat.'}</p><div class="stamps">${VENUES.map((v, i) => `<span class="st${Me.stamps.has(v.id) ? ' got' : ''}" style="--r:${(i * 37 % 13) - 6}deg;--c:${['#ff8a6a', '#7ad4ff', '#a9ff8a', '#ffd23f', '#ff9ad0'][i % 5]}">${esc(v.name)}</span>`).join('')}</div><h3>Lost balls</h3><div class="clues">${LOST.map((l, i) => `<span class="${Sim.found.has(i) ? 'got' : ''}">${Sim.found.has(i) ? '✓ ' : ''}${esc(l[3])}</span>`).join('')}</div><button data-i data-act="back" class="go">Close</button></div>`;
+    const n = Me.stamps.size, b = Sim.found.size, M = Pass.all(), md = VENUES.reduce((q, v) => q + (M[v.id] | 0), 0), next = HATS.find(h => h[1] && !h[2]());
+    return `<div class="center pass"><h2 class="hd">Passport</h2><p class="foot">${n} of 27 games stamped, ${b} of 12 lost balls found, ${md} of ${VENUES.length * 3} medal points won.${next ? ` Next hat: <b>${next[0]}</b> for ${next[1].toLowerCase()}.` : ' You have earned every hat.'}</p><div class="stamps">${VENUES.map((v, i) => `<span class="st${Me.stamps.has(v.id) ? ' got' : ''}" style="--r:${(i * 37 % 13) - 6}deg;--c:${['#ff8a6a', '#7ad4ff', '#a9ff8a', '#ffd23f', '#ff9ad0'][i % 5]}">${esc(v.name)}${M[v.id] ? Pass.medal(M[v.id]) : ''}</span>`).join('')}</div><h3>Lost balls</h3><div class="clues">${LOST.map((l, i) => `<span class="${Sim.found.has(i) ? 'got' : ''}">${Sim.found.has(i) ? '✓ ' : ''}${esc(l[3])}</span>`).join('')}</div><button data-i data-act="back" class="go">Close</button></div>`;
   },
   render_map() { return Maps.html(); }, after_map() { Maps.after(); },
   act_ride() { this.ride(Maps.at); }, act_pin(b) { const v = venue(b.dataset.v); if (Maps.at === v) this.ride(v); else Maps.pick(v); },
@@ -87,7 +87,7 @@ const UI = {
   toast(t) { this.toastQ.push(t); },
   hud(dt) {
     const aw = Iris.busy() && Iris.k < 0.8; if (aw !== this.aw) { this.aw = aw; $('hud').classList.toggle('away', aw); }
-    const n = Sim.near, I = Iris.busy() ? null : n; let key = '', html = ''; if (I) { key = I.k + (I.k === 'door' ? I.v.id : '') + Input.last; const b = hintA(), kb = b ? `<kbd>${b}</kbd>` : ''; html = I.k === 'door' ? `${kb}<span><b>${I.v.id === 'hotel' ? 'Go into the Grand Hotel' : 'Play ' + esc(I.v.name)}</b><small>${esc(I.v.sub)}</small></span>` : I.k === 'dog' ? `${kb}<span><b>Pat the dog</b></span>` : `${kb}<span><b>Say hello</b></span>`; if (Bubble.g && I.k === 'guest' && Bubble.g === I.v) { key = ''; } }
+    const n = Sim.near, I = Iris.busy() ? null : n; let key = '', html = ''; if (I) { key = I.k + (I.k === 'door' ? I.v.id : '') + Input.last; const b = hintA(), kb = b ? `<kbd>${b}</kbd>` : ''; html = I.k === 'door' ? `${kb}<span><b>${I.v.id === 'hotel' ? 'Go into the Grand Hotel' : 'Play ' + esc(I.v.name)}</b><small>${esc(I.v.sub)}</small></span>${I.v.id !== 'hotel' && Pass.tier(I.v.id) ? Pass.medal(Pass.tier(I.v.id)) : ''}` : I.k === 'dog' ? `${kb}<span><b>Pat the dog</b></span>` : `${kb}<span><b>Say hello</b></span>`; if (Bubble.g && I.k === 'guest' && Bubble.g === I.v) { key = ''; } }
     if (key !== this.promptKey) { this.promptKey = key; const e = $('prompt'); e.hidden = !key; if (key) { e.innerHTML = html; e.className = I.k; } Touch.name(key ? (I.k === 'door' ? 'Go in' : I.k === 'dog' ? 'Pat' : 'Talk') : ''); }
     const d = districtAt(Sim.p.x, Sim.p.y); if (d !== this.area) { this.areaN += dt; if (this.areaN > 0.5) { this.area = d; this.areaN = 0; this.banner(d); Sfx.area(); } } else this.areaN = 0; if (this.areaT > 0) { this.areaT -= dt; if (this.areaT <= 0) $('area').classList.remove('on'); }
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) $('toast').classList.remove('on'); } else if (this.toastQ.length && !Iris.busy()) { $('toast').innerHTML = this.toastQ.shift(); $('toast').classList.add('on'); this.toastT = 3.4; }
@@ -165,6 +165,7 @@ function events() {
 function unlocked() { const had = load('hats', 4), n = HATS.reduce((m, h, i) => m | (h[2]() ? 1 << i : 0), 0); if (typeof had === 'number') HATS.forEach((h, i) => { if (h[1] && n & 1 << i && !(had & 1 << i)) UI.toast(`<b>New hat: ${h[0]}</b> Try it on at the Grand Hotel`); }); save('hats', n); }
 let airT = 0, sky = 6;
 function frame(dt) {
+  if (Post.L && Post.night !== Scene.time) { Post.night = Scene.time; const n = Scene.time === 2, l = window.LOOK; Post.L.ray = n ? 0 : l.ray; Post.L.cloud = n ? 0 : l.cloud; }   // no sunbeams or cloud shadows at night
   Input.poll(dt); const I = Input;
   if (UI.screen) { UI.nav(); if (UI.screen) { if (UI.still) return; UI.still = true; draw(0); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return; } }
   if (!Iris.busy()) { if (I.pr('pause')) return UI.pause(); if (I.pr('map') || I.padMap) { I.padMap = false; UI.from = null; return UI.show('map'); } if (I.pr('act') || Touch.act) { Touch.act = false; Sfx.unlock(); if (!UI.act()) inp.hop = true; if (UI.screen) return; } } Touch.act = false;

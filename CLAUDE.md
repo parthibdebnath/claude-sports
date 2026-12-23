@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `sevens-rush/`: a seven-a-side arcade football game in plain JavaScript on a 2D canvas: no framework, no runtime dependencies, no image or audio files (art is drawn in code, sound is synthesised with Web Audio).
 - `bowling/`: "Bowling", ten-pin bowling built the same way. One build output, `bowling/index.html`.
-- `courts/`: "Tennis" and "Badminton", two sports in one game named after whichever is picked (the sport is a setting, `?sport=tennis|badminton` picks it). One build output, `courts/index.html`. Local play only so far (vs CPU, two players, watch).
+- `courts/`: "Tennis" and "Badminton", two separate sports that share code. `?sport=tennis|badminton` alone says which one the page is, and no menu switches between them (owner's rule). One build output, `courts/index.html`. Local play only so far (vs CPU, two players, watch).
 - `golf/`: "Mini Golf", nine-hole mini golf for 1 to 4 players, built the same way. One build output, `golf/index.html`. No online play and no `shared/net.js` in its build.
 - `racing/`: "Racing", top-down track racing built the same way. One person against CPU drivers, two on one screen, or up to four online through `shared/net.js`. One build output, `racing/index.html`.
 - `airhockey/`: "Air Hockey", air hockey against the CPU or for two players on one device. One build output, `airhockey/index.html`. No online play.
@@ -95,6 +95,11 @@ node tests/online_modes.js OUTDIR  # online shoot-out, training, cup and a guest
 - `playwright` is not in `package.json` on purpose. Cloud sessions use the preinstalled global copy. Do not add it as a dependency or run `npx playwright install`, because the version mismatch breaks the browser launch. On a local machine, install it outside `package.json` (globally, or with `npm install --no-save`).
 - The `npm run test:flows` script writes to `/tmp`. On Windows, pass a real directory to `node tests/flows.js` instead.
 - Look at the screenshots the tests save. Several real bugs were visible only there, such as the overlay dimming the game, an invisible night mode and banner overflow on phones.
+
+```
+# the first-play card, checklist, medals, light and the sport split, all 27 games (about 90 s; name games to run some)
+node shared/tests/coach.js OUTDIR [GAME ...]
+```
 
 ### Bowling, online play and the resort
 
@@ -258,7 +263,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - Build order (`shared/sport-build.js`): core → art → figure → the game's base → sim → `shared/sport.js` → render → ui, inside `shared/sport.html`. `ui.js` calls `boot({...})` last.
 - The kit owns the menus, `playerInput` (`{x, y, a, ap, ar, b, bp, br}`, y down the screen, presses held until a step sees them), the touch stick and buttons, `runMatch`, `scoreboard`, `marker`, `helmet` and `baked`. The game gives `GAME` (base.js), `Fx` (render.js) and `Game` (ui.js). The contract is at the top of `shared/sport.js`.
 - Shared browser checks are in `shared/tests/sport.js`. Each game's `tests/flows.js` calls it with its own extra checks.
-- Ice Hockey: `sim.js` has no DOM, step `1/120` s, metres, `y` down the screen. A match's rules, CPU and keeper are all in `Match`. A person's team-mates and keeper always play at League level. Rerun the `people` part of `tests/logic.js` after touching `LEVELS` or shooting.
+- Ice Hockey: `sim.js` has no DOM, step `1/120` s, metres, `y` down the screen. A match's rules, CPU and keeper are all in `Match`. A person's team-mates and keeper always play at Medium level. Rerun the `people` part of `tests/logic.js` after touching `LEVELS` or shooting.
 - American Football: units are yards. `LEVELS[3]` is the strength of a person's team-mates. A pass is led to where the route will be (`lead`), and the receiver rings use the same function as the CPU passer (`open`).
 - Ultimate Frisbee: units are metres. A person's player with the stick at rest is run by the CPU's `brain` (it never dives for them).
 - Debug hooks `window.__ice`, `window.__foot`, `window.__fris`, `window.__hoop`, `window.__pool`, `window.__table`, `window.__curl`, `window.__sumo`, `window.__dodge`, `window.__ski`, `window.__track`, `window.__slide`, `window.__carfoot`, `window.__pinball`, `window.__bomb`, `window.__wiki`. Storage prefixes `icehockey.`, `football.`, `frisbee.`, `basketball.`, `pool.`, `tabletennis.`, `curling.`, `sumo.`, `dodgeball.`, `skiing.`, `athletics.`, `waterslides.`, `carfootball.`, `pinball.`, `wordbomb.`, `wikirace.`. Details are in `handoff.md`.
@@ -288,6 +293,16 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - `KEYSET` and `stdKeys()` are the control standard (`CONTROLS.md`). Every game on the core builds its `KEYS` with `stdKeys()`.
 - Games do not load it unless they list it in their build. Soccer has its own `engine.js` and does not use it.
 - Games built on it are low power by default (bowling is the first): the backing store is capped at `DPR_CAP` (1.5), frames drop to the idle rate when `busy()` is false, a hidden page runs nothing, and per-frame gradients and `shadowBlur` are replaced by cached sprites. Budgets and the test are in `handoff.md` under "Performance budget".
+
+### The light, first-play lessons and medals (`shared/pack.js`)
+- Every build.js calls `pack(id, shell, js)`, which adds these to the page. `sevens-rush/build-web.js` uses `pack.parts`. About 45 KB a game, counted in the `--max-kb` limits
+- `post.js`: the light, a WebGL canvas over the 2D one. How each game is lit is in `looks.js`. Off on software renderers, after 1.5 s of slow frames, or in Settings (`resort.light`). `?light=on|off` forces it. Headless tests run without it, so a perf run says nothing about its GPU cost
+- `coach.js` + `lessons.js`: the first-play card (goal, steps, controls) and the controls checklist. A new game needs an entry in `lessons.js` and `looks.js`. `Coach.first` gates the first match, `resort.coach` remembers it
+- `pass.js`: medals, `Pass.award(id, 1..3, why)`, stored in `resort.medals`, shown on the hub, in the passport and at the island's doors
+- `ui.css`: the look of logos, menus, keycaps and cards. No `filter` or animated gradient on the logo: it cost Basketball's title 50 of its 60 fps without a GPU
+- Levels are called Easy, Medium and Hard in every game
+- A title screen plays a demo for 24 s after the last input (`Loop.attract`), then rests
+- Tests seed `resort.coach` as seen (`shared/tests/pw.js`). `FIRST=1` or `chromium.launch({ first: true })` turns that off
 
 ### Online play (`shared/net.js`)
 

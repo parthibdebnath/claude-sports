@@ -99,8 +99,9 @@ kbd{font:800 14px Rubik,system-ui,sans-serif;background:#f4f1ff;color:#1a1530;bo
 .lookbox{display:flex;gap:26px;align-items:stretch;width:100%;justify-content:center}.lookbox .list{width:min(440px,100%)}.lookbox .go{align-self:flex-start}
 #me{width:220px;min-height:300px;border-radius:16px;flex:none;align-self:center;height:380px;max-height:70vh}
 .center.pass{width:min(980px,100%)}.pass .foot{margin:0;font-size:16px}.pass .foot b{color:var(--acc)}.pass h3{margin:8px 0 0;font-size:20px;font-style:italic;font-weight:900;text-transform:uppercase}
+.st .medal{position:absolute;right:-6px;top:-10px;transform:scale(.62);transform-origin:100% 0}#prompt .medal{margin:-8px -6px -8px 4px;transform:scale(.8)}
 .stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:10px;width:100%}
-.st{height:56px;display:grid;place-items:center;text-align:center;border:2px dashed rgba(255,255,255,.2);border-radius:10px;color:rgba(255,255,255,.42);font-weight:700;font-size:14px;line-height:1.1;padding:4px 8px}
+.st{position:relative;height:56px;display:grid;place-items:center;text-align:center;border:2px dashed rgba(255,255,255,.2);border-radius:10px;color:rgba(255,255,255,.42);font-weight:700;font-size:14px;line-height:1.1;padding:4px 8px}
 .st.got{border:3px double var(--c);color:var(--c);transform:rotate(var(--r));font-weight:900;font-style:italic;text-transform:uppercase}
 .clues{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:4px 26px;width:100%;color:#d9d2f2;font-size:15px}.clues .got{color:#8df29a}
 .menu.map{padding:0;background:#0f2f52;display:flex;flex-direction:column}
@@ -635,9 +636,18 @@ const Art = (() => {
   function fan(g, x, y, s, r, dim = 0) {
     const p = a => { const c = a[r() * a.length | 0]; return dim ? shade(c, -dim) : c; }, sh = p(SHIRT), sk = p(SKIN), hr = p(HAIR), up = r() < .13;
     if (s < 7) { g.fillStyle = sh; g.fillRect(x - s * .2, y - s * .62, s * .4, s * .62); g.fillStyle = sk; g.fillRect(x - s * .13, y - s * .92, s * .26, s * .3); g.fillStyle = hr; g.fillRect(x - s * .14, y - s, s * .28, s * .14); return; }
-    if (up) { g.strokeStyle = sk; g.lineWidth = s * .09; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - s * .16, y - s * .5); g.lineTo(x - s * .26, y - s * 1.02); g.moveTo(x + s * .16, y - s * .5); g.lineTo(x + s * .26, y - s * 1.02); g.stroke(); }
-    g.fillStyle = shade(sh, -.25); rr(g, x - s * .21, y - s * .62, s * .42, s * .64, s * .13); g.fill(); g.fillStyle = sh; rr(g, x - s * .1, y - s * .62, s * .31, s * .62, s * .12); g.fill();
-    g.fillStyle = sk; g.beginPath(); g.arc(x, y - s * .78, s * .14, 0, T); g.fill(); g.fillStyle = hr; g.beginPath(); g.arc(x - s * .01, y - s * .81, s * .15, Math.PI * .95, T * .98); g.fill();
+    // shoulders and a shaded back, sleeves, neck, a lit face and one of a few heads of hair, a cap or a team scarf; some wave, a flag or a foam hand
+    const e = (x, y, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, T); g.fill(); }, dk = shade(sh, -.3), k = r(), ty = r(), arm = (d, ex, ey) => { g.lineCap = 'round'; g.lineWidth = s * .115; g.strokeStyle = sh; g.beginPath(); g.moveTo(x + d * s * .19, y - s * .5); g.lineTo(x + d * s * .19 + ex * .45, y - s * .5 + ey * .45); g.stroke(); g.lineWidth = s * .085; g.strokeStyle = sk; g.beginPath(); g.moveTo(x + d * s * .19 + ex * .45, y - s * .5 + ey * .45); g.lineTo(x + d * s * .19 + ex, y - s * .5 + ey); g.stroke(); };
+    if (up) { const l = r() * .1, u = (d, t) => arm(d, d * s * (.08 + t), -s * (.5 - t)); u(-1, l); if (k > .4) u(1, .1 - l);
+      const hx = x - s * (.27 + l), hy = y - s * (1 - l); if (ty < .3) { g.strokeStyle = '#efe6d8'; g.lineWidth = s * .035; g.beginPath(); g.moveTo(hx, hy + s * .1); g.lineTo(hx, hy - s * .42); g.stroke(); g.fillStyle = sh; g.beginPath(); g.moveTo(hx, hy - s * .42); g.quadraticCurveTo(hx - s * .16, hy - s * .52, hx - s * .36, hy - s * .36); g.lineTo(hx - s * .34, hy - s * .16); g.quadraticCurveTo(hx - s * .16, hy - s * .3, hx, hy - s * .2); g.fill(); }
+      else if (ty < .5) { const c = p(SHIRT); g.fillStyle = c; rr(g, hx - s * .09, hy - s * .16, s * .18, s * .22, s * .05); g.fill(); rr(g, hx - s * .03, hy - s * .34, s * .075, s * .24, s * .035); g.fill(); } }
+    g.fillStyle = dk; rr(g, x - s * .23, y - s * .6, s * .46, s * .64, s * .15); g.fill(); g.fillStyle = sh; rr(g, x - s * .13, y - s * .6, s * .36, s * .62, s * .14); g.fill(); g.fillStyle = shade(sh, .28); rr(g, x + s * .04, y - s * .585, s * .15, s * .07, s * .035); g.fill();
+    if (!up) { g.fillStyle = shade(sh, -.12); rr(g, x - s * .24, y - s * .48, s * .1, s * .42, s * .05); g.fill(); rr(g, x + s * .15, y - s * .48, s * .09, s * .42, s * .045); g.fill(); e(x - s * .05, y - s * .07, s * .06, s * .05, sk); e(x + s * .07, y - s * .07, s * .06, s * .05, sk); }
+    g.fillStyle = shade(sk, -.25); g.fillRect(x - s * .055, y - s * .68, s * .11, s * .1); if (k > .78) { g.fillStyle = p(SHIRT); rr(g, x - s * .13, y - s * .655, s * .26, s * .085, s * .04); g.fill(); g.fillRect(x + s * .03, y - s * .62, s * .07, s * .24); }
+    if (ty > .72) e(x, y - s * .73, s * .175, s * .19, hr); e(x, y - s * .78, s * .135, s * .15, shade(sk, -.2)); e(x + s * .018, y - s * .785, s * .118, s * .138, sk);
+    if (k < .2) { const c = p(SHIRT); g.fillStyle = c; g.beginPath(); g.arc(x, y - s * .82, s * .15, Math.PI, T); g.fill(); rr(g, x - s * .02, y - s * .85, s * .23, s * .05, s * .02); g.fill(); }
+    else { g.fillStyle = hr; g.beginPath(); g.arc(x - s * .01, y - s * .82, s * .152, Math.PI * .92, T * 1.01); g.quadraticCurveTo(x + s * .02, y - s * .9, x - s * .13, y - s * .78); g.fill(); if (k < .3) e(x, y - s * .99, s * .07, s * .06, hr); }
+    if (s > 26) { g.fillStyle = '#1c1020'; for (const d of [-.035, .065]) { g.beginPath(); g.arc(x + s * d, y - s * .775, s * .016, 0, T); g.fill(); } if (up) { g.beginPath(); g.arc(x + s * .015, y - s * .725, s * .035, 0, Math.PI); g.fill(); } }
   }
   // a tapered frond of leaflets from (x0, y0) through (mx, my) to (ex, ey)
   function leaf(g, x0, y0, mx, my, ex, ey, w, col, dark) {
@@ -1797,8 +1807,8 @@ const UI = {
   },
   // ---------- the passport
   render_passport() {
-    const n = Me.stamps.size, b = Sim.found.size, next = HATS.find(h => h[1] && !h[2]());
-    return `<div class="center pass"><h2 class="hd">Passport</h2><p class="foot">${n} of 27 games stamped, ${b} of 12 lost balls found.${next ? ` Next hat: <b>${next[0]}</b> for ${next[1].toLowerCase()}.` : ' You have earned every hat.'}</p><div class="stamps">${VENUES.map((v, i) => `<span class="st${Me.stamps.has(v.id) ? ' got' : ''}" style="--r:${(i * 37 % 13) - 6}deg;--c:${['#ff8a6a', '#7ad4ff', '#a9ff8a', '#ffd23f', '#ff9ad0'][i % 5]}">${esc(v.name)}</span>`).join('')}</div><h3>Lost balls</h3><div class="clues">${LOST.map((l, i) => `<span class="${Sim.found.has(i) ? 'got' : ''}">${Sim.found.has(i) ? '✓ ' : ''}${esc(l[3])}</span>`).join('')}</div><button data-i data-act="back" class="go">Close</button></div>`;
+    const n = Me.stamps.size, b = Sim.found.size, M = Pass.all(), md = VENUES.reduce((q, v) => q + (M[v.id] | 0), 0), next = HATS.find(h => h[1] && !h[2]());
+    return `<div class="center pass"><h2 class="hd">Passport</h2><p class="foot">${n} of 27 games stamped, ${b} of 12 lost balls found, ${md} of ${VENUES.length * 3} medal points won.${next ? ` Next hat: <b>${next[0]}</b> for ${next[1].toLowerCase()}.` : ' You have earned every hat.'}</p><div class="stamps">${VENUES.map((v, i) => `<span class="st${Me.stamps.has(v.id) ? ' got' : ''}" style="--r:${(i * 37 % 13) - 6}deg;--c:${['#ff8a6a', '#7ad4ff', '#a9ff8a', '#ffd23f', '#ff9ad0'][i % 5]}">${esc(v.name)}${M[v.id] ? Pass.medal(M[v.id]) : ''}</span>`).join('')}</div><h3>Lost balls</h3><div class="clues">${LOST.map((l, i) => `<span class="${Sim.found.has(i) ? 'got' : ''}">${Sim.found.has(i) ? '✓ ' : ''}${esc(l[3])}</span>`).join('')}</div><button data-i data-act="back" class="go">Close</button></div>`;
   },
   render_map() { return Maps.html(); }, after_map() { Maps.after(); },
   act_ride() { this.ride(Maps.at); }, act_pin(b) { const v = venue(b.dataset.v); if (Maps.at === v) this.ride(v); else Maps.pick(v); },
@@ -1820,7 +1830,7 @@ const UI = {
   toast(t) { this.toastQ.push(t); },
   hud(dt) {
     const aw = Iris.busy() && Iris.k < 0.8; if (aw !== this.aw) { this.aw = aw; $('hud').classList.toggle('away', aw); }
-    const n = Sim.near, I = Iris.busy() ? null : n; let key = '', html = ''; if (I) { key = I.k + (I.k === 'door' ? I.v.id : '') + Input.last; const b = hintA(), kb = b ? `<kbd>${b}</kbd>` : ''; html = I.k === 'door' ? `${kb}<span><b>${I.v.id === 'hotel' ? 'Go into the Grand Hotel' : 'Play ' + esc(I.v.name)}</b><small>${esc(I.v.sub)}</small></span>` : I.k === 'dog' ? `${kb}<span><b>Pat the dog</b></span>` : `${kb}<span><b>Say hello</b></span>`; if (Bubble.g && I.k === 'guest' && Bubble.g === I.v) { key = ''; } }
+    const n = Sim.near, I = Iris.busy() ? null : n; let key = '', html = ''; if (I) { key = I.k + (I.k === 'door' ? I.v.id : '') + Input.last; const b = hintA(), kb = b ? `<kbd>${b}</kbd>` : ''; html = I.k === 'door' ? `${kb}<span><b>${I.v.id === 'hotel' ? 'Go into the Grand Hotel' : 'Play ' + esc(I.v.name)}</b><small>${esc(I.v.sub)}</small></span>${I.v.id !== 'hotel' && Pass.tier(I.v.id) ? Pass.medal(Pass.tier(I.v.id)) : ''}` : I.k === 'dog' ? `${kb}<span><b>Pat the dog</b></span>` : `${kb}<span><b>Say hello</b></span>`; if (Bubble.g && I.k === 'guest' && Bubble.g === I.v) { key = ''; } }
     if (key !== this.promptKey) { this.promptKey = key; const e = $('prompt'); e.hidden = !key; if (key) { e.innerHTML = html; e.className = I.k; } Touch.name(key ? (I.k === 'door' ? 'Go in' : I.k === 'dog' ? 'Pat' : 'Talk') : ''); }
     const d = districtAt(Sim.p.x, Sim.p.y); if (d !== this.area) { this.areaN += dt; if (this.areaN > 0.5) { this.area = d; this.areaN = 0; this.banner(d); Sfx.area(); } } else this.areaN = 0; if (this.areaT > 0) { this.areaT -= dt; if (this.areaT <= 0) $('area').classList.remove('on'); }
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) $('toast').classList.remove('on'); } else if (this.toastQ.length && !Iris.busy()) { $('toast').innerHTML = this.toastQ.shift(); $('toast').classList.add('on'); this.toastT = 3.4; }
@@ -1898,6 +1908,7 @@ function events() {
 function unlocked() { const had = load('hats', 4), n = HATS.reduce((m, h, i) => m | (h[2]() ? 1 << i : 0), 0); if (typeof had === 'number') HATS.forEach((h, i) => { if (h[1] && n & 1 << i && !(had & 1 << i)) UI.toast(`<b>New hat: ${h[0]}</b> Try it on at the Grand Hotel`); }); save('hats', n); }
 let airT = 0, sky = 6;
 function frame(dt) {
+  if (Post.L && Post.night !== Scene.time) { Post.night = Scene.time; const n = Scene.time === 2, l = window.LOOK; Post.L.ray = n ? 0 : l.ray; Post.L.cloud = n ? 0 : l.cloud; }   // no sunbeams or cloud shadows at night
   Input.poll(dt); const I = Input;
   if (UI.screen) { UI.nav(); if (UI.screen) { if (UI.still) return; UI.still = true; draw(0); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return; } }
   if (!Iris.busy()) { if (I.pr('pause')) return UI.pause(); if (I.pr('map') || I.padMap) { I.padMap = false; UI.from = null; return UI.show('map'); } if (I.pr('act') || Touch.act) { Touch.act = false; Sfx.unlock(); if (!UI.act()) inp.hop = true; if (UI.screen) return; } } Touch.act = false;

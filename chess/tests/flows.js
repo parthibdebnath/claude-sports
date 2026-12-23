@@ -124,7 +124,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await click('f2'); await click('f3'); await wait(250);
   ok(await G(() => window.__chess.View.flip), 'with Turn the board on, Black moves from the bottom');
   await click('e7'); await click('e5'); await wait(250);
-  await click('g2'); await click('g4'); await wait(250);
+  await click('g2'); await click('g4');   // the next press comes while the pawn still slides
   await click('d8'); await click('h4'); await wait(300);
   ok(await G(() => window.__chess.Game.over && window.__chess.Game.over.kind === 'mate' && window.__chess.Game.over.winner === 1), 'Qh4 is mate, Black wins');
   await shot('11_mate');
