@@ -1,2 +1,2 @@
 // Word Bomb build: shared kit + src/ -> index.html (one self-contained file, no dependencies, no network code). src/words.js comes from tools/words.js
-require('../shared/sport-build')(__dirname, 'Word Bomb', 'A word game with a fuse: type a word that holds the letters before the bomb goes off. One player against the CPU or up to four on one device. Keyboard, gamepad or touch.', ['art', 'figure', 'face'], ['words']);
+require('../shared/sport-build')(__dirname, 'Word Bomb', 'A word game with a fuse: type a word that holds the letters before the bomb goes off. One player against the CPU or up to four on one device. Four CPU levels. Keyboard, gamepad or touch.', '3d', ['words']);

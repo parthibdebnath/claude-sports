@@ -9,7 +9,7 @@ const GAME = {
   // these keys work the menus. While a bomb is lit the letter keys type, Enter sends and Esc pauses (Typing in ui.js)
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [1, 2, 3, 4].map(mode),
-  rows: [{ k: 'rivals', name: 'CPU players', opts: ['1', '2', '3'], def: 1 }, { k: 'level', name: 'Level', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'lives', name: 'Lives', opts: ['1 life', '2 lives', '3 lives'], def: 1 }],
+  rows: [{ k: 'rivals', name: 'CPU players', opts: ['1', '2', '3'], def: 1 }, { k: 'level', name: 'Level', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'lives', name: 'Lives', opts: ['1 life', '2 lives', '3 lives'], def: 1 }],
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
     '<b>The bomb.</b> It shows two or three letters. Type any word that has them side by side, in that order: for ING, “string” or “finger”.',

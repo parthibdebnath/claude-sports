@@ -23,7 +23,7 @@ const Words = {
 };
 // fuse: seconds at the start and at the least, drop: how much shorter per word, hard: how soon the harder letter groups come. For the CPU: find: seconds to
 // think of a word (about), know: share of the common words it knows, type: letters a second
-const LEVELS = [{ name: 'Easy', fuse: 14, least: 6, drop: 0.28, hard: 0.014, find: 7.4, know: 0.17, type: 3 }, { name: 'Medium', fuse: 12, least: 5.5, drop: 0.26, hard: 0.03, find: 5.6, know: 0.4, type: 4.5 }, { name: 'Hard', fuse: 10, least: 4.5, drop: 0.24, hard: 0.06, find: 3.8, know: 0.7, type: 7 }];
+const LEVELS = [{ name: 'Easy', fuse: 14, least: 6, drop: 0.28, hard: 0.014, find: 7.4, know: 0.17, type: 3 }, { name: 'Medium', fuse: 12, least: 5.5, drop: 0.26, hard: 0.03, find: 5.6, know: 0.4, type: 4.5 }, { name: 'Hard', fuse: 10, least: 4.5, drop: 0.24, hard: 0.06, find: 3.8, know: 0.7, type: 7 }, { name: 'Expert', fuse: 8.5, least: 4, drop: 0.24, hard: 0.09, find: 3.0, know: 0.85, type: 9 }];
 const LIVES = 3, GAP = 0.55, WHY = { short: 'Three letters or more', miss: 'Needs the letters', used: 'Already used', no: 'Not in the word list' };
 class Match {
   // o: { people: how many humans, players: how many in all, level, lives, seed, ai: numbers for each CPU (or one for all) }
