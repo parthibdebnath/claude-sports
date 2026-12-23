@@ -303,6 +303,51 @@ Guests draw the lane about 80 ms behind the newest `ln` snapshot, interpolating 
 | `flows.js OUTDIR` | title, settings saved, help, setup slots, a real keyboard turn (move, aim, step back, hold power), pause freezing the clock, a fast-forwarded game to the result screen, best score saved, Play again, Quit, and the resort link with `window.RESORT` set. Expect `flows ok`. |
 | `online.js OUTDIR` | a host, a desktop guest and a phone guest link through the real lobby (including a bad code), play a frame each on their own keyboards, compare score cards on all three, compare the guest's lane with the host's after a throw, drop the phone (CPU takes over), finish, Play again and the host leaving. Expect `online ok`. |
 
+## Can a person play it? (shared/tests/play.js)
+
+The owner found the air hockey puck far too fast, and the tests had not: their bots saw everything at once. Since December 2026 `node shared/tests/play.js` opens each real page, starts a match from its menu with the settings a newcomer finds, and plays it with real key and mouse events and late hands on a made-up clock. The people (newcomer, regular, expert) are numbers in `<game>/tests/person.js`, which the game's `logic.js` uses too.
+
+It checks that the first match is on Easy, keys do something, the match ends, a newcomer wins 40 to 95% (30 to 95% in races against three), and that whatever comes at them can be answered: half of the time in 0.85 s or more, in the worst tenth 0.55 s (Medium 0.65 and 0.42, Hard 0.5 and 0.32). `N`, `KIND` and `LEVEL` pick other pairings. The clock is made up, so several runs can go side by side. Chess and Wiki Race wait for the player and are not in it.
+
+Share of matches won (12 to 24 each, so give or take 12 points). `before`: a newcomer with the old defaults, 4 matches, measured with an earlier version of the test that was somewhat too harsh.
+
+| Game | before | newcomer, Easy | regular, Medium | expert, Hard | minutes | s to answer, half / worst tenth |
+| --- | --- | --- | --- | --- | --- | --- |
+| airhockeyKeys |  | 75 | 56 | 75 | 5.4 | 1.00 / 0.58 |
+| airhockey | 0 (Medium) | 94 | 83 | 67 | 4.2 | 1.05 / 0.68 |
+| basketball | 0 | 50 | 42 | 42 | 2.5 |  |
+| football |  | 69 | 33 | 58 | 3.0 |  |
+| frisbee | 0 | 56 | 33 | 42 | 4.9 |  |
+| icehockey | 75 | 94 | 50 | 58 | 3.8 |  |
+| pool | 75 | 50 | 25 | 67 | 3.3 |  |
+| skiing | 0 | 50 | 63 | 38 | 0.8 |  |
+| sumo | 75 | 94 | 50 | 33 | 1.1 |  |
+| tabletennis | 75 | 88 | 83 | 25 | 2.9 | 1.25 / 0.70 |
+| curling | 25 | 69 | 42 | 42 | 4.2 |  |
+| dodgeball | 25 | 63 | 25 | 42 | 1.0 | 1.05 / 0.75 |
+| waterslides | 25 | 69 | 44 | 19 | 0.8 |  |
+| athletics | 50 | 38 | 33 | 42 | 2.0 |  |
+| bumper | 25 (Medium) | 38 | 25 | 17 | 2.8 |  |
+| pinball | 75 | 46 | 25 | 13 | 1.2 |  |
+| carfootball | 100 | 63 | 33 | 33 | 2.5 |  |
+| volleyball | 0 (Medium) | 75 | 42 | 42 | 6.4 |  |
+| golf |  | 44 | 58 | 33 | 4.6 |  |
+| wordbomb | 75 | 31 | 58 | 67 | 2.8 |  |
+| tennis | 0 (Medium) | 81 | 58 | 50 | 3.8 | 1.47 / 1.32 |
+| discgolf |  | 94 | 67 | 25 | 5.8 |  |
+| racing | 0 (Medium) | 50 | 67 | 33 | 1.8 |  |
+| badminton | 0 (Medium) | 63 | 58 | 67 | 3.1 | 1.47 / 0.73 |
+| soccer | 0 | 83 | 67 | 50 | 5.0 |  |
+| bowling |  | 81 | 42 | 42 | 5.0 |  |
+
+**Traps found on the way.**
+
+- A quick bot in plain Node is not a person: the same numbers through real keys, one frame late, can win half as often. Trust play.js for the level, logic.js for the rules.
+- Any press judged within about 50 ms must allow for a screen and a keyboard, which are 20 to 60 ms late (`own` in Athletics and Table Tennis).
+- A person who does nothing for a moment should not be punished: Soccer plays on, Tennis walks to the ball.
+- A bot that wins or loses everything after a small change usually has a stuck button. Check that first.
+- Nobody has measured this with real people or on a real phone.
+
 ## Controls across the resort
 
 `CONTROLS.md` is the standard: every action has a role (a, b, x, y, hold, l / r), and the role fixes its keys, gamepad buttons and touch position. `KEYSET` and `stdKeys()` in `shared/core.js` implement it for the games on the shared core. Soccer (`KEYMAPS` in `engine.js`) and Tennis and Badminton (`KEYMAPS` in `courts/src/core.js`) copy the same keys. `node shared/tests/controls.js` loads every built game and checks its real key map.
@@ -333,7 +378,7 @@ courts/
 
 **Rules.** Tennis: the serve must land in the diagonal box (`inBox`); a net cord that lands in is a let; two faults lose the point; a ball must bounce before the receiver can return a serve; volleys are allowed in the rally; a second bounce or a ball reaching the fence after a good bounce wins the point. Badminton: rally scoring, serve from the right on an even score into the diagonal court beyond the short service line (singles: up to the back line), lands in or out. Scoring: `TennisScore` (15/30/40, deuce and advantage, tiebreak at N-all with the serve changing after one point and then every two, sets) and `BadScore` (to 11 or 21, two clear, cap 15 or 30, best of 1 or 3). The ends do not change.
 
-**CPU** (`CPU_LV`: Easy, Medium, Hard). It waits its reaction time after the opponent's shot, predicts the flight with `findContact` (the same `flight()`), stands a forearm's length beside the chosen contact point, and picks a shot from the opponent's position (`cpuChoose`): away from them, lobs or passing shots against a net player, the odd drop shot, and the better CPUs come in behind short balls. `wide`, `away` and `short` say how near the lines, how often away from the opponent and how often short a level plays, and each sport's `sure` scales a level's feet and accuracy for that sport. A rally wears a CPU down (`TIRE`, `TIRE_FROM`), so none lasts for ever. With swing assist on, once a person presses swing their feet go to the ball and the stick only aims: before, pointing at a corner walked them away from the ball. Tuning targets (`tests/logic.js` prints a sample): Medium-v-Medium tennis rallies average about 10–15 shots, badminton about 15–20; Hard beats Easy nearly always.
+**CPU** (`CPU_LV`: Easy, Medium, Hard). It waits its reaction time after the opponent's shot, predicts the flight with `findContact` (the same `flight()`), stands a forearm's length beside the chosen contact point, and picks a shot from the opponent's position (`cpuChoose`): away from them, lobs or passing shots against a net player, the odd drop shot, and the better CPUs come in behind short balls. `wide`, `away` and `short` say how near the lines, how often away from the opponent and how often short a level plays, and each sport's `sure` scales a level's feet and accuracy for that sport. A rally wears a CPU down (`TIRE`, `TIRE_FROM`), so none lasts for ever. A quick tennis match (`quick` in `TLEN`) ends its second deuce, or 7-all in the tie-break, with one deciding point: one match of nothing but deuces ran past 15 minutes. With swing assist on, once a person presses swing their feet go to the ball and the stick only aims: before, pointing at a corner walked them away from the ball. Tuning targets (`tests/logic.js` prints a sample): Medium-v-Medium tennis rallies average about 10–15 shots, badminton about 15–20; Hard beats Easy nearly always.
 
 **Tests** (run from `courts/` after `node build.js`):
 
@@ -494,7 +539,7 @@ Built, played by bots and tested (`tests/logic.js`, `tests/flows.js`). Not yet p
 - Debug hook `window.__puck`. localStorage keys start with `airhockey.` (`settings`, `setup`, `record`, `keys`).
 - Units are metres. `x` runs along the table and `y` across it. Side 0 defends `x = -HL` and side 1 defends `x = +HL`. On a tall screen the view turns so side 0 sits at the bottom (`layout()` in `render.js`).
 - Physics (`sim.js`): fixed step `1/240` s with 4 substeps (`SUB`), so even a 10 m/s puck, the old top speed, cannot pass through a fast mallet or a rail. The mallet counts as infinitely heavy, so the puck takes the relative speed with restitution `MREST` 0.8. Rails use `WREST` 0.88 and rounded corners of radius `CR`. Each goal mouth (±`GW`) has two point posts. A goal is scored once the puck centre passes `|x| > HL` inside the mouth.
-- Table: half length 1.0 m, half width 0.52 m, puck radius 0.035 m, mallet radius 0.05 m, goal mouth ±0.145 m. Top puck speed 1.9 to 3.2 m/s by level (4 for two people, below), air friction 0.18/s. The mallet was 0.055 m and the mouth ±0.13 m in the first version: evenly matched players then averaged 2 goals a minute and many matches to 7 ran past 6 minutes. Now it is about 2.5 to 4.5 goals a minute.
+- Table: half length 1.0 m, half width 0.52 m, puck radius 0.035 m, mallet radius 0.05 m, goal mouth ±0.145 m. Top puck speed 1.9 to 3.1 m/s by level (4 for two people, below), air friction 0.18/s. The mallet was 0.055 m and the mouth ±0.13 m in the first version: evenly matched players then averaged 2 goals a minute and many matches to 7 ran past 6 minutes. Now it is about 2.5 to 4.5 goals a minute.
 - A mallet heads for its target `(tx, ty)` at its speed cap (`M_PTR` 11, `M_KEY` 3.2, `M_DASH` 5 m/s for 0.18 s). `inHalf()` keeps it in its own half, corners included. A mallet that pins the puck against a rail is pushed back (`unpin`).
 - Rules: the first serve is from the serving side's spot at `±0.45 HL` (`o.first`, default side 0, the human). Never start the puck on the centre line: it belongs to neither half and the first version deadlocked there. A puck slower than `STUCK_V` (0.7 m/s) in one half for `STUCK_T` (5 s) goes to the other side (event `hand`, yellow countdown pill from 3 s left). The rule counts anywhere on the table, the centre line included. The side that conceded serves. First to 5, 7 or 10 (`SETTINGS.goals` indexes `GOAL_OPTS`).
 - `Match.ev` carries `go`, `hit`, `wall`, `goal`, `hand` and `over`. `Game.event` in `ui.js` turns them into sounds, sparks, flashes and banners.
@@ -517,13 +562,13 @@ It works for either side (`sx`). It decides every `think` seconds (with ±30% ji
 | --- | --- | --- | --- | --- | --- | --- |
 | Easy | 1.9 m/s | 0.27 s | 1.65 m/s | 0.13 m | 0.38 | 0.95 |
 | Medium | 2.5 m/s | 0.15 s | 3 m/s | 0.065 m | 0.65 | 0.85 |
-| Hard | 3.2 m/s | 0.12 s | 3.7 m/s | 0.05 m | 0.88 | 0.75 |
+| Hard | 3.1 m/s | 0.12 s | 3.7 m/s | 0.05 m | 0.88 | 0.75 |
 
 **Puck speed is the difficulty.** It used to reach 10 m/s on a 2 m table at every level, which left a person a third of a second to answer. Now each level has its own top speed (`vmax`; `VMAX` = 4 between two people) and a mallet's hit is eased towards it (`vmax * tanh(v / vmax)`). `brave` is the share of that speed above which the CPU blocks a puck in its half instead of attacking it: at 1 it gives the puck away, much lower and matches never end.
 
-**Keys** ramp up to speed (`M_TAP`, `RAMP`, `M_KEY`), so a tap is a small move. With no key held and the puck across the table, a key player's mallet drifts onto the puck's line, because four keys cannot follow it as a mouse does.
+**Keys** ramp up to speed (`M_TAP`, `RAMP`, `M_KEY`), so a tap is a small move. With no key held and the puck across the table, a key player's mallet drifts onto the puck's line, because four keys cannot follow it as a mouse does. Against somebody on keys the CPU's hands are slower too (`KEY_EASE`, Medium 0.75).
 
-Balance is measured with the simulated mouse player of `tests/person.js` (see "Can a person play it?"). Matches to 7 won out of 40 against Easy, Medium, Hard: newcomer 37, 27, 13, regular 37, 34, 24, expert 40, 29, 25. Small changes to the CPU or the table move these numbers a lot, so rerun `tests/logic.js 40` after any.
+Balance is measured with the simulated mouse player of `tests/person.js` (see "Can a person play it?"). Matches to 7 won out of 40 against Easy, Medium, Hard: newcomer 37, 27, 16, regular 37, 28, 24, expert 40, 27, 20. Small changes to the CPU or the table move these numbers a lot, so rerun `tests/logic.js 40` after any.
 
 ### Controls, drawing and tests
 
@@ -550,7 +595,7 @@ Built, played and tested (December 2026). `node tests/logic.js` and `node tests/
 - `DRIVE_D`/`PUTT_D` are distance tables simulated at load (82 flights). `powerFor(dist, putt)` gives the default power (the mark) and the CPU's power grid. `PUTT_D` is the distance to mid-band, so `powerFor` returns 1 beyond about 8.5 m, and a full putt still drops through the band up to about 12 m.
 - **A person's throw.** Keyboard and gamepad: the arrows set the aim and a mark on the power bar, then the main action is held. The bar swings up and back down (`chargeLevel`, `CHARGE_UP` 1.2 s each way) and the release sets the real power, so a throw needs timing. A hold shorter than `CHARGE_MIN` 0.15 s is not a throw and shows a hint (`tapHint`). Back cancels a wind-up, and pausing drops it. Mouse and touch: the slingshot drag sets the power directly. `Game.humanThrow` then adds a release wobble: angle σ 0.03 rad × (0.4 + 0.6·power), power σ 4 % for the drag (the timing is the keyboard's power error). Before this, the default power was exact, so one tap landed a drive within a metre of the basket.
 - CPU: `Planner` samples a coarse grid on the real physics, refines the best five, then scores them under the level's own error. `run(ms)` is time-sliced (6 ms a frame, a plan takes about 0.1 to 1 s). `cpuThrow` adds the error (σ of aim, power, curve): Easy .085, .14, .3; Medium .045, .08, .16; Hard .025, .05, .09.
-- Balance (`tests/logic.js`, CPU rounds on par 30): Easy about 39, Medium about 30.5, Hard about 25.5. A scripted human (aims at the basket or the tee pad's line, the default power, timing σ .03 or .06, the wobble) scores about 27 when sharp and 29 when average, so Hard is a strong player and Medium an even match. The hardest holes are 6 (Dogleg Left) and 8 (Island Basket).
+- Balance (`tests/logic.js`, CPU rounds on par 30): Easy about 36, Medium about 27, Hard about 24. A scripted human (aims at the basket or the tee pad's line, the default power, timing σ .03 or .06, the wobble) scores about 27 when sharp and 29 when average, so Hard is a strong player and Medium an even match. The hardest holes are 6 (Dogleg Left) and 8 (Island Basket).
 - Turn order: setup order on hole 1, then by the previous hole's score. Within a hole the farthest from the basket throws next. Pickup at par + `OVER` (5).
 - Camera (`camera()` in `render.js`) rotates so the throw direction points up. Aim view frames lie and basket, follow view in flight, basket view on a catch.
 - Hole art is drawn once per hole into one offscreen canvas (`buildArt`, at most 2048 px, 16 px per metre), plus a copy `LO` (3) times smaller used when the screen shows fewer device pixels per metre (the aim view on a phone). Only the current hole is kept. No per-frame gradients or shadowBlur.
@@ -707,9 +752,10 @@ Built in December 2026 as its own small game: the engine in courts/ is about run
 - **A swing.** `arrive()` works out where and when the ball gets to a player. `press()` books a hit for that moment and `strike()` plays it. Quality = timing (best `LEAD` = 0.13 s before) × reach, less when driving a backspin ball. `window()` narrows the timing for fast balls. Poor hits float (and can be smashed), spray or find the net: `send()`.
 - **Rallies end** because every hit after the third is faster than the last. `grow` (0.3, 0.65, 1) says how much of that a level gets. A high ball is smashed with the chance `smash`, else chopped: Easy used to smash every one.
 - **Spin.** Topspin dips and kicks on, backspin floats and holds up (`kick()`). Gravity is lighter than life so that rallies can be read.
+- **A person's delay.** As in Athletics, `P.own` learns how late a person's screen and keys always are (at most `OWN` = 60 ms) and `press()` takes it off. Without it 33 ms took an expert against Hard from 45% to nothing.
 - **CPU.** `LEVELS`: pace of the whole match, feet, spread of the timing, corners, and `slip`, a now and then lapse. `form` differs a little per match.
 - **Drawing.** A fixed perspective camera (`Eye`, `pt`). Room, table and net are three baked layers with the people and the ball between them.
-- **Balance.** Wins of person-like bots (40 games) against Easy, Medium, Hard: newcomer 92, 4, 0%, regular 100, 75, 0%, expert 100, 100, 63%.
+- **Balance.** Wins of person-like bots (40 games) against Easy, Medium, Hard: newcomer 77, 10, 0%, regular 100, 67, 0%, expert 100, 100, 43%.
 - Debug hook `window.__table`. localStorage keys start with `tabletennis.`.
 
 ## Curling (curling)
@@ -758,7 +804,7 @@ Two skiers on two equal courses side by side, slalom (30 gates) or giant slalom 
 - **Gates.** `gates[i].x` is the inner pole, the opening goes `s * WIDE` from it. A miss adds a second. Skimming the inner pole gives speed (`hot`), more for each in a row (`tight`).
 - **View.** `ept()` is a perspective camera behind the skier. The hill is a plane; bands of light that stay put make it look rolling. All shapes are straight-sided on purpose: long bent paths cost far more than their pixels on a slow phone.
 - **Speed.** Everything moves every frame, so no layer can be cached. Trees and standing poles come from one sheet. `GAME.light` turns on `View.pace()` in shared/sport.js: when a device cannot keep up, the picture drops once from 1.5 to 1 pixel per CSS pixel. Use it for any game whose camera never rests.
-- **Balance.** Wins of person-like bots (30 races) against Easy, Medium, Hard: newcomer 98, 17, 0%, regular 100, 78, 12%, expert 100, 97, 50%.
+- **Balance.** Wins of person-like bots (30 races) against Easy, Medium, Hard: newcomer 63, 18, 0%, regular 90, 85, 10%, expert 100, 95, 60%.
 - **Help.** `help` (1, 0.35, 0): with the stick released, a person's skis settle towards the next gate.
 - Debug hook `window.__ski`. localStorage keys start with `skiing.`.
 
@@ -786,7 +832,7 @@ A race of four rubber rings down a half pipe. Built in December 2026. `node test
 - **View.** True perspective, one view per person (`Views`). `aim()` lays the middle line out ahead of the camera, `spt3()` projects, `band()` draws two or four metres of flume, far to near. The world is one painted panorama per slide that turns with the track.
 - **Cost.** Only your own rider is drawn live. Rivals further than 5 m are one of seven baked poses (`Pic.rider`), rings and ducks are sprites. Redrawing small canvases during play was slower than drawing the figure.
 - **CPU.** `LEVELS`: `err` radians off the line, `gain` how firmly it steers, `miss` ducks not seen. `off` makes the three differ.
-- **Balance.** Races won by person-like bots (48) against three Easy CPUs, Leagues, Pros: newcomer 74, 2, 0%, regular 100, 33, 0%, expert 100, 93, 26%.
+- **Balance.** Races won by person-like bots (48) against three Easy CPUs, Leagues, Pros: newcomer 74, 1, 0%, regular 100, 42, 2%, expert 100, 93, 42%.
 - Debug hook `window.__slide`. localStorage keys start with `waterslides.`.
 
 ## Car Football (carfootball)
@@ -811,7 +857,7 @@ Two tables, Lagoon and Night Flight. Built in December 2026. `node tests/logic.j
 - **Rails.** A ball on a ramp follows `rail` by distance, slows on the climb and rolls back when too slow. It scores after 3.2 units.
 - **Rules.** All targets light the hole, the lit hole starts three balls, ramps are then jackpots. Targets and the lit hole last from ball to ball. Lanes raise the bonus multiplier. `SAVE` seconds of ball save.
 - **View.** The room, the table and the rails are three baked pictures. On a wide phone the table is taller than the screen and the view follows the lowest ball. No figures, so `build.js` leaves shared/figure.js out.
-- **Balance.** House scores beaten by person-like bots (30), Easy, Medium, Hard: newcomer 73, 22, 3%, regular 83, 60, 32%, expert 93, 77, 63%.
+- **Balance.** House scores beaten by person-like bots (30), Easy, Medium, Hard, both tables together: newcomer 80, 35, 13%, regular 85, 73, 47%, expert 97, 82, 72%. One frame of delay on the flippers cuts a score to a third until a person learns to flip earlier, so on the real page the same bots reach about 46, 25 and 13% at their own levels.
 - Debug hook `window.__pinball`. localStorage keys start with `pinball.`.
 
 ## Word Bomb (wordbomb)

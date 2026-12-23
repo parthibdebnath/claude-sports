@@ -20,7 +20,7 @@ const KEY_EASE = [1, 0.75, 1];
 const CPU_LEVELS = [
   { name: 'Easy', puck: 1.9, think: 0.27, speed: 1.65, err: 0.13, aggr: 0.38, brave: 0.95 },
   { name: 'Medium', puck: 2.5, think: 0.15, speed: 3, err: 0.065, aggr: 0.65, brave: 0.85 },
-  { name: 'Hard', puck: 3.2, think: 0.12, speed: 3.7, err: 0.05, aggr: 0.88, brave: 0.75 },
+  { name: 'Hard', puck: 3.1, think: 0.12, speed: 3.7, err: 0.05, aggr: 0.88, brave: 0.75 },
 ];
 
 // the y a puck reaches after bouncing between the side rails (no corners)
