@@ -76,7 +76,7 @@ function poseSkater(M, P, f, dt, a) {
     if (P.charge >= 0) { const q = 0.5 + P.charge * 0.5; pose[2] = -1 * q; pose[13] = -0.5 * q; pose[14] = 1.1 * q; pose[15] = 0.5; pose[16] = 1.3 * q; pose[9] = 0.9; pose[10] = -0.4; bx = 0.95 - 1.9 * q; bs = 0.6; bz = 1.25 * q; rate = 20; }
     else if (P.swing > 0) { const q = clamp(P.swing / 0.32, 0, 1); pose[2] = 0.75; pose[13] = 1.35; pose[14] = 0; pose[15] = 1.7; bx = 1.15; bs = -0.35; bz = 0.7 * (1 - Math.abs(q * 2 - 1)); rate = 26; }
   }
-  f.tilt += (tilt - f.tilt) * Math.min(1, dt * 16); f.pose = pose; Art.solve(f, dt, rate);
+  f.tilt += (tilt - f.tilt) * Math.min(1, dt * 9); f.ex = p.x; f.ey = -p.y; f.pose = pose; Art.solve(f, dt, rate);
   let x = P.x + c * bx - s * bs, y = P.y + s * bx + c * bs; if (p.own === P && !P.gk && P.charge < 0) { x = lerp(p.ox, p.x, a) - c * 0.12; y = lerp(p.oy, p.y, a) - s * 0.12; }
   const B = f.bl, e = Math.min(1, dt * (p.own === P ? 60 : 24)) || 1; B[0] += (x - B[0]) * e; B[1] += (-y - B[1]) * e; B[2] += (bz - B[2]) * e;
 }

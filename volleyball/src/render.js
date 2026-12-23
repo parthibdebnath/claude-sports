@@ -278,8 +278,9 @@ function makeBall() {
   Bg.ball = c; Bg.br = r;
 }
 
-// ---------- people. A pose is ten angles (radians from straight down, positive towards the way the player faces):
-// torso lean, front thigh, front shin, back thigh, back shin, front upper arm, front forearm, back upper arm, back forearm, and a hop (m)
+// ---------- people: the shared jointed figures (shared/figure.js), turned a little towards the viewer. Poses here are ten angles (radians
+// from straight down, positive towards the way the player faces), near side first, and are spread over the two sides of the body when used:
+// torso lean, near thigh, near shin, far thigh, far shin, near upper arm, near forearm, far upper arm, far forearm, and a hop (m)
 const POSES = {
   idle: [0.18, 0.55, -0.15, 0.25, -0.3, 0.75, 1.3, 0.55, 1.1, 0],
   ready: [0.32, 0.75, -0.25, 0.45, -0.4, 1.0, 1.25, 0.9, 1.15, 0],
@@ -288,143 +289,39 @@ const POSES = {
   wind: [-0.28, 0.75, -0.55, 0.25, -0.75, 3.5, 4.3, 2.3, 2.5, 0],
   swing: [0.35, 0.5, -0.4, 0.15, -0.6, 1.55, 1.4, 0.7, 0.5, 0],
   block: [0, 0.08, -0.02, -0.05, -0.1, 3.1, 3.12, 3.02, 3.05, 0],
-  jump: [0.05, 0.55, -0.45, 0.2, -0.6, 2.75, 3.0, 2.55, 2.8, 0],
   serve: [0.1, 0.35, -0.05, 0.05, -0.2, -0.25, -0.1, 1.35, 1.65, 0],
   charge: [-0.15, 0.4, -0.05, 0.05, -0.25, 3.55, 4.35, 2.9, 3.0, 0],
   cheer: [-0.05, 0.25, -0.05, 0.02, -0.15, 2.7, 2.95, 2.6, 2.85, 0.12],
   sad: [0.62, 0.7, -0.1, 0.45, -0.2, 0.55, 0.3, 0.5, 0.25, 0],
+  dive: [0.1, -0.25, -0.5, 0.05, -0.15, 2.6, 2.75, 2.5, 2.8, 0],
 };
-const BODY = { thigh: 0.46, shin: 0.45, ua: 0.3, fa: 0.29, torso: 0.56 };
-// per player: the pose being shown, eased towards the wanted one, and a run cycle phase
-const Pose = [0, 1, 2, 3].map(() => ({ cur: new Float32Array(POSES.idle), phase: 0, lastX: 0 }));
-function wantPose(M, P, out) {
-  const A = P.anim, s = P.team ? 1 : -1;
-  let p = POSES.idle;
-  if (M.phase === 'point' || M.phase === 'setend' || M.phase === 'over') p = M.lastWin === P.team ? POSES.cheer : POSES.sad;
-  else if (A === 'bump') p = POSES.bump;
-  else if (A === 'set') p = POSES.set;
-  else if (A === 'spike') p = P.at < 0.1 && P.air ? POSES.wind : POSES.swing;
-  else if (A === 'block') p = POSES.block;
-  else if (A === 'jump') p = P.jumpAt > 0 ? POSES.ready : POSES.wind;
-  else if (A === 'serve') p = P.charge >= 0 ? POSES.charge : POSES.serve;
-  else if (P.ready > 0 || M.phase === 'rally') p = POSES.ready;
-  for (let i = 0; i < 10; i++) out[i] = p[i];
-  // a spiker on the way up cocks the arm, at the top it swings
-  if (A === 'jump' && P.air && P.vy < 0.6) { for (let i = 0; i < 10; i++) out[i] = POSES.swing[i]; }
-  return out;
+for (const k in POSES) {   // as the kit's twenty numbers, for facing right and facing left. Both arms go to the middle for a dig, and out a little otherwise
+  const p = POSES[k], up = k === 'bump' ? 0.02 : 0.14, fo = k === 'bump' ? -0.42 : k === 'set' ? -0.12 : 0.06, tw = k === 'wind' || k === 'charge' ? -0.4 : k === 'swing' ? 0.45 : 0;
+  const near = [p[1], 0.14, p[2], p[5], up, p[6], fo], far = [p[3], 0.14, p[4], p[7], up, p[8], fo], of = (l, r, t) => Float32Array.from([p[0], 0, t, l[0], l[1], l[2], r[0], r[1], r[2], l[3], l[4], l[5], l[6], r[3], r[4], r[5], r[6], 0, 0, p[9]]);
+  POSES[k] = [of(far, near, tw), of(near, far, -tw)];
 }
-const WANT = new Float32Array(10);
-function stepPoses(M, dt) {
+const FIG = LOOK.map((L, i) => { const c = TEAM_COL[i >> 1][i & 1], f = Art.person({ skin: L.skin, hair: L.hair, style: L.style, glasses: L.glasses }, { shirt: c, arm: c, shorts: '#1f2a44', sock: L.skin, shoe: L.skin, trim: '#fff6e0', cap: TEAM_COL[i >> 1][0], num: L.num, numCol: '#fff', sleeve: 0.3 }, 1.02); f.side = 1; return f; });
+const figPt = (x, y, z, o) => { proj(x, z, y); o[0] = PX; o[1] = PY; o[2] = y; o[3] = PS; };   // the kit's y is our depth
+function wantPose(M, P) {
+  const A = P.anim, dead = M.phase === 'point' || M.phase === 'setend' || M.phase === 'over';
+  if (P.down > 0 && A === 'dive') return POSES.dive;
+  if (dead) return M.lastWin === P.team ? POSES.cheer : POSES.sad;
+  if (A === 'bump' || A === 'set' || A === 'block') return POSES[A];
+  if (A === 'spike') return P.at < 0.1 && P.air ? POSES.wind : POSES.swing;
+  if (A === 'jump') return P.air && P.vy < 0.6 ? POSES.swing : P.jumpAt > 0 ? POSES.ready : POSES.wind;
+  if (A === 'serve') return P.charge >= 0 ? POSES.charge : POSES.serve;
+  return P.ready > 0 || M.phase === 'rally' ? POSES.ready : POSES.idle;
+}
+function stepPoses(M, dt, a) {
+  const b = M.ball;
   for (const P of M.p) {
-    const S = Pose[P.team * 2 + P.i]; wantPose(M, P, WANT);
-    const e = 1 - Math.exp(-dt * (P.anim === 'spike' || P.anim === 'bump' ? 30 : 14));
-    for (let i = 0; i < 10; i++) S.cur[i] += (WANT[i] - S.cur[i]) * e;
-    S.phase += Math.abs(P.x - S.lastX) * 3.4; S.lastX = P.x;
+    const f = FIG[P.team * 2 + P.i], A = P.anim, v = Math.abs(P.vx), dive = A === 'dive' && P.down > 0, s = P.face || (P.team ? -1 : 1), w = s > 0 ? -0.5 : Math.PI + 0.5, k = Math.min(1, dt * 12);
+    f.x = lerp(P.ox, P.x, a); f.y = Z_OF[P.i] * (P.team ? -1 : 1); f.z = lerp(P.oy, P.y, a); let d = w - f.h; d -= Math.round(d / TAU) * TAU; if (dt > 0.5) f.h = w; else f.h += (Math.abs(d) > 3 ? -3 : d) * k;   // turns towards the viewer
+    f.tilt += ((dive ? 1.32 : 0) - f.tilt) * (dt > 0.5 ? 1 : Math.min(1, dt * 11)); if (f.tilt < 0.02) f.tilt = 0; f.z += f.tilt * 0.12; f.x -= s * f.tilt * 0.55;
+    f.run = P.air || dive ? 0 : clamp((v - 0.35) / 2.5, 0, 1); f.phase += v * dt * 2; f.hold = A !== 'run' && A !== 'idle'; f.ex = b.x; f.ey = f.y * 0.4 - 0.4; f.pose = wantPose(M, P)[s > 0 ? 0 : 1];
+    Art.solve(f, dt, A === 'spike' || A === 'bump' ? 30 : 15);
   }
 }
-// forward kinematics into J (metres, local: x forward, y up from the feet), then drawn in screen space
-const J = new Float32Array(24);
-function drawPerson(M, P, a) {
-  const S = Pose[P.team * 2 + P.i], L = LOOK[P.team * 2 + P.i], q = S.cur, f = P.face || (P.team ? -1 : 1);
-  const x = lerp(P.ox, P.x, a), y = lerp(P.oy, P.y, a), z = Z_OF[P.i] * (P.team ? -1 : 1);
-  const running = !P.air && P.anim !== 'dive' && Math.abs(P.vx) > 0.8 && M.phase !== 'point';
-  let th1 = q[1], sh1 = q[2], th2 = q[3], sh2 = q[4], ua1 = q[5], fa1 = q[6], ua2 = q[7], fa2 = q[8], lean = q[0];
-  if (running) {
-    const c = Math.sin(S.phase), k = Math.min(1, Math.abs(P.vx) / 4);
-    th1 = lerp(th1, 0.35 + c * 0.75, k); sh1 = lerp(sh1, th1 - 0.35 - Math.max(0, -c) * 1.1, k);
-    th2 = lerp(th2, 0.35 - c * 0.75, k); sh2 = lerp(sh2, th2 - 0.35 - Math.max(0, c) * 1.1, k);
-    if (P.anim === 'run' || P.anim === 'idle') { ua1 = lerp(ua1, 0.4 - c * 0.9, k); fa1 = lerp(fa1, ua1 + 1.2, k); ua2 = lerp(ua2, 0.4 + c * 0.9, k); fa2 = lerp(fa2, ua2 + 1.2, k); lean = lerp(lean, 0.3, k); }
-  }
-  proj(x, y, z); const bx = PX, by = PY, s = PS;
-  if (P.anim === 'dive') { drawDiver(bx, by, s, f, P, L); return; }
-  // hip height from the longer leg, so the feet stay on the sand
-  const legH = (t, sh) => Math.cos(t) * BODY.thigh + Math.cos(sh) * BODY.shin;
-  const hip = Math.max(legH(th1, sh1), legH(th2, sh2)) + q[9] * (M.phase === 'point' ? Math.abs(Math.sin(M.pt * 9)) : 0);
-  const kx1 = Math.sin(th1) * BODY.thigh, ky1 = hip - Math.cos(th1) * BODY.thigh, fx1 = kx1 + Math.sin(sh1) * BODY.shin, fy1 = ky1 - Math.cos(sh1) * BODY.shin;
-  const kx2 = Math.sin(th2) * BODY.thigh, ky2 = hip - Math.cos(th2) * BODY.thigh, fx2 = kx2 + Math.sin(sh2) * BODY.shin, fy2 = ky2 - Math.cos(sh2) * BODY.shin;
-  const nx = Math.sin(lean) * BODY.torso, ny = hip + Math.cos(lean) * BODY.torso;     // the neck
-  const shx = nx - Math.sin(lean) * 0.06, shy = ny - Math.cos(lean) * 0.06;            // the shoulders
-  const arm = (ua, fa) => { const ex = shx + Math.sin(ua) * BODY.ua, ey = shy - Math.cos(ua) * BODY.ua; return [ex, ey, ex + Math.sin(fa) * BODY.fa, ey - Math.cos(fa) * BODY.fa]; };
-  const A1 = arm(ua1, fa1), A2 = arm(ua2, fa2);
-  const hx = nx + Math.sin(lean) * 0.17, hy = ny + Math.cos(lean) * 0.17;             // the head
-  const X = v => bx + f * v * s, Y = v => by - v * s;
-  const lw = Math.max(3, s * 0.13), ol = Math.max(1.4, s * 0.035), col = TEAM_COL[P.team][P.i];
-  const dark = shade(L.skin, -0.28), light = shade(L.skin, 0.22);
-  // the far limbs first, a step darker
-  limb([0, hip, kx2, ky2, fx2, fy2], X, Y, lw, dark, dark, ol);
-  foot(X(fx2), Y(fy2), f, s, '#3b2a22');
-  limb([shx, shy, A2[0], A2[1], A2[2], A2[3]], X, Y, lw * 0.85, dark, dark, ol);
-  // shorts, then the shirt: a tapered torso, shadowed on the side away from the sun, lit on the near edge
-  ctx.lineJoin = 'round';
-  const tw = 0.2, hw = 0.17, ux = Math.cos(lean), uy = -Math.sin(lean);  // the torso's sideways unit, local
-  const tp = [nx - ux * tw, ny - uy * tw, nx + ux * tw, ny + uy * tw, ux * hw, hip + uy * hw, -ux * hw, hip - uy * hw];
-  ctx.fillStyle = '#1f2a44'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = ol;
-  ctx.beginPath(); ctx.moveTo(X(-ux * hw), Y(hip - uy * hw)); ctx.lineTo(X(ux * hw), Y(hip + uy * hw)); ctx.lineTo(X(ux * hw * 1.05 + 0.08), Y(hip - 0.24)); ctx.lineTo(X(-ux * hw * 1.05 - 0.04), Y(hip - 0.24)); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(X(tp[0]), Y(tp[1])); ctx.lineTo(X(tp[2]), Y(tp[3])); ctx.lineTo(X(tp[4]), Y(tp[5])); ctx.lineTo(X(tp[6]), Y(tp[7])); ctx.closePath();
-  ctx.fillStyle = shade(col, -0.22); ctx.fill(); ctx.stroke();
-  // the lit part: the same shape pulled towards the sun side (screen right)
-  ctx.save(); ctx.clip();
-  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(X(tp[0]) + s * 0.1, Y(tp[1])); ctx.lineTo(X(tp[2]) + s * 0.3, Y(tp[3])); ctx.lineTo(X(tp[4]) + s * 0.3, Y(tp[5])); ctx.lineTo(X(tp[6]) + s * 0.1, Y(tp[7])); ctx.fill();
-  ctx.fillStyle = 'rgba(255,240,210,0.35)'; ctx.fillRect(Math.max(X(tp[0]), X(tp[2])) - s * 0.06, Y(Math.max(tp[1], tp[3])), s * 0.06, s * 0.6);
-  // the shirt number
-  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = `900 ${Math.max(7, s * 0.2)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(L.num, X((nx + 0) / 2 + Math.sin(lean) * 0.0), Y((ny + hip) / 2));
-  ctx.restore();
-  // the near leg and arm
-  limb([0, hip, kx1, ky1, fx1, fy1], X, Y, lw, L.skin, light, ol);
-  foot(X(fx1), Y(fy1), f, s, '#4a3428');
-  // head and hair
-  head(X(hx), Y(hy), s, f, L, P.team, ol);
-  limb([shx, shy, A1[0], A1[1], A1[2], A1[3]], X, Y, lw * 0.85, L.skin, light, ol);
-}
-// a two-part limb with an outline, a fill and a highlight on the sun side
-function limb(p, X, Y, w, fill, hi, ol) {
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(X(p[2]), Y(p[3])); ctx.lineTo(X(p[4]), Y(p[5]));
-  ctx.strokeStyle = OUTLINE; ctx.lineWidth = w + ol * 2; ctx.stroke();
-  ctx.strokeStyle = fill; ctx.lineWidth = w; ctx.stroke();
-  if (hi !== fill) { ctx.beginPath(); ctx.moveTo(X(p[0]) + w * 0.2, Y(p[1]) - w * 0.1); ctx.lineTo(X(p[2]) + w * 0.2, Y(p[3]) - w * 0.1); ctx.lineTo(X(p[4]) + w * 0.2, Y(p[5]) - w * 0.1); ctx.strokeStyle = hi; ctx.lineWidth = w * 0.3; ctx.stroke(); }
-}
-function foot(x, y, f, s, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x + f * s * 0.06, y, s * 0.11, s * 0.045, 0, 0, TAU); ctx.fill(); }
-function head(x, y, s, f, L, team, ol) {
-  const r = s * 0.15;
-  // hair behind the head
-  ctx.fillStyle = L.hair; ctx.strokeStyle = OUTLINE; ctx.lineWidth = ol;
-  if (L.style === 'pony') { ctx.beginPath(); ctx.ellipse(x - f * r * 1.15, y + r * 0.2, r * 0.45, r * 0.7, f * 0.5, 0, TAU); ctx.fill(); ctx.stroke(); }
-  if (L.style === 'bun') { ctx.beginPath(); ctx.arc(x - f * r * 0.6, y - r * 0.95, r * 0.45, 0, TAU); ctx.fill(); ctx.stroke(); }
-  ctx.fillStyle = L.skin; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
-  // shade on the side away from the sun
-  ctx.fillStyle = 'rgba(80,30,40,0.18)'; ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 0.55, Math.PI * 1.45); ctx.fill();
-  // the hair on top
-  ctx.fillStyle = L.hair;
-  if (L.style === 'curls') { for (let i = 0; i < 6; i++) { const a = Math.PI * (1.05 + i * 0.18); ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.85, r * 0.4, 0, TAU); ctx.fill(); } }
-  else { ctx.beginPath(); ctx.arc(x, y - r * 0.1, r * 1.03, Math.PI * (f > 0 ? 1.0 : 1.15), Math.PI * (f > 0 ? 1.85 : 2.0)); ctx.closePath(); ctx.fill(); }
-  if (L.style === 'cap') {
-    ctx.fillStyle = TEAM_COL[team][0]; ctx.beginPath(); ctx.arc(x, y - r * 0.15, r * 1.05, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(x + f * r * 0.95, y - r * 0.35, r * 0.6, r * 0.14, 0, 0, TAU); ctx.fill(); ctx.stroke();
-  }
-  // the face: an eye, or sunglasses
-  if (L.glasses) { ctx.fillStyle = '#16161e'; rr(x + f * r * 0.15 - (f < 0 ? r * 0.75 : 0), y - r * 0.28, r * 0.75, r * 0.3, r * 0.1); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(x + f * r * 0.45, y - r * 0.24, r * 0.12, r * 0.08); }
-  else { ctx.fillStyle = '#1b1414'; ctx.beginPath(); ctx.arc(x + f * r * 0.5, y - r * 0.1, Math.max(1.2, r * 0.12), 0, TAU); ctx.fill(); }
-}
-function drawDiver(bx, by, s, f, P, L) {
-  const ol = Math.max(1.4, s * 0.035), lw = Math.max(3, s * 0.13), y = 0.22, col = TEAM_COL[P.team][P.i];
-  const X = v => bx + f * v * s, Y = v => by - v * s;
-  limb([-0.3, y, -0.75, y + 0.08, -1.2, y + 0.02], X, Y, lw, shade(L.skin, -0.28), shade(L.skin, -0.28), ol);
-  ctx.fillStyle = col; ctx.strokeStyle = OUTLINE; ctx.lineWidth = ol;
-  ctx.beginPath(); ctx.moveTo(X(-0.35), Y(y + 0.16)); ctx.lineTo(X(0.3), Y(y + 0.2)); ctx.lineTo(X(0.3), Y(y - 0.12)); ctx.lineTo(X(-0.35), Y(y - 0.1)); ctx.closePath(); ctx.fill(); ctx.stroke();
-  limb([0.25, y + 0.1, 0.65, y + 0.12, 1.05, y + 0.18], X, Y, lw * 0.85, L.skin, shade(L.skin, 0.22), ol);
-  head(X(0.5), Y(y + 0.18), s, f, L, P.team, ol);
-}
-// a colour lighter (k > 0) or darker (k < 0), darker shades shifted towards violet. Results are cached by key
-const SHADES = new Map();
-function shade(hex, k) {
-  const key = hex + k; let v = SHADES.get(key); if (v) return v;
-  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-  const m = k > 0 ? [255, 244, 220] : [60, 30, 90], t = Math.abs(k);
-  v = `rgb(${Math.round(lerp(r, m[0], t))},${Math.round(lerp(g, m[1], t))},${Math.round(lerp(b, m[2], t))})`; SHADES.set(key, v); return v;
-}
-
 // ---------- the net: a mesh across the court, in front of the left half and behind the right
 function drawNet() {
   const z0 = -DEPTH - 0.6, z1 = DEPTH + 0.6, top = NET_H, bot = NET_H - 1;
@@ -457,15 +354,12 @@ function drawView(M, a, dt) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(Bg.c, Cam.sx * DPR, Cam.sy * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (!M) return;
-  stepPoses(M, dt || 1);
+  stepPoses(M, dt || 1, a);
   const b = M.ball, bx = lerp(b.ox, b.x, a), by = lerp(b.oy, b.y, a);
   // shadows, cast towards the viewer and away from the sun
   ctx.fillStyle = 'rgba(96,52,70,0.28)';
-  for (const P of M.p) {
-    const x = lerp(P.ox, P.x, a), y = lerp(P.oy, P.y, a), z = Z_OF[P.i] * (P.team ? -1 : 1);
-    proj(x - 0.25 - y * 0.25, 0, z - 0.15); const w = PS * (P.anim === 'dive' ? 0.9 : 0.5) * (1 - Math.min(0.5, y * 0.35));
-    ctx.beginPath(); ctx.ellipse(PX, PY, w, PS * 0.14, -0.15, 0, TAU); ctx.fill();
-  }
+  for (const f of FIG) Art.shadow(ctx, f, figPt, 0.62, 0.12, 'rgba(96,52,70,.3)');
+  ctx.fillStyle = 'rgba(96,52,70,0.28)';
   proj(bx - by * 0.25, 0, -by * 0.08); ctx.beginPath(); ctx.ellipse(PX, PY, PS * Math.max(0.06, 0.17 - by * 0.012), PS * 0.06, 0, 0, TAU); ctx.fill();
   // where the ball comes down: a ring in the colour of the court it lands in, dashed when out
   if (SETTINGS.marker && b.live && M.phase === 'rally') {
@@ -477,19 +371,19 @@ function drawView(M, a, dt) {
     }
   }
   // back to front: the right team stands in front of the net, the left behind it (the net crosses the view at a slant)
-  drawPeople(M, 0, a); if (bx < 0) drawBall(bx, by, b, M, dt);
+  drawPeople(0); if (bx < 0) drawBall(bx, by, b, M, dt);
   drawNet(); drawNearPost();
-  drawPeople(M, 1, a); if (bx >= 0) drawBall(bx, by, b, M, dt);
+  drawPeople(1); if (bx >= 0) drawBall(bx, by, b, M, dt);
   // sand and impact rings
   for (const q of Fx.p) if (q.t < q.life) { proj(q.x, q.y, q.z); ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.c; ctx.fillRect(PX - q.r, PY - q.r, q.r * 2, q.r * 2); }
   ctx.globalAlpha = 1;
   for (const q of Fx.ring) if (q.t < 1) { proj(q.x, q.y, 0); ctx.globalAlpha = 1 - q.t; ctx.strokeStyle = '#fff8e0'; ctx.lineWidth = 3 * (1 - q.t) + 1; ctx.beginPath(); ctx.arc(PX, PY, PS * (0.2 + q.t * (q.big ? 0.9 : 0.5)), 0, TAU); ctx.stroke(); }
   ctx.globalAlpha = 1;
 }
-function drawPeople(M, team, a) {
+function drawPeople(team) {
   // the player further back first
-  const p0 = M.p[team * 2], p1 = M.p[team * 2 + 1], z0 = Z_OF[0] * (team ? -1 : 1), z1 = Z_OF[1] * (team ? -1 : 1);
-  if (z0 > z1) { drawPerson(M, p0, a); drawPerson(M, p1, a); } else { drawPerson(M, p1, a); drawPerson(M, p0, a); }
+  const z0 = Z_OF[0] * (team ? -1 : 1), z1 = Z_OF[1] * (team ? -1 : 1);
+  const f0 = FIG[team * 2], f1 = FIG[team * 2 + 1], far = z0 > z1; Art.fig(ctx, far ? f0 : f1, figPt); Art.fig(ctx, far ? f1 : f0, figPt);
 }
 function drawBall(x, y, b, M, dt) {
   // a streak behind a hard ball

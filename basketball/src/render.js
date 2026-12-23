@@ -43,7 +43,7 @@ function posePlayer(M, P, f, dt, a) {
   else if (O) { const b = clamp((B.z - 0.2) / 0.9, 0, 1); setPose(0.35, 0, 0, 0.6, 0.25, -0.35, 0.45, 0.25, -0.5, 0.7, 0.7, 1.3, 0.3, 0.35 + b * 0.35, 0.3, 0.75 + b * 0.75, 0.1, 0, 0, 0); f.hold = 1; rate = 24; }
   else if (P.team !== M.off && B.own && far(P, B) < 5) { const q = Math.sin(M.t * 5 + P.i * 2) * 0.2; setPose(0.35, 0, 0, 0.7, 0.4, -0.35, 0.7, 0.4, -0.35, 1, 1 + q, 1.6, 0.8, 1, 1 - q, 1.6, 0.8, 0, 0, 0); f.hold = 1; }
   else setPose(0.25, 0, 0, 0.4, 0.2, -0.25, 0.3, 0.2, -0.3, 0.7, 0.3, 1.5, 0, 0.7, 0.3, 1.5, 0, 0, 0, 0);
-  f.pose = pose; Art.solve(f, dt, rate);
+  f.ex = B.x; f.ey = -B.y; f.pose = pose; Art.solve(f, dt, rate);
 }
 // ---------- the hoops: the stand and board behind, the rim and net in front
 const SK = 0.32;

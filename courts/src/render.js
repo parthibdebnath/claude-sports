@@ -252,7 +252,7 @@ function posePlayer(m, P, a, dt) {
   f.pose = p; f.hold = P.ready || P.swing > 0; f.run += ((v > 0.5 ? Math.min(1, v / 3.5) : 0) - f.run) * Math.min(1, dt * 12); f.phase = P.run * 1.15;
   // face the net, turning with a hard run
   const want = Math.atan2(-P.side * 3.2, P.vx * (P.ready || P.swing > 0 ? 0.15 : 0.8)); f.h += (want - f.h) * Math.min(1, dt * 10);
-  Art.solve(f, dt, P.swing > 0 ? 34 : 13); return f;
+  f.ex = b.x; f.ey = b.y; Art.solve(f, dt, P.swing > 0 ? 34 : 13); return f;
 }
 
 const Fx = Art.puffs(48); let shake = 0, lastDraw = 0;

@@ -31,7 +31,7 @@ const Sim = {
   t: 0, ev: [], p: { x: 110, y: 96, vx: 0, vy: 0, h: Math.PI / 2, z: 0, vz: 0, ph: 0, run: 0, wet: 0, step: 0 }, path: null, goal: null, auto: 0, guests: [], balls: [], dog: null, gulls: [], near: null, talk: null, found: new Set(), goals: 0, door: null, still: 0,
   init(seed = 7, crowd = 56) {
     let s = seed; const r = this.r = () => (s = s * 16807 % 2147483647) / 2147483647; this.guests = []; this.t = 0;
-    for (let i = 0; i < crowd; i++) { let n = r() * NODES.length | 0; while (NODES[n].v) n = r() * NODES.length | 0; const N = NODES[n], o = (r() - 0.5) * 2, g = { x: N.x + o * N.w * 0.7, y: N.y + o * N.w * 0.7, n, from: n, o, sp: 1.5 + r() * 1.5, h: 0, ph: r() * 6, look: i % LOOKS, w: 0, in: 0, st: 0, tx: 0, ty: 0, say: -1, sq: 0, id: i }; this.aim(g); this.guests.push(g); }
+    for (let i = 0; i < crowd; i++) { let n = r() * NODES.length | 0; while (NODES[n].v) n = r() * NODES.length | 0; const N = NODES[n], o = (r() - 0.5) * 2, g = { x: N.x + o * N.w * 0.7, y: N.y + o * N.w * 0.7, n, from: n, o, sp: 1.2 + r() * 1.1, h: 0, ph: r() * 6, look: i % LOOKS, w: 0, in: 0, st: 0, tx: 0, ty: 0, say: -1, sq: 0, id: i }; this.aim(g); this.guests.push(g); }
     this.balls = BALLS_AT.map(([x, y, k]) => ({ x, y, k, hx: x, hy: y, z: 0, vx: 0, vy: 0, vz: 0, r: k === 3 ? 0.2 : k === 2 ? 0.34 : 0.22, a: 0, sea: 0 }));
     this.dog = { x: 104, y: 91, h: 0, ph: 0, st: 0, w: 2, tx: 104, ty: 91, pal: 0 };
     this.gulls = []; for (const [x, y, n] of [[46, 133.5, 4], [90, 142, 5], [132, 143, 4], [112, 157, 3], [214, 128, 3], [6, 118, 3]]) for (let i = 0; i < n; i++) { const X = x + (r() - 0.5) * 6, Y = y + (r() - 0.5) * 3.4; this.gulls.push({ x: X, y: Y, hx: X, hy: Y, z: 0, vx: 0, vy: 0, fly: 0, w: r() * 5, f: r() < 0.5 ? 1 : -1, ph: r() * 6 }); }
@@ -75,13 +75,13 @@ const Sim = {
   people(dt) {
     const p = this.p, r = this.r;
     for (const g of this.guests) {
-      if (g.in > 0) { g.in -= dt; if (g.in <= 0) { g.x = g.tx; g.y = g.ty; this.aim(g); } continue; }   // inside, playing
+      if (g.in > 0) { g.in -= dt; if (g.in <= 0) { pushOut(g.tx, g.ty, 0.3); g.x = POS[0]; g.y = POS[1]; this.aim(g); } continue; }   // inside, playing
       if (g.w > 0) { g.w -= dt; g.st += (0 - g.st) * Math.min(1, dt * 8); continue; }
       const dx = g.tx - g.x, dy = g.ty - g.y, l = Math.hypot(dx, dy);
       if (l < 0.6) { if (NODES[g.n].v) { if (NODES[g.n].v.id === 'hotel' || r() < 0.8) { g.in = 5 + r() * 14; g.tx = NODES[g.n].x; g.ty = NODES[g.n].y; continue; } } if (r() < 0.09) { g.w = 2 + r() * 5; g.h = r() * TAU; } this.aim(g); continue; }
       let vx = dx / l, vy = dy / l; const ex = g.x - p.x, ey = g.y - p.y, q = Math.hypot(ex, ey);
       if (q < 1.5) { const k = (1.5 - q) * 1.6, sd = ex * -vy + ey * vx >= 0 ? 1 : -1; vx += (ex / (q || 1)) * k * 0.6 - vy * sd * k * 0.7; vy += (ey / (q || 1)) * k * 0.6 + vx * sd * k * 0.7; }
-      g.st += (1 - g.st) * Math.min(1, dt * 6); pushOut(g.x + vx * g.sp * g.st * dt, g.y + vy * g.sp * g.st * dt, 0.3); const mv = Math.hypot(POS[0] - g.x, POS[1] - g.y); g.sq = mv < g.sp * dt * 0.3 ? g.sq + dt : 0; g.x = POS[0]; g.y = POS[1]; g.h = Math.atan2(vy, vx); g.ph += g.sp * dt * 1.9; if (g.sq > 1) { g.sq = 0; g.tx = NODES[g.n].x; g.ty = NODES[g.n].y; g.o = 0; if (Math.hypot(g.tx - g.x, g.ty - g.y) > 9) this.aim(g); else g.n !== g.from && this.aim(g); }
+      g.st += (1 - g.st) * Math.min(1, dt * 6); pushOut(g.x + vx * g.sp * g.st * dt, g.y + vy * g.sp * g.st * dt, 0.3); const mv = Math.hypot(POS[0] - g.x, POS[1] - g.y); g.sq = mv < g.sp * dt * 0.3 ? g.sq + dt : 0; g.x = POS[0]; g.y = POS[1]; g.h = Math.atan2(vy, vx); g.ph += mv; if (g.sq > 1) { g.sq = 0; g.tx = NODES[g.n].x; g.ty = NODES[g.n].y; g.o = 0; if (Math.hypot(g.tx - g.x, g.ty - g.y) > 9) this.aim(g); else g.n !== g.from && this.aim(g); }
     }
   },
   toys(dt) {

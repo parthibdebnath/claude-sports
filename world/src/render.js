@@ -12,18 +12,36 @@ const look = k => { const p = Sim.p, hw = W / Cam.K / 2, hh = H / Cam.K / TY / 2
 const wpt = (x, y, z, o) => { o[0] = (x - X0) * Cam.K - Cam.px / DPR; o[1] = (-y - Y0) * Cam.K * TY - z * Cam.K * TZ - Cam.py / DPR; o[2] = y; o[3] = Cam.K; };
 const SP = [0, 0, 0, 1], at = (x, y, z = 0) => { wpt(x, -y, z, SP); return SP; };
 
-// ---------- guests: each look, direction and step of the walk is drawn once, when first needed
-const DIRS = 8, STEPS = 10;   // frames 0 to STEPS - 1 walk, then: standing, ready, arms up
+// ---------- guests. Walking about: each look, direction and step of the walk is drawn once, when first needed. Standing, or playing at one of
+// the places: a live figure, who breathes, looks round and moves from one pose into the next
+const DIRS = 8, STEPS = 12, WALK_RUN = 0.6, STRIDE = Art.stride(WALK_RUN);   // poses for live figures: under STEPS running, then standing, ready, arms up. STRIDE: metres in one walk cycle
 const People = {
   c: [], w: 0, h: 0, ox: 0, oy: 0, fig: null, made: 0,
   clear() { for (const c of this.c) if (c) c.width = 0; this.c = []; const k = Cam.K * DPR; this.w = Math.ceil(2.5 * k); this.h = Math.ceil(2.45 * k); this.ox = Math.ceil(1.5 * k); this.oy = Math.ceil(2.05 * k); },
   get(look, dir, f) {
-    const id = (look * DIRS + dir) * (STEPS + 3) + f; let c = this.c[id]; if (c) return c; c = this.c[id] = Scene.canvas(this.w, this.h); this.made++; const g = c.getContext('2d'), G = GUESTS[look], q = Art.person(G.look, G.kit), k = Cam.K; q.h = -dir * TAU / DIRS; q.run = f < STEPS ? 0.55 : 0; q.phase = f / STEPS * TAU; q.pose = f === STEPS + 1 ? Art.POSE.ready : f === STEPS + 2 ? Art.POSE.cheer : Art.POSE.stand; q.q.set(q.pose); q.lo = 40; Art.solve(q, 0);
+    const id = (look * DIRS + dir) * STEPS + f; let c = this.c[id]; if (c) return c; c = this.c[id] = Scene.canvas(this.w, this.h); this.made++; const g = c.getContext('2d'), G = GUESTS[look], q = Art.person(G.look, G.kit), k = Cam.K; q.h = -dir * TAU / DIRS; q.run = WALK_RUN; q.phase = f / STEPS * TAU; q.seed = look * 0.31 % 1; q.calm = 1; q.lo = 40; Art.solve(q, 0);
     const pt = (x, y, z, o) => { o[0] = this.ox / DPR + x * k; o[1] = this.oy / DPR - y * k * TY - z * k * TZ; o[2] = y; o[3] = k; }; g.scale(DPR, DPR); Art.shadow(g, q, pt); Art.fig(g, q, pt); if (Scene.time) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; for (const t of Scene.time === 1 ? [DUSK, DUSK2] : ['rgba(18,14,66,.34)']) Rc(g, 0, 0, this.w, this.h, t); } return c;
   },
   // copies a guest to (x, y) in the world. h: the way they face, y down
-  put(look, x, y, z, h, f) { const d = Math.round(h / TAU * DIRS), c = this.get(look, ((d % DIRS) + DIRS) % DIRS, f), X = Math.round((x - X0) * Cam.K * DPR) - Cam.px - this.ox, Y = Math.round((y - Y0) * Cam.K * DPR * TY - z * Cam.K * DPR * TZ) - Cam.py - this.oy; if (X > cv.width || Y > cv.height || X < -this.w || Y < -this.h) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, X, Y); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); },
+  walk(look, x, y, z, h, f) { const d = Math.round(h / TAU * DIRS), c = this.get(look, ((d % DIRS) + DIRS) % DIRS, f), X = Math.round((x - X0) * Cam.K * DPR) - Cam.px - this.ox, Y = Math.round((y - Y0) * Cam.K * DPR * TY - z * Cam.K * DPR * TZ) - Cam.py - this.oy; if (X > cv.width || Y > cv.height || X < -this.w || Y < -this.h) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, X, Y); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); },
 };
+// The same person as a live figure. who: any object, it keeps the figure. run and ph: still finishing a step
+Object.assign(People, {
+  kits: [], for: -1, dt: 0, all: [], n: 0,
+  dressed(look) {   // clothes in the light of the hour, like the pictures above
+    if (this.for !== Scene.time) { this.for = Scene.time; this.kits = []; for (const w of this.all) w.fig = null; this.all.length = 0; } if (this.kits[look]) return this.kits[look];
+    const mix = Scene.time === 1 ? [[255, 112, 70, 0.15], [74, 30, 110, 0.16]] : Scene.time === 2 ? [[18, 14, 66, 0.34]] : [], tint = c => { if (typeof c !== 'string' || c[0] !== '#' || !mix.length) return c; const s = c.length < 5 ? c.slice(1).replace(/./g, '$&$&') : c.slice(1), v = [0, 2, 4].map(i => parseInt(s.substr(i, 2), 16)); for (const m of mix) for (let i = 0; i < 3; i++) v[i] += (m[i] - v[i]) * m[3]; return '#' + v.map(n => Math.round(n).toString(16).padStart(2, '0')).join(''); }, all = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, tint(v)]));
+    const G = GUESTS[look]; return this.kits[look] = { look: all(G.look), kit: all(G.kit) };
+  },
+  live(who, look, x, y, z, h, pose, run = 0, ph = 0) {
+    const s = at(x, y, z); if (s[0] < -60 || s[0] > W + 60 || s[1] < -30 || s[1] > H + 90) return; const D = this.dressed(look); let f = who.fig; const t = Sim.t, first = !f || t - who.seen > 0.4 || t < who.seen;
+    if (!f || f.look !== D.look) { f = who.fig = Art.person(D.look, D.kit); f.lo = 40; this.all.push(who); } who.seen = t; f.x = x; f.y = -y; f.z = f.z0 = z; f.run = run; f.phase = ph; f.pose = pose; let d = -h - f.h; d -= Math.round(d / TAU) * TAU; f.h += first ? d : d * Math.min(1, this.dt * 9);
+    const p = Sim.p, near = Math.hypot(p.x - x, p.y - y) < 4.5; f.ex = near ? p.x : NaN; f.ey = -p.y; if (first) { f.q.set(pose); f.qv.fill(0); Art.solve(f, 0); } else Art.solve(f, this.dt, 9);
+    Art.shadow(ctx, f, wpt); Art.fig(ctx, f, wpt);
+  },
+  // somebody at a place (LIVE below): the nth person of that place, in the order they are drawn
+  put(look, x, y, z, h, f) { const l = this.at, a = l.who || (l.who = []), w = a[this.n] || (a[this.n] = { fig: null, seen: -9 }); this.n++; this.live(w, look, x, y, z, h, f === STEPS + 1 ? Art.POSE.ready : f === STEPS + 2 ? Art.POSE.cheer : Art.POSE.stand, f < STEPS ? 1 : 0); },
+});
 const walkF = ph => { const f = Math.floor(ph / TAU * STEPS) % STEPS; return f < 0 ? f + STEPS : f; };
 
 // ---------- the walker
@@ -104,6 +122,7 @@ function ahead(i0, j0, i1, j1) {
 }
 function pace() { const t = performance.now(), d = t - View.last; View.last = t; if (d > 200 || View.cap <= 1 || DPR <= 1) return; View.avg += (d - View.avg) * 0.04; if (View.avg > 30) { View.cap = 1; resize(); } }
 function draw(dt) {
+  People.dt = dt;
   const g = ctx, K = Cam.K, k = K * DPR, p = Sim.p, t = Sim.t; Cam.px = Math.round((Cam.x - X0) * k - cv.width / 2); Cam.py = Math.round((Cam.y - Y0) * k * TY - cv.height / 2); const hw = W / K / 2 + 1, hh = H / K / TY / 2; seen.x0 = Cam.x - hw; seen.x1 = Cam.x + hw; seen.y0 = Cam.y - hh; seen.y1 = Cam.y + hh;
   if (Cam.px < 0 || Cam.py < 0 || Cam.px + cv.width > GW * k || Cam.py + cv.height > GH * k * TY) { g.fillStyle = Scene.time === 2 ? '#1a3f82' : '#1b6a9e'; g.fillRect(0, 0, W, H); }
   drawTiles();
@@ -126,8 +145,8 @@ function one(i, dt, t) {
   const r = REF[i]; switch (TYPE[i]) {
     case 0: if (!Sim.hidden) Hero.draw(ctx, dt); break;
     case 1: if (r.sea > 0 && shore(r.x, r.y) < -0.5) drawPic(ballPic(r.k), r.x, r.y, 0.06 + Math.sin(t * 4) * 0.05, clamp(3.2 - r.sea, 0, 1)); else { shade0(r.x - 0.1 - r.z * 0.4, r.y + 0.05 + r.z * 0.25, r.r * 1.1); const s = at(r.x, r.y, r.z + r.r), k = Cam.K, q = ballPic(r.k), w = q.c.width / DPR; ctx.save(); ctx.translate(s[0], s[1]); ctx.rotate(r.a * (r.vx < 0 ? -1 : 1)); ctx.drawImage(q.c, -q.ox / DPR, -q.oy / DPR, w, w); ctx.restore(); } break;
-    case 2: People.put(r.look, r.x, r.y, 0, r.h, r.st > 0.4 ? walkF(r.ph) : STEPS); break;
-    case 3: r.f(r.v, t); break; case 4: drawDog(r); break;
+    case 2: if (r.w > 0) People.live(r, r.look, r.x, r.y, 0, r.h, Art.POSE.stand, r.st > 0.05 ? r.st * WALK_RUN : 0, r.ph / STRIDE * TAU); else People.walk(r.look, r.x, r.y, 0, r.h, walkF(r.ph / STRIDE * TAU)); break;
+    case 3: People.at = r; People.n = 0; r.f(r.v, t); break; case 4: drawDog(r); break;
     case 5: { const b = Math.abs(Math.sin(t * 2.4)) * 0.25, s = at(r[0], r[1], 0.3 + b), k = Cam.K; shade0(r[0], r[1], 0.26); const c = Scene.sprite('shine', [1.1, 1.1, 1.1, 1.1], q => Art.glow(q.g, 0, 0, 1, '#ffe27a', 0.75)); drawPic(c, r[0], r[1], 0.3 + b); drawPic(ballPic(r[2]), r[0], r[1], 0.3 + b); ctx.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { const a = t * 1.6 + i * 2.1, q = k * 0.5, z = Math.max(0, Math.sin(t * 5 + i * 2)) * k * 0.09; ctx.fillRect(s[0] + Math.cos(a) * q - z / 2, s[1] + Math.sin(a) * q * 0.7 - z / 2, z, z); } break; }
     case 6: drawGull(r);
   }

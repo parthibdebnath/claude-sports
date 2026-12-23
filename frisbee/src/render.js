@@ -39,7 +39,7 @@ function posePlayer(M, P, f, dt, a) {
   else if (A && (P === A.to || Math.hypot(A.x1 - P.x, A.y1 - P.y) < 2) && Math.hypot(D.x - P.x, D.y - P.y) < 4.5) { const hi = D.z > 1.8; setPose(0, 0, 0, 0.2, 0.1, -0.2, -0.1, 0.1, -0.3, hi ? 2.7 : 1.5, 0.15, hi ? 2.8 : 1.7, 0, hi ? 2.7 : 1.5, 0.15, hi ? 2.8 : 1.7, 0, 0, 0, 0); f.hold = 1; }
   else if (P.team !== M.off && D.own && Math.hypot(D.x - P.x, D.y - P.y) < 2.8) { const q = Math.sin(M.t * 6 + P.i) * 0.25; setPose(0.3, 0, 0, 0.6, 0.35, -0.2, 0.55, 0.35, -0.3, 1, 1.15 + q, 1.2, 0.9, 1, 1.15 - q, 1.2, 0.9, 0, 0, 0); f.hold = 1; }
   else if (f.run < 0.1) setPose(0.35, 0, 0, 0.5, 0.2, -0.25, 0.3, 0.2, -0.4, 0.4, 0.3, 1.1, 0, 0.4, 0.3, 1.1, 0, 0, 0, 0); else put(Art.POSE.stand);
-  f.tilt += (tilt - f.tilt) * Math.min(1, dt * 16 || 1); f.pose = pose; Art.solve(f, dt, rate);
+  f.tilt += (tilt - f.tilt) * Math.min(1, dt * 9 || 1); f.ex = O ? NaN : D.x; f.ey = -D.y; f.pose = pose; Art.solve(f, dt, rate);
 }
 function drawDisc(x, y, z, lean, t, glow) {
   const g = ctx, r = Math.max(6, Cam.k * 0.33); proj(x, y, z); g.save(); g.translate(PT[0], PT[1]); g.rotate(lean); g.fillStyle = Art.OUT; g.beginPath(); g.ellipse(0, r * 0.12, r + 1.8, r * 0.56 + 1.8, 0, 0, TAU); g.fill(); g.fillStyle = '#c9b8d8'; g.beginPath(); g.ellipse(0, r * 0.14, r, r * 0.52, 0, 0, TAU); g.fill(); g.fillStyle = '#fffdf6'; g.beginPath(); g.ellipse(0, 0, r, r * 0.5, 0, 0, TAU); g.fill();

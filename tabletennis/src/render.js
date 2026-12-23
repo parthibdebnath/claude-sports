@@ -51,7 +51,7 @@ function pose(M, P, f, dt) {
   // drawn a little back and to the side of the ball, so that the near player does not stand in front of the table
   f.x = P.x - (P.team ? 0 : 0.1); f.y = P.y - (P.team ? 0 : 0.2); const v = Math.hypot(P.vx, P.vy); f.phase += v * dt * 6; f.run += (clamp(v / 2.6, 0, 0.75) * (P.hit ? 0.3 : 1) - f.run) * Math.min(1, dt * 10); let p = PO.ready, rate = 13; const sv = M.phase === 'serve' && M.server === P.team;
   if (sv) p = M.toss ? PO.toss : PO.hold; else if (P.hit || P.swing > 0) { const back = P.hit && P.hit.t > 0.07, s = P.kind; p = s === 'smash' ? back ? PO.sb : PO.sf : s === 'chop' ? back ? PO.cb : PO.cf : P.side > 0 === (P.s < 0) ? back ? PO.fb : PO.ff : back ? PO.bb : PO.bf; rate = back ? 24 : 34; } else if ((M.phase === 'point' || M.phase === 'over' || M.phase === 'game') && M.pt > 0.25) { p = P.team === M.lastW ? M.phase === 'point' ? PO.ff : Art.POSE.cheer : Art.POSE.sad; rate = 9; }
-  f.pose = p; Art.solve(f, dt, rate);
+  f.ex = M.ball.x; f.ey = M.ball.y; f.pose = p; Art.solve(f, dt, rate);
 }
 // ---------- the frame
 const TR = new Float32Array(3 * 10); let trN = 0;

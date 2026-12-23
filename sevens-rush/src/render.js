@@ -531,7 +531,7 @@ function poseOf(p, m, dt) {
   else if (p.kickT > 0) { q = SP.kick; run = 0; rate = 34; } else if (p.charge > 0 && p.chargeK) { q = SP.wind; run *= 0.6; f.hold = true; }
   else if (p.gk && m.phase === 'play' && Math.abs(m.ball.x - p.x) < 22) { q = SP.keep; f.hold = v < 3; run *= 0.7; }
   else if ((m.phase === 'goal' || m.phase === 'end') && m.scorer && p.team !== m.scorer.team && v < 1.5) q = SP.sad;
-  f.pose = q; f.run += (run - f.run) * Math.min(1, (dt || 1) * 12); f.tilt = tilt; f.roll = roll; f.z = z; place(f, p, dt, rate); return f;
+  const b = m.ball; f.ex = b.x; f.ey = -b.y; f.pose = q; f.run += (run - f.run) * Math.min(1, (dt || 1) * 12); f.tilt = tilt; f.roll = roll; f.z = z; place(f, p, dt, rate); return f;
 }
 function cardTool(g, f, pt) { if (!f.card) return; const k = f.P[51]; Art.stick(g, f, pt, 0.02, 0.24); g.lineCap = 'butt'; g.strokeStyle = Art.OUT; g.lineWidth = k * 0.22; g.stroke(); g.strokeStyle = f.card === 'Y' ? '#ffd23f' : '#ff2d2d'; g.lineWidth = k * 0.16; g.stroke(); }
 function refPose(r, dt) {

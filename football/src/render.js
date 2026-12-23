@@ -46,7 +46,7 @@ function posePlayer(M, P, f, dt, a) {
   else if (O) { setPose(0.25, 0, 0, 0.2, 0.1, -0.2, 0, 0.1, -0.3, 0.2, 0.2, 1.3, 0, 0.9, 0.12, 2.1, -0.5, 0, 0, 0); f.hold = 0; if (P.juke > 0) { f.roll = P.jy * (P.team ? -1 : 1) * 0.3; f.run = 0.5; } }
   else if (M.phase === 'set' || M.phase === 'live' && f.run < 0.1) { if (f.big) setPose(0.95, 0, 0, 1.15, 0.3, -0.75, 1, 0.35, -0.8, 1.2, 0.1, 0.9, 0, 0.6, 0.2, 1.3, 0, 0, 0, 0); else if (P.i === 0 && P.team === M.off) setPose(0.3, 0, 0, 0.45, 0.2, -0.3, 0.45, 0.2, -0.3, 0.9, 0.05, 1.5, -0.25, 0.9, 0.05, 1.5, -0.25, 0, 0, 0); else setPose(0.45, 0, 0, 0.7, 0.2, -0.3, 0.1, 0.2, -0.8, 0.4, 0.25, 0.9, 0, 0.3, 0.25, 0.8, 0, 0, 0, 0); }
   else if (over && R.why === 'incomplete' && P === R.to) put(Art.POSE.sad); else put(Art.POSE.stand);
-  f.tilt += (tilt - f.tilt) * Math.min(1, dt * 16 || 1); f.pose = pose; Art.solve(f, dt, rate);
+  f.tilt += (tilt - f.tilt) * Math.min(1, dt * 9 || 1); f.ex = O ? NaN : b.x; f.ey = -b.y; f.pose = pose; Art.solve(f, dt, rate);
 }
 function drawPlayer(f) {
   const g = ctx, k = Cam.k * f.s; Art.fig(g, f, fpt); const P = f.P, side = -Math.sin(f.h);
