@@ -1,0 +1,42 @@
+# Audit and renovation plan (December 2026)
+
+The owner's verdict: the resort lacks care and depth. CPU players jitter and miss the point, the pictures are flat, and every game feels like the same page. This is what an audit of all 27 games found, what the bar is now, and where each game stands.
+
+## What was wrong
+
+**The CPU players.** Nothing measured how they move, so nobody noticed. `shared/tests/feel.js` now does (Medium level, before any change):
+
+| Game | Turning back and forth | Sudden kicks | |
+|---|---|---|---|
+| Air Hockey | 91 a minute | 42% of the time | fails |
+| Sumo | 35 a minute | 5.7% | fails |
+| American Football | | 2.4% | fails |
+| Table Tennis | 25 a minute | | borderline |
+
+The cause in Air Hockey: the CPU chose a new target from exact puck data every step and moved towards it at full speed. It had no eyes, no intention and no hand.
+
+**The pictures.** Every sport was a flat 2D drawing of a 3D thing. The same outlined mannequins, violet vignette, sponsor boards and dark plates were in all of them.
+- Titles run off the screen ("American Football", "Ultimate Frisbee" at 1280 × 720).
+- Boards and bench figures overlap text. Scoreboards and banners cover the play.
+- People are tiny in Soccer, Disc Golf and Ultimate Frisbee, and so are the cars in Racing and Bumper Cars.
+- Disc Golf plays on a narrow strip in dark woods. Wiki Race is mostly empty paper.
+- Sponsor names still use the old game names.
+
+**The challenge.** Three levels, and a good player beats Hard. After a gold medal there is nothing left to try.
+
+**The best of the old ones:** Pinball, Water Slides, Word Bomb, Volleyball, Chess. Each had one strong idea of its own.
+
+## The bar now
+
+1. **CPU players have eyes, an intention and a body.** They see late, commit to a plan, and move with limited acceleration. `feel.js` must say "feel ok" on every level.
+2. **Four levels.** Easy can be won by somebody new. Expert beats a very good player most of the time, but never perfectly. Beating Expert earns a diamond medal.
+3. **A real 3D place** on `shared/stage.js`: shadows, reflections, materials, people with volume.
+4. **Each game decides how it is shown**: its own camera, place, light, lettering and scoreboard, and where possible the score is part of the place.
+5. **Quality gates come first.** Feel, balance, light and flows are measured before and after each change.
+
+## Where each game stands
+
+| Game | Movement | Fourth level | 3D place |
+|---|---|---|---|
+| Air Hockey | done | done | done |
+| the other 26 | measured, not changed | to do | to do |

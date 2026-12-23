@@ -10,9 +10,12 @@ function load() {
 const pw = load();
 // every page a test opens has been told the rules of every game already, so that a match starts at once, unless FIRST=1 is set or the
 // browser is opened with chromium.launch({ first: true }): shared/tests/coach.js looks at the first-play card itself
+const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];   // the 3D stage without a graphics card
+// without a graphics card a full picture takes a tenth of a second, so tests draw a small rough one, unless FULL=1 is set or the address says ?light=on or ?q=
+const lite = b => { if (process.env.FULL) return b; const make = b.newContext.bind(b); b.newContext = async q => { const c = await make(q); await c.addInitScript(() => { window.STAGE_LITE = 1; }); return c; }; b.newPage = async q => { const c = await b.newContext(q), p = await c.newPage(), close = p.close.bind(p); p.close = async () => { await close(); await c.close(); }; return p; }; return b; };
 const chromium = {
   async launch(o = {}) {
-    const { first, ...rest } = o, b = await pw.chromium.launch(rest); if (first || process.env.FIRST) return b;
+    const { first, ...rest } = o, b0 = await pw.chromium.launch({ ...rest, args: [...GL, ...(rest.args || [])] }), b = lite(b0); if (first || process.env.FIRST) return b;
     const all = JSON.stringify(Object.fromEntries(Object.keys(require('../lessons')).map(k => [k, 1]))), make = b.newContext.bind(b);
     b.newContext = async q => { const c = await make(q); await c.addInitScript(v => { try { const put = () => { if (!localStorage.getItem('resort.coach')) localStorage.setItem('resort.coach', v); }, clear = Storage.prototype.clear; put(); Storage.prototype.clear = function () { clear.call(this); put(); }; } catch (e) { } }, all); return c; };
     b.newPage = async q => { const c = await b.newContext(q), p = await c.newPage(), close = p.close.bind(p); p.close = async () => { await close(); await c.close(); }; return p; };

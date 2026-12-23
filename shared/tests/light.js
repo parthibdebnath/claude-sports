@@ -2,6 +2,7 @@
 // Reads the air pass (what is added in rgb, the clouds' shade in alpha) straight from the graphics card, on the software renderer. Expect "light ok"
 //   same: two places must not be lit by the same picture   corner: no fixed glow in the top right   moves: it changes in 4 seconds at 4 of 5 moments, but never jumps in a frame
 //   stays: seen from above, cloud shadows lie on the ground when the camera moves   blocked: something in front of the sun cuts its beams
+//   A game on the 3D stage (shared/stage.js) is checked by its picture at full quality instead: neither black nor burnt out, a real range of tones, colour
 //   dark: nothing shines at night. DIR=folder reads <folder>/<page>.html instead, for an older build. About a minute for all of them
 const path = require('path'), { chromium, url, wait } = require('./pw.js'), { PRESETS } = require('./perf.js'), root = path.join(__dirname, '../..');
 const ABOVE = ['golf', 'racing', 'frisbee', 'discgolf', 'sevens', 'world', 'football'], SUN = ['volleyball', 'skiing', 'waterslides', 'athletics'];
@@ -12,10 +13,18 @@ const KIT = () => { window.__air = (t, dx, dim = 1) => {   // the air at second 
   for (let y = 0; y < 27; y++) for (let x = 0; x < 48; x++) { const i = ((Math.floor((26.5 - y) / 27 * b.h)) * b.w + Math.min(b.w - 1, Math.max(0, Math.floor((x + .5) / 48 * b.w + (dx || 0) / 4)))) * 4; o.push((p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255, p[i + 3] / 255); } return o; }; };
 const near = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]); return d / a.length; }, most = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) d = Math.max(d, Math.abs(a[i] - b[i])); return d; };
 const only = (a, k) => a.filter((v, i) => i % 2 === k), corr = (a, b) => { const n = a.length, m = a.reduce((x, y) => x + y) / n, q = b.reduce((x, y) => x + y) / n; let s = 0, u = 0, v = 0; for (let i = 0; i < n; i++) { s += (a[i] - m) * (b[i] - q); u += (a[i] - m) ** 2; v += (b[i] - q) ** 2; } return u < 1e-4 * n / 10 || v < 1e-4 * n / 10 ? 0 : s / Math.sqrt(u * v); };
+// the finished picture of a 3D stage, read from a screenshot
+async function stage3(p, id, err) {
+  const buf = await p.locator('#stage').screenshot(), px = await p.evaluate(async b64 => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const c = document.createElement('canvas'); c.width = 96; c.height = 54; const g = c.getContext('2d'); g.drawImage(i, 0, 0, 96, 54); return [...g.getImageData(0, 0, 96, 54).data]; }, buf.toString('base64'));
+  const L = [], bad = err.length ? ['page error: ' + err[0]] : []; let sat = 0; for (let i = 0; i < px.length; i += 4) { const a = px[i], b = px[i + 1], c = px[i + 2]; L.push((a * .3 + b * .59 + c * .11) / 255); sat += (Math.max(a, b, c) - Math.min(a, b, c)) / 255; } sat /= L.length;
+  const s = [...L].sort((a, b) => a - b), mean = L.reduce((a, b) => a + b) / L.length, lo = s[s.length * .05 | 0], hi = s[s.length * .95 | 0], white = L.filter(v => v > .985).length / L.length, black = L.filter(v => v < .012).length / L.length;
+  if (mean < .07) bad.push('too dark'); if (mean > .82) bad.push('washed out'); if (hi - lo < .2) bad.push('flat'); if (white > .06) bad.push('burnt out'); if (black > .25) bad.push('black holes'); if (sat < .06) bad.push('no colour');
+  return { id, bad, note: `3D  mean ${mean.toFixed(2)}  range ${lo.toFixed(2)}-${hi.toFixed(2)}  white ${(white * 100).toFixed(1)}%  black ${(black * 100).toFixed(1)}%  colour ${sat.toFixed(2)}` };
+}
 async function game(b, id) {
   const P = PRESETS[id] && PRESETS[id].file ? PRESETS[id] : { file: path.join(root, id === 'tennis' || id === 'badminton' ? 'courts' : id, 'index.html'), q: id === 'tennis' || id === 'badminton' ? '&sport=' + id : '' };
   const f = process.env.DIR ? path.join(process.env.DIR, path.basename(path.dirname(P.file)) + '.html') : P.file, p = await b.newPage({ viewport: { width: 960, height: 540 } }), err = [], bad = []; p.on('pageerror', e => err.push(e.message));
-  const u = await url(f), q = (P.q || '').replace('?', '&'); await p.goto(u + (u.includes('?') ? '&' : '?') + 'light=on' + q); await wait(900); await p.evaluate(KIT); if (P.start) await p.evaluate(P.start); await wait(1200);
+  const u = await url(f), q = (P.q || '').replace('?', '&'); await p.goto(u + (u.includes('?') ? '&' : '?') + 'light=on' + q); await wait(900); const three = await p.evaluate(() => typeof Stage !== 'undefined'); if (!three) await p.evaluate(KIT); if (P.start) await p.evaluate(P.start); await wait(1200); if (three) { const r = await stage3(p, id, err); await p.close(); return r; }
   const r = await p.evaluate(([above, sun]) => {
     if (!Post.on) return null; const o = { a: __air(20), b: __air(20 + 1 / 60), more: [40, 60, 80, 100].map(t => [__air(t), __air(t + 4)]), c: __air(24), night: __air(20, 0, 0), L: Post.L };
     if (above) {   // the game's own camera goes 80 px to the right, so the ground must go 80 px to the left

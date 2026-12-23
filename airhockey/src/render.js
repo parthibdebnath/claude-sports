@@ -1,203 +1,182 @@
-// render.js: the table (drawn once per resize into an offscreen layer), sprites, puck trail, sparks and HUD
-// View holds a 2x3 matrix from metres to CSS pixels. On a tall screen the table turns so side 0 sits at the bottom
+// render.js: the arcade in 3D (shared/stage.js), the table and everything on it, and the few words over the picture
+// The table's x, y become the stage's x, -y. The player stands at the end x = -HL and looks down the table. Two people sit left and right on a wide screen, near and far on a tall one
 
-let cv, ctx, W = 0, H = 0, DPR = 1, layer = null, lctx = null;
+let cv, ctx, W = 0, H = 0, DPR = 1;
 let PX = 0, PY = 0, WX = 0, WY = 0; // last results of proj() and unproj() / dirToWorld()
-const View = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, s: 1, rot: false, dirty: true, spr: null, fScore: '', fName: '' };
+const View = { rot: true, dirty: true, two: null, lean: 0, kick: 0, t: 0 };
 const FONT = 'Rubik, system-ui, sans-serif';
-const COL = ['#23b9f2', '#ff4f92'], RGB = ['35,185,242', '255,79,146'];
-const FRAME = 0.06, SIDE = 0.075; // rail width outside the playing surface, and how much of the table's side shows below it
+const COL = ['#19d3ff', '#ff3d8b'], WARM = '#ffb347';
+const FRAME = 0.075, FLOOR = -0.8;
 const NUM = Array.from({ length: 11 }, (_, i) => String(i));
-const SCORE_COL = ['rgba(18,104,168,0.3)', 'rgba(190,34,100,0.3)'];
+let S3 = null;   // meshes and materials, made once
 
-function initView(c) {
-  cv = c; ctx = cv.getContext('2d'); layer = document.createElement('canvas'); lctx = layer.getContext('2d');
-  resize(); addEventListener('resize', resize);
-}
-function resize() {
-  const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr;
-  layer.width = cv.width; layer.height = cv.height;
-  layout(); buildLayer(); buildSprites(); View.dirty = true;
-}
-// fit the table with its rails between the pause button above and a small margin below
-function layout() {
-  const top = 56, bot = 14, side = 12, ex = HL + FRAME, ey = HW + FRAME;
-  const aw = Math.max(60, W - side * 2), ah = Math.max(60, H - top - bot), rot = H > W;
-  const s = rot ? Math.min(aw / (2 * ey), ah / (2 * ex + SIDE)) : Math.min(aw / (2 * ex), ah / (2 * ey + SIDE));
-  const cx = side + aw / 2, cy = top + (ah - SIDE * s) / 2;
-  View.s = s; View.rot = rot;
-  if (!rot) { View.a = s; View.b = 0; View.c = 0; View.d = s; }
-  else { View.a = 0; View.b = -s; View.c = s; View.d = 0; }
-  View.e = cx; View.f = cy;
-  View.fScore = `italic 900 ${Math.round(s * 0.28)}px ${FONT}`;
-}
-function proj(x, y) { PX = View.a * x + View.c * y + View.e; PY = View.b * x + View.d * y + View.f; }
-function unproj(sx, sy) {
-  const det = View.a * View.d - View.b * View.c, u = sx - View.e, v = sy - View.f;
-  WX = (View.d * u - View.c * v) / det; WY = (-View.b * u + View.a * v) / det;
-}
-function dirToWorld(dx, dy) {
-  const det = View.a * View.d - View.b * View.c;
-  WX = (View.d * dx - View.c * dy) / det; WY = (-View.b * dx + View.a * dy) / det;
-}
-const setWorld = g => g.setTransform(DPR * View.a, DPR * View.b, DPR * View.c, DPR * View.d, DPR * View.e, DPR * View.f);
+function initView(c) { cv = c; ctx = cv.getContext('2d'); if (!Stage.open(cv)) return; build(); resize(); addEventListener('resize', resize); }
+function resize() { const v = fitCanvas(cv); W = v.w; H = v.h; DPR = v.dpr; Stage.resize(); View.two = null; View.dirty = true; }
 const setScreen = g => g.setTransform(DPR, 0, 0, DPR, 0, 0);
-function rrect(g, x0, y0, x1, y1, r) {
-  g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x1, y0, x1, y1, r); g.arcTo(x1, y1, x0, y1, r); g.arcTo(x0, y1, x0, y0, r); g.arcTo(x0, y0, x1, y0, r); g.closePath();
-}
 
-// ---------- the static table, standing in an arcade at night. Baked once per size with the kit (shared/art.js)
-function buildLayer() {
-  const g = lctx, r = Art.rng(21), n1 = Art.noise(4), n2 = Art.noise(9), s = View.s, S = Art.shade;
-  setScreen(g); g.lineJoin = g.lineCap = 'round';
-  // carpet: dark violet with scattered confetti shapes, brighter under the lamp
-  g.fillStyle = Art.grad(g, 0, H, W, 0, '#1a0f33', '#2a1850', '#3a2068'); g.fillRect(0, 0, W, H);
-  const cell = Math.max(34, s * 0.12); for (let y = 0; y < H + cell; y += cell) for (let x = 0; x < W + cell; x += cell) {
-    const px = x + (r() - 0.5) * cell * 0.7, py = y + (r() - 0.5) * cell * 0.7, q = cell * (0.1 + r() * 0.1), k = r() * 4 | 0; g.save(); g.translate(px, py); g.rotate(r() * TAU); g.globalAlpha = 0.5; g.strokeStyle = g.fillStyle = ['#ff5a92', '#23b9f2', '#ffc24a', '#7a4be0'][r() * 4 | 0]; g.lineWidth = q * 0.34;
-    g.beginPath(); if (k === 0) g.arc(0, 0, q, 0, Math.PI * 1.1); else if (k === 1) { g.moveTo(-q * 1.4, 0); g.lineTo(-q * 0.5, -q); g.lineTo(q * 0.4, 0); g.lineTo(q * 1.3, -q); } else if (k === 2) { g.moveTo(0, -q); g.lineTo(q, q * 0.8); g.lineTo(-q, q * 0.8); g.closePath(); } if (k === 3) { g.arc(0, 0, q * 0.4, 0, TAU); g.fill(); } else g.stroke(); g.restore();
-  }
-  Art.grain(g, 0, 0, W, H, 2, (x, y) => n2(x / 3, y / 3) - 0.5 + (n1(x / 80, y / 80) - 0.5) * 0.6, '#ffb0e0', '#0a0420', 0.22);
-  // arcade cabinets along the back wall, their screens lighting the floor
-  const mw = Math.max(58, Math.min(96, W / 9)); for (let x = mw * 0.2, i = 0; x < W; x += mw * 1.12, i++) {
-    const c = ['#ff5a92', '#ffc24a', '#4ad9e8', '#8a6bff', '#6fe08a'][i * 3 % 5], h = 46; Art.glow(g, x + mw / 2, h + 8, mw * 1.1, c, 0.42); g.fillStyle = '#140a28'; g.fillRect(x, -4, mw, h); g.fillStyle = S(c, -0.5); g.fillRect(x + mw * 0.86, -4, mw * 0.14, h); g.fillStyle = Art.grad(g, 0, 0, 0, 24, S(c, 0.5), c); Art.rr(g, x + mw * 0.12, -6, mw * 0.68, 29, 4); g.fill();
-    g.fillStyle = 'rgba(30,10,60,.7)'; for (let k = 0; k < 5; k++) g.fillRect(x + mw * (0.18 + r() * 0.5), r() * 18, mw * 0.08, 4); g.fillStyle = '#2c1a4a'; g.fillRect(x + mw * 0.04, 28, mw * 0.84, 10); for (let k = 0; k < 4; k++) { g.fillStyle = ['#ff5a72', '#ffd23f', '#6fe08a', '#fff'][k]; g.beginPath(); g.arc(x + mw * (0.22 + k * 0.17), 33, 2.4, 0, TAU); g.fill(); }
-  }
-  // the table: long shadow, side with a light strip, then the top
-  const ex = (View.rot ? HW : HL) + FRAME, ey = (View.rot ? HL : HW) + FRAME, X0 = View.e - ex * s, X1 = View.e + ex * s, Y0 = View.f - ey * s, Y1 = View.f + ey * s, rad = (CR + FRAME) * s, d = SIDE * s, box = (dx, dy, m = 0) => Art.rr(g, X0 + dx + m, Y0 + dy + m, X1 - X0 - m * 2, Y1 - Y0 - m * 2, rad - m);
-  g.save(); g.filter = `blur(${s * 0.03 * DPR}px)`; g.fillStyle = 'rgba(8,2,26,.75)'; box(-s * 0.07, d + s * 0.07); g.fill(); g.restore();
-  g.fillStyle = '#1c1030'; box(0, d); g.fill(); for (let i = Math.ceil(d); i >= 0; i--) { const f = i / d; g.fillStyle = f > 0.78 ? '#26143c' : f > 0.5 ? '#6e3b36' : f > 0.42 ? '#ffce7a' : '#8a4c40'; box(0, i); g.fill(); }
-  g.fillStyle = Art.grad(g, X0, 0, X1, 0, 'rgba(20,6,50,.5)', 'rgba(0,0,0,0)', 'rgba(255,220,170,.12)'); g.fillRect(X0, Y1 - rad * 0.2, X1 - X0, d + rad * 0.2);
-  // the rail: brushed metal over dark enamel, lit from the upper right
-  g.fillStyle = Art.grad(g, X0, Y1, X1, Y0, '#4a3f78', '#8d86b8', '#e9e4f4'); box(0, 0); g.fill(); g.fillStyle = Art.grad(g, X0, Y1, X1, Y0, '#241a4a', '#33286a', '#4b3d8c'); box(0, 0, s * 0.008); g.fill();
-  // bolts round the rail
-  for (let i = 0; i < 2; i++) for (const q of [-0.75, -0.45, -0.15, 0.15, 0.45, 0.75]) { proj(q * HL, (i ? 1 : -1) * (HW + FRAME * 0.55)); g.fillStyle = 'rgba(10,2,30,.6)'; g.beginPath(); g.arc(PX - 1, PY + 1.5, s * 0.0085, 0, TAU); g.fill(); g.fillStyle = '#c9c3e0'; g.beginPath(); g.arc(PX, PY, s * 0.0075, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(PX + s * 0.002, PY - s * 0.002, s * 0.003, 0, TAU); g.fill(); }
-  // the playing surface: a pale polished board printed with a sweep of each player's colour
-  setWorld(g); const surf = () => rrect(g, -HL, -HW, HL, HW, CR); g.fillStyle = '#e9f1f6'; surf(); g.fill(); g.save(); surf(); g.clip();
-  for (let q = 0; q < 2; q++) { const d = q ? 1 : -1; for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(${RGB[q]},${0.1 + i * 0.05})`; g.beginPath(); g.moveTo(d * (0.12 + i * 0.17), -HW); g.bezierCurveTo(d * (0.42 + i * 0.16), -0.2, d * (0.02 + i * 0.19), 0.2, d * (0.3 + i * 0.17), HW); g.lineTo(d * HL, HW); g.lineTo(d * HL, -HW); g.fill(); } }
-  setScreen(g); Art.grain(g, X0, Y0, X1 - X0, Y1 - Y0, 2, (x, y) => (n1(x / 120, y / 90) - 0.5) * 0.5 + (n2(x / 1.7, y / 26) - 0.5) * 0.4, '#ffffff', '#40206a', 0.13); setWorld(g);
-  // air holes: a dark dot with a lit lower lip
-  for (let x = -HL + 0.05; x < HL - 0.03; x += 0.05) for (let y = -HW + 0.05; y < HW - 0.03; y += 0.0525) { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(x, y + 0.0014, 0.0038, 0, TAU); g.fill(); g.fillStyle = 'rgba(50,30,96,.5)'; g.beginPath(); g.arc(x, y, 0.0033, 0, TAU); g.fill(); }
-  // markings
-  const line = (c, w, f) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); f(); g.stroke(); };
-  line('#e8394f', 0.014, () => { g.moveTo(0, -HW); g.lineTo(0, HW); }); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(0, 0, 0.16, 0, TAU); g.fill(); line('#e8394f', 0.012, () => g.arc(0, 0, 0.16, 0, TAU)); line('rgba(232,57,79,.4)', 0.004, () => g.arc(0, 0, 0.145, 0, TAU));
-  g.fillStyle = '#e8394f'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - (View.rot ? 0 : Math.PI / 2), q = i % 2 ? 0.03 : 0.072; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill();
-  for (let q = 0; q < 2; q++) { const d = q ? 1 : -1, c = S(COL[q], -0.25); g.fillStyle = `rgba(${RGB[q]},.25)`; g.beginPath(); g.arc(d * HL, 0, 0.24, 0, TAU); g.fill(); line(c, 0.01, () => g.arc(d * HL, 0, 0.24, 0, TAU)); for (const y of [-0.3, 0.3]) { line(c, 0.007, () => g.arc(d * HL * 0.55, y, 0.05, 0, TAU)); g.fillStyle = c; g.beginPath(); g.arc(d * HL * 0.55, y, 0.012, 0, TAU); g.fill(); } }
-  // lamp light: a soft pool, two long reflections, the shadow of the rail on the sunny side
-  setScreen(g); const gx = lerp(X0, X1, 0.64), gy = lerp(Y0, Y1, 0.36); Art.glow(g, gx, gy, Math.max(X1 - X0, Y1 - Y0) * 0.5, '#fffdf0', 0.5); g.save(); g.translate(gx, gy); g.rotate(-0.42); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(-s * 0.5, -s * 1.6, s * 0.12, s * 3.2); g.fillRect(-s * 0.33, -s * 1.6, s * 0.035, s * 3.2); g.restore();
-  g.fillStyle = Art.grad(g, X0, Y1, X1, Y0, 'rgba(50,16,110,.34)', 'rgba(50,16,110,.06)', 'rgba(0,0,0,0)'); g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
-  const sh = s * 0.028; for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(40,14,90,.2)'; g.beginPath(); g.rect(X0 - 50, Y0 - 50, X1 - X0 + 100, Y1 - Y0 + 100); const m = FRAME * s, o = sh * (1 - i * 0.3); g.roundRect(X0 + m - o, Y0 + m + o, X1 - X0 - m * 2, Y1 - Y0 - m * 2, CR * s); g.fill('evenodd'); } g.restore();
-  // the cushion: a coloured strip in each half with a glow and a bright core, and the metal lip
-  setWorld(g); for (let q = 0; q < 2; q++) { g.save(); g.beginPath(); g.rect(q ? 0 : -HL - 1, -HW - 1, HL + 1, 2 * HW + 2); g.clip(); const e = 0.011; for (const [c, w] of [['#1a0f38', 0.034], [S(COL[q], -0.35), 0.024], [COL[q], 0.017], [S(COL[q], 0.65), 0.005]]) { rrect(g, -HL - e, -HW - e, HL + e, HW + e, CR + e); g.strokeStyle = c; g.lineWidth = w; g.stroke(); } g.restore(); }
-  // goal slots through the end rails, with a drop inside
-  for (let q = 0; q < 2; q++) { const d = q ? 1 : -1, x = q ? HL - 0.001 : -HL - FRAME, w = FRAME + 0.001; g.fillStyle = '#0c0618'; g.fillRect(x, -GW, w, 2 * GW); g.fillStyle = `rgba(${RGB[q]},.4)`; g.fillRect(d * (HL + FRAME * 0.62) - 0.012, -GW + 0.01, 0.024, 2 * GW - 0.02); g.fillStyle = S(COL[q], 0.3); g.fillRect(d * (HL + FRAME) - (q ? 0.009 : 0), -GW, 0.009, 2 * GW); for (const y of [-GW, GW]) { g.fillStyle = '#efeaf8'; g.beginPath(); g.arc(d * (HL + 0.006), y, 0.013, 0, TAU); g.fill(); g.fillStyle = '#6a5f96'; g.beginPath(); g.arc(d * (HL + 0.006), y, 0.006, 0, TAU); g.fill(); } }
-  setScreen(g); Art.vignette(g, W, H, 0.55, 0.52);
+// ---------- where the camera stands
+function camera(two) {
+  View.rot = !two || H > W; const e = FRAME * 0.8, pts = [], top = two || H > W ? 62 : 74;
+  for (const x of [-HL - e, HL + e]) for (const y of [-HW - e, HW + e]) for (const z of [0, 0.06]) pts.push([x, y, z]);
+  if (!two) pts.push(H > W ? [HL + 0.3, 0, 0.42] : [HL + 0.3, 0, 0.8]); else if (H > W) pts.push([HL + 0.3, 0, 0.42]); else pts.push([0, HW + 0.24, 0.44]);
+  const tall = H > W, pitch = two ? (tall ? 1.12 : 1.02) : tall ? 0.98 : 0.62;
+  Stage.fit(pts, pitch, View.rot ? Math.PI / 2 : 0, tall ? 34 : 31, 14, two ? 8 : 6, 14, tall ? 30 : 12); View.eye = [...Stage.eye]; View.two = two; board();
 }
+function proj(x, y) { Stage.on(x, -y, 0.012); PX = PT.x; PY = PT.y; }
+function unproj(sx, sy) { Stage.ground(sx, sy, 0.012); WX = GP.x; WY = -GP.y; }
+// a direction on the screen (right, down) as a direction on the table
+function dirToWorld(dx, dy) { if (View.rot) { WX = -dy; WY = dx; } else { WX = dx; WY = dy; } }
 
-// ---------- sprites, built in device pixels once per resize
-function sprite(r, draw) {
-  const pad = Math.ceil(r * 0.9) + 2, n = Math.ceil(r * 2) + pad * 2, c = document.createElement('canvas');
-  c.width = c.height = n; const g = c.getContext('2d'); g.translate(n / 2, n / 2); draw(g, r); return c;
-}
-function glow(r, rgb) {
-  return sprite(r, (g, r) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${rgb},0.9)`); gr.addColorStop(0.4, `rgba(${rgb},0.35)`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); });
-}
-function buildSprites() {
-  const S = View.s * DPR;
-  // a mallet seen from above: its shadow, the base with a lit rim, a dished ring and the round grip standing up from it
-  const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }, ink = r => Math.max(1.5, r * 0.055);
-  const mallet = s => sprite(MR * S, (g, r) => {
-    const c = COL[s], D = Art.shade; g.save(); g.filter = `blur(${r * 0.07}px)`; g.fillStyle = 'rgba(40,14,80,.42)'; g.beginPath(); g.ellipse(-r * 0.24, r * 0.24, r * 1.06, r * 0.98, -0.78, 0, TAU); g.fill(); g.restore();
-    disc(g, 0, 0, r, Art.OUT); disc(g, 0, 0, r - ink(r), Art.grad(g, -r, r, r, -r, D(c, -0.5), c, D(c, 0.45))); disc(g, 0, 0, r * 0.77, Art.grad(g, -r, r, r, -r, D(c, 0.2), D(c, -0.25), D(c, -0.5)));
-    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = r * 0.05; g.beginPath(); g.arc(0, 0, r * 0.88, -1.4, -0.1); g.stroke();
-    // the grip, taller than the base so shifted up the screen, with its own shadow in the dish
-    disc(g, -r * 0.16, r * 0.16, r * 0.45, 'rgba(30,8,70,.45)'); disc(g, 0, -r * 0.03, r * 0.47, Art.OUT); disc(g, 0, -r * 0.03, r * 0.47 - ink(r), D(c, -0.38)); disc(g, 0, -r * 0.12, r * 0.42, Art.grad(g, -r * 0.4, r * 0.3, r * 0.4, -r * 0.5, D(c, -0.15), D(c, 0.2), D(c, 0.75)));
-    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(r * 0.15, -r * 0.29, r * 0.12, r * 0.075, 0.6, 0, TAU); g.fill();
+// ---------- building the place, once
+function build() {
+  const S = Stage, G = Geo, M = {}, m = {}, N = Art.noise(4), N2 = Art.noise(9);
+  S.scene({
+    box: [-2.6, -2.2, FLOOR, 3.4, 2.2, 1.7], sun: [-0.34, -0.3, 1], sunC: '#fff0dc', sunI: 2.5, soft: 2.4, sky: '#3a2a6a', hor: '#2c1a52', gnd: '#120a22', amb: 0.62, back: '#0b0618',
+    boxes: [[[0.35, 0.1, 1], 0.75, 0.1, '#fff4e4', 2.6], [[-0.55, 0.1, 1], 0.75, 0.05, '#fff4e4', 1.8], [[1, 0.8, 0.45], 0.5, 0.25, COL[1], 1.2], [[0.9, -0.9, 0.4], 0.5, 0.25, COL[0], 1.2]],
+    lamps: [[-1.5, 0, 0.55, 1.9, COL[0], 0.55], [1.6, 0, 0.55, 1.9, COL[1], 0.55], [2.9, 1.7, 0.9, 3, '#ff8a3a', 1.6], [2.9, -1.7, 0.9, 3, '#7a5bff', 2], [-0.2, 2.2, 0.7, 2.8, '#24e0b0', 1.3], [0.55, 0, 0.75, 1.5, '#ffe6cc', 0.75]],
+    ao: 0.62, aoR: 0.16, aoH: 0.4, bloom: 0.14, vig: 0.5, sat: 1.12, con: 1.07, mirror: 0, fog: ['#0b0618', 3.5, 9],
   });
-  View.spr = {
-    m: [mallet(0), mallet(1)],
-    puck: sprite(PR * S, (g, r) => {
-      g.save(); g.filter = `blur(${r * 0.07}px)`; g.fillStyle = 'rgba(40,14,80,.42)'; g.beginPath(); g.arc(-r * 0.2, r * 0.22, r, 0, TAU); g.fill(); g.restore();
-      disc(g, 0, 0, r, Art.OUT); disc(g, 0, 0, r - ink(r), Art.grad(g, -r, r, r, -r, '#d9791c', '#ffc22e', '#fff0a0')); disc(g, 0, 0, r * 0.72, '#7a3414'); disc(g, r * 0.02, -r * 0.03, r * 0.68, Art.grad(g, -r, r, r, -r, '#ffd650', '#ffb524'));
-      g.fillStyle = '#7a3414'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = r * (i % 2 ? 0.19 : 0.46); g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = r * 0.09; g.beginPath(); g.arc(0, 0, r * 0.83, -1.3, -0.25); g.stroke();
-    }),
-    trail: glow(PR * S * 1.3, '255,150,40'),
-    spark: [glow(PR * S * 0.55, RGB[0]), glow(PR * S * 0.55, RGB[1]), glow(PR * S * 0.55, '255,170,60')],
-  };
+  // the playing surface: a polished white board with the print under the lacquer and a grid of air holes
+  const px = 2048, py = Math.round(px * HW / HL), k = px / (2 * HL), hole = (g, f) => { for (let x = -HL + 0.04; x < HL; x += 0.0333) for (let y = -HW + 0.0367; y < HW; y += 0.0344) f((x + HL) * k, (y + HW) * k); };
+  const surf = S.tex(px, py, (g, w, h) => {
+    const c = (x, y) => [(x + HL) * k, (HW - y) * k], arc = (x, y, r, a = 0, b = TAU) => { g.beginPath(); g.arc(...c(x, y), r * k, a, b); }; g.fillStyle = '#f3f6fa'; g.fillRect(0, 0, w, h);
+    // speed stripes in both colours, sweeping towards the middle
+    for (let s = 0; s < 2; s++) { const d = s ? 1 : -1; for (let i = 0; i < 6; i++) { g.globalAlpha = 0.13 + i * 0.1; g.fillStyle = COL[s]; g.beginPath(); g.moveTo(...c(d * (0.3 + i * 0.125), HW)); g.bezierCurveTo(...c(d * (0.62 + i * 0.1), 0.2), ...c(d * (0.62 + i * 0.1), -0.2), ...c(d * (0.3 + i * 0.125), -HW)); g.lineTo(...c(d * HL, -HW)); g.lineTo(...c(d * HL, HW)); g.fill(); } g.globalAlpha = 1; }
+    g.lineCap = 'butt'; const line = (col, wd) => { g.strokeStyle = col; g.lineWidth = wd * k; g.stroke(); };
+    g.beginPath(); g.moveTo(...c(0, HW)); g.lineTo(...c(0, -HW)); line('#27204a', 0.012); for (const d of [-1, 1]) { g.beginPath(); g.moveTo(...c(d * 0.013, HW)); g.lineTo(...c(d * 0.013, -HW)); line(COL[d > 0 ? 1 : 0], 0.005); }
+    arc(0, 0, 0.17); g.fillStyle = '#f3f6fa'; g.fill(); line('#27204a', 0.012); arc(0, 0, 0.148); line(WARM, 0.006);
+    // a puck in flight, as the emblem
+    g.save(); g.translate(...c(0, 0)); g.rotate(-Math.PI / 2); g.fillStyle = '#27204a'; g.beginPath(); g.arc(0, 0, 0.085 * k, 0, TAU); g.fill(); g.fillStyle = WARM; g.beginPath(); g.arc(0, -0.012 * k, 0.055 * k, 0, TAU); g.fill(); g.fillStyle = '#fff3d8'; g.beginPath(); g.arc(0, -0.012 * k, 0.036 * k, 0, TAU); g.fill(); for (let i = -1; i < 2; i++) { g.fillStyle = WARM; g.fillRect(i * 0.036 * k - 0.006 * k, 0.05 * k, 0.012 * k, (0.075 - Math.abs(i) * 0.02) * k); } g.restore();
+    for (let s = 0; s < 2; s++) { const d = s ? 1 : -1, a = s ? Math.PI / 2 : -Math.PI / 2; arc(d * HL, 0, 0.27, a, a + Math.PI); g.fillStyle = '#ffffff66'; g.fill(); line('#ffffff', 0.014); arc(d * HL, 0, 0.27, a, a + Math.PI); line('#27204a', 0.004); for (const y of [-0.3, 0.3]) { arc(d * 0.5, y, 0.05); line('#ffffff', 0.009); arc(d * 0.5, y, 0.012); g.fillStyle = '#ffffff'; g.fill(); } }
+    hole(g, (x, y) => { g.fillStyle = 'rgba(30,24,60,.62)'; g.beginPath(); g.arc(x, y, 0.0021 * k, 0, TAU); g.fill(); });
+  }, (g, w, h) => { g.fillStyle = 'rgb(128,128,128)'; g.fillRect(0, 0, w, h); g.globalAlpha = 0.05; for (let i = 0; i < 90; i++) { const a = Math.random() * TAU, x = Math.random() * w, y = Math.random() * h, l = 60 + Math.random() * 260; g.strokeStyle = i % 2 ? '#fff' : '#000'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + 14, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }, { edge: 1 });
+  m.surf = S.mat({ tex: surf, rough: 0.16, rv: 0.5, clear: 0.55, mirror: 0.85 });
+  const path = G.rrect(2 * HL, 2 * HW, CR, 10), top = G.poly(path, 0); for (let i = 0; i < top.p.length / 3; i++) { top.u[i * 2] = top.p[i * 3] / (2 * HL) + 0.5; top.u[i * 2 + 1] = top.p[i * 3 + 1] / (2 * HW) + 0.5; } S.still(S.mesh(top), m.surf);
+  // the rail runs round the table and opens at the two slots, where a bridge carries it on
+  m.rail = S.mat({ col: '#15112c', rough: 0.32, clear: 1 }); m.body = S.mat({ col: '#1b1440', rough: 0.5, clear: 0.7 }); m.metal = S.mat({ col: '#d8dbe6', metal: 1, rough: 0.24 }); m.dark = S.mat({ col: '#07050f', rough: 0.9 }); m.white = S.mat({ col: '#f5f3ff', rough: 0.35, clear: 0.6 });
+  const n = path.length / 2, half = d => d > 0 ? [[HL, GW], ...path.slice(0, n), [-HL, GW]] : [[-HL, -GW], ...path.slice(n), [HL, -GW]];
+  const h = 0.042, prof = [[FRAME, -0.055], [FRAME, h - 0.02], [FRAME - 0.006, h - 0.006], [FRAME - 0.02, h], [0.012, h], [0.004, h - 0.003], [0, h - 0.01], [0, 0]], wrap = list => list.map(([a, b]) => [a, b]);
+  for (const d of [1, -1]) S.still(S.mesh(G.sweep(half(d), wrap(prof), false)), m.rail);
+  const bar = G.box(FRAME, 2 * GW + 0.004, 0.018, 0.004, 2); S.still(S.mesh(bar), m.rail, [[HL + FRAME / 2, 0, h - 0.009], [-HL - FRAME / 2, 0, h - 0.009]]);
+  // light runs along the inside of the rail, each half in its player's colour
+  m.led = [0, 1].map(s => S.mat({ col: COL[s], flat: 1, glow: 1.5, cast: 0 })); const cut = (d, s) => half(d).map(p => p.slice()).filter(p => (s ? p[0] >= 0 : p[0] <= 0)), led = [[0.001, h - 0.006], [-0.004, h - 0.009], [-0.004, h - 0.015], [0.001, h - 0.018]].map(([a, b]) => [a - 0.001, b]);
+  for (let s = 0; s < 2; s++) for (const d of [1, -1]) { const p = cut(d, s), mid = [0, d * HW]; if (d > 0) s ? p.push(mid) : p.unshift(mid); else s ? p.unshift(mid) : p.push(mid); S.still(S.mesh(G.sweep(p, led, false)), m.led[s]); }
+  // the slots: a dark drop with a lit lip
+  S.still(S.mesh(G.box(FRAME + 0.002, 2 * GW, 0.12, 0)), m.dark, [[HL + FRAME / 2, 0, -0.062], [-HL - FRAME / 2, 0, -0.062]]); for (let s = 0; s < 2; s++) { const d = s ? 1 : -1; S.still(S.mesh(G.box(0.004, 2 * GW - 0.01, 0.005, 0)), m.led[s], [[d * (HL + 0.002), 0, h - 0.021]]); for (const y of [-GW, GW]) S.still(S.mesh(G.lathe([[0.011, 0], [0.011, h + 0.002], [0.008, h + 0.006], [0, h + 0.007]], 20)), m.metal, [[d * (HL + 0.004), y, 0]]); }
+  // cabinet, corner caps, legs
+  const out = G.rrect(2 * (HL + FRAME), 2 * (HW + FRAME), CR + FRAME, 10); S.still(S.mesh(G.sweep(out, [[-0.09, -0.32], [-0.02, -0.3], [0.002, -0.06], [0.006, -0.055], [0.006, -0.045], [0, -0.04]])), m.body); S.still(S.mesh(G.sweep(out, [[0.004, -0.062], [0.012, -0.056], [0.012, -0.05], [0.004, -0.044]])), m.metal);
+  S.still(S.mesh(G.sweep(G.rrect(2 * (HL + FRAME) - 0.03, 2 * (HW + FRAME) - 0.03, CR + FRAME, 10), [[-0.055, -0.302], [-0.055, -0.29]])), S.mat({ col: '#ffffff', flat: 1, glow: 1.2, cast: 0 }));
+  const leg = G.join([[G.box(0.16, 0.16, 0.5, 0.03), X.at(0, 0, -0.25).copy()], [G.box(0.22, 0.22, 0.05, 0.02), X.at(0, 0, -0.475).copy()]]); S.still(S.mesh(leg), m.body, [[0.75, 0.36, -0.3], [-0.75, 0.36, -0.3], [0.75, -0.36, -0.3], [-0.75, -0.36, -0.3]]);
+  const screw = G.lathe([[0.0065, 0], [0.0065, 0.0015], [0.004, 0.003], [0, 0.003]], 12), L = []; for (const x of [-0.8, -0.4, 0.4, 0.8]) for (const y of [-1, 1]) L.push([x, y * (HW + FRAME * 0.55), h]); S.still(S.mesh(screw), m.metal, L);
+  room(m, N, N2);
+  // what moves: the puck and the two mallets
+  M.puck = S.mesh(G.lathe([[0, 0.0015], [PR - 0.003, 0.0015], [PR, 0.004], [PR, 0.0115], [PR - 0.003, 0.0145], [PR * 0.76, 0.0145], [PR * 0.72, 0.012], [0, 0.012]], 48)); m.puck = S.mat({ col: '#ff9a1f', rough: 0.28, clear: 1, glow: 0.12 }); M.pucki = S.mesh(G.lathe([[PR * 0.5, 0.0123], [PR * 0.5, 0.0135], [PR * 0.36, 0.0135], [PR * 0.36, 0.0123]], 32)); m.puckw = S.mat({ col: '#fff3d8', rough: 0.3, clear: 1, glow: 0.2 });
+  const R = MR; M.mallet = S.mesh(G.lathe([[R - 0.006, 0.0015], [R - 0.001, 0.003], [R, 0.008], [R, 0.017], [R - 0.002, 0.0215], [R - 0.007, 0.0235], [R * 0.8, 0.022], [R * 0.62, 0.0135], [R * 0.5, 0.0125], [R * 0.44, 0.016], [R * 0.36, 0.036], [R * 0.35, 0.044], [R * 0.4, 0.054], [R * 0.43, 0.061], [R * 0.41, 0.068], [R * 0.34, 0.0735], [R * 0.2, 0.077], [0, 0.078]], 56));
+  M.felt = S.mesh(G.lathe([[R * 0.98, 0.0005], [R * 1.004, 0.004], [R * 1.004, 0.007]], 48)); m.mal = [0, 1].map(s => S.mat({ col: COL[s], rough: 0.22, clear: 1 })); m.felt = S.mat({ col: '#f4f1ff', rough: 0.9 });
+  m.glowf = S.mat({ flat: 1, blend: 1, add: 1, cast: 0, kind: 4, glow: 0.3, pull: 0.01 }); M.q = Stage.QUAD(); S3 = { M, m };
 }
-// draws a device-pixel sprite centred on the world point x, y, optionally scaled
-function blit(spr, x, y, k = 1) {
-  proj(x, y); const w = spr.width * k;
-  if (k === 1) ctx.drawImage(spr, PX * DPR - w / 2, PY * DPR - w / 2);
-  else ctx.drawImage(spr, PX * DPR - w / 2, PY * DPR - w / 2, w, w);
+// the arcade around the table
+function room(m, N, N2) {
+  const S = Stage, G = Geo;
+  // carpet: dark, with neon squiggles, as arcades have
+  const car = S.tex(1024, 1024, (g, w) => { const r = Art.rng(21); g.fillStyle = '#150d2c'; g.fillRect(0, 0, w, w); g.lineCap = 'round'; for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * w, q = 14 + r() * 26, t = i % 4, c = ['#8a2452', '#17627e', '#8a5a26', '#4a3098', '#1b7560'][r() * 5 | 0]; for (const ox of [0, -w, w]) for (const oy of [0, -w, w]) { if (x + ox < -60 || x + ox > w + 60 || y + oy < -60 || y + oy > w + 60) continue; g.save(); g.translate(x + ox, y + oy); g.rotate(i * 2.4); g.strokeStyle = g.fillStyle = c; g.lineWidth = 6; g.beginPath(); if (t === 0) g.arc(0, 0, q, 0, 3.6); else if (t === 1) { g.moveTo(-q * 1.5, 0); for (let k = 0; k < 4; k++) g.lineTo(-q * 1.5 + (k + 0.5) * q * 0.75, k % 2 ? q * 0.5 : -q * 0.5); } else if (t === 2) { g.moveTo(0, -q); g.lineTo(q, q * 0.8); g.lineTo(-q, q * 0.8); g.closePath(); } else { g.arc(0, 0, q * 0.35, 0, TAU); g.fill(); } g.stroke(); g.restore(); } } }, (g, w) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, w); const r = Art.rng(3); for (let i = 0; i < 26000; i++) { const v = 70 + r() * 120 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * w, r() * w, 2, 2); } });
+  S.still(S.mesh(G.grid(14, 12, 14, 12)), S.mat({ tex: car, col: '#b4b4c4', rough: 0.95, bump: 0.006, tile: 9, tileY: 8, sheen: 0.4 }), [[1.5, 0, FLOOR]]);
+  // a row of cabinets along the far wall and down both sides, each with its own screen
+  const side = [[-0.36, 0], [0.36, 0], [0.36, 0.62], [0.2, 0.86], [0.12, 0.9], [-0.02, 1.32], [0.1, 1.46], [0.1, 1.72], [-0.36, 1.72]], cab = G.slab(side, 0.62, 0.012, -0.31), stand = X.at(0, 0, 0).rx(Math.PI / 2).copy(), body = S.mesh(G.move(cab, stand)), skins = ['#e2336f', '#1b7fd6', '#f08a24', '#6a3fd0', '#12a88a', '#d6b11c'];
+  m.cab = S.mat({ col: '#ffffff', rough: 0.4, clear: 0.5 }); const scr = S.tex(1024, 256, (g, w, h) => { for (let i = 0; i < 4; i++) { g.save(); g.beginPath(); g.rect(i * 256, 0, 256, h); g.clip(); g.translate(i * 256, 0); screenArt(g, i, 256, h); g.restore(); } }); m.scr = S.mat({ tex: scr, flat: 1, glow: 0.7, cast: 0 });
+  const mar = S.tex(1024, 128, (g, w, h) => { const T = ['STARLINE', 'BOP!', 'NITRO', 'MOON MAZE'], C = ['#ff3d8b', '#ffd23f', '#19d3ff', '#a06bff']; for (let i = 0; i < 4; i++) { g.fillStyle = Art.grad(g, 0, 0, 0, h, C[i], '#fff'); g.fillRect(i * 256, 0, 256, h); g.fillStyle = '#1a1030'; g.font = `italic 900 50px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(T[i], i * 256 + 128, h / 2 + 4, 230); } }); m.mar = S.mat({ tex: mar, flat: 1, glow: 0.9, cast: 0 });
+  const bodies = [], screens = [], signs = [], put = (x, y, a, i) => { bodies.push([x, y, FLOOR, 1, a, skins[i % 6]]); const at = (fx, z, rx, sx, sy) => X.at(x, y, FLOOR).rz(a).go(fx, 0, z).rz(Math.PI / 2).rx(rx).sc(sx, sy, 1).copy(); screens.push([at(0.055, 1.11, 1.26, 0.5, 0.36), null, 0, [(i % 4) / 4, 0, 0.25, 1]]); signs.push([at(0.104, 1.59, Math.PI / 2, 0.56, 0.2), null, 0, [(i * 3 % 4) / 4, 0, 0.25, 1]]); };
+  for (let i = 0; i < 9; i++) put(3.35, (i - 4) * 0.74, Math.PI, i); for (let i = 0; i < 6; i++) { put(-0.9 + i * 0.74, 2.7, -Math.PI / 2, i + 2); put(-0.9 + i * 0.74, -2.7, Math.PI / 2, i + 4); }
+  S.still(body, m.cab, bodies); const one = S.mesh(G.grid(1, 1)); S.still(one, m.scr, screens); S.still(one, m.mar, signs);
+  // the wall behind them, and two neon signs on it
+  S.still(S.mesh(G.box(0.1, 12, 4, 0)), S.mat({ col: '#1c1238', rough: 0.85 }), [[3.95, 0, FLOOR + 2]]);
+  const tube = (pts, c, x, y, z, s) => S.still(S.mesh(G.tube(pts.map(([a, b]) => [0, -a * s, b * s]), 0.016, 8)), S.mat({ col: c, flat: 1, glow: 2.2, cast: 0 }), [[x, y, z]]), circ = (r, n = 40, a = 0, b = TAU) => Array.from({ length: n + 1 }, (_, i) => [Math.cos(a + (b - a) * i / n) * r, Math.sin(a + (b - a) * i / n) * r]);
+  tube(circ(0.34), COL[1], 3.86, 1.5, 1.5, 1); tube(circ(0.24), WARM, 3.86, 1.5, 1.5, 1); for (const k of [-1, 0, 1]) tube([[0.45, k * 0.13], [1.1 - Math.abs(k) * 0.2, k * 0.13]], WARM, 3.86, 1.5, 1.5, 1);
+  tube([[-0.5, 0.1], [-0.2, 0.45], [-0.05, 0.05], [0.25, 0.4], [0.05, -0.05], [0.5, -0.1]], COL[0], 3.86, -1.6, 1.5, 1.1);
+  // the lamp that hangs over the table
+  // the scoreboard stands on two arms behind the far end (or the far side for two)
+  m.board = S.mat({ tex: S.tex(1024, 256, () => { }, null, { edge: 1, sharp: 1 }), flat: 1, glow: 0.35, cast: 0 }); m.frame = S.mat({ col: '#120d28', rough: 0.35, clear: 1 });
+}
+// four made-up attract screens for the cabinets
+function screenArt(g, i, w, h) {
+  const r = Art.rng(i * 7 + 3); g.fillStyle = ['#08061c', '#0c2a5a', '#12061c', '#04161a'][i]; g.fillRect(0, 0, w, h);
+  if (i === 0) { for (let k = 0; k < 60; k++) { g.fillStyle = '#fff'; g.globalAlpha = r(); g.fillRect(r() * w, r() * h, 2, 2); } g.globalAlpha = 1; for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { g.fillStyle = ['#ff5a92', '#ffd23f', '#6fe08a'][y]; g.fillRect(30 + x * 34, 40 + y * 30, 20, 14); g.fillRect(34 + x * 34, 54 + y * 30, 4, 6); g.fillRect(42 + x * 34, 54 + y * 30, 4, 6); } g.fillStyle = '#4ad9e8'; g.beginPath(); g.moveTo(128, 200); g.lineTo(148, 232); g.lineTo(108, 232); g.fill(); }
+  if (i === 1) { g.fillStyle = '#7ad0ff'; g.fillRect(0, 0, w, 130); g.fillStyle = '#3aa84a'; g.fillRect(0, 130, w, h); g.fillStyle = '#44464f'; g.beginPath(); g.moveTo(118, 130); g.lineTo(138, 130); g.lineTo(250, h); g.lineTo(6, h); g.fill(); g.fillStyle = '#fff'; for (let k = 0; k < 5; k++) g.fillRect(126 - k, 140 + k * k * 6, 4 + k * 2, 6 + k * 4); g.fillStyle = '#ff3d5a'; g.fillRect(92, 196, 72, 30); g.fillStyle = '#1a1030'; g.fillRect(104, 184, 48, 16); }
+  if (i === 2) { g.strokeStyle = '#a06bff'; g.lineWidth = 6; for (let k = 0; k < 6; k++) g.strokeRect(14 + k * 20, 14 + k * 20, w - 28 - k * 40, h - 28 - k * 40); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(70, 128, 16, 0.6, 5.7); g.lineTo(70, 128); g.fill(); for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(104 + k * 22, 128, 4, 0, TAU); g.fill(); } }
+  if (i === 3) { for (let k = 0; k < 40; k++) { g.fillStyle = ['#ff5a92', '#ffd23f', '#4ad9e8', '#6fe08a', '#a06bff'][r() * 5 | 0]; g.fillRect(48 + (r() * 8 | 0) * 20, h - 20 - (r() * 7 | 0) * 20, 18, 18); } g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(44, 10, 168, h - 14); }
 }
 
-// ---------- effects: a fixed pool of sparks and a ring of recent puck positions (no allocation per frame)
-const Fx = {
-  N: 48, sx: new Float32Array(48), sy: new Float32Array(48), vx: new Float32Array(48), vy: new Float32Array(48), life: new Float32Array(48), col: new Uint8Array(48), alive: 0, next: 0,
-  T: 12, tx: new Float32Array(12), ty: new Float32Array(12), tn: 0, ti: 0,
-  burst(x, y, n, c, sp) {
-    if (!SETTINGS.fx) return;
-    for (let i = 0; i < n; i++) {
-      const j = this.next; this.next = (j + 1) % this.N; const a = Math.random() * TAU, v = sp * (0.3 + Math.random() * 0.7);
-      if (this.life[j] <= 0) this.alive++;
-      this.sx[j] = x; this.sy[j] = y; this.vx[j] = Math.cos(a) * v; this.vy[j] = Math.sin(a) * v; this.life[j] = 0.25 + Math.random() * 0.2; this.col[j] = c;
+// ---------- the scoreboard: a lamp panel, painted again only when something on it changes
+const Board = { key: '', still: [] };
+function board() {
+  const S = Stage; if (!S3) return; Board.still.forEach(S.drop); const two = View.two && !(H > W), side = !two && !(H > W), G = Geo, BX = 0.62, BY = HW + 0.72, at = (z, f) => two ? X.at(0, HW + 0.2 + f, z).rx(1.15) : side ? X.at(BX, BY, z - 0.1).rz(-Math.PI / 2 + 0.42).rx(1.1) : X.at(HL + 0.26 + f, 0, z).rz(-Math.PI / 2).rx(1.15);
+  Board.w = 0.94; Board.still = [S.still(Board.box = Board.box || S.mesh(G.box(1.0, 0.27, 0.04, 0.018)), S3.m.frame, [[at(0.27, 0.03).copy()]]), S.still(Board.face = Board.face || S.mesh(G.grid(0.95, 0.2375)), S3.m.board, [[at(0.27, 0.03).go(0, 0, 0.0215).copy()]]), S.still(Board.arm = Board.arm || S.mesh(G.box(0.03, 0.03, 0.34, 0.01)), S3.m.metal, two ? [[-0.36, HW + 0.22, 0.03], [0.36, HW + 0.22, 0.03]] : side ? [[BX + 0.03, BY, -0.2, [1.4, 1.4, 3.4]]] : [[HL + 0.28, -0.36, 0.03], [HL + 0.28, 0.36, 0.03]])]; Board.key = '';
+}
+function paintBoard(G) {
+  const M = G.M, live = G.live, t = M.phase === 'goal' ? (M.pt * 6 | 0) % 2 : 0, key = [M.score[0], M.score[1], G.names[0], G.names[1], live, t, M.goals, M.phase === 'goal' ? M.serve : ''].join('|'); if (key === Board.key) return; Board.key = key;
+  S3.m.board.tex.paint((g, w, h) => {
+    g.fillStyle = '#07050f'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (!live) { g.fillStyle = WARM; g.font = `italic 900 120px ${FONT}`; g.fillText('AIR HOCKEY', w / 2, h / 2 + 8, w - 80); }
+    else {
+      for (let s = 0; s < 2; s++) { const x = s ? w * 0.76 : w * 0.24, lit = M.phase !== 'goal' || M.serve === s || !t; g.globalAlpha = lit ? 1 : 0.15; g.fillStyle = COL[s]; g.font = `900 176px ${FONT}`; g.fillText(NUM[Math.min(10, M.score[s])], s ? w * 0.63 : w * 0.37, h / 2 + 12); g.font = `800 46px ${FONT}`; g.textAlign = s ? 'left' : 'right'; g.fillText(G.names[s].toUpperCase(), s ? w * 0.73 : w * 0.27, h / 2 - 30, w * 0.24); g.textAlign = 'center'; for (let i = 0; i < M.goals; i++) { const n = M.goals, px = s ? w * 0.735 + i * w * 0.23 / n : w * 0.265 - i * w * 0.23 / n; g.globalAlpha = (i < M.score[s] ? 1 : 0.2) * (lit ? 1 : 0.4); g.beginPath(); g.arc(px + (s ? 8 : -8), h / 2 + 38, 9, 0, TAU); g.fill(); } }
+      g.globalAlpha = 1; g.fillStyle = WARM; g.fillRect(w / 2 - 4, h * 0.25, 8, h * 0.5);
     }
-  },
-  trail(x, y) { if (!SETTINGS.fx) return; this.tx[this.ti] = x; this.ty[this.ti] = y; this.ti = (this.ti + 1) % this.T; if (this.tn < this.T) this.tn++; },
-  clearTrail() { this.tn = 0; },
-  clear() { this.life.fill(0); this.alive = 0; this.tn = 0; },
-  update(dt) {
-    if (!this.alive) return;
-    let n = 0; const k = Math.exp(-6 * dt);
-    for (let i = 0; i < this.N; i++) {
-      if (this.life[i] <= 0) continue;
-      this.life[i] -= dt; this.sx[i] += this.vx[i] * dt; this.sy[i] += this.vy[i] * dt; this.vx[i] *= k; this.vy[i] *= k;
-      if (this.life[i] > 0) n++;
-    }
-    this.alive = n;
-  },
-  draw() {
-    const S = View.spr;
-    for (let i = 0; i < this.tn; i++) {
-      const j = (this.ti - this.tn + i + this.T) % this.T, f = (i + 1) / (this.tn + 1);
-      ctx.globalAlpha = f * 0.6; blit(S.trail, this.tx[j], this.ty[j], 0.4 + f * 0.6);
-    }
-    for (let i = 0; i < this.N; i++) { if (this.life[i] <= 0) continue; ctx.globalAlpha = clamp(this.life[i] * 3, 0, 1); blit(S.spark[this.col[i]], this.sx[i], this.sy[i]); }
-    ctx.globalAlpha = 1;
+    // the lamps of the panel
+    g.fillStyle = 'rgba(7,5,15,.55)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 2, h); for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 2);
+  });
+}
+
+// ---------- the rival across the table: somebody else on every level, with a hand on the mallet
+const Rival = {
+  WHO: [{ look: { skin: '#f2c49b', hair: '#8a4a20', style: 'cap' }, kit: { shirt: '#ffd23f', shorts: '#2f5fa8', long: 1, trim: '#ff7a3a', cap: '#ff7a3a', shoe: '#fff' } }, { look: { skin: '#8d5a3a', hair: '#15121a', style: 'curls' }, kit: { shirt: '#3fae8a', shorts: '#2a2140', long: 1, pat: 'hoops', second: '#f7f3ea', shoe: '#fff' } }, { look: { skin: '#ffd9b8', hair: '#c8402a', style: 'pony', band: '#1b1440' }, kit: { shirt: '#7a3fd0', shorts: '#15112c', long: 1, trim: '#19d3ff', shoe: '#fff' } }, { look: { skin: '#5f3b28', hair: '#111018', style: 'crop', glasses: 1, beard: 1 }, kit: { shirt: '#14101f', shorts: '#14101f', long: 1, trim: '#ffc22e', sleeve: 1, num: 1, numCol: '#ffc22e', shoe: '#ffc22e' } }], f: null, lv: -1, pose: null, mood: 0,
+  draw(G, a, dt) {
+    const M = G.M; if (M.cpu < 0 || H > W && !View.title) return; if (this.lv !== M.cpu) { this.lv = M.cpu; const w = this.WHO[M.cpu]; this.f = Art.person(w.look, w.kit, 1); this.pose = Float32Array.from(Art.POSE.stand); }
+    const f = this.f, m = M.m[1], hx = lerp(m.ox, m.x, a), hy = -lerp(m.oy, m.y, a), P = this.pose, won = M.phase === 'goal' || M.phase === 'over', up = won && M.serve === 0, k = f.J; f.h = Math.PI; f.z = FLOOR; f.x = HL + 0.36 + (hx - 0.84) * 0.12; f.y += ((hy * 0.45 - 0.14) - f.y) * Math.min(1, dt * 5); f.run = 0;
+    P[0] = up ? -0.05 : 0.5 + (0.85 - hx) * 0.55; P[2] = -0.1; P[3] = 0.35; P[5] = -0.25; P[6] = 0.1; P[8] = -0.35; P[9] = up ? 2.7 : 0.05; P[10] = up ? 0.3 : 0.5; P[11] = up ? 2.9 : 0.75; P[12] = up ? 0 : 0.35; f.pose = P; f.ex = M.p.on ? M.p.x : -1; f.ey = M.p.on ? -M.p.y : 0; f.nod = up ? 0 : -0.35; f.mood = won ? (up ? 1 : 3) : M.ai && M.ai.mode === 'strike' ? 2 : 0; Art.solve(f, dt, 9); Cast.ready();
+    // the right arm reaches for the mallet whatever the pose says: the elbow goes where both halves of the arm fit
+    const sx = k[27], sy = k[28], sz = k[29], tx = hx + 0.012, ty = hy, tz = 0.085; let dx = tx - sx, dy = ty - sy, dz = tz - sz; const d = Math.hypot(dx, dy, dz), L = Math.max(0.3, d * 0.515), h = Math.sqrt(Math.max(0, L * L - d * d / 4)); dx /= d; dy /= d; dz /= d; let ex = 0.25, ey = 0.75, ez = -0.4; const q = ex * dx + ey * dy + ez * dz; ex -= dx * q; ey -= dy * q; ez -= dz * q; const n = Math.hypot(ex, ey, ez); k[30] = (sx + tx) / 2 + ex / n * h; k[31] = (sy + ty) / 2 + ey / n * h; k[32] = (sz + tz) / 2 + ez / n * h; k[33] = tx; k[34] = ty; k[35] = tz; Cast.draw(f);
   },
 };
 
-// ---------- one frame of the table. G: Game from ui.js, a: interpolation between the last two steps
+// ---------- effects: a fixed pool of sparks and a ring of recent puck positions (no allocation per frame)
+const Fx = {
+  N: 64, x: new Float32Array(64), y: new Float32Array(64), z: new Float32Array(64), vx: new Float32Array(64), vy: new Float32Array(64), vz: new Float32Array(64), life: new Float32Array(64), col: new Uint8Array(64), alive: 0, next: 0,
+  T: 16, tr: new Float32Array(48), tn: 0, rings: [0, 1, 2, 3].map(() => ({ x: 0, y: 0, t: 9, c: 0, r: 0 })), ri: 0,
+  burst(x, y, n, c, sp) {
+    if (!SETTINGS.fx) return; const q = this.rings[this.ri = (this.ri + 1) % 4]; q.x = x; q.y = y; q.t = 0; q.c = c; q.r = 0.03 + sp * 0.05;
+    for (let i = 0; i < n; i++) { const j = this.next; this.next = (j + 1) % this.N; const a = Math.random() * TAU, v = sp * (0.3 + Math.random() * 0.7); if (this.life[j] <= 0) this.alive++; this.x[j] = x; this.y[j] = y; this.z[j] = 0.02; this.vx[j] = Math.cos(a) * v; this.vy[j] = Math.sin(a) * v; this.vz[j] = 0.2 + Math.random() * sp * 0.7; this.life[j] = 0.3 + Math.random() * 0.35; this.col[j] = c; }
+  },
+  trail(x, y) { if (!SETTINGS.fx) return; const t = this.tr; if (this.tn === this.T) { t.copyWithin(0, 3); this.tn--; } const i = this.tn++ * 3; t[i] = x; t[i + 1] = -y; t[i + 2] = 0.006; },
+  clearTrail() { this.tn = 0; }, clear() { this.life.fill(0); this.alive = 0; this.tn = 0; },
+  update(dt) { for (const q of this.rings) q.t += dt; if (!this.alive) return; let n = 0; const k = Math.exp(-2.5 * dt); for (let i = 0; i < this.N; i++) { if (this.life[i] <= 0) continue; this.life[i] -= dt; this.vz[i] -= 4 * dt; this.x[i] += this.vx[i] * dt; this.y[i] += this.vy[i] * dt; this.z[i] += this.vz[i] * dt; if (this.z[i] < 0.004) { this.z[i] = 0.004; this.vz[i] *= -0.4; } this.vx[i] *= k; this.vy[i] *= k; if (this.life[i] > 0) n++; } this.alive = n; },
+  draw(v) {
+    if (this.tn > 1) Stage.ribbon(this.tr, this.tn, PR * 0.9, '#ff9a3a', clamp(v / 2.6, 0, 0.8));
+    for (let i = 0; i < this.N; i++) if (this.life[i] > 0) Stage.spark(this.x[i], -this.y[i], this.z[i], 0.009, this.col[i] < 2 ? COL[this.col[i]] : '#ffd08a', clamp(this.life[i] * 4, 0, 1) * 2);
+    for (const q of this.rings) if (q.t < 0.35) Stage.ring(q.x, -q.y, 0.004, 0.03 + q.r * 5 * q.t, 0.008 * (1 - q.t / 0.35), q.c < 2 ? COL[q.c] : '#fff', 0.8 * (1 - q.t / 0.35));
+  },
+};
+
+// ---------- one frame. G: Game from ui.js, a: how far between the last two steps
+const DT0 = { was: 0 };
 function drawScene(G, a) {
-  const M = G.M, S = View.spr;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(layer, 0, 0);
-  // the score is printed on the table, one number in each half
-  setScreen(ctx); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (let s = 0; s < 2; s++) {
-    proj((s ? 1 : -1) * HL * 0.55, 0);
-    ctx.font = View.fScore; ctx.fillStyle = SCORE_COL[s]; ctx.fillText(NUM[Math.min(10, M.score[s])], PX, PY);
-  }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  Fx.draw();
-  for (let s = 0; s < 2; s++) { const m = M.m[s]; blit(S.m[s], lerp(m.ox, m.x, a), lerp(m.oy, m.y, a)); }
-  const p = M.p;
-  if (p.on) blit(S.puck, lerp(p.ox, p.x, a), lerp(p.oy, p.y, a));
-  if (G.flash > 0) { ctx.globalAlpha = G.flash * 0.34; ctx.fillStyle = COL[G.flashCol]; ctx.fillRect(0, 0, cv.width, cv.height); ctx.globalAlpha = 1; }
+  const now = performance.now(), dt = Math.min(0.05, (now - DT0.was) / 1000); DT0.was = now; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); if (!S3 || !Stage.ready) return;
+  const M = G.M, { M: g, m } = S3, two = G.live ? M.cpu < 0 : false, p = M.p, S = Stage; View.t += dt; const title = UI.screen === 'title'; if (View.two !== two || View.title !== title) { View.title = title; camera(two); } paintBoard(G);
+  // the head follows the puck a little, and a goal shakes the table
+  const lx = p.on ? p.y : 0; View.lean += (lx - View.lean) * Math.min(1, dt * 3); View.kick = Math.max(0, View.kick - dt * 2.5); const k = View.kick * View.kick * 0.012, e = View.eye, F = S.D; if (G.live) { const s = S.shift, c = View.fixed || (View.fixed = 0); const l = View.rot ? [0, -View.lean * 0.05] : [0, 0], ex = e[0] + Math.sin(View.t * 71) * k, ey = e[1] + l[1] + Math.cos(View.t * 63) * k; S.look(ex, ey, e[2], ex + F[0], ey + F[1], e[2] + F[2], S.fov, s[0], s[1]); }
+  // the title looks along the table from a corner, low, drifting
+  if (title) { const w = Math.sin(View.t * 0.11), tall = H > W; S.look(-1.75 + w * 0.12, -1.55 - w * 0.25, 0.98, 0.35, 0.02, 0.05, tall ? 62 : 40, tall ? 0.1 : 0.42, tall ? 0.35 : 0.06); }
+  for (let s = 0; s < 2; s++) { const q = M.m[s], x = lerp(q.ox, q.x, a), y = -lerp(q.oy, q.y, a); S.put(g.mallet, m.mal[s], x, y, 0); S.put(g.felt, m.felt, x, y, 0); }
+  if (p.on) { const x = lerp(p.ox, p.x, a), y = -lerp(p.oy, p.y, a); S.put(g.puck, m.puck, x, y, 0.001); S.put(g.pucki, m.puckw, x, y, 0.001); }
+  Rival.draw(G, a, dt); Fx.draw(Math.hypot(p.vx, p.vy)); if (G.flash > 0) { const d = G.flashCol ? -1 : 1; S.spark(d * HL, 0, 0.03, 0.5 * G.flash + 0.1, COL[G.flashCol], G.flash * 1.5); }
+  S.blur = UI.screen && UI.screen !== 'title' ? 0.85 : 0; S.draw(dt);
 }
 
-// ---------- HUD helpers, in CSS pixels
-function banner(text, sub, t, col) { setScreen(ctx); Art.banner(ctx, W, H, text, sub, t, col, 1, 0.45); }
-// the scoreboard over the table: each player's colour and name either side of the two scores
-function scoreboard(G) {
-  setScreen(ctx); const w = Math.min(460, W - 128), h = 36, x = W / 2 - w / 2, y = 10, b = 40, m = W / 2, fs = W < 600 ? 12 : 15;
-  Art.plate(ctx, x, y, w, h, null, 7); ctx.fillStyle = COL[0]; ctx.fillRect(x, y + 4, 5, h - 8); ctx.fillStyle = COL[1]; ctx.fillRect(x + w - 5, y + 4, 5, h - 8);
-  ctx.fillStyle = '#ffd23f'; ctx.fillRect(m - b, y, b * 2, h); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(m - b, y, b * 2, h * 0.45); ctx.fillStyle = 'rgba(60,20,40,.35)'; ctx.fillRect(m - 1, y + 7, 2, h - 14);
-  ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillStyle = '#1a1030'; ctx.font = `900 24px ${FONT}`; ctx.fillText(NUM[Math.min(10, G.M.score[0])], m - b / 2, y + h / 2 + 1); ctx.fillText(NUM[Math.min(10, G.M.score[1])], m + b / 2, y + h / 2 + 1);
-  ctx.fillStyle = '#f4f1ff'; ctx.font = `800 ${fs}px ${FONT}`; const c = (w / 2 - b) / 2 + 2; ctx.fillText(G.names[0], x + c, y + h / 2 + 1, c * 2 - 14); ctx.fillText(G.names[1], x + w - c, y + h / 2 + 1, c * 2 - 14);
+// ---------- words over the picture, in CSS pixels
+function banner(text, sub, t, col) {
+  setScreen(ctx); const f = Math.min(1, t * 7), s = 1 + (1 - f) * (1 - f) * 0.7, y = H * 0.44, z = Math.min(W * 0.17, H * 0.2, 150); ctx.save(); ctx.globalAlpha = f; ctx.translate(W / 2, y); ctx.scale(s, s); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `italic 900 ${z}px ${FONT}`; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(11,6,24,.85)'; ctx.lineWidth = z * 0.16; ctx.strokeText(text, 0, 0, W * 0.94); ctx.fillStyle = col; ctx.fillText(text, 0, 0, W * 0.94);
+  if (sub) { ctx.font = `800 ${Math.max(15, z * 0.2)}px ${FONT}`; ctx.lineWidth = z * 0.07; ctx.strokeText(sub, 0, z * 0.68, W * 0.9); ctx.fillStyle = '#fff'; ctx.fillText(sub, 0, z * 0.68, W * 0.9); } ctx.restore();
 }
 function pill(text, x, y, bg, fg) {
   setScreen(ctx); ctx.font = `700 ${W < 600 ? 13 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const w = ctx.measureText(text).width + 28;
-  ctx.fillStyle = bg; rrect(ctx, x - w / 2, y - 16, x + w / 2, y + 16, 16); ctx.fill();
-  ctx.fillStyle = fg; ctx.fillText(text, x, y);
+  const w = Math.min(W - 16, ctx.measureText(text).width + 28); ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 16, w, 32, 16); ctx.fill(); ctx.fillStyle = fg; ctx.fillText(text, x, y + 1, w - 20);
 }

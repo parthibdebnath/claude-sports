@@ -1,6 +1,7 @@
 // ui.js: the match flow, pointer and key control of the mallets, menus, the main loop and boot
 
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
+const record = () => { const r = load('record', {}); return { w: [0, 1, 2, 3].map(i => (r.w && r.w[i]) | 0), l: [0, 1, 2, 3].map(i => (r.l && r.l[i]) | 0) }; };   // wins and losses per level
 const MODES = ['1 player vs CPU', '2 players'];
 const STUCK_TXT = ['', 'Shoot within 1', 'Shoot within 2', 'Shoot within 3'];
 
@@ -28,6 +29,7 @@ const Game = {
     if (solo) return `Mouse, ${k1} or ${k2} to move · ${L('act')} to dash`;
     return `Player 1: ${k1}, ${L('act')} to dash · Player 2: ${k2}, ${L('p2act')} to dash`;
   },
+  show(dt) { if (this.M.cpu !== 2 || this.M.phase === 'over') { this.M = new Match({ cpu: 2, cpu0: 2, goals: 7 }); this.M.phase = 'play'; } const M = this.M; this.stepper.run(dt, () => { M.step(); return false; }); for (const e of M.ev) if (e.k === 'hit' || e.k === 'wall') Fx.burst(e.x, e.y, e.v > 2 ? 5 : 2, e.k === 'hit' ? e.side : 2, 0.5); M.ev.length = 0; if (M.p.on) Fx.trail(M.p.x, M.p.y); else Fx.clearTrail(); },
   update(dt) {
     const M = this.M, two = M.cpu < 0, I = Input.s;
     // keys are read once per frame, then every step steers towards them
@@ -56,7 +58,7 @@ const Game = {
     for (let s = 0; s < 2; s++) {
       if (s === 1 && M.ai) continue;
       const c = this.ctl[s], m = M.m[s];
-      if (c.kb) {
+      m.tau = 0; if (c.kb) {
         let dx = c.dx, dy = c.dy;
         if (m.dash > 0) {
           m.cap = M_DASH;
@@ -68,7 +70,7 @@ const Game = {
           const v = p.vx * m.sx, gap = m.x * m.sx - p.x * m.sx, y = v > 0.3 && gap > 0 ? clamp(fold(p.y + p.vy * gap / v), -0.2, 0.2) : p.y; if (gap > 0) vy = clamp((y - m.y) * 9, -PULL, PULL);
         }
         const vx = dx * m.cap; m.cap = Math.hypot(vx, vy) || 1; m.aim(m.x + vx * STEP, m.y + vy * STEP);
-      } else if (c.ptr) { m.cap = M_PTR; m.aim(c.px, c.py); }
+      } else if (c.ptr) { m.cap = M_PTR; m.tau = PTR_TAU; m.aim(c.px, c.py); }
     }
   },
   event(e) {
@@ -78,7 +80,7 @@ const Game = {
     else if (e.k === 'wall') { Sfx.tick(e.v); if (e.v > 1.8) Fx.burst(e.x, e.y, 3, 2, 0.4); }
     else if (e.k === 'goal') {
       const who = this.names[e.side];
-      Sfx.horn(); this.flash = 1; this.flashCol = e.side; Fx.clearTrail(); Fx.burst(e.x, e.y, 20, e.side, 1.6);
+      Sfx.horn(); View.kick = 1; proj(e.x, e.y); Stage.hit(PX, PY); this.flash = 1; this.flashCol = e.side; Fx.clearTrail(); Fx.burst(e.x, e.y, 20, e.side, 1.6);
       this.msg = { text: 'Goal!', sub: `${who === 'You' ? 'You score' : who + ' scores'} · ${M.score[0]} : ${M.score[1]}`, col: COL[e.side], t: 0, dur: GOAL_T };
     } else if (e.k === 'hand') {
       const who = this.names[e.side];
@@ -90,7 +92,7 @@ const Game = {
     if (this.done) return;
     const M = this.M; this.done = true;
     if (M.cpu >= 0) {
-      const rec = load('record', { w: [0, 0, 0], l: [0, 0, 0] }); (side === 0 ? rec.w : rec.l)[M.cpu]++; save('record', rec);
+      const rec = record(); (side === 0 ? rec.w : rec.l)[M.cpu]++; save('record', rec);
       if (side === 0) Sfx.win(); else Sfx.lose();
     } else Sfx.win();
     setTimeout(() => { if (this.done && this.live && this.M === M && !UI.screen) { UI.show('result'); if (M.cpu >= 0 && M.win === 0) Pass.award('airhockey', M.cpu + 1, `Beat the ${CPU_LEVELS[M.cpu].name} CPU`); } }, 900);
@@ -152,7 +154,7 @@ const UI = {
     Sfx.blip(0.9);
     const s = this.setup;
     if (k === 'mode') { s.mode = 1 - s.mode; save('setup', s); }
-    else if (k === 'level') { s.level = (s.level + d + 3) % 3; save('setup', s); }
+    else if (k === 'level') { s.level = (s.level + d + 4) % 4; save('setup', s); }
     else if (k === 'goals') { SETTINGS.goals = (SETTINGS.goals + d + 3) % 3; saveSettings(); }
     else if (k === 'sound') { SETTINGS.sound = SETTINGS.sound ? 0 : 1; Sfx.setOn(SETTINGS.sound); saveSettings(); }
     else if (k === 'fx') { SETTINGS.fx = SETTINGS.fx ? 0 : 1; if (!SETTINGS.fx) Fx.clear(); saveSettings(); }
@@ -179,7 +181,7 @@ const UI = {
   render_main() {
     const it = [['setup', 'New match', 'Against the CPU or a friend'], ['help', 'How to play', 'Controls and rules'], ['settings', 'Settings', 'Sound and effects']];
     if (FROM_RESORT) it.push(['resort', 'Back to the resort', 'Pick another game']);
-    const r = load('record', { w: [0, 0, 0], l: [0, 0, 0] });
+    const r = record();
     return `<div class="side"><h1 class="logo small"><span>Air</span><span>Hockey</span></h1>
       <nav class="list">${it.map(([a, t, s]) => `<button data-i data-act="${a}"><b>${t}</b><small>${s}</small></button>`).join('')}</nav>
       <p class="foot">Wins and losses against the CPU on this device: ${CPU_LEVELS.map((L, i) => `${L.name} ${r.w[i]}–${r.l[i]}`).join(', ')}</p></div>`;
@@ -243,7 +245,8 @@ const UI = {
 
 // ---------- main loop
 // frames run at the idle rate (see Loop in shared/core.js) when no match is live and no spark is fading
-Coach.wire(UI, { id: () => GAME_ID, two: () => UI.setup.mode !== 0, medals: ['beat the Easy CPU', 'beat the Medium CPU', 'beat the Hard CPU'] });
+Coach.wire(UI, { id: () => GAME_ID, two: () => UI.setup.mode !== 0, medals: ['beat the Easy CPU', 'beat the Medium CPU', 'beat the Hard CPU', 'beat the Expert CPU'] });
+const demo = () => UI.screen === 'title' && Loop.attract();
 const busy = () => View.dirty || Game.animating() || Input.active || Fx.alive > 0;
 function frame(dt) {
   Input.poll(dt);
@@ -251,18 +254,16 @@ function frame(dt) {
   else if (Input.pr('pause')) UI.pause();
   else if (Game.live && !UI.paused) Game.update(dt);
   Fx.update(dt);
-  const run = Game.animating();
+  // behind the title two of the arcade's regulars play each other
+  const run = Game.animating() || demo(); if (run && !Game.live) Game.show(dt);
   if (View.dirty || run || Fx.alive > 0) {
     View.dirty = false;
     drawScene(Game, run ? Game.stepper.alpha : 1);
-    // behind a menu the table is a still picture with a light blur. Browsers without a canvas filter keep it sharp
-    if (UI.screen) { if (UI.screen === 'title') return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); }
-    else if (Game.live) hud();
+    if (!UI.screen && Game.live) hud();
   }
 }
 function hud() {
   const G = Game, M = G.M;
-  scoreboard(G);
   if (M.phase === 'count') {
     const n = Math.ceil(COUNT_T - M.pt);
     if (n > 0) banner(NUM[n], '', M.pt - (COUNT_T - n), '#ffffff');
@@ -282,7 +283,7 @@ function boot() {
   if (isTouch) Input.last = 'touch';
   document.getElementById('pause').addEventListener('click', () => { Sfx.unlock(); UI.pause(); });
   window.__puck = {
-    Game, UI, Input, SETTINGS, View, Fx, Ptr, Match, Mallet, Cpu, CPU_LEVELS, GOAL_OPTS, inHalf, fold,
+    Game, UI, Input, SETTINGS, View, Fx, Ptr, Match, Mallet, Cpu, Ghost, CPU_LEVELS, GOAL_OPTS, inHalf, fold,
     STEP, SUB, HL, HW, PR, MR, GW, CR, VMAX, M_TAP, RAMP, FRICTION, MREST, WREST, M_PTR, M_KEY, M_DASH, DASH_T, STUCK_V, STUCK_T, COUNT_T, GOAL_T,
   };
   // a hidden page runs nothing, its audio is suspended and a live match pauses

@@ -47,22 +47,22 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await shot('04_countdown');
   await until(pg, () => window.__puck.Game.M.phase === 'play', null, 5000, 'the countdown to end');
 
-  // keyboard: D moves the mallet right (towards the centre line in landscape), and it stops at the line
+  // keyboard: W moves the mallet away from you, towards the centre line, and it stops at the line
   const x0 = await G(() => window.__puck.Game.M.m[0].x);
-  await pg.keyboard.down('KeyD'); await wait(400);
+  await pg.keyboard.down('KeyW'); await wait(400);
   const x1 = await G(() => window.__puck.Game.M.m[0].x);
-  ok(x1 > x0 + 0.3, `holding D moves your mallet towards the centre (${x0.toFixed(2)} to ${x1.toFixed(2)})`);
+  ok(x1 > x0 + 0.3, `holding W moves your mallet towards the centre (${x0.toFixed(2)} to ${x1.toFixed(2)})`);
   await wait(600);
   ok(await G(() => window.__puck.Game.M.m[0].x <= -window.__puck.MR + 1e-9), 'your mallet stops at the centre line');
-  await pg.keyboard.up('KeyD');
+  await pg.keyboard.up('KeyW');
   await pg.keyboard.press('Space'); await wait(30);
   ok(await G(() => window.__puck.Game.M.m[0].dash > 0 || window.__puck.Game.M.m[0].cap === window.__puck.M_DASH), 'Space dashes');
   await shot('05_keys');
 
   // mouse: move over your half and the mallet follows
-  await pg.mouse.move(300, 200); await wait(40); await pg.mouse.move(320, 260, { steps: 3 }); await wait(400);
+  await pg.mouse.move(620, 560); await wait(40); await pg.mouse.move(700, 520, { steps: 3 }); await wait(400);
   const mp = await G(() => { const { Game, View } = window.__puck, m = Game.M.m[0]; proj(m.x, m.y); return { x: PX, y: PY, ptr: Game.ctl[0].ptr }; });
-  ok(mp.ptr && Math.hypot(mp.x - 320, mp.y - 260) < 12, `the mallet follows the mouse (at ${mp.x.toFixed(0)}, ${mp.y.toFixed(0)})`);
+  ok(mp.ptr && Math.hypot(mp.x - 700, mp.y - 520) < 12, `the mallet follows the mouse (at ${mp.x.toFixed(0)}, ${mp.y.toFixed(0)})`);
   await shot('06_mouse');
 
   // pause freezes the match, resume carries on
@@ -135,14 +135,14 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(await ph.evaluate(() => !document.getElementById('pause').hidden), 'the pause button shows on the phone');
   await ph.evaluate(() => { const P = window.__puck; P.UI.act_quit(); P.UI.setup.mode = 1; P.UI.act_go(); });
   await ph.waitForFunction(() => window.__puck.Game.M.phase === 'play', null, { timeout: 5000 });
-  await touch(ph, 1, 120, 700, 'pointerdown'); await touch(ph, 2, 270, 150, 'pointerdown');
-  await touch(ph, 1, 140, 680, 'pointermove'); await touch(ph, 2, 250, 170, 'pointermove'); await wait(300);
+  await touch(ph, 1, 120, 700, 'pointerdown'); await touch(ph, 2, 230, 330, 'pointerdown');
+  await touch(ph, 1, 140, 680, 'pointermove'); await touch(ph, 2, 215, 350, 'pointermove'); await wait(300);
   const two = await ph.evaluate(() => window.__puck.Game.M.m.map(m => { proj(m.x, m.y); return [Math.round(PX), Math.round(PY)]; }));
-  ok(Math.hypot(two[0][0] - 140, two[0][1] - 680) < 10 && Math.hypot(two[1][0] - 250, two[1][1] - 170) < 10, 'two fingers drive the two mallets, one in each half: ' + JSON.stringify(two));
+  ok(Math.hypot(two[0][0] - 140, two[0][1] - 680) < 10 && Math.hypot(two[1][0] - 215, two[1][1] - 350) < 10, 'two fingers drive the two mallets, one in each half: ' + JSON.stringify(two));
   await ph.screenshot({ path: `${out}/flow_12_phone_two.png` });
   // landscape phone
   await ph.setViewportSize({ width: 844, height: 390 }); await wait(300);
-  ok(await ph.evaluate(() => !window.__puck.View.rot), 'landscape keeps the table flat');
+  ok(await ph.evaluate(() => !window.__puck.View.rot), 'two people sit left and right on a wide screen');
   await ph.screenshot({ path: `${out}/flow_13_phone_landscape.png` });
 
   // the copy inside the resort shows the way back

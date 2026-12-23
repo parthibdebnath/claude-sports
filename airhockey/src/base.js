@@ -4,7 +4,7 @@ const ST = store('airhockey.');
 const { load, save } = ST;
 
 // goals: index into GOAL_OPTS (sim.js). fx: puck trail and sparks on or off
-const SETTINGS = ST.settings({ sound: 1, goals: 1, fx: 1 });
+const SETTINGS = ST.settings({ sound: 1, goals: 0, fx: 1 });
 const saveSettings = () => save('settings', SETTINGS);
 
 // Player 1 has its own key set and the gamepad (the core maps a pad to up, down, left, right, act, back, pause)

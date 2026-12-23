@@ -40,7 +40,7 @@ const CLOCK = () => {   // a clock that only moves when the test says so
   window.setTimeout = (f, d = 0, ...a) => { due.set(id, { at: t + d, f: () => f(...a) }); return id++; }; window.setInterval = (f, d) => { const me = id++; const go = () => { f(); if (due.has(me)) due.set(me, { at: t + d, f: go }); }; due.set(me, { at: t + d, f: go }); return me; }; window.clearTimeout = window.clearInterval = i => { due.delete(i); };
   let s = 7; Math.random = () => { s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; }; window.__seed = v => { s = v; };
   window.__tick = d => { t += d; for (const [k, v] of [...due]) if (v.at <= t && due.get(k) === v) { v.once = 1; v.f(); if (due.get(k) === v) due.delete(k); } const q = raf; raf = []; for (const [, f] of q) f(t); };
-  window.__blind = () => { const P = CanvasRenderingContext2D.prototype; for (const k of ['fill', 'stroke', 'fillRect', 'drawImage', 'fillText', 'strokeText', 'strokeRect', 'clearRect', 'clip']) P[k] = () => { }; };
+  window.__blind = () => { const P = CanvasRenderingContext2D.prototype; for (const k of ['fill', 'stroke', 'fillRect', 'drawImage', 'fillText', 'strokeText', 'strokeRect', 'clearRect', 'clip']) P[k] = () => { }; try { (0, eval)('Stage').blind = true; } catch (e) { } };
 };
 const PLAY = ({ g, src, kind, level, n, LAG }) => {
   const H = window[g.hook], F = 1 / 60, get = new Function('H', 'return ' + g.m), over = new Function('H', 'm', 'return ' + g.over), won = (H, m) => new Function('H', 'm', 'P', 'return ' + g.won)(H, m, pts(m)), threat = g.threat && new Function('H', 'm', 'return ' + g.threat);

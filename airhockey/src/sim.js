@@ -3,24 +3,25 @@
 
 const STEP = 1 / 240, SUB = 4, DT = STEP / SUB;   // four substeps keep a fast puck from passing through a fast mallet
 const HL = 1.0, HW = 0.52;                        // half length and half width of the playing surface
-const PR = 0.035, MR = 0.05, GW = 0.145, CR = 0.1; // puck and mallet radius, goal mouth half width, corner radius
+const PR = 0.035, MR = 0.05, GW = 0.165, CR = 0.1; // puck and mallet radius, goal mouth half width, corner radius
 const VMAX = 4, FRICTION = 0.18, MREST = 0.8, WREST = 0.88, FR_K = Math.exp(-FRICTION * STEP);
-const M_PTR = 11, M_KEY = 3.2, M_TAP = 1.1, RAMP = 0.24, PULL = 1.6, M_DASH = 5, DASH_T = 0.18; // mallet speed caps in m/s: pointer, keys (from M_TAP up to M_KEY in RAMP seconds, so a tap is a small step), a dash
+const M_PTR = 11, PTR_TAU = 0.012, M_KEY = 3.2, M_TAP = 1.1, RAMP = 0.24, PULL = 1.6, M_DASH = 5, DASH_T = 0.18; // mallet speed caps in m/s: pointer, keys (from M_TAP up to M_KEY in RAMP seconds, so a tap is a small step), a dash
 const STUCK_V = 0.7, STUCK_T = 5;   // a puck slower than STUCK_V in one half for STUCK_T seconds goes to the other side
 const COUNT_T = 3, GOAL_T = 1.6;
 const GOAL_OPTS = [5, 7, 10];
 const HOME_X = HL - 0.16;
-// think: seconds between decisions (its reaction time), speed: mallet cap, err: aim and position error in metres,
 // puck: the fastest the puck goes at this level, in m/s. The table is 2 m long and a person needs about half a second to see, choose and move, so this is what
 // makes a level playable (shared/tests/play.js measures it). VMAX is the same for two people
-// aggr: the chance it attacks a fast puck rather than guards, and the chance of a bank shot
-// brave: above this share of the level's top speed a puck in its half is blocked, not attacked
+// see: seconds until it notices that the puck has been touched. tempo: the shortest time from seeing to striking. speed, push: the hand's top speed and acceleration
+// quick: how eagerly it goes to its place. out: how far in front of its goal it stands. err: metres off when it guards. wild: radians off when it strikes
+// power: the speed it gives the puck, of the fastest there is. brave: up to which share of that it strikes a coming puck instead of stopping it. wit: aims past the other mallet, off the rails
 // four keys cannot follow a puck as a mouse or a finger does, so against somebody on keys the CPU's hands are this much slower
-const KEY_EASE = [1, 0.75, 1];
+const KEY_EASE = [1, 0.8, 0.9, 1];
 const CPU_LEVELS = [
-  { name: 'Easy', puck: 1.9, think: 0.27, speed: 1.65, err: 0.13, aggr: 0.38, brave: 0.95 },
-  { name: 'Medium', puck: 2.5, think: 0.15, speed: 3, err: 0.065, aggr: 0.65, brave: 0.85 },
-  { name: 'Hard', puck: 3.1, think: 0.12, speed: 3.7, err: 0.05, aggr: 0.88, brave: 0.75 },
+  { name: 'Easy', puck: 1.9, see: .38, tempo: .5, speed: 1.6, push: 14, quick: 6, out: 0.2, err: .17, wild: .27, power: .72, brave: .5, wit: 0 },
+  { name: 'Medium', puck: 2.5, see: .32, tempo: .48, speed: 2, push: 24, quick: 8.5, out: 0.24, err: .195, wild: .36, power: 0.72, brave: 0.6, wit: 0.35 },
+  { name: 'Hard', puck: 3.1, see: .27, tempo: .38, speed: 2.6, push: 38, quick: 11, out: 0.27, err: .17, wild: .3, power: 0.86, brave: 0.8, wit: 0.7 },
+  { name: 'Expert', puck: 3.5, see: .22, tempo: .3, speed: 3.2, push: 60, quick: 14, out: 0.29, err: .155, wild: .26, power: 0.94, brave: 1, wit: 1 },
 ];
 
 // the y a puck reaches after bouncing between the side rails (no corners)
@@ -41,13 +42,16 @@ function inHalf(sx, x, y) {
 }
 
 class Mallet {
-  constructor(side) { this.side = side; this.sx = side ? 1 : -1; this.cap = M_PTR; this.dash = 0; this.home(); }
+  constructor(side) { this.side = side; this.sx = side ? 1 : -1; this.cap = M_PTR; this.dash = 0; this.tau = 0; this.glide = false; this.home(); }
   home() { this.x = this.ox = this.tx = this.sx * HOME_X; this.y = this.oy = this.ty = 0; this.vx = this.vy = 0; this.dash = 0; }
   // the point this mallet heads for, kept inside its half
   aim(x, y) { inHalf(this.sx, x, y); this.tx = CX; this.ty = CY; }
+  // glide: the target is where it is at the end of this step (the CPU). tau: it follows a hand that is this many seconds ahead, so it hits as hard as the hand
+  // really moves, not as fast as the pointer's events jump
   move(dt) {
-    let dx = this.tx - this.x, dy = this.ty - this.y; const d = Math.hypot(dx, dy), m = this.cap * dt;
-    if (d > m) { dx *= m / d; dy *= m / d; }
+    let dx = this.tx - this.x, dy = this.ty - this.y;
+    if (this.glide) { const k = dt / STEP; dx = clamp((this.tx - this.ox) * k, -0.02, 0.02); dy = clamp((this.ty - this.oy) * k, -0.02, 0.02); }
+    else { if (this.tau) { const k = Math.min(1, dt / this.tau); dx *= k; dy *= k; } const d = Math.hypot(dx, dy), m = this.cap * dt; if (d > m) { dx *= m / d; dy *= m / d; } }
     this.x += dx; this.y += dy; this.vx = dx / dt; this.vy = dy / dt;
   }
 }
@@ -165,90 +169,114 @@ class Match {
   }
 }
 
-// ---------- the CPU, for either side. It decides every L.think seconds and steers towards that decision every step
-// sx is +1 for side 1 (defends x = +HL) and -1 for side 0. Every x below is measured towards its own goal by multiplying with sx
+// ---------- the CPU, for either side: a hand with weight, eyes that are late, and one plan at a time
+// It sees the puck's way ahead (Ghost, the real physics) but learns of a change only L.see seconds after it happened. From that it makes a plan and sticks to it:
+//   ready    slides along in front of its goal, in line with the puck
+//   guard    goes to where a shot will come through and stands there before it does
+//   strike   swings back and through the puck so that both meet at one point, moving at the speed and angle that send the puck where it wants
+// A strike is a curve (position and speed both given at the ends), standing is a spring, so speed never jumps and the hand moves as an arm does
+const GDT = 1 / 120, GN = 200;
+class Ghost {
+  constructor() { this.q = { x: 0, y: 0, vx: 0, vy: 0, on: true }; this.x = new Float64Array(GN + 1); this.y = new Float64Array(GN + 1); this.vx = new Float64Array(GN + 1); this.vy = new Float64Array(GN + 1); this.n = 0; this.t = 0; this.ev = NOEV; }
+  // where the puck goes from here if nobody touches it
+  run(p) {
+    const q = this.p = this.q; q.x = p.x; q.y = p.y; q.vx = p.vx; q.vy = p.vy; this.t = 0; this.n = 0; const k = Math.exp(-FRICTION * GDT);
+    for (let i = 0; i <= GN; i++) { this.x[i] = q.x; this.y[i] = q.y; this.vx[i] = q.vx; this.vy[i] = q.vy; this.n = i; if (Math.abs(q.x) > HL && Math.abs(q.y) < GW) break; for (let j = 0; j < 2; j++) { q.x += q.vx * GDT / 2; q.y += q.vy * GDT / 2; Match.prototype.walls.call(this); } q.vx *= k; q.vy *= k; NOEV.length = 0; }
+  }
+  bounce(nx, ny, x, y) { Match.prototype.bounce.call(this, nx, ny, x, y); }
+  at(t) { return clamp(Math.round((this.t + t) / GDT), 0, this.n); }
+}
+const NOEV = [];
 class Cpu {
-  constructor(L, m) { this.L = L; this.m = m; this.sx = m.sx; this.tt = 0; this.mode = 'home'; this.aimY = 0; this.off = 0; this.hit = false; this.sx0 = this.sy0 = this.svx = this.svy = 0; }
+  constructor(L, m) {
+    this.L = L; this.m = m; this.sx = m.sx; this.g = new Ghost(); this.late = 0; this.wait = 0; this.path = null; this.pt = 0; this.mode = 'ready'; this.off = 0; this.vx = this.vy = 0; this.fresh = true; this.hard = 1;
+    this.tx = this.sx * HOME_X; this.ty = 0; this.ease = 1;
+  }
   update(M) {
-    this.M = M;
-    const m = this.m, L = this.L, p = M.p, sx = this.sx;
-    m.cap = L.speed * (this.hit ? 1.3 : 1) * (M.keys ? KEY_EASE[M.cpu] || 1 : 1);
-    if (M.phase !== 'play' || !p.on) { m.aim(sx * HOME_X, 0); this.hit = false; this.tt = 0; return; }
-    this.tt -= STEP;
-    if (this.tt <= 0) { this.tt = L.think * (0.7 + Math.random() * 0.6); this.think(M); }
-    this.steer(M);
+    const m = this.m, L = this.L, p = M.p, g = this.g; this.M = M; m.glide = true; this.ease = M.keys ? KEY_EASE[M.cpu] || 1 : 1;
+    if (M.phase !== 'play' || !p.on) { this.path = null; this.mode = 'ready'; this.fresh = true; this.stand(this.sx * HOME_X, 0, 5); return; }
+    if (this.fresh) { this.fresh = false; this.look(M); this.late = 0; this.wait = L.see + L.tempo * 0.5; this.path = null; }
+    g.t += STEP; const i = g.at(0);
+    // the puck is not where it was expected: somebody touched it. The eyes need a moment, meanwhile the hand carries on
+    if (!this.late && (Math.hypot(g.x[i] - p.x, g.y[i] - p.y) > 0.02 || g.t > GN * GDT - 0.6)) this.late = this.path && this.pt > this.path.hit ? L.see * 0.4 : L.see * (0.85 + Math.random() * 0.3);
+    if (this.late && (this.late -= STEP) <= 0) { this.late = 0; this.look(M); this.plan(M); }
+    else if (!this.path && !this.late && (this.wait -= STEP) <= 0) this.plan(M);
+    if (this.path) this.swing(); else this.hold(M);
   }
-  think(M) {
-    // a puck just over the centre line is still in reach of this mallet
-    const p = M.p, L = this.L, sx = this.sx, mine = p.x * sx > -(PR + MR) * 0.6, coming = p.vx * sx > 0.3, fast = Math.hypot(p.vx, p.vy) > M.vmax * L.brave;
-    if (!mine) this.mode = coming ? 'guard' : 'home';
-    // a fast puck in its half is covered, not chased: running round a fast puck to get behind it carries the mallet towards
-    // its own goal just as the puck comes off a rail, which knocks it in. It attacks once the puck is slow or heading away
-    else if (fast && (coming || Math.random() > L.aggr * 0.5)) this.mode = 'guard';
-    else this.mode = 'attack';
-    // what it saw at this decision. The guard aims from it, so the level's think time is a real reaction time
-    this.sx0 = p.x; this.sy0 = p.y; this.svx = p.vx; this.svy = p.vy;
-    // a bank shot aims at the goal's mirror image beyond a side rail, so one bounce takes it to the goal
-    this.aimY = (Math.random() < 0.3 * L.aggr ? (Math.random() < 0.5 ? -2 : 2) * YL : 0) + gauss() * L.err;
-    this.off = gauss() * L.err;
+  // sees where the puck goes. A fast puck and one that comes off the rails is harder to judge, for everybody
+  look(M) {
+    const g = this.g, i = (g.run(M.p), 0); let turns = 0; for (let k = 1; k < g.n && g.x[k] * this.sx < HL - 0.2; k++) if (g.vy[k] * g.vy[k - 1] < 0) turns++;
+    this.hard = 0.4 + Math.hypot(g.vx[i], g.vy[i]) / M.vmax * 0.8 + Math.min(2, turns) * 0.45; this.off = gauss() * this.L.err * this.hard;
   }
-  steer(M) {
-    const p = M.p, m = this.m, sx = this.sx, R = PR + MR;
-    this.hit = false;
-    // the puck is behind the mallet, between it and its own goal: step forward and aside to let it out, since standing
-    // still or reaching back for it knocks it into the slot
-    if ((p.x - m.x) * sx > R * 0.3 && Math.hypot(p.x - m.x, p.y - m.y) < R * 2.5) {
-      this.go(M, m.x - sx * 0.12, m.y + (m.y > p.y ? 1 : -1) * 0.12); return;
-    }
-    if (this.mode === 'home') { this.cover(p.x, p.y, 0.24); return; }
-    if (this.mode === 'guard') {
-      // stand on the line from the middle of the goal to where the puck will cross the guard line, so a block
-      // meets the puck square on and sends it back out rather than glancing it into the slot
-      const lx = HL - 0.24, px = this.sx0 * sx, pvx = this.svx * sx;
-      if (pvx > 0.05 && px < lx) { const t = (lx - px) / pvx; this.cover(sx * lx, fold(this.sy0 + this.svy * t) + this.off, 0.2); }
-      else this.cover(this.sx0, this.sy0, 0.2);
-      return;
-    }
-    // attack: get behind the puck on the line to the aim point, then drive through it
-    const t = clamp(Math.hypot(m.x - p.x, m.y - p.y) / (this.L.speed * 1.2), 0, 0.5);
-    const px = sx * clamp(sx * (p.x + p.vx * t), PR, HL - PR), py = fold(p.y + p.vy * t);
-    let dx = -sx * HL - px, dy = this.aimY - py;
-    // a puck deeper than the mallet can get behind is swept out sideways, away from the slot, instead of at the far goal
-    if (sx * px > HL - MR - PR) { dx = -sx * 0.5; dy = py < 0 ? -1 : 1; }
-    const dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;
-    const rel = (m.x - px) * dx + (m.y - py) * dy, lat = (m.x - px) * -dy + (m.y - py) * dx;
-    if (rel > -R * 0.6 || Math.abs(lat) > R * 0.8) {
-      // not lined up yet. A mallet level with or in front of the puck first steps well clear to one side, then drops in
-      // behind it: cutting across would push the puck towards its own goal
-      const sg = lat < 0 ? -1 : 1;
-      if (rel > -R * 0.6 && Math.abs(lat) < R * 1.6) {
-        const cx = px - dy * sg * R * 2, cy = py + dx * sg * R * 2;
-        inHalf(sx, cx, cy);
-        // no room on that side (the puck is against a rail): go round the other way
-        if (Math.hypot(CX - cx, CY - cy) > R * 0.5) this.go(M, px + dy * sg * R * 2, py - dx * sg * R * 2); else this.go(M, cx, cy);
-      } else this.go(M, px - dx * (R + 0.05), py - dy * (R + 0.05));
-    } else { this.hit = true; this.go(M, px + dx * 0.25, py + dy * 0.25); }
+  // ---------- the choice, made when something has changed and every now and then
+  plan(M) {
+    this.wait = 0.1 + Math.random() * 0.06; const g = this.g, sx = this.sx, i = g.at(0), inn = g.x[i] * sx, vin = g.vx[i] * sx;
+    if (this.path && this.pt < this.path.hit && this.late === 0 && this.path.sure) return;
+    this.path = null; let into = -1; for (let k = i; k <= g.n; k += 4) if (g.x[k] * sx > 0) { into = k; break; }
+    if (into < 0) { this.mode = 'ready'; return; }
+    this.mode = vin > 0.25 ? 'guard' : 'ready';
+    // a fast one is stopped, a slower one is struck. Braver hands strike more
+    const sp = Math.hypot(g.vx[i], g.vy[i]) / M.vmax; if (vin > 0.3 && sp > this.L.brave * (0.8 + Math.random() * 0.4)) return;
+    if (inn < -0.35 && vin < 0.5) return;
+    this.strike(M);
   }
-  // stands between the point x, y and the middle of its own goal, r metres out from the goal (or halfway when x, y is closer)
-  cover(x, y, r) {
-    const gx = this.sx * HL; let dx = x - gx, dy = y; const d = Math.hypot(dx, dy) || 1, k = Math.min(r, d * 0.5) / d;
-    this.go(this.M, gx + dx * k, dy * k);
-  }
-  // heads for x, y. Unless it means to hit, a path that would brush the puck while moving towards its own goal or across it
-  // detours round the slot side of the puck, so a graze pushes the puck towards a rail rather than into the slot
-  go(M, x, y) {
-    const m = this.m, p = M.p, R = PR + MR, ex = x - m.x, ey = y - m.y, L2 = ex * ex + ey * ey;
-    if (!this.hit && p.on && L2 > 1e-6) {
-      const u = clamp(((p.x - m.x) * ex + (p.y - m.y) * ey) / L2, 0, 1), qx = p.x - m.x - ex * u, qy = p.y - m.y - ey * u, d = Math.hypot(qx, qy);
-      // contact would push the puck along (qx, qy): only a push with no part away from its own goal is let through
-      if (u > 0 && d < R * 1.15 && (d < 1e-9 || qx * this.sx / d > -0.35)) {
-        const l = Math.sqrt(L2), nx = -ey / l, ny = ex / l, k = R * 1.9;
-        let sg = Math.abs(p.y + ny * k) < Math.abs(p.y - ny * k) ? 1 : -1;
-        inHalf(this.sx, p.x + nx * k * sg, p.y + ny * k * sg);
-        if (Math.hypot(CX - p.x, CY - p.y) < R) sg = -sg;
-        x = p.x + nx * k * sg; y = p.y + ny * k * sg;
+  // looks for a point on the puck's way where the hand can meet it with the speed and angle a shot needs
+  strike(M) {
+    const g = this.g, m = this.m, L = this.L, sx = this.sx, R = PR + MR, i0 = g.at(0), foe = M.m[m.side ? 0 : 1], cap = L.speed * this.ease; let best = null, bs = -1e9;
+    const aims = Cpu.AIMS, wob = gauss() * L.wild * this.hard, slip = gauss() * L.wild * this.hard * 0.8;
+    for (let T = L.tempo; T < 1.35; T += 0.06) {
+      const k = g.at(T); if (k >= g.n) break; const qx = g.x[k], qy = g.y[k], vx = g.vx[k], vy = g.vy[k], deep = qx * sx; if (deep < 0.09 || deep > HL - PR + 0.001) continue;
+      for (let a = 0; a < aims.length; a++) {
+        // to the far goal, straight or off a rail, else simply away from here
+        const A = aims[a]; let dx, dy, worth; if (A.goal) { dx = -sx * HL - qx; dy = A.y - qy; worth = A.bank ? 0.25 + L.wit * 0.5 : 1; const at = (sx * -0.7 - qx) / dx; if (at > 0) worth += L.wit * Math.min(0.5, Math.abs(foldOver(qy + dy * at) - foe.y)) * 1.6; } else { dx = -sx * Math.cos(A.y); dy = Math.sin(A.y); worth = -1 + Math.cos(A.y) * 0.4; if (qy * dy > 0 && Math.abs(qy) > YL - 0.03) worth += 0.2; }
+        const d = Math.hypot(dx, dy); dx /= d; dy /= d; let nx, ny, vm; for (let pw = L.power * (A.goal ? 1 : 0.6); ; pw *= 0.75) {   // as hard as this hand can, with the cap on the puck's speed (tanh in collide) taken back out
+          const S = M.vmax * Math.atanh(pw); nx = dx * S - vx; ny = dy * S - vy; const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl; vm = vx * nx + vy * ny + nl / (1 + MREST); if (vm < cap || pw < 0.4) break;
+        } if (vm > cap || vm < 0.15) continue;
+        const cx = qx - nx * R, cy = qy - ny * R; inHalf(sx, cx, cy); if (Math.hypot(CX - cx, CY - cy) > 0.004) continue;
+        for (let way = 0; way < 3; way++) {
+          const P = this.curve(way, cx, cy, nx * vm, ny * vm, T, qx, qy, nx, ny); if (!P || P.top > cap * 1.15) continue; const near = this.clear(P, T); if (near < 0) continue;
+          const s = worth - way * 0.25 - T * (0.55 - L.wit * 0.2) - (deep > 0.75 ? 0.25 : 0) - P.top / cap * 0.35 + (P.wind > 0.05 ? 0.12 : 0) + Math.random() * 0.22; if (s > bs) { bs = s; best = { P, T, nx, ny, vm, cx, cy }; }
+        }
       }
     }
-    m.aim(x, y);
+    if (!best) return; const c = Math.cos(wob), s = Math.sin(wob), nx = best.nx * c - best.ny * s, ny = best.nx * s + best.ny * c, cx = best.cx + (best.nx - nx) * R * 0.9 - best.ny * slip * R, cy = best.cy + (best.ny - ny) * R * 0.9 + best.nx * slip * R, P = best.P, z = P[P.length - 1]; z.x1 = cx; z.y1 = cy; z.vx1 = nx * best.vm; z.vy1 = ny * best.vm;
+    // through the ball and back to a stop
+    const f = 0.16; P.push({ t: f, x0: cx, y0: cy, vx0: z.vx1, vy0: z.vy1, x1: cx + z.vx1 * f * 0.42, y1: cy + z.vy1 * f * 0.42, vx1: 0, vy1: 0 }); this.path = { P, hit: best.T, end: best.T + f, sure: best.T < 0.4 }; this.pt = 0; this.mode = 'strike';
+  }
+  // the way to the meeting point: 0 in one swing, 1 and 2 first round one side of the puck
+  curve(way, x, y, vx, vy, T, qx, qy, nx, ny) {
+    const m = this.m, R = PR + MR; if (!way) return this.rate([{ t: T, x0: m.x, y0: m.y, vx0: this.vx, vy0: this.vy, x1: x, y1: y, vx1: vx, vy1: vy }]);
+    if (T < 0.42) return null; const sg = way === 1 ? 1 : -1, bx = qx - nx * R * 1.9 - ny * sg * R * 1.7, by = qy - ny * R * 1.9 + nx * sg * R * 1.7; inHalf(this.sx, bx, by); const px = CX, py = CY, a = T * 0.56, b = T - a, wx = (x - m.x) / T * 0.55, wy = (y - m.y) / T * 0.55;
+    return this.rate([{ t: a, x0: m.x, y0: m.y, vx0: this.vx, vy0: this.vy, x1: px, y1: py, vx1: wx, vy1: wy }, { t: b, x0: px, y0: py, vx0: wx, vy0: wy, x1: x, y1: y, vx1: vx, vy1: vy }]);
+  }
+  // how fast the hand would have to be, and how far it swings back
+  rate(P) { let top = 0, wind = 0, ax = 0, ay = 0; for (const c of P) for (let i = 1; i <= 8; i++) { cubic(c, c.t * i / 8); const v = Math.hypot(CV, CW); if (v > top) top = v; const w = Math.hypot(CX, 0) * 0; wind = Math.max(wind, (CX - P[0].x0) * this.sx + w); inHalf2(this.sx); ax = Math.max(ax, CO); } P.top = top; P.wind = wind; return ax > 0.02 ? null : P; }
+  // the hand may not brush the puck on the way there: the smallest gap, or -1
+  clear(P, T) { const g = this.g, R = PR + MR + 0.012; let t = 0, k = 0, low = 9; for (let i = 0; i < 24; i++) { const at = T * (i + 1) / 25; while (k < P.length - 1 && at > t + P[k].t) t += P[k++].t; cubic(P[k], at - t); const j = g.at(at), d = Math.hypot(CX - g.x[j], CY - g.y[j]); if (d < low) low = d; if (d < R && at < T - 0.05) { const z = P[P.length - 1]; if ((CX - g.x[j]) * z.vx1 + (CY - g.y[j]) * z.vy1 > -0.9 * d * Math.hypot(z.vx1, z.vy1)) return -1; } } return low; }
+  swing() { const Q = this.path; this.pt += STEP; let t = this.pt, k = 0; while (k < Q.P.length - 1 && t > Q.P[k].t) t -= Q.P[k++].t; const c = Q.P[k]; cubic(c, Math.min(t, c.t)); this.vx = CV; this.vy = CW; this.m.aim(CX, CY); if (this.pt >= Q.end) { this.path = null; this.mode = 'ready'; this.wait = 0.08; } }
+  // ---------- standing: where to be when there is nothing to hit
+  hold(M) {
+    const g = this.g, m = this.m, L = this.L, sx = this.sx, i = g.at(0), R = PR + MR, x = g.x[i], y = g.y[i]; let tx, ty, w = L.quick;
+    if (this.mode === 'guard') {
+      // on the line between the middle of the goal and where the puck comes through, square to it
+      const lx = HL - L.out; let k = i; while (k < g.n && g.x[k] * sx < lx) k++; let qy = g.y[k], qx = g.x[k]; if (g.x[k] * sx < lx - 0.02) { qx = g.x[i]; qy = g.y[i]; } this.spot(qx, qy + this.off, L.out); tx = CX; ty = CY; w *= 1.35;
+    } else { this.spot(x, y + this.off * 0.4, L.out + clamp((-x * sx + 0.1) * 0.12, 0, 0.1)); tx = CX; ty = CY * 0.85; w *= 0.7; }
+    // the puck has got behind: get out of its way and round it, never back through it
+    const bx = (x - m.x) * sx; if (bx > -R * 0.2 && Math.hypot(x - m.x, y - m.y) < R * 2.4) { const s = m.y > y ? 1 : -1; tx = x - sx * R * 0.6; ty = y + s * R * 2.2; if (Math.abs(ty) > HW - MR) ty = y - s * R * 2.2; }
+    this.stand(tx, ty, w);
+  }
+  // r metres out from the goal, towards x, y. Writes CX, CY
+  spot(x, y, r) { const gx = this.sx * HL, dx = x - gx, d = Math.hypot(dx, y) || 1, k = Math.min(r, d * 0.55) / d; CX = gx + dx * k; CY = clamp(y * k * 1.15, -GW * 1.1, GW * 1.1); }
+  // a hand drawn to a place: no overshoot, limited speed and limited push
+  stand(x, y, w) {
+    const m = this.m, cap = this.L.speed * this.ease, A = this.L.push; let ax = (x - m.x) * w * w - this.vx * 2 * w, ay = (y - m.y) * w * w - this.vy * 2 * w; const a = Math.hypot(ax, ay); if (a > A) { ax *= A / a; ay *= A / a; } this.vx += ax * STEP; this.vy += ay * STEP; const v = Math.hypot(this.vx, this.vy); if (v > cap) { this.vx *= cap / v; this.vy *= cap / v; }
+    const nx = m.x + this.vx * STEP, ny = m.y + this.vy * STEP; m.aim(nx, ny); if (Math.abs(m.tx - nx) > 1e-6) this.vx = 0; if (Math.abs(m.ty - ny) > 1e-6) this.vy = 0;
   }
 }
+Cpu.AIMS = [{ goal: 1, y: 0 }, { goal: 1, y: GW * 0.55 }, { goal: 1, y: -GW * 0.55 }, { goal: 1, bank: 1, y: 2 * YL }, { goal: 1, bank: 1, y: -2 * YL }, ...[0, 0.5, -0.5, 1, -1, 1.45, -1.45].map(y => ({ goal: 0, y }))];
+const foldOver = y => fold(y);
+let CV = 0, CW = 0, CO = 0;
+// a curve with given ends and end speeds at time t. Writes CX, CY and its speed CV, CW
+function cubic(c, t) { const T = c.t, s = t / T, s2 = s * s, s3 = s2 * s, a = 2 * s3 - 3 * s2 + 1, b = (s3 - 2 * s2 + s) * T, d = 3 * s2 - 2 * s3, e = (s3 - s2) * T, A = (6 * s2 - 6 * s) / T, B = 3 * s2 - 4 * s + 1, E = 3 * s2 - 2 * s; CX = a * c.x0 + b * c.vx0 + d * c.x1 + e * c.vx1; CY = a * c.y0 + b * c.vy0 + d * c.y1 + e * c.vy1; CV = A * (c.x0 - c.x1) + B * c.vx0 + E * c.vx1; CW = A * (c.y0 - c.y1) + B * c.vy0 + E * c.vy1; }
+// how far CX, CY lies outside the half
+function inHalf2(sx) { const x = CX, y = CY; inHalf(sx, x, y); CO = Math.hypot(CX - x, CY - y); CX = x; CY = y; }

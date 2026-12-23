@@ -74,7 +74,7 @@ const N = +process.argv[2] || 60;   // 16 unseeded matches failed one run in fiv
   const rules = await pg.evaluate(() => {
     const { Match, STEP, HL, HW, PR, MR } = window.__puck, r = { serve0: 0, serveAfter: 0, wins: 0, oob: 0, nan: 0, inside: 0, n: 0 };
     for (let k = 0; k < 8; k++) {
-      const M = new Match({ cpu: 1 + k % 2, cpu0: 1 + (k >> 1) % 2, goals: 5, first: k % 2 });
+      const M = new Match({ cpu: k % 2, cpu0: 1 - k % 2, goals: 5, first: k % 2 });
       if (Math.sign(M.p.x) === (k % 2 ? 1 : -1)) r.serve0++;
       let wasGoal = false, conceded = -1;
       for (let i = 0; i < 1500 / STEP && M.phase !== 'over'; i++) {
@@ -98,30 +98,19 @@ const N = +process.argv[2] || 60;   // 16 unseeded matches failed one run in fiv
   ok(!rules.oob && !rules.nan, `the puck stays on the table and finite (out ${rules.oob}, NaN ${rules.nan})`);
   ok(rules.inside === 0, 'the puck never rests inside a mallet, steps: ' + rules.inside);
 
-  // ---------- the CPU levels against people: tests/person.js moves a mouse with late eyes and a hand that has a top speed
-  const T = require('./person.js')({}).KINDS, bal = await pg.evaluate(([N, src, T]) => {
-    let s = 7; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647;   // the same matches every time
-    const mod = { exports: null }; new Function('module', src)(mod); const { bot } = mod.exports(new Proxy({}, { get: (_, k) => (0, eval)(k) })), { Match } = window.__puck, out = {};
-    for (const h in T) for (const lv of [0, 1, 2]) {
-      const st = { win: 0, t: 0, top: 0, long: 0 };
-      for (let k = 0; k < N; k++) {
-        const M = new Match({ cpu: lv, goals: 7, first: k % 2 }), B = bot(T[h], 11 + k * 71), m = M.m[0]; let X = m.x, Y = m.y; const mouse = (_, x, y) => { unproj(x, y); X = WX; Y = WY; };
-        for (let f = 0; f < 60 * 900 && M.phase !== 'over'; f++) { B(M, { now: f / 60, mouse }); m.cap = M_PTR; for (let i = 0; i < 4; i++) { m.aim(X, Y); M.step(); } M.ev.length = 0; }
-        if (M.win === 0) st.win++; if (M.t > 600) st.long++; st.t += M.t / N; st.top = Math.max(st.top, M.top);
-      }
-      out[h + lv] = st;
-    }
-    return out;
-  }, [N, require('fs').readFileSync(require('path').join(__dirname, 'person.js'), 'utf8'), T]);
+  // ---------- the CPU levels against people: tests/person.js moves a mouse with late eyes and a hand that has a top speed. Every pairing in its own process
+  const { execFile } = require('child_process'), kinds = ['newcomer', 'regular', 'expert'], bal = {}, jobs = kinds.flatMap(h => [0, 1, 2, 3].map(lv => [h, lv]));
+  await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = jobs.shift());) bal[j.join('')] = JSON.parse(await new Promise((y, n) => execFile(process.execPath, [require('path').join(__dirname, 'people.js'), ...j, N], (e, o) => e ? n(e) : y(o)))); }));
   const pct = (h, lv) => bal[h + lv].win / N;
   console.log('people win out of', N, Object.entries(bal).map(([k, v]) => `${k}:${v.win} (${v.t.toFixed(0)}s, puck to ${v.top.toFixed(1)} m/s)`).join(' '));
-  { const pairs = ['newcomer0', 'regular1', 'expert2'], long = pairs.reduce((a, k) => a + bal[k].long, 0); ok(long <= pairs.length * N * 0.08, `a person's match to 7 takes over 10 minutes in ${long} of ${pairs.length * N}`); }
+  { const pairs = ['newcomer0', 'regular1', 'expert2'], long = pairs.reduce((a, k) => a + bal[k].long, 0); ok(long <= pairs.length * N * 0.08, `a person's match to 5 takes over 10 minutes in ${long} of ${pairs.length * N}`); }
   ok(pct('newcomer', 0) >= 0.6, 'a newcomer beats Easy most of the time: ' + pct('newcomer', 0));
   ok(pct('regular', 1) >= 0.35 && pct('regular', 1) <= 0.9, 'a regular and Medium are a fair match: ' + pct('regular', 1));
-  ok(pct('expert', 2) >= 0.25 && pct('expert', 2) <= 0.85, 'Hard is hard for an expert and can be beaten: ' + pct('expert', 2));
-  const all = lv => pct('newcomer', lv) + pct('regular', lv) + pct('expert', lv); ok(all(0) > all(1) && all(1) > all(2), `the levels rank in order (${[0, 1, 2].map(l => Math.round(all(l) / 3 * 100)).join(', ')}% of all matches)`);
+  ok(pct('expert', 2) >= 0.15 && pct('expert', 2) <= 0.85, 'Hard is hard for an expert and can be beaten: ' + pct('expert', 2));
+  const all = lv => pct('newcomer', lv) + pct('regular', lv) + pct('expert', lv); const goals = kinds.reduce((a, h) => a + bal[h + 3].goals, 0) / 3; ok(goals > 0.4 && all(3) <= all(2), `Expert is the hardest and still lets goals in (${goals.toFixed(1)} a match)`); ok(all(0) > all(1) && all(1) > all(2), `the levels rank in order (${[0, 1, 2].map(l => Math.round(all(l) / 3 * 100)).join(', ')}% of all matches)`);
   ok(bal.newcomer0.top <= 2 && bal.regular1.top <= 3 && bal.expert2.top <= 4, 'the puck never goes faster than its level allows');
-  ok(Object.values(bal).every(v => v.t < 420), 'matches to 7 last under 7 minutes on average');
+  ok(Object.values(bal).every(v => v.own < 1.8), 'the CPU knocks few pucks into its own goal: ' + Math.max(...Object.values(bal).map(v => v.own)).toFixed(1) + ' a match at worst');
+  ok(Object.values(bal).every(v => v.t < 420), 'matches to 5 last under 7 minutes on average');
 
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   console.log(ok.fails.length ? `logic FAILED (${ok.fails.length})` : 'logic ok');

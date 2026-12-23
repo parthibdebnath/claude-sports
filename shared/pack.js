@@ -1,4 +1,4 @@
-// shared/pack.js: what every game's page gets on top of the game: the light (post.js), the first-play card (coach.js with the game's own lesson
+// shared/pack.js: what every game's page gets on top of the game: the light (post.js; games on the 3D stage bring their own), the first-play card (coach.js with the game's own lesson
 // and hub picture), medals (pass.js) and the shared look of titles and menus (ui.css). pack(id, shell, js) → html, called by each game's build.js
 // pack.parts(id, js) gives the same scripts and styles alone, for builds that write separate files. Comments and indents are dropped, the rest is left readable
 const fs = require('fs'), path = require('path');
@@ -21,7 +21,7 @@ function cardArt(id, src) {
 function parts(id, src) {
   const look = Object.assign({}, LOOKS[id]), L = Object.fromEntries(ids(id).filter(i => LESSONS[i]).map(i => [i, LESSONS[i]])), w = id === 'world'; if (id === 'courts') look.by = { tennis: LOOKS.tennis, badminton: LOOKS.badminton };
   return {
-    js: [`window.LOOK = ${JSON.stringify(look)};\nwindow.GAME_ID = '${id}';\nwindow.LESSONS = ${JSON.stringify(L)};`, ...(w ? [] : [cardArt(id, src)]), ...(w ? ['post', 'pass'] : ['post', 'coach', 'pass']).map(f => slim(rd(f + '.js')))].join('\n'),
+    js: [`window.LOOK = ${JSON.stringify(look)};\nwindow.GAME_ID = '${id}';\nwindow.LESSONS = ${JSON.stringify(L)};`, ...(w ? [] : [cardArt(id, src)]), ...(w ? ['post', 'pass'] : [...(/^const Stage = /m.test(src) ? [] : ['post']), 'coach', 'pass']).map(f => slim(rd(f + '.js')))].join('\n'),
     css: slim(rd('ui.css').replace(/\/\*[^]*?\*\/\n?/g, '')) + `\n:root{--c1:${look.c[0]};--c2:${look.c[1]}}`,
   };
 }
