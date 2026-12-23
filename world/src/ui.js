@@ -165,7 +165,7 @@ function events() {
 function unlocked() { const had = load('hats', 4), n = HATS.reduce((m, h, i) => m | (h[2]() ? 1 << i : 0), 0); if (typeof had === 'number') HATS.forEach((h, i) => { if (h[1] && n & 1 << i && !(had & 1 << i)) UI.toast(`<b>New hat: ${h[0]}</b> Try it on at the Grand Hotel`); }); save('hats', n); }
 let airT = 0, sky = 6;
 function frame(dt) {
-  if (Post.L && Post.night !== Scene.time) { Post.night = Scene.time; const n = Scene.time === 2, l = window.LOOK; Post.L.ray = n ? 0 : l.ray; Post.L.cloud = n ? 0 : l.cloud; }   // no sunbeams or cloud shadows at night
+  Post.dim = [1, 0.55, 0][Scene.time];   // the clouds' shade is faint at sunset, and gone at night
   Input.poll(dt); const I = Input;
   if (UI.screen) { UI.nav(); if (UI.screen) { if (UI.still) return; UI.still = true; draw(0); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return; } }
   if (!Iris.busy()) { if (I.pr('pause')) return UI.pause(); if (I.pr('map') || I.padMap) { I.padMap = false; UI.from = null; return UI.show('map'); } if (I.pr('act') || Touch.act) { Touch.act = false; Sfx.unlock(); if (!UI.act()) inp.hop = true; if (UI.screen) return; } } Touch.act = false;

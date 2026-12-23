@@ -218,7 +218,7 @@ function drawWorld(m, alpha, dt) {
   // background
   proj(V.cx, -P.HW - 4.6, 0); ctx.fillStyle = '#121a20'; if (PY > 0) ctx.fillRect(0, 0, W, Math.min(H, Math.ceil(PY) + 2)); proj(-P.HL - 7, V.cy, 0); if (PX > -40 * V.dpr) ctx.fillRect(0, 0, Math.max(0, Math.ceil(PX) + 90 * V.dpr), H); proj(P.HL + 7, V.cy, 0); if (PX < W + 40 * V.dpr) ctx.fillRect(Math.floor(PX) - 90 * V.dpr, 0, W, H);   // what the stands and the turf leave open
   drawStands(m);
-  View.wx = m.weather || 'day'; drawGrass(ctx, View.wx);
+  View.wx = m.weather || 'day'; if (typeof Post !== 'undefined') Post.dim = View.wx === 'day' ? 1 : View.wx === 'night' ? 0 : 0.35; drawGrass(ctx, View.wx);
   // lines
   proj(V.cx, V.cy, 0);
   ctx.strokeStyle = m.weather === 'snow' ? 'rgba(28,70,150,0.72)' : 'rgba(255,255,255,0.88)'; ctx.lineWidth = Math.max(1, PK * 0.12); ctx.lineJoin = 'round'; ctx.lineCap = 'round';

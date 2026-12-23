@@ -185,7 +185,7 @@ kbd.tk{height:34px;border-radius:17px;padding:0 13px;background:radial-gradient(
   <button class="tb" data-a="act"></button>
 </div>
 <script>
-window.LOOK = {"ray":0.4,"dust":0.5,"bloom":0.3,"thr":0.95,"relief":0.5,"sun":[0.3,1.1],"sunC":[1,0.86,0.62],"vig":0.8,"c":["#fff4d8","#3aa8a0"]};
+window.LOOK = {"win":0.42,"pane":[0.34,0.3,0.3,0.42],"dust":0.5,"bloom":0.3,"thr":0.95,"relief":0.5,"sun":[0.3,1.1],"sunC":[1,0.86,0.62],"vig":0.8,"c":["#fff4d8","#3aa8a0"]};
 window.GAME_ID = 'wikirace';
 window.LESSONS = {"wikirace":{"goal":"Get from one article to another by clicking links, and nothing else.","how":[["Read, then follow a link","You get a first article and a target. Every link in the text takes you one article further."],["Go broad first","A country, a science or a kind of animal links to nearly everything. Go down to the target from there."],["Fewest clicks win","Or the fastest time, if you chose that. Going back counts as a click."]],"ctl":[["mouse","Click a link, scroll the page","tap"],["move","Pick a link and scroll",""],["a","Follow the link",""],["b","Go back an article",""]]}};
 const CardArt = () => CardArt.v = CardArt.v || (() => {
@@ -211,15 +211,22 @@ const HEAD = 'precision highp float;varying vec2 v;uniform sampler2D s;uniform v
 const BRIGHT = HEAD + `uniform float thr;void main(){vec3 c=.25*(texture2D(s,v+d*vec2(-1.,-1.)).rgb+texture2D(s,v+d*vec2(1.,-1.)).rgb+texture2D(s,v+d*vec2(-1.,1.)).rgb+texture2D(s,v+d*vec2(1.,1.)).rgb);
 float m=max(c.r,max(c.g,c.b)),n=min(c.r,min(c.g,c.b)),q=m>0.?(m-n)/m:0.;float k=smoothstep(thr,1.02,m*(.8+.2*q)+.06*q);gl_FragColor=vec4(c*k,dot(c,vec3(.3,.59,.11)));}`;
 const BLUR = HEAD + 'void main(){vec4 c=texture2D(s,v)*.227;c+=(texture2D(s,v+d*1.385)+texture2D(s,v-d*1.385))*.316;c+=(texture2D(s,v+d*3.231)+texture2D(s,v-d*3.231))*.0703;gl_FragColor=c;}';
-const AIR = HEAD + `uniform vec2 res,cam;uniform float t,ray,cloud,dust;uniform vec4 sun,beam;uniform vec3 sunC;
+const AIR = HEAD + `uniform vec2 res;uniform vec4 eye;uniform float t,glow,cloud,leaf,win,dust,show,dim,wind;uniform vec4 sun,beam,pane,lamp;uniform vec3 sunC;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
-void main(){float asp=res.x/res.y,a=1.;vec3 c=vec3(0.);
-if(cloud>0.){vec2 q=(v+cam)*vec2(asp,1.)*1.35+vec2(t*.018,t*.007);float k=n(q)*.62+n(q*2.3+7.)*.38;a=1.-cloud*smoothstep(.5,.72,k);}
-vec2 sv=(v-sun.xy)*vec2(asp,1.);float sd=length(sv),an=atan(sv.x,-sv.y);
-if(ray>0.){float f=n(vec2(an*7.+t*.05,t*.07))*.6+n(vec2(an*19.-t*.06,3.+t*.05))*.4;float k=smoothstep(.38,.95,f)*exp(-sd*1.15)*1.5+exp(-sd*2.6)*.7;c+=sunC*k*ray;}
-if(beam.x>0.){float k=0.;for(int i=0;i<4;i++){float fi=float(i);vec2 p=vec2((fi+.5)/4.,1.12),q=(v-p)*vec2(asp,1.);float aa=atan(q.x,-q.y)-(sin(t*beam.y+fi*1.9)*beam.z+(1.5-fi)*.16);k+=smoothstep(beam.w,0.,abs(aa))*exp(-length(q)*1.25);}c+=sunC*k*beam.x;}
-if(dust>0.){for(int j=0;j<2;j++){float fj=float(j);vec2 q=(v+cam*.5)*vec2(asp,1.)*(9.+fj*6.)+vec2(t*(.05+fj*.03),-t*.06);vec2 id=floor(q),f=fract(q)-.5;float r=h(id+fj*17.);if(r>.72){vec2 pp=vec2(sin(t*.4+r*40.),cos(t*.33+r*70.))*.3;float k=smoothstep(.055,0.,length(f-pp))*(.5+.5*sin(t*1.3+r*90.));c+=sunC*k*dust*(.25+exp(-sd*1.2));}}}
+float sky(vec2 g){g=g*.8+vec2(40.-t*wind,20.+t*wind*.37);float k=n(g)*.72+n(g*2.3+7.)*.2+n(g*5.+t*.04)*.08;return smoothstep(.47,.6,k);}
+void main(){float asp=res.x/res.y,a=1.,gap=1.;vec3 c=vec3(0.);vec2 g=(vec2(v.x,1.-v.y)*res-eye.xy)*vec2(1.,eye.w)/eye.z;
+if(cloud>0.){float k=sky(g);gap=1.-k;a=1.-cloud*k*dim;c+=sunC*gap*cloud*.12*dim;}
+if(glow>0.){vec2 o=(v-sun.xy)*vec2(asp,1.);float far=length(o),R=.2,k=0.;vec2 e=o/max(far,1e-3)*min(far,R);
+for(int i=0;i<16;i++){float f=(float(i)+.5)/16.;vec2 q=sun.xy+e*f/vec2(asp,1.);float l=texture2D(s,q).a;k+=smoothstep(.42,.8,l)*(1.-f)*(.04+1.9*smoothstep(.42,.7,n(q*vec2(asp,1.)*15.+vec2(-t*.3,t*.05))*.62+n(q*vec2(asp,1.)*37.+vec2(-t*.5,0.))*.38));}
+c+=sunC*k/16.*glow*dim*3.*exp(-far*1.9);c+=sunC*glow*dim*.9*smoothstep(.11,.0,far)*smoothstep(.5,.8,texture2D(s,v).a);}
+if(leaf>0.){float l=texture2D(s,v).a,k=0.;for(int j=0;j<2;j++){float fj=float(j);vec2 q=g*(1.2+fj*.3)+fj*3.7;float x=dot(q,vec2(.86,.5))*(3.1+fj*1.7),i=floor(x),r=h(vec2(i,fj*5.+2.)),w=dot(q,vec2(-.5,.86))*(.9-fj*.2)+r*13.,m=floor(w),y=w-m,z=h(vec2(i*1.7+m,fj+3.));
+float wd=mix(.07,.3,y)*(.6+.5*z);k+=step(.36,z)*smoothstep(wd,0.,abs(x-i-.5+(z-.75)*.5))*smoothstep(0.,.14,y)*pow(1.-y,1.3)*(.5+.5*sin(t*(.35+r*.5)+z*40.))*(.7+.3*n(vec2(x*5.,t*.4)));}
+c+=sunC*k*leaf*dim*(.12+.88*gap)*(1.-smoothstep(.1,.62,l)*.85);}
+if(win>0.){vec2 q=(v-pane.xy)*vec2(asp,1.);q.x-=q.y*.55;q/=pane.zw;float e=.05+.05*(1.-q.y),f=0.;vec2 b=smoothstep(vec2(1.+e),vec2(1.-e),abs(q));f=b.x*b.y;float bar=smoothstep(.03,.03+e*1.1,abs(q.x))*smoothstep(.03,.03+e*1.1,abs(abs(q.y)-.36));
+vec2 sw=vec2(sin(t*.7)+sin(t*1.13+1.)*.6,cos(t*.53))*.13;float lv=n(q*2.3+sw+3.)*.55+n(q*5.1+sw*2.2)*.45;lv=mix(1.,smoothstep(.38,.56,lv),.85*smoothstep(-.9,.5,q.y+q.x*.5));c+=sunC*win*dim*f*bar*lv*smoothstep(.02,.5,texture2D(s,v).a)*(.55+.6*smoothstep(.25,.7,n(vec2(t*.09,4.))));}
+if(beam.x>0.){float k=0.;for(int i=0;i<4;i++){float fi=float(i);if(fi>=lamp.x)break;float u=lamp.x>1.?fi/(lamp.x-1.)-.5:0.;vec2 q=(v-vec2(.5+u*lamp.y,1.12))*vec2(asp,1.);float aa=atan(q.x,-q.y)-(sin(t*beam.y+fi*1.9)*beam.z+sin(t*4.+fi*2.3)*show*.22-u*lamp.z);k+=smoothstep(beam.w,0.,abs(aa))*exp(-length(q)*lamp.w)*(.8+.2*sin(fi*2.4+t*.31))*(1.+show*1.3);}c+=sunC*k*beam.x;}
+if(dust>0.){float li=.12+min(1.,dot(c,vec3(.9)))*1.6;for(int j=0;j<2;j++){float fj=float(j);vec2 q=(vec2(v.x*asp,v.y)+vec2(-eye.x,eye.y)/res.y*.5)*(9.+fj*6.)+vec2(t*(.05+fj*.03),-t*.06);vec2 id=floor(q),f=fract(q)-.5;float r=h(id+fj*17.);if(r>.72){vec2 pp=vec2(sin(t*.4+r*40.),cos(t*.33+r*70.))*.3;float k=smoothstep(.055,0.,length(f-pp))*(.5+.5*sin(t*1.3+r*90.));c+=sunC*k*dust*li;}}}
 gl_FragColor=vec4(c,a);}`;
 const MIX = HEAD + `uniform sampler2D b1,b2,b3,at;uniform vec2 res;uniform float t,bloom,relief,sat,con,vig;uniform vec4 sun,gloss;uniform vec3 sunC,lo,hi;uniform vec4 w[3];
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -238,11 +245,11 @@ vec3 bl=a.rgb*.45+b.rgb*.5+g.rgb*.6;c+=bl*bloom*(1.-c*.55);
 c+=air.rgb*(1.-c*.6);
 c+=sunC*ring*.16;L=dot(c,vec3(.3,.59,.11));c*=mix(lo,vec3(1.),smoothstep(0.,.5,L));c*=mix(vec3(1.),hi,smoothstep(.45,1.,L));c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,sat);c=mix(c,c*c*(3.-2.*c),con);
 float vv=dot(e2*vec2(1.,1.1),e2*vec2(1.,1.1));c=mix(c,c*vec3(.34,.24,.5),clamp(vv*vig*1.7-.05,0.,.8));c+=(h(v*res+fract(t))-.5)*.008;gl_FragColor=vec4(c,1.);}`;
-const DEF = { bloom: 0.55, thr: 0.8, relief: 0.8, ray: 0, cloud: 0, sun: [0.86, 1.08], sunC: [1, 0.86, 0.6], lo: [0.93, 0.9, 1.08], hi: [1.03, 1, 0.95], sat: 1.1, con: 0.25, vig: 0.75, dust: 0, gloss: [0, 0, 0, 0], beam: [0, 0, 0, 0], shake: 1 };
+const DEF = { bloom: 0.55, thr: 0.8, relief: 0.8, glow: 0, cloud: 0, leaf: 0, win: 0, pane: [0.5, 0.5, 0.3, 0.4], wind: 0.05, cell: 0.75, lamp: [4, 0.75, 0.48, 1.25], sun: [0.86, 1.08], sunC: [1, 0.86, 0.6], lo: [0.93, 0.9, 1.08], hi: [1.03, 1, 0.95], sat: 1.1, con: 0.25, vig: 0.75, dust: 0, gloss: [0, 0, 0, 0], beam: [0, 0, 0, 0], shake: 1 };
 const P = {
-on: false, dirty: true, t: 0, L: null, cv: null, fx: null, gl: null, waves: [0, 1, 2].map(() => new Float32Array(4)), nw: 0, shk: 0, avg: 16, last: 0, slow: 0, frames: 0, was: false,
+on: false, dirty: true, t: 0, show: 0, dim: 1, unit: 0, L: null, cv: null, fx: null, gl: null, waves: [0, 1, 2].map(() => new Float32Array(4)), nw: 0, shk: 0, avg: 16, last: 0, slow: 0, frames: 0, was: false,
 start(cv) {
-if (this.cv || !cv) return; this.cv = cv; this.L = Object.assign({}, DEF, window.LOOK || {}); let q = (/[?&]light=(on|off)/.exec(location.search) || [])[1], saved = null; try { saved = localStorage.getItem('resort.light'); } catch (e) { }
+if (this.cv || !cv) return; this.cv = cv; this.L = Object.assign({}, DEF, window.LOOK || {}); if (this.L.by && typeof sportId !== 'undefined') Object.assign(this.L, this.L.by[sportId()]); let q = (/[?&]light=(on|off)/.exec(location.search) || [])[1], saved = null; try { saved = localStorage.getItem('resort.light'); } catch (e) { }
 this.pref = q || saved || 'auto'; if (this.pref !== 'off') this.open();
 },
 open() {
@@ -260,7 +267,7 @@ const prog = fs => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERT
 this.bright = prog(BRIGHT); this.blur = prog(BLUR); this.mix = prog(MIX); this.air = prog(AIR); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 this.tex = this.texture(); this.w = this.h = 0; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.disable(gl.BLEND);
 const L = this.L; let u = this.mix.u; const f = (n, v) => { const a = u[n]; if (a) Array.isArray(v) ? gl['uniform' + v.length + 'fv'](a, v) : gl.uniform1f(a, v); };
-gl.useProgram(this.mix.p); ['s', 'b1', 'b2', 'b3', 'at'].forEach((n, i) => gl.uniform1i(u[n], i)); for (const k of ['bloom', 'relief', 'ray', 'cloud', 'sat', 'con', 'vig', 'dust', 'gloss', 'beam', 'sunC', 'lo', 'hi']) f(k, L[k]); f('sun', [...L.sun, 0, 0]); u = this.air.u; gl.useProgram(this.air.p); for (const k of ['ray', 'cloud', 'dust', 'beam', 'sunC']) f(k, L[k]); f('sun', [...L.sun, 0, 0]); gl.useProgram(this.bright.p); gl.uniform1f(this.bright.u.thr, L.thr);
+gl.useProgram(this.mix.p); ['s', 'b1', 'b2', 'b3', 'at'].forEach((n, i) => gl.uniform1i(u[n], i)); for (const k of ['bloom', 'relief', 'sat', 'con', 'vig', 'gloss', 'sunC', 'lo', 'hi']) f(k, L[k]); f('sun', [...L.sun, 0, 0]); u = this.air.u; gl.useProgram(this.air.p); for (const k of ['glow', 'cloud', 'leaf', 'win', 'pane', 'wind', 'dust', 'beam', 'lamp', 'sunC']) f(k, L[k]); gl.uniform1i(u.s, 0); gl.useProgram(this.bright.p); gl.uniform1f(this.bright.u.thr, L.thr);
 },
 texture() { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; },
 size() {
@@ -275,25 +282,32 @@ let live = false; for (const w of this.waves) if (w[3] > 0) { w[2] += dt; if (w[
 if (!this.dirty && !live && !(typeof Loop !== 'undefined' && Loop.attract())) return; this.dirty = false;
 if (this.pref === 'auto' && this.was && gap < 200) { this.avg += (gap - this.avg) * 0.05; this.slow = this.avg > 27 ? this.slow + gap : 0; if (this.slow > 1500) { this.off(); return; } } this.was = true;
 if (this.L.shake && typeof Cam !== 'undefined') { const s = Cam.sh || Cam.shake || 0; if (s > this.shk + 0.16) this.hit(innerWidth / 2, innerHeight * 0.55, Math.min(1, s * 2)); this.shk = s; }
-this.t += dt; this.draw();
+this.show *= Math.exp(-dt * 1.3); this.t += dt; this.draw();
 },
 draw() {
 const gl = this.gl, B = (this.size(), this.bufs), w = this.w, h = this.h; if (this.fx.style.display) this.fx.style.display = ''; this.frames++;
 gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, this.cv);
 gl.useProgram(this.bright.p); gl.bindFramebuffer(gl.FRAMEBUFFER, B[0].f); gl.viewport(0, 0, B[0].w, B[0].h); gl.uniform2f(this.bright.u.d, 1 / w, 1 / h); gl.drawArrays(gl.TRIANGLES, 0, 3);
 gl.useProgram(this.blur.p); for (let i = 1; i < 7; i += 2) { const a = B[i ? i - 1 : 0]; this.pass(a.t, B[i], 1 / a.w, 0); this.pass(B[i].t, B[i + 1], 0, 1 / B[i].h); }
-let cx = 0; if (typeof Cam !== 'undefined' && Cam.k && Cam.x === Cam.x) cx = (Cam.x || 0) * Cam.k / innerWidth;
-const v = this.air.u; gl.useProgram(this.air.p); gl.bindFramebuffer(gl.FRAMEBUFFER, B[7].f); gl.viewport(0, 0, B[7].w, B[7].h); gl.uniform2f(v.res, w, h); gl.uniform1f(v.t, this.t); gl.uniform2f(v.cam, cx, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+const v = this.air.u, e = this.eye(), q = w / innerWidth, S = window.SUN_AT; if (!this.unit) this.unit = innerHeight * this.L.cell / e[2]; gl.useProgram(this.air.p); gl.bindFramebuffer(gl.FRAMEBUFFER, B[7].f); gl.viewport(0, 0, B[7].w, B[7].h); gl.bindTexture(gl.TEXTURE_2D, B[0].t);
+gl.uniform2f(v.res, w, h); gl.uniform1f(v.t, this.t); gl.uniform1f(v.show, this.show); gl.uniform1f(v.dim, this.dim); gl.uniform4f(v.eye, e[0] * q, e[1] * q, e[2] * q * this.unit, e[3]); if (S) gl.uniform4f(v.sun, S[0] / innerWidth, 1 - S[1] / innerHeight, 0, 0); else gl.uniform4f(v.sun, this.L.sun[0], this.L.sun[1], 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
 const u = this.mix.u; gl.useProgram(this.mix.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.uniform2f(u.res, w, h); gl.uniform1f(u.t, this.t);
 if (u.w) { for (let i = 0; i < 3; i++) WV.set(this.waves[i], i * 4); gl.uniform4fv(u.w, WV); }
 for (let i = 1; i < 4; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, B[i * 2].t); } gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, B[7].t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.drawArrays(gl.TRIANGLES, 0, 3);
 },
-hit(x, y, power = 1) { if (!this.on) return; const w = this.waves[this.nw = (this.nw + 1) % 3]; w[0] = x / innerWidth; w[1] = 1 - y / innerHeight; w[2] = 0; w[3] = clamp(power, 0, 1.4); this.dirty = true; },
+eye() {
+const o = EYE; o[0] = o[1] = 0; o[2] = 40; o[3] = 1.5; const C = typeof Cam !== 'undefined' ? Cam : null, V = typeof View !== 'undefined' ? View : null;
+if (V && V.e === V.e && V.s) { o[0] = V.e; o[1] = V.f; o[2] = V.s; o[3] = 1; }
+else if (V && V.F > 1) { const k = V.F / Math.hypot(V.Dy, V.Hz); o[0] = V.W / 2 - V.cx * k; o[1] = V.H / 2 + V.cy * k * V.sinT; o[2] = k; o[3] = 1 / V.sinT; }
+else if (C) { const k = C.k || C.K || C.z || 40; o[2] = k; if (C.y !== undefined && !C.k) { const q = C.K ? 0.66 : 1; o[3] = 1 / q; o[0] = innerWidth / 2 - C.x * k; o[1] = innerHeight / 2 - C.y * k * q; } else { o[0] = innerWidth / 2 - (C.x || 0) * k; o[1] = C.y0 || 0; } }
+return o;
+},
+hit(x, y, power = 1) { if (!this.on) return; const w = this.waves[this.nw = (this.nw + 1) % 3]; w[0] = x / innerWidth; w[1] = 1 - y / innerHeight; w[2] = 0; w[3] = clamp(power, 0, 1.4); this.show = Math.min(1, this.show + power * 0.8); this.dirty = true; },
 off() { this.on = false; if (this.fx) this.fx.style.display = 'none'; },
 get want() { return this.pref !== 'off'; },
 set(v) { this.pref = v ? 'auto' : 'off'; try { localStorage.setItem('resort.light', this.pref); } catch (e) { } if (!v) this.off(); else if (this.gl) { this.on = true; this.dirty = true; this.slow = 0; this.avg = 16; } else if (this.cv) this.open(); },
 };
-const WV = new Float32Array(12); return P;
+const WV = new Float32Array(12), EYE = [0, 0, 40, 1.5]; return P;
 })();
 
 const Coach = (() => {

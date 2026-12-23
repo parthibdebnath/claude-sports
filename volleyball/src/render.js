@@ -81,7 +81,7 @@ function makeBg() {
   // sky: three stops warming to the horizon, with a little noise so the gradient does not band
   let gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, '#2f7fd0'); gr.addColorStop(0.55, '#7cc2ec'); gr.addColorStop(0.9, '#ffd9a8'); gr.addColorStop(1, '#ffc58c');
   g.fillStyle = gr; g.fillRect(0, 0, W, hz + 1);
-  const sunX = W * 0.82, sunY = hz - (hz) * 0.42, sr = k * 0.9;
+  const sunX = W * 0.82, sunY = hz - (hz) * 0.42, sr = k * 0.9; window.SUN_AT = [sunX, sunY];
   gr = g.createRadialGradient(sunX, sunY, sr * 0.6, sunX, sunY, sr * 7); gr.addColorStop(0, 'rgba(255,244,214,0.95)'); gr.addColorStop(0.2, 'rgba(255,226,170,0.45)'); gr.addColorStop(1, 'rgba(255,214,150,0)');
   g.fillStyle = gr; g.fillRect(0, 0, W, hz);
   g.fillStyle = '#fff8e6'; g.beginPath(); g.arc(sunX, sunY, sr, 0, TAU); g.fill();
