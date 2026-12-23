@@ -42,7 +42,7 @@ Menus everywhere: arrows or W A S D (or the stick) move, Enter, Space or A confi
 | Basketball | hold and let go to shoot, dunk on the run, jump, switch player | pass, steal | | | | | the stick points at the team-mate a pass goes to |
 | Pool | hold for power and let go to shoot, put the ball down | spin, call a shot off | | | | | left and right turn the aim, up and down turn it finely. A mouse points and its button shoots |
 | Table Tennis | swing, toss and hit the serve | chop (backspin), spin serve | | | | | once a swing is booked the stick aims. Smashes happen by themselves on high balls |
-| Curling | hold for weight and let go to throw, hold to sweep, hold to hurry the CPU's stone | flip the curl, call a throw off | | | | | up and down move the broom. A mouse points and its button throws and sweeps |
+| Curling | hold for weight and let go to throw, hold to sweep, hold to hurry the CPU's stone | flip the curl, call a throw off | | | | | left and right move the broom. A mouse points and its button throws and sweeps |
 | Sumo | tap to shove, hold and let go to charge | sidestep, or throw a rival who is close and out of balance | | | | | move, and lean on the rival |
 | Dodgeball | with a ball: hold to wind up, let go to throw. Without: catch | dive under a ball, call a throw off | | | | | run. While winding up, point at a rival |
 | Skiing | tuck. Right on GO: push off | hard edge: turns more, scrubs speed | | | | | left and right steer, down brakes |

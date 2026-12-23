@@ -1,9 +1,10 @@
 // sim.js: curling. Stones that slow down and curl, sweeping, the ends and their scores, and a CPU that plans by trying stones on a copy
+// LEVELS: how far off aim (m at the tee), weight and the eye for the stone's speed are, how many stones are thought about, how keenly they sweep
 // Metres and seconds, no DOM. x along the sheet from the release (0) to the tee (TEE), y across it (down the screen), the middle at 0
 const STEP = 1 / 120, TEE = 22, HOG = 15.6, BACK = TEE + 1.83, SIDE = 2.25, SR = 0.19, RINGS = [1.83, 1.22, 0.61, 0.17], HOUSE = 1.83;
 const FR = 0.42, CURL = 0.047, SWF = 0.8, SWC = 0.5;    // slowing in m/s², curl, and what is left of both under a broom
 const V0 = 3.35, VP = 2.45, STONES = 4, SLIDE = 1.15;                 // speed at no weight and what full weight adds. Stones per team in an end
-const LEVELS = [{ name: 'Easy', aim: 0.17, pow: 0.05, look: 8, sweep: 0.35 }, { name: 'Medium', aim: 0.07, pow: 0.021, look: 20, sweep: 0.85 }, { name: 'Hard', aim: 0.03, pow: 0.009, look: 34, sweep: 1, deep: 5 }];
+const LEVELS = [{ name: 'Easy', aim: 0.17, pow: 0.05, eye: 0.03, look: 8, sweep: 0.35 }, { name: 'Medium', aim: 0.1, pow: 0.024, eye: 0.022, look: 20, sweep: 0.85 }, { name: 'Hard', aim: 0.06, pow: 0.014, eye: 0.013, look: 34, sweep: 1, deep: 5 }, { name: 'Expert', aim: 0.014, pow: 0.0045, eye: 0.004, look: 44, sweep: 1, deep: 8, fine: 40 }];
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const speedOf = p => V0 + VP * p, weightFor = d => (Math.sqrt(2 * FR * d) - V0) / VP;   // weight that stops after d metres
 class Sheet {
@@ -54,9 +55,9 @@ class Match {
     if (this.phase === 'rest') { if (this.pt > 0.9) { this.n++; if (this.n >= STONES * 2) this.count(); else this.ready(); } return; }
     if (this.phase === 'end' && this.pt > 3) { if (this.end >= this.ends && this.score[0] !== this.score[1]) { this.winner = this.score[0] > this.score[1] ? 0 : 1; this.go('over'); this.emit('over', { t: this.winner }); } else { this.startEnd(); this.emit('next'); } }
   }
-  // ---------- people: up and down move the broom, alt flips the curl, holding act builds weight
+  // ---------- people: left and right move the broom, alt flips the curl, holding act builds weight
   control(c) {
-    const I = c.in; if (this.charge < 0) { const u = I.y + I.x * 0.25; this.vb = u ? this.vb + (u - this.vb) * Math.min(1, STEP * 3) : 0; this.aim(this.b + this.vb * 1.5 * STEP); if (I.bp) { this.w = -this.w; this.emit('flip'); } if (I.ap && this.pt > 0.15) this.charge = 0; return; }
+    const I = c.in; if (this.charge < 0) { const u = I.x; this.vb = u ? this.vb + (u - this.vb) * Math.min(1, STEP * 3) : 0; this.aim(this.b + this.vb * 1.5 * STEP); if (I.bp) { this.w = -this.w; this.emit('flip'); } if (I.ap && this.pt > 0.15) this.charge = 0; return; }
     if (I.bp) { this.charge = -1; this.pow = 0; return; } this.charge += STEP; const u = this.charge / 1.7 % 2; this.pow = u < 1 ? u : 2 - u; if (!I.a) this.release(Math.max(0.02, this.pow));
   }
   aim(b) { this.b = clamp(b, -2.6, 2.6); }
@@ -66,11 +67,11 @@ class Match {
     const S = this.S, c = this.human() ? this.ctl[0] : null; let want = false; if (c) want = c.in.a; else { this.fast = !!(this.ctl[0] && this.ctl[0].in.a); want = this.cpuSweep(); } const can = S.on[S.cur] && !S.hit && S.vx[S.cur] > 0.05; if (this.sta <= 0) this.tired = true; else if (this.sta > 0.2) this.tired = false; const on = want && can && !this.tired; if (on !== this.sweeping) { this.sweeping = on; } if (on) { this.sta = Math.max(0, this.sta - STEP / 4.6); this.stats.swept[this.turn] += STEP; } else this.sta = Math.min(1, this.sta + STEP / 16);
     S.sweep = on; for (let k = this.fast ? 3 : 1; k-- > 0;) S.step(STEP); if (S.moving() && this.pt < 40) return; const short = S.tidy(); this.rule(); if (short) this.emit('short'); const v = S.count() * (this.turn ? -1 : 1); if (S.on[this.n] && S.dist(this.n) < 0.62) this.stats.good[this.turn]++; this.emit('rest', { short, v }); this.go('rest');
   }
-  // the first four stones of an end may not knock an opponent's guard out of play
-  rule() { if (this.n >= 4) return; const A = this.before, S = this.S, t = this.turn; for (let i = 0; i < S.n; i++) if (A.on[i] && A.team[i] !== t && !S.on[i] && A.x[i] < TEE && A.dist(i) > HOUSE + SR) { S.on.set(A.on); S.x.set(A.x); S.y.set(A.y); S.vx.fill(0); S.vy.fill(0); S.on[this.n] = 0; this.emit('guard'); return; } }
-  count() { const c = this.S.count(), t = c > 0 ? 0 : 1, k = Math.abs(c); this.last = { t, k }; if (k) { this.score[t] += k; this.hammer = 1 - t; } this.log.push(c); this.stats.best = Math.max(this.stats.best, k); this.emit('count', { t, k }); this.go('end'); }
+  // the first four stones of an end may not knock any stone of the other side out of play, as in mixed doubles: so that there is something to fight over
+  rule() { if (this.n >= 4) return; const A = this.before, S = this.S, t = this.turn; for (let i = 0; i < S.n; i++) if (A.on[i] && A.team[i] !== t && !S.on[i]) { S.on.set(A.on); S.x.set(A.x); S.y.set(A.y); S.vx.fill(0); S.vy.fill(0); S.on[this.n] = 0; this.emit('guard'); return; } }
+  count() { const c = this.S.count(), t = c > 0 ? 0 : 1, k = Math.abs(c); this.last = { t, k }; if (k) { this.score[t] += k; this.hammer = 1 - t; } this.log.push(c); this.stats.best = Math.max(this.stats.best, k); this.emit('count', { t, n: k }); this.go('end'); }
   // where stone and all would stop from here, swept to the end or not
-  ahead(sweep, dt = 1 / 40) { const C = this.C.copy(this.S); C.sweep = sweep; let left = this.sta * 4.6; for (let i = 0; i < 1200 && C.moving(); i++) { if (sweep && (left -= dt) < 0) C.sweep = false; C.step(dt); } C.tidy(); return C; }
+  ahead(sweep, dt = 1 / 40, eye = 1) { const C = this.C.copy(this.S), q = C.cur; C.vx[q] *= eye; C.vy[q] *= eye; C.sweep = sweep; let left = this.sta * 4.6; for (let i = 0; i < 1200 && C.moving(); i++) { if (sweep && (left -= dt) < 0) C.sweep = false; C.step(dt); } C.tidy(); return C; }
   // ---------- how good a finished sheet is for team t
   value(S, t) {
     const c = S.count() * (t ? -1 : 1), last = this.n >= STONES * 2 - 1; let v = c * (last ? 3 : 1.6); if (last) return v; for (let i = 0; i < S.n; i++) if (S.on[i]) { const d = S.dist(i), s = S.team[i] === t ? 1 : -1; if (d < HOUSE + SR) v += s * (0.5 - d * 0.18); else if (S.x[i] < TEE) v += s * (Math.abs(S.y[i]) < 0.9 ? 0.22 : 0.08); } return v;
@@ -83,7 +84,7 @@ class Match {
     const S = this.S, L = [], add = (x, y, p, w) => L.push({ b: clamp(this.broom(p, w, x, y), -2.6, 2.6), p: clamp(p, 0.02, 1), w }), r = this.rnd, d = weightFor(TEE), foes = []; for (let i = 0; i < this.n; i++) if (S.on[i] && S.team[i] !== t) foes.push(i); foes.sort((a, b) => S.dist(a) - S.dist(b));
     for (const w of [1, -1]) { add(TEE, 0, d, w); for (const i of foes.slice(0, 3)) { add(S.x[i], S.y[i], 0.82, w); add(S.x[i] - 2 * SR, S.y[i] * 0.85, weightFor(S.x[i] - 2 * SR), w); } if (this.n < 4) add(TEE - 3.1, 0, weightFor(TEE - 3.1), w); } while (L.length < look) { const y = (r() - 0.5) * 2, x = TEE + (r() - 0.6) * 1.8; if (r() < 0.6) add(x, y, weightFor(x), r() < 0.5 ? 1 : -1); else if (foes.length) { const i = foes[r() * foes.length | 0]; add(S.x[i], S.y[i] + (r() - 0.5) * 0.3, 0.55 + r() * 0.4, r() < 0.5 ? 1 : -1); } else add(x, y * 0.5, weightFor(x), 1); } return L;
   }
-  try(s, t) { const C = this.C.copy(this.S); C.launch(this.n, t, s.b, s.p, s.w); C.settle(1 / 40); if (this.n < 4) for (let i = 0; i < this.n; i++) if (!C.on[i] && this.S.on[i] && this.S.team[i] !== t && this.S.dist(i) > HOUSE + SR && this.S.x[i] < TEE) return -9; return this.value(C, t); }
+  try(s, t) { const C = this.C.copy(this.S); C.launch(this.n, t, s.b, s.p, s.w); C.settle(1 / 40); if (this.n < 4) for (let i = 0; i < this.n; i++) if (!C.on[i] && this.S.on[i] && this.S.team[i] !== t) return -9; return this.value(C, t); }
   // the sheet after stone s and the other side's best plain answer to it: a draw to the tee or a takeout of the two nearest stones
   reply(s, t) {
     const A = this.A || (this.A = new Sheet()), real = this.S; A.copy(real); A.launch(this.n, t, s.b, s.p, s.w); A.settle(1 / 40); this.S = A; this.n++; let worst = 9; const d = weightFor(TEE), L = [], own = []; for (let i = 0; i < this.n; i++) if (A.on[i] && A.team[i] === t && A.dist(i) < 2.2) own.push(i); own.sort((a, b) => A.dist(a) - A.dist(b)); for (const w of [1, -1]) { L.push({ b: this.broom(d, w, TEE, 0), p: d, w }); for (const i of own.slice(0, 2)) L.push({ b: this.broom(0.82, w, A.x[i], A.y[i]), p: 0.82, w }); }
@@ -91,11 +92,13 @@ class Match {
   }
   think() {
     const t = this.turn, V = LEVELS[this.levels[t]]; if (this.pt < 0.4) return; if (!this.plan) { this.plan = { L: this.list(t, V.look), i: 0, best: null, v: -1e9 }; return; } const P = this.plan; if (P.i < P.L.length) { const s = P.L[P.i++]; let v = this.try(s, t); if (V.look > 10 && v > P.v) { const e = V.aim, a = this.try({ b: s.b + e, p: s.p + V.pow * 0.6, w: s.w }, t), b = this.try({ b: s.b - e, p: s.p - V.pow * 0.6, w: s.w }, t); v = v * 0.5 + (a + b) * 0.25; } s.v = v; if (v > P.v) { P.v = v; P.best = s; } return; }
+    // Expert works on its best few ideas: a touch more or less of everything
+    if (V.fine && !P.fine) { P.fine = 1; const T = P.L.slice().sort((a, b) => b.v - a.v).slice(0, 6); for (let i = 0; i < V.fine; i++) { const q = T[i % 6], e = i < V.fine / 2 ? 1 : 0.4; P.L.push({ b: clamp(q.b + this.gauss() * 0.14 * e, -2.6, 2.6), p: clamp(q.p + this.gauss() * 0.03 * e, 0.02, 1), w: q.w }); } return; }
     // Hard takes its best few ideas and looks at what the other side could answer
     if (V.deep && this.n < STONES * 2 - 1) { if (!P.top) { P.top = P.L.sort((a, b) => b.v - a.v).slice(0, V.deep); P.j = 0; P.v = -1e9; } if (P.j < P.top.length) { const s = P.top[P.j++], v = s.v * 0.35 + this.reply(s, t); if (v > P.v) { P.v = v; P.best = s; } return; } }
-    const s = P.best; if (P.t == null) { P.t = 0; this.w = s.w; P.b = s.b + this.gauss() * V.aim; P.p = clamp(s.p + this.gauss() * V.pow - (s.p < 0.6 ? V.pow * 0.4 : 0), 0.02, 1); P.b0 = this.b; } P.t += STEP; const u = Math.min(1, P.t / 0.8); this.aim(lerp(P.b0, P.b, u * u * (3 - 2 * u))); if (P.t > 1) { this.charge = P.t - 1; this.pow = Math.min(P.p, this.charge / 1.1); if (this.pow >= P.p) this.release(P.p); }
+    const s = P.best; if (P.t == null) { P.t = 0; this.w = s.w; this.eye = 1 + this.gauss() * V.eye; P.b = s.b + this.gauss() * V.aim; P.p = clamp(s.p + this.gauss() * V.pow - (s.p < 0.6 ? V.pow * 0.4 : 0), 0.02, 1); P.b0 = this.b; } P.t += STEP; const u = Math.min(1, P.t / 0.8); this.aim(lerp(P.b0, P.b, u * u * (3 - 2 * u))); if (P.t > 1) { this.charge = P.t - 1; this.pow = Math.min(P.p, this.charge / 1.1); if (this.pow >= P.p) this.release(P.p); }
   }
   // a few times a second: would sweeping from here end better?
-  cpuSweep() { const V = LEVELS[this.levels[this.turn]], S = this.S; if (!S.on[S.cur] || S.hit || S.x[S.cur] < 3) return false; if (this.pt >= (this.look || 0) || this.look > this.pt + 0.4) { this.look = this.pt + 0.3; const t = this.turn, a = this.value(this.ahead(false), t), b = this.value(this.ahead(true), t); this.sw = b > a + 0.05 && this.rnd() < V.sweep; } return this.sw; }
+  cpuSweep() { const V = LEVELS[this.levels[this.turn]], S = this.S; if (!S.on[S.cur] || S.hit || S.x[S.cur] < 3) return false; if (this.pt >= (this.look || 0) || this.look > this.pt + 0.4) { this.look = this.pt + 0.3; const t = this.turn, a = this.value(this.ahead(false, 1 / 40, this.eye), t), b = this.value(this.ahead(true, 1 / 40, this.eye), t); this.sw = b > a + 0.05 && this.rnd() < V.sweep; } return this.sw; }
 }
 const DRIFT = []; function path(p) { const S = TMP; S.on.fill(0); S.launch(0, 0, 0, p, 1); const T = []; for (let i = 0; i < 2400 && S.on[0] && (S.vx[0] || S.vy[0]); i++) { S.step(1 / 60); while (T.length <= S.x[0] * 2) T.push(S.y[0]); } while (T.length < 60) T.push(T[T.length - 1] || 0); return T; }

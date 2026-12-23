@@ -9,14 +9,15 @@ const GAME = {
   tag: 'Granite, ice and frantic brooms in a mountain hall.', playSub: 'Against the CPU, or two players', watchSub: 'Two CPU teams play',
   keys: stdKeys({ up: 'up', down: 'down', left: 'left', right: 'right', act: 'a', alt: 'b', back: 'b' }, a => a + '2', ['back']),
   modes: [{ name: '1 player', sub: 'You against the CPU', people: 1, names: ['You', 'CPU'] }, { name: '2 players', sub: 'Take turns on the same controls', people: 2, names: ['P1', 'P2'] }],
-  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard'], def: 0 }, { k: 'len', name: 'Length', opts: ['2 ends', '4 ends', '6 ends'], def: 0 }],
+  rows: [{ k: 'level', name: 'CPU', opts: ['Easy', 'Medium', 'Hard', 'Expert'], def: 0 }, { k: 'len', name: 'Length', opts: ['2 ends', '4 ends', '6 ends'], def: 0 }],
+  board: { bg: '#4a2a22', ink: '#fff0d8', num: 'team', numInk: '#fff', mid: '#f4e2c0', midInk: '#4a2434', low: '#a0603a', mark: '#ffd23f', line: '#d8a060', r: 7 },
   toggles: [{ k: 'sound', name: 'Sound' }, { k: 'path', name: 'Path preview' }, { k: 'shake', name: 'Screen shake' }],
   tips: () => [
-    `<b>Throwing.</b> Up and down move the broom, which is where you aim. ${soloLab('alt', 'KeyK')} chooses which way the stone curls. Hold ${lab('act')} for weight and let go: a little for a guard, more for a draw, a lot for a takeout.`,
+    `<b>Throwing.</b> Left and right move the broom, which is where you aim. ${soloLab('alt', 'KeyK')} chooses which way the stone curls. Hold ${lab('act')} for weight and let go: a little for a guard, more for a draw, a lot for a takeout.`,
     `<b>Sweeping.</b> While your stone slides, hold ${lab('act')} to sweep. It carries further and curls less, but the sweepers tire. The small map shows where the stone will stop if nobody sweeps.`,
     '<b>Scoring.</b> Each side throws four stones an end. Only the side with the stone closest to the middle scores: one point for each of its stones closer than the best one of the other side.',
     '<b>The hammer</b> is the last stone of an end (yellow dot). The side that scores gives it away. An end without points keeps it.',
-    '<b>Guards.</b> A stone has to pass the thick red line. The first four stones of an end may not knock a guard of the other side out of play. If they do, it is put back.',
+    '<b>The first four stones</b> of an end may not knock a stone of the other side out of play. If one does, everything is put back. A stone also has to pass the thick red line.',
     `While the CPU’s stone slides, hold ${lab('act')} to hurry it along.`,
   ],
 };
