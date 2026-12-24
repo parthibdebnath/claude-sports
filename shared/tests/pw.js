@@ -13,9 +13,19 @@ const pw = load();
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];   // the 3D stage without a graphics card
 // without a graphics card a full picture takes a tenth of a second, so tests draw a small rough one, unless FULL=1 is set or the address says ?light=on or ?q=
 const lite = b => { if (process.env.FULL) return b; const make = b.newContext.bind(b); b.newContext = async q => { const c = await make(q); await c.addInitScript(() => { window.STAGE_LITE = 1; }); return c; }; b.newPage = async q => { const c = await b.newContext(q), p = await c.newPage(), close = p.close.bind(p); p.close = async () => { await close(); await c.close(); }; return p; }; return b; };
+// launch({ blind: true }), for tests about rules, links and controls: the stage draws only while a picture is taken, so the game runs at its full
+// speed and a wait of 300 ms is 300 ms of play on a busy machine too
+const EYES = async (p, on) => p.evaluate(async on => {
+  if (typeof Stage === 'undefined') return; if (!on) { Stage.blind = window.STAGE_WAS; return; }
+  window.STAGE_WAS = Stage.blind; Stage.blind = false; const n = Stage.frames, t = performance.now(); dispatchEvent(new Event('resize')); while (Stage.frames < n + 2 && performance.now() - t < 700) await new Promise(r => setTimeout(r, 20));
+}, on).catch(() => { });
+const blind = b => { const make = b.newContext.bind(b); b.newContext = async q => {
+  const c = await make(q), page = c.newPage.bind(c); await c.addInitScript(() => { window.STAGE_BLIND = 1; });
+  c.newPage = async () => { const p = await page(), shoot = p.screenshot.bind(p); p.screenshot = async o => { await EYES(p, true); try { return await shoot(o); } finally { await EYES(p, false); } }; return p; }; return c;
+}; return b; };
 const chromium = {
   async launch(o = {}) {
-    const { first, ...rest } = o, b0 = await pw.chromium.launch({ ...rest, args: [...GL, ...(rest.args || [])] }), b = lite(b0); if (first || process.env.FIRST) return b;
+    const { first, blind: dark, ...rest } = o, b0 = await pw.chromium.launch({ ...rest, args: [...GL, ...(rest.args || [])] }), b = dark && !process.env.FULL ? blind(lite(b0)) : lite(b0); if (first || process.env.FIRST) return b;
     const all = JSON.stringify(Object.fromEntries(Object.keys(require('../lessons')).map(k => [k, 1]))), make = b.newContext.bind(b);
     b.newContext = async q => { const c = await make(q); await c.addInitScript(v => { try { const put = () => { if (!localStorage.getItem('resort.coach')) localStorage.setItem('resort.coach', v); }, clear = Storage.prototype.clear; put(); Storage.prototype.clear = function () { clear.call(this); put(); }; } catch (e) { } }, all); return c; };
     b.newPage = async q => { const c = await b.newContext(q), p = await c.newPage(), close = p.close.bind(p); p.close = async () => { await close(); await c.close(); }; return p; };

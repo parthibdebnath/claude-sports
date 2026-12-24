@@ -9,7 +9,7 @@ const URL = process.env.GAME_URL || 'file://' + path.resolve(__dirname, '../inde
 const OUT = process.argv[2] || '.';
 (async () => {
   const tr = await tracker();
-  const br = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns', '--autoplay-policy=no-user-gesture-required'] });
+  const br = await chromium.launch({ blind: true, args: ['--disable-features=WebRtcHideLocalIpsWithMdns', '--autoplay-policy=no-user-gesture-required'] });
   const errs = [];
   let ok = true; const check = (c, msg) => { console.log((c ? 'ok   ' : 'FAIL ') + msg); if (!c) ok = false; };
   const open = async (name, ctx) => {

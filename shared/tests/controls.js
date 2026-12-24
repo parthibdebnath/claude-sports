@@ -41,7 +41,7 @@ const GAMES = [
 ];
 const flat = m => { const k = {}; for (const a in m) for (const c of m[a]) k[c] = a; return k; };
 (async () => {
-  const br = await chromium.launch(), ok = checker();
+  const br = await chromium.launch({ blind: true }), ok = checker();
   for (const g of GAMES) {
     const pg = await br.newPage(), errs = [];
     pg.on('pageerror', e => errs.push(e.message));

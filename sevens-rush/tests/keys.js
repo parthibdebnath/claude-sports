@@ -1,6 +1,6 @@
 const { chromium } = require('../../shared/tests/pw');
 (async()=>{
- const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1280,height:800}});
+ const b=await chromium.launch({ blind: true }); const p=await b.newPage({viewport:{width:1280,height:800}});
  const errs=[]; p.on('pageerror',e=>errs.push(e.message+' '+e.stack));
  await p.goto((process.env.GAME_URL || 'file://' + require('path').resolve(__dirname, '../index.html'))); await p.waitForTimeout(400);
  await p.evaluate(()=>{ localStorage.removeItem('sevensrush.keys'); __game.UI.show('settings'); }); await p.waitForTimeout(200);

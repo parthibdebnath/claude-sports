@@ -4,7 +4,7 @@ const fs = require('fs');
 const { chromium, url, checker, wait, until } = require('../../shared/tests/pw');
 const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 (async () => {
-  const br = await chromium.launch(), ok = checker(), errs = [];
+  const br = await chromium.launch({ blind: true }), ok = checker(), errs = [];
   const pg = await br.newPage({ viewport: { width: 1280, height: 720 } });
   pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await pg.goto(url('index.html')); await pg.waitForFunction(() => window.__golf);

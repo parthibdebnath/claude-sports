@@ -4,7 +4,7 @@
 const { chromium, url, checker } = require('../../shared/tests/pw');
 const N = +process.argv[2] || 60;   // 16 unseeded matches failed one run in five by luck
 (async () => {
-  const br = await chromium.launch(), pg = await br.newPage(), errs = [], ok = checker();
+  const br = await chromium.launch({ blind: true }), pg = await br.newPage(), errs = [], ok = checker();
   pg.on('pageerror', e => errs.push(e.message));
   await pg.goto(url('index.html')); await pg.waitForFunction(() => window.__puck);
 

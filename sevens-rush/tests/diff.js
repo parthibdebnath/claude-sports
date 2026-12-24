@@ -1,6 +1,6 @@
 const { chromium } = require('../../shared/tests/pw');
 (async()=>{
- const b=await chromium.launch(); const p=await b.newPage();
+ const b=await chromium.launch({ blind: true }); const p=await b.newPage();
  await p.goto((process.env.GAME_URL || 'file://' + require('path').resolve(__dirname, '../index.html'))); await p.waitForTimeout(300);
  const r=await p.evaluate(()=>{
    const out={};

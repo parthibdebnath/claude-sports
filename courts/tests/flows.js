@@ -5,7 +5,7 @@ const fs = require('fs');
 const { chromium, devices, url, checker, wait, until } = require('../../shared/tests/pw');
 const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 (async () => {
-  const br = await chromium.launch(), ok = checker(), errs = [];
+  const br = await chromium.launch({ blind: true }), ok = checker(), errs = [];
   const watch = (pg, tag) => { pg.on('pageerror', e => errs.push(tag + ': ' + e.message)); pg.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errs.push(tag + ': ' + m.text()); }); };
   const pg = await br.newPage({ viewport: { width: 1280, height: 760 } }); watch(pg, 'desktop');
   const key = async (k, ms = 260) => { await pg.keyboard.press(k); await wait(ms); };

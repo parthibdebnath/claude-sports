@@ -6,7 +6,7 @@ const tracker = require('./tracker');
 const NET = path.resolve(__dirname, '..', 'net.js');
 (async () => {
   const tr = await tracker();
-  const br = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
+  const br = await chromium.launch({ blind: true, args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const errs = [];
   const page = async () => {
     const pg = await br.newPage(); pg.on('pageerror', e => errs.push(e.message));

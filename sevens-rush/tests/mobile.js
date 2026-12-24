@@ -1,6 +1,6 @@
 const { chromium, devices } = require('../../shared/tests/pw');
 (async()=>{
- const b=await chromium.launch(); const errs=[], bad=[];
+ const b=await chromium.launch({ blind: true }); const errs=[], bad=[];
  const dir=process.argv[2];
  const url=process.env.GAME_URL || 'file://' + require('path').resolve(__dirname, '../index.html');
  const check=(ok,msg)=>{ if(!ok) bad.push(msg); };

@@ -8,7 +8,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 (async () => {
   // over http: from disk the browser can hand a saved game to the reloaded page late
   const { url: base } = await serve(require('path').join(__dirname, '..')), url = (f, q = '') => (process.env.GAME_URL || base + f) + q;
-  const br = await chromium.launch(), ok = checker(), errs = [];
+  const br = await chromium.launch({ blind: true }), ok = checker(), errs = [];
   const watch = p => { p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); };
   const ctxA = await br.newContext({ viewport: { width: 1280, height: 720 } });
   const pg = await ctxA.newPage(); watch(pg);
