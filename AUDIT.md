@@ -63,6 +63,7 @@ The cause in Air Hockey: the CPU chose a new target from exact puck data every s
 | Disc Golf | measured, fine | done | done: one day in a deep spruce forest, dawn mist to dusk over the nine holes; camera over the shoulder, after the disc and round the basket; hole map, 3D guide, real chain basket; Expert. Every game's menus now have the colour of their own place |
 | Word Bomb | measured, fine | done | done: a fireworks workshop at the end of a pier at night: the bomb is thrown along the bench, every word goes up over the bay as a rocket, soot and smoke when it blows; Expert |
 | Wiki Race | measured, fine | done | done: a round library tower on a sunny morning: every article lights a glass lantern over the desk, a gold thread leads to the star of the target; the reader reads, turns pages and looks up; Expert, where par is the shortest way |
+| The island | people walk, sit and look at you when you come near | done | done: the whole island is real 3D: 27 buildings that each look like the game inside, streets, sea, day, sunset and night, a wardrobe in the live picture |
+| The front page | nobody on it | done | done: the island from the air by the time of day, and a photograph of every game as it is played |
 | Tennis | carries on with its last move while it reads the shot, runs as hard as the ball asks, walks back to its mark; the shot solver is ten times faster | done | done: the centre court of a garden club in the afternoon, on all three surfaces |
 | Badminton | the same | done | done: a market hall on a rainy night |
-| the other 0 | measured, not changed | to do | to do |

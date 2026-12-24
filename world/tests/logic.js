@@ -44,11 +44,11 @@ S.ev.length = 0;
 { S.found.clear(); S.place(W.LOST[0][0] + 0.5, W.LOST[0][1]); for (let i = 0; i < 5; i++) S.step(1 / 60, still); ok(S.found.size === 1 && S.ev.filter(e => e[0] === 'found').length === 1, 'a lost ball is found once'); }
 { const t = Date.now(); for (let i = 0; i < 100; i++) W.route(110, 96, W.VENUES[i % 27].gx, W.VENUES[i % 27].gy + W.VENUES[i % 27].out * 2); const ms = (Date.now() - t) / 100; ok(ms < 12, 'a route takes ' + ms + ' ms'); console.log(`routes ${ms} ms, farthest door ${longest.toFixed(1)} s, ${W.PROPS.length} props, ${W.NODES.length} street nodes`); }
 // the fountain: every jet leaves a spout, comes down in the water, falls at a steady rate and never jumps
-{ const F = vm.runInContext(rd('src/fountain.js') + '\nFountain', vm.createContext({ Math, TAU: Math.PI * 2 })), a = [0, 0], b = [0, 0], c = [0, 0], g = []; let wet = 0, jump = 0;
+{ const F = vm.runInContext(rd('src/fountain.js') + '\nFountain', vm.createContext({ Math, TAU: Math.PI * 2 })), a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], g = []; let wet = 0, jump = 0;
   for (const j of F.jets) {
-    F.pos(j, 0, 1, a); F.pos(j, 1, 1, b); if (j.kind === 'crown' ? Math.hypot(b[0] / 1.45, (b[1] + 1.96) / 0.52) < 1 && Math.hypot(a[0] / 0.62, (a[1] + 3.06) / 0.26) < 1 : Math.hypot(b[0] / 3.7, (b[1] - 0.16) / 2.36) < 1) wet++;
-    let q = 0; for (let i = 1; i < 20; i++) { F.pos(j, (i - 1) / 20, 1, a); F.pos(j, i / 20, 1, b); F.pos(j, (i + 1) / 20, 1, c); q += (a[1] + c[1] - 2 * b[1]) * 400 / 19; } g.push(q / j.t / j.t);
-    for (let i = 0; i < 600; i++) { const t = i / 60, u = (t / j.t) % 1, v = u + 1 / 60 / j.t; if (v > 1) continue; F.pos(j, u, t, a); F.pos(j, v, t + 1 / 60, b); jump = Math.max(jump, Math.hypot(a[0] - b[0], a[1] - b[1])); }
+    F.pos(j, 1, b); const w = j.kind === 'crown' ? F.BOWL : F.POOL; if (Math.hypot(b[0], b[1]) < w.r && Math.abs(b[2] - w.z) < 0.01) wet++;
+    let q = 0; for (let i = 1; i < 20; i++) { F.pos(j, (i - 1) / 20, a); F.pos(j, i / 20, b); F.pos(j, (i + 1) / 20, c); q += (2 * b[2] - a[2] - c[2]) * 400 / 19; } g.push(q / j.t / j.t);
+    for (let u = 0; u + 1 / 60 / j.t <= 1; u += 0.005) { F.pos(j, u, a); F.pos(j, u + 1 / 60 / j.t, b); jump = Math.max(jump, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }
   }
   ok(wet === F.jets.length, `fountain: ${wet} of ${F.jets.length} jets land in the water`); ok(Math.min(...g) > 7 && Math.max(...g) < 13, `fountain: gravity is the same for all the water, ${Math.min(...g).toFixed(1)} to ${Math.max(...g).toFixed(1)}`); ok(jump < 0.15, `fountain: no drop jumps (${jump.toFixed(3)} m in a frame)`); }
 console.log(fails.length ? `logic FAILED (${fails.length})` : 'logic ok'); process.exit(fails.length ? 1 : 0);

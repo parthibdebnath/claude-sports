@@ -555,6 +555,7 @@ const Loop = {
 //   Stage.limb, loft, ring, spark, ribbon    more things for this frame
 //   Stage.look(…), Stage.fit(…), Stage.on(x, y, z) → SP (screen), Stage.ground(px, py, z) → GP (world)
 //   Stage.draw(dt)                     paints everything put since the last call
+//   Stage.peep = [x, y, z, r]          looks through whatever stands between the camera and this place, in a hole r metres wide (0: off)
 // Quality steps itself down when frames stay slow (Q), and starts low on a software renderer. ?q=0..4 or ?light=on (best) decide by hand
 const lin = v => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4), RGBS = {};
 const rgb = c => { if (typeof c !== 'string') return c; let v = RGBS[c]; if (!v) { let h = c.slice(1); if (h.length === 3) h = h.replace(/./g, '$&$&'); v = RGBS[c] = [0, 2, 4].map(i => lin(parseInt(h.slice(i, i + 2), 16) / 255)); } return v; };
@@ -689,7 +690,7 @@ for(int i=0;i<4;i++){if(bxC[i].w<=0.)continue;float k=dot(d,bxD[i].xyz);if(k<=.0
 return c;}`;
   const FRAG = `#version 300 es
 precision highp float;precision highp sampler2DShadow;in vec3 vP,vN;in vec2 vU;in vec4 vC;layout(location=0)out vec4 o;
-uniform sampler2D tex,mir,top;uniform sampler2DShadow shd;uniform mat4 SM,TM;uniform vec3 eye,mcol,fogC;uniform vec2 px,topZ;uniform vec4 fog;uniform float T,rough,metal,clear,sheen,skin,bump,rv,mirror,glow,flatK,water,run,soft,ao,aoR,aoH,shOn,topOn,mirOn,recv,spc;uniform vec2 tile;uniform int hasTex,Lk;uniform vec4 lpP[6],lpC[6];uniform float clipZ;
+uniform sampler2D tex,mir,top;uniform sampler2DShadow shd;uniform mat4 SM,TM;uniform vec3 eye,mcol,fogC;uniform vec2 px,topZ;uniform vec4 fog;uniform float T,rough,metal,clear,sheen,skin,bump,rv,mirror,glow,flatK,water,run,soft,ao,aoR,aoH,shOn,topOn,mirOn,recv,spc;uniform vec2 tile;uniform int hasTex,Lk;uniform vec4 lpP[6],lpC[6];uniform float clipZ;uniform vec4 peep;
 ${NOISE}
 ${ENV}
 float shade(vec3 p,vec3 n,float nl){if(shOn<.5||recv<.5)return 1.;vec4 q=SM*vec4(p+n*(.012+.03*(1.-nl))*soft,1.);q.xyz=q.xyz*.5+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.)return 1.;vec2 t=soft/vec2(textureSize(shd,0));float s=0.,a=h1(gl_FragCoord.xy)*6.28,c=cos(a),e=sin(a);mat2 R=mat2(c,e,-e,c);q.z-=.0006;
@@ -698,7 +699,7 @@ return texture(shd,q.xyz);
 #endif
 s+=texture(shd,vec3(q.xy+R*vec2(.2,.1)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-.7,.4)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(.6,-.8)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(.9,.7)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-.3,-1.1)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-1.3,-.4)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(-.2,1.4)*t,q.z));s+=texture(shd,vec3(q.xy+R*vec2(1.5,-.1)*t,q.z));return s*.125;}
 float roof(vec3 p,vec3 n){if(topOn<.5||recv<.5)return 1.;vec4 q=TM*vec4(p,1.);vec2 u=q.xy*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 1.;vec2 r=aoR*vec2(TM[0][0],TM[1][1])*.5;float a=h1(gl_FragCoord.yx+3.)*6.28,s=0.;for(int i=0;i<10;i++){float f=float(i)+.5,g=sqrt(f/10.),b=a+f*2.4;float z=mix(topZ.x,topZ.y,texture(top,u+vec2(cos(b),sin(b))*g*r).r),d=z-p.z-.015;s+=step(0.,d)*(1.-smoothstep(0.,aoH,d))*(1.15-g*.6);}return 1.-ao*clamp(s*.125,0.,1.)*clamp(n.z*.7+.5,0.,1.);}
-void main(){if(vP.z<clipZ)discard;vec2 uv=vU*tile;if(run!=0.)uv.y-=fract(T*run);vec4 t=hasTex==1?texture(tex,uv):vec4(1.,1.,1.,.5);vec3 c=mcol*vC.rgb;if(hasTex==1)c*=t.rgb;float ta=1.;if(hasTex==2){vec4 q=texture(tex,uv);ta=q.a;if(ta<.01)discard;if(flatK<.5)c*=q.rgb;}
+void main(){if(vP.z<clipZ)discard;if(peep.w>0.&&vP.z>.7){vec3 d=peep.xyz-eye;float L=length(d);d/=L;float q=dot(vP-eye,d);if(q<L-1.3&&length(vP-eye-d*q)<peep.w*(.35+.65*q/L)*(.84+.16*h1(gl_FragCoord.xy)))discard;}vec2 uv=vU*tile;if(run!=0.)uv.y-=fract(T*run);vec4 t=hasTex==1?texture(tex,uv):vec4(1.,1.,1.,.5);vec3 c=mcol*vC.rgb;if(hasTex==1)c*=t.rgb;float ta=1.;if(hasTex==2){vec4 q=texture(tex,uv);ta=q.a;if(ta<.01)discard;if(flatK<.5)c*=q.rgb;}
 if(flatK>.5){float a=vC.a*(hasTex==2?texture(tex,uv).a:1.);if(hasTex==2)c*=texture(tex,uv).rgb;if(Lk==4)a*=pow(max(0.,1.-length(vU*2.-1.)),1.4);else if(Lk==6)a*=smoothstep(0.,.35,vU.x)*smoothstep(0.,.5,1.-abs(vU.y*2.-1.));if(a<.004)discard;vec3 f=c*(1.+glow);if(fog.w>0.)f=mix(f,fogC,smoothstep(fog.x,fog.y,distance(eye,vP))*(1.-glow*.2));o=vec4(f*a,Lk==4&&glow<0.?0.:a);return;}
 vec3 V=normalize(eye-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;float R=rough;
 if(hasTex==1&&bump!=0.){vec2 du=dFdx(uv),dv=dFdy(uv);float h=t.a,hx=texture(tex,uv+du).a-h,hy=texture(tex,uv+dv).a-h;vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,N),r2=cross(N,sx);float dt=dot(sx,r1);vec3 g=sign(dt)*(hx*r1+hy*r2)*bump;g=abs(dt)*N-g;float gl=length(g);if(gl>1e-14&&gl<1e6)N=g/gl;}
@@ -746,7 +747,7 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
     window.STAGE_LITE ? { scale: .2, cap: 1, msaa: 0, sun: 128, top: 0, mir: 0, bloom: 0 } : { scale: .45, cap: 1, msaa: 0, sun: 640, top: 0, mir: 0, bloom: 0 }, { scale: .72, cap: 1.25, msaa: 0, sun: 1024, top: 0, mir: 0, bloom: 1 },
     { scale: .85, cap: 1.5, msaa: 4, sun: 1536, top: 512, mir: 0, bloom: 1 }, { scale: 1, cap: 1.5, msaa: 4, sun: 2048, top: 768, mir: .5, bloom: 1 }, { scale: 1, cap: 2, msaa: 4, sun: 3072, top: 1024, mir: .75, bloom: 1 }];
   const me = {
-    ready: false, blind: false, q: 3, auto: true, cheer: 0, blur: 0, flash: 0, flashC: [1, 1, 1], eye: [0, -10, 10], frames: 0, tris: 0, soft: false, V: new F(16), VP: new F(16), clouds: 0,
+    ready: false, blind: false, q: 3, auto: true, cheer: 0, blur: 0, flash: 0, flashC: [1, 1, 1], eye: [0, -10, 10], frames: 0, tris: 0, peep: [0, 0, 0, 0], soft: false, V: new F(16), VP: new F(16), clouds: 0,
     open(c) {
       over = c; cv = document.createElement('canvas'); cv.id = 'stage'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none'; c.before(cv); c.style.position = 'fixed'; c.style.inset = '0'; c.style.background = 'transparent';
       gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) { me.sorry(); return false; }
@@ -891,7 +892,7 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
   function skyPass(vp, eye) { const u = sky.u; gl.useProgram(sky.p); air(u); inv(IVM, vp); gl.uniformMatrix4fv(u.IV, false, IVM); gl.uniform3fv(u.eye, eye); const b = S.back ? rgb(S.back) : [0, 0, 0]; gl.uniform4f(u.back, b[0], b[1], b[2], S.back ? 1 : 0); gl.uniform1f(u.T, t); gl.uniform1f(u.cloud, me.clouds); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(FB.va); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true); }
   let last = -1;
   function shaded(vp, eye, clip, mir) {
-    main = me.q ? full_ || (full_ = prog(VERT, FRAG)) : lite_ || (lite_ = prog(VERT, FRAG.replace('es', 'es\n#define LITE'))); const u = main.u, q = Q[me.q]; gl.useProgram(main.p); last = -1; planes(vp, 6); air(u); gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.SM, false, SM); gl.uniformMatrix4fv(u.TM, false, TM); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.camR, me.R); gl.uniform3fv(u.camU, me.U); gl.uniform1f(u.T, t); gl.uniform1f(u.cheer, me.cheer); gl.uniform1f(u.soft, S.soft * FB.sunS / 1024); gl.uniform1f(u.ao, S.ao); gl.uniform1f(u.aoR, S.aoR); gl.uniform1f(u.aoH, S.aoH); gl.uniform1f(u.shOn, 1); gl.uniform1f(u.topOn, q.top ? 1 : 0); gl.uniform2f(u.topZ, S.tz[0], S.tz[1]); gl.uniform1f(u.mirOn, mir); gl.uniform1f(u.clipZ, clip); gl.uniform2f(u.px, bw, bh);
+    main = me.q ? full_ || (full_ = prog(VERT, FRAG)) : lite_ || (lite_ = prog(VERT, FRAG.replace('es', 'es\n#define LITE'))); const u = main.u, q = Q[me.q]; gl.useProgram(main.p); last = -1; planes(vp, 6); air(u); gl.uniformMatrix4fv(u.VP, false, vp); gl.uniformMatrix4fv(u.SM, false, SM); gl.uniformMatrix4fv(u.TM, false, TM); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.camR, me.R); gl.uniform3fv(u.camU, me.U); gl.uniform1f(u.T, t); gl.uniform1f(u.cheer, me.cheer); gl.uniform1f(u.soft, S.soft * FB.sunS / 1024); gl.uniform1f(u.ao, S.ao); gl.uniform1f(u.aoR, S.aoR); gl.uniform1f(u.aoH, S.aoH); gl.uniform1f(u.shOn, 1); gl.uniform1f(u.topOn, q.top ? 1 : 0); gl.uniform2f(u.topZ, S.tz[0], S.tz[1]); gl.uniform1f(u.mirOn, mir); gl.uniform1f(u.clipZ, clip); gl.uniform4fv(u.peep, me.peep); gl.uniform2f(u.px, bw, bh);
     const f = S.fog; gl.uniform4f(u.fog, f ? f[1] + (me.haze || 0) : 0, f ? f[2] + (me.haze || 0) : 1, 0, f ? (f[3] == null ? 1 : f[3]) : 0); gl.uniform3fv(u.fogC, f ? rgb(f[0]) : [0, 0, 0]); LP.fill(0); S.lamps.slice(0, 6).forEach((l, i) => { LP.set(l.slice(0, 4), i * 4); LP.set([...rgb(l[4]), l[5]], 24 + i * 4); }); gl.uniform4fv(u.lpP, LP.subarray(0, 24)); gl.uniform4fv(u.lpC, LP.subarray(24)); gl.uniform1i(u.tex, 0); gl.uniform1i(u.shd, 1); gl.uniform1i(u.top, 2); gl.uniform1i(u.mir, 3); bind(1, FB.sunT); bind(2, FB.topT); bind(3, mir ? FB.mirT : blankT);
     const one_ = b => { if (!b.on || !b.n || b.mat.blend || clip > -1e5 && b.mat.mirror || !seen(b)) return; dress(b); go(b); }; for (let i = stills.length; i--;) one_(stills[i]); live.forEach(one_);   // last laid first: what covers a floor hides it before it is worked out
   }
@@ -1576,6 +1577,7 @@ class Match {
 // shared/sport.js: everything around a two-button team game that is not the game: menus, two people's input, the touch stick and
 // buttons, the canvas, the still picture behind menus and the main loop. Ice Hockey, American Football and Ultimate Frisbee use it.
 // Load order: core, art, figure, the game's base.js (declares GAME, ST, SETTINGS and Sfx), sim, render, sport, ui (calls boot())
+// Game.hide(): true while something covers the whole 3D picture, so that it need not be drawn
 // Game.rest(): true while nothing moves in play (a page being read), so that the loop may idle until the next key or tap
 // GAME.turns: one set of controls that people pass round (or a game for one). GAME.move, playSub, watchSub, best(): words for the help, the menu and its foot
 // Game.ptr(type, x, y, e)? gets the pointer over the canvas in play first ('down', 'move', 'up') and returns true when it used it
@@ -1730,7 +1732,7 @@ const Touch = {
 const attract = () => !GAME.still && !!Game.demo && Loop.attract();
 function playDemo(dt) { const over = Game.st.run(dt, () => { const D = Game.demo; if (GAME.moving) GAME.moving(D, Blend.keep); D.tick(); D.ev.length = 0; return D.phase === 'over'; }); if (Game.demo.phase === 'over') Game.startDemo(); return over; }
 // GAME.moving(M, f) calls f for everything that moves in a game whose drawing does not blend steps by itself
-function drawNow(dt) { const M = Game.m || Game.demo, f = GAME.moving; if (f) { Blend.a = Game.st.alpha; f(M, Blend.show); } if (SOLID) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); Stage.blur = UI.screen && UI.screen !== 'title' ? 0.8 : 0; Cast.ready(); } try { Game.draw(dt); if (SOLID) Stage.draw(dt); } finally { if (f) f(M, Blend.hide); } }
+function drawNow(dt) { const M = Game.m || Game.demo, f = GAME.moving; if (f) { Blend.a = Game.st.alpha; f(M, Blend.show); } if (SOLID) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); Stage.blur = UI.screen && UI.screen !== 'title' ? 0.8 : 0; Cast.ready(); } try { Game.draw(dt); if (SOLID && !(Game.hide && Game.hide())) Stage.draw(dt); } finally { if (f) f(M, Blend.hide); } }
 function frame(dt) {
   Input.poll(dt); const T = Input.tb;
   if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();

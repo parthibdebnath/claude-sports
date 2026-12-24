@@ -1,5 +1,5 @@
 // resort/build.js: assembles the whole resort into ../site/ for hosting
-//   site/index.html          the resort hub (resort/src/index.html)
+//   site/index.html          the resort hub (resort/src/index.html), and site/pics/ its photographs (resort/pics/)
 //   site/sevens-rush/        sevens-rush/web/ (the minified multi-file build)
 //   site/bowling/index.html  bowling/index.html (one file)
 //   site/courts/index.html   courts/index.html (Tennis and Badminton: tennis and badminton, one file)
@@ -34,11 +34,10 @@ const copyGame = (from, to) => {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.writeFileSync(to, html.replace('<head>', () => '<head>\n' + WAY));
 };
-// the hub's own pictures and the drawing kit they use go into its one page
-const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-// the picture of the island is painted by the island's own code, kept in a function so that its names stay apart from the cards'
-const ISLE = 'const Isle = (() => {\n' + ['map', 'paint', 'places', 'fountain', 'scene'].map(f => read(`world/src/${f}.js`)).join('\n') + '\nScene.TY = TY; return Scene; })();';
-fs.writeFileSync(path.join(site, 'index.html'), read('resort/src/index.html').replace('/*__MEDAL__*/', () => read('shared/ui.css').split('\n').filter(l => l.startsWith('.medal{') || l.startsWith('.medal::') || l.startsWith('.medal i')).join('\n')).replace('/*__ART__*/', () => ['shared/pass.js', 'shared/art.js', 'shared/figure.js', 'resort/src/art.js'].map(read).join('\n') + '\n' + ISLE));
+// the hub is one page and the photographs of resort/pics/ (resort/photos.js takes them), which load as they are scrolled to
+const read = f => fs.readFileSync(path.join(root, f), 'utf8'), pics = path.join(root, 'resort/pics');
+fs.writeFileSync(path.join(site, 'index.html'), read('resort/src/index.html').replace('/*__MEDAL__*/', () => read('shared/ui.css').split('\n').filter(l => l.startsWith('.medal{') || l.startsWith('.medal::') || l.startsWith('.medal i')).join('\n')).replace('/*__PASS__*/', () => read('shared/pass.js')));
+for (const f of fs.readdirSync(pics)) copy(path.join(pics, f), path.join(site, 'pics', f));
 const web = path.join(root, 'sevens-rush/web');
 // web/ also holds .gitignore and .vercel/ for the Vercel deploy, which the site does not need
 for (const f of fs.readdirSync(web)) if (!f.startsWith('.')) (f === 'index.html' ? copyGame : copy)(path.join(web, f), path.join(site, 'sevens-rush', f));

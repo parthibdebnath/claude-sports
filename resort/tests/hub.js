@@ -1,5 +1,5 @@
 // resort/tests/hub.js: the built site end to end, served over HTTP like the real host
-// Checks the hub loads no game code, keyboard picking, every game opens with its way back, coming-soon cards,
+// Checks the hub loads no game code, keyboard picking, every game opens with its way back,
 // a phone layout and the "Play again" memory. Run from the repo root after node resort/build.js:
 //   node resort/tests/hub.js OUTDIR    expect "hub ok", then look at the screenshots
 const fs = require('fs'), path = require('path');
@@ -8,29 +8,25 @@ const serve = require('../../shared/tests/serve');
 const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 (async () => {
   const { srv, url } = await serve(path.resolve(__dirname, '../../site'));
-  const br = await chromium.launch(), ok = checker(), errs = [];
-  const pg = await br.newPage({ viewport: { width: 1280, height: 800 } });
+  // parts that do not depend on each other, each in a browser of its own, four at a time: without a GPU one browser draws one 3D game after another
+  const ok = checker(), errs = [], jobs = [], part = f => jobs.push(async () => { const br = await chromium.launch(), pg = await br.newPage({ viewport: { width: 1280, height: 800 } }); try { await f(pg, br); } catch (e) { ok(false, e.message.split('\n')[0]); } await br.close(); });
+  const listen = pg => { pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errs.push(m.text()); }); }, hub = async pg => { listen(pg); await pg.goto(url); await pg.waitForFunction(() => window.__resort); };
+  part(async pg => {
   const reqs = [];
-  pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errs.push(m.text()); });
+  listen(pg);
   pg.on('request', r => reqs.push(r.url()));
   await pg.goto(url); await pg.waitForFunction(() => window.__resort);
   await wait(300); await pg.screenshot({ path: `${out}/hub_01_desktop.png`, fullPage: true });
-  const info = await pg.evaluate(() => ({ open: document.querySelectorAll('#open .card').length, world: document.querySelector('#world').getAttribute('href'), soon: document.querySelectorAll('#soon .card').length, nOpen: window.__resort.GAMES.length, nSoon: window.__resort.SOON.length, blank: [...document.querySelectorAll('.card canvas')].filter(c => !c.width).length }));
+  const info = await pg.evaluate(() => ({ open: document.querySelectorAll('#open .card').length, world: document.querySelector('#world').getAttribute('href'), nOpen: window.__resort.GAMES.length, eager: [...document.querySelectorAll('#open img')].filter(i => i.loading !== 'lazy').length }));
   // Tennis and Badminton are one game on two cards
-  ok(info.open === info.nOpen && info.open >= 27 && info.soon === info.nSoon, `a card for every open game and every coming-soon one: ${info.open} + ${info.soon}`);
+  ok(info.open === info.nOpen && info.open >= 27, `a card for every game: ${info.open}`);
   ok(info.world === 'world/index.html' && await pg.evaluate(() => document.querySelector('#world').getBoundingClientRect().bottom < innerHeight + 4), 'the way into the resort is on top, in full on the first screen');
-  ok(info.blank === 0, 'every card has its art drawn');
-  // the night sky sits behind the page, so nothing in front of it may paint a background
-  ok(await pg.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgba(0, 0, 0, 0)' && document.getElementById('sky').width > 0), 'the sky canvas is drawn and not covered');
-  ok(!reqs.some(u => /sevens-rush|bowling|courts|golf|racing|airhockey|discgolf|bumper|chess|volleyball|world\/|wikirace|wordbomb|pinball|carfootball|waterslides|athletics|skiing|dodgeball|sumo|curling|tabletennis|pool|basketball|frisbee|football|icehockey/.test(u)), 'the hub loads no game files');
-
-  // coming soon: a note, no navigation
-  const soon = await pg.evaluate(() => window.__resort.SOON.map(s => s[0]));
-  if (soon.length) {
-  await pg.click(`[data-soon="${soon[0]}"]`); await wait(250);
-  ok(await pg.evaluate(n => document.getElementById('toast').classList.contains('on') && document.getElementById('toast').textContent.includes(n), soon[0]), 'a coming-soon card says so');
-  ok(pg.url() === url, 'a coming-soon card does not navigate');
-  } else ok(await pg.evaluate(() => document.getElementById('soonh').hidden), 'with nothing coming soon the heading is hidden');
+  // the photographs are only fetched when they are scrolled to, and every game has one
+  ok(!info.eager, 'the pictures of the games wait until they are near');
+  const bad = await pg.evaluate(async () => { const o = []; for (const i of document.querySelectorAll('img')) { i.loading = 'eager'; await i.decode().catch(() => { }); if (!i.naturalWidth) o.push(i.src); } return o; }); ok(!bad.length, 'every card has its picture, missing ' + bad);
+  ok(reqs.filter(u => /isle-/.test(u)).length === 1, 'one picture of the island, by the time of day');
+  { const mp = fs.readFileSync(path.resolve(__dirname, '../../world/src/map.js'), 'utf8'), no = await pg.evaluate(t => window.__resort.GAMES.filter(g => !t.includes(`'${g.sub}'`)).map(g => g.id), mp); ok(!no.length, 'the island says the same about each game as this page, not so: ' + no); }
+  ok(!reqs.filter(u => !/\/pics\//.test(u)).some(u => /sevens-rush|bowling|courts|golf|racing|airhockey|discgolf|bumper|chess|volleyball|world\/|wikirace|wordbomb|pinball|carfootball|waterslides|athletics|skiing|dodgeball|sumo|curling|tabletennis|pool|basketball|frisbee|football|icehockey/.test(u)), 'the hub loads no game files');
 
   // keyboard from a fresh load: the first press picks the resort on top, then arrows move by position
   await pg.reload(); await pg.waitForFunction(() => window.__resort);
@@ -38,17 +34,15 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   const first = await pg.evaluate(() => document.querySelector('.card.sel') && document.querySelector('.card.sel').dataset.id);
   ok(first === 'world', 'the first arrow press selects the resort, got ' + first);
   await pg.keyboard.press('ArrowDown'); await wait(50); ok(await pg.evaluate(() => !!document.querySelector('.card.sel').closest('#open')), 'Down goes on to the games');
-  // the open games fill more than one row, so Down may pass through open cards before the coming-soon row
-  let down = '', presses = 0;
-  while (!down && presses < 8) { await pg.keyboard.press('ArrowDown'); await wait(50); presses++; down = await pg.evaluate(() => document.querySelector('.card.sel').dataset.soon || ''); }
-  if (soon.length) ok(!!down, 'Down from the games reaches the coming-soon row, got ' + down);
-  // a short last row of games makes the way back up land in another column, so only check it reaches a game
-  if (!soon.length) ok(await pg.evaluate(() => { const c = [...document.querySelectorAll('.card')].map(e => e.getBoundingClientRect().top); return document.querySelector('.card.sel').getBoundingClientRect().top > Math.max(...c) - 20; }), 'Down reaches the last row');
+  for (let i = 0; i < 9; i++) { await pg.keyboard.press('ArrowDown'); await wait(40); }
+  ok(await pg.evaluate(() => { const c = [...document.querySelectorAll('.card')].map(e => e.getBoundingClientRect().top); return document.querySelector('.card.sel').getBoundingClientRect().top > Math.max(...c) - 20; }), 'Down reaches the last row');
   await pg.keyboard.press('ArrowUp'); await wait(50);
-  ok(!!(await pg.evaluate(() => document.querySelector('.card.sel').dataset.id)), 'Up from the coming-soon row returns to a game');
+  ok(!!(await pg.evaluate(() => document.querySelector('.card.sel').dataset.id)), 'Up picks a game above');
   await pg.reload(); await pg.waitForFunction(() => window.__resort);
   await pg.keyboard.press('ArrowRight'); await wait(50); await pg.keyboard.press('ArrowDown'); await wait(50); for (let i = 0; i < 4; i++) { await pg.keyboard.press('ArrowLeft'); await wait(40); } await pg.keyboard.press('ArrowRight'); await wait(50);
   ok(await pg.evaluate(() => document.querySelector('.card.sel').dataset.id) === 'football', 'American Football is the second game');
+  });
+  part(async pg => { await hub(pg);
   await pg.focus('[data-id=bowling]');
   await pg.keyboard.press('Enter');
   await pg.waitForURL(/bowling\/index\.html$/); await pg.waitForFunction(() => window.__bowl);
@@ -64,6 +58,8 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(await pg.evaluate(() => document.querySelector('[data-id=bowling]').classList.contains('last')), 'the hub remembers the last game');
   await pg.screenshot({ path: `${out}/hub_03_back.png` });
 
+  });
+  part(async pg => { await hub(pg);
   // the football game, by mouse
   await pg.click('[data-id=sevens-rush]');
   await pg.waitForURL(/sevens-rush\/index\.html$/); await pg.waitForFunction(() => window.__game);
@@ -79,6 +75,8 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.waitForFunction(() => window.__resort);
   ok(pg.url() === url + 'index.html', 'Soccer returns to the hub');
 
+  });
+  part(async pg => { await hub(pg);
   // the island: in from the top panel, into a game, out through the game's pause menu, and back to this page
   await pg.click('#world'); await pg.waitForURL(/world\/index\.html$/); await pg.waitForFunction(() => window.__world && !__world.Iris.busy()); ok(true, 'the panel opens the island'); await pg.screenshot({ path: `${out}/hub_08_world.png` });
   await pg.evaluate(() => __world.Sim.atDoor(__world.VENUES.find(v => v.id === 'pinball'))); await wait(200); await pg.keyboard.press('Space'); await pg.waitForFunction(() => window.__pinball); await wait(200);
@@ -86,6 +84,8 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.click('[data-act=resort]'); await pg.waitForFunction(() => window.__world && !__world.Iris.busy()); ok(await pg.evaluate(() => __world.Sim.near && __world.Sim.near.v.id === 'pinball'), 'which leads out of that game\'s door'); await pg.screenshot({ path: `${out}/hub_10_out.png` });
   await pg.keyboard.press('Escape'); await wait(150); await pg.click('[data-act=resort]'); await pg.waitForFunction(() => window.__resort); ok(pg.url() === url + 'index.html', 'and the island\'s menu leads back here');
 
+  });
+  part(async pg => { await hub(pg);
   // Tennis and Badminton: each card opens its own sport, and both ways back reach the hub
   for (const sp of ['tennis', 'badminton']) {
     await pg.click(`[data-id=${sp}]`);
@@ -98,11 +98,13 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
     ok(await pg.evaluate(s => document.querySelector(`[data-id=${s}]`).classList.contains('last'), sp), `back at the hub, ${sp} is remembered as the last game`);
   }
 
+  });
+  const DISK = [['sevens-rush', '__game'], ['bowling', '__bowl'], ['tennis', '__courts'], ['golf', '__golf'], ['racing', '__race'], ['airhockey', '__puck'], ['discgolf', '__disc'], ['bumper', '__bump'], ['chess', '__chess'], ['volleyball', '__volley'], ['wikirace', '__wiki'], ['wordbomb', '__bomb'], ['pinball', '__pinball'], ['carfootball', '__carfoot'], ['waterslides', '__slide'], ['athletics', '__track'], ['skiing', '__ski'], ['dodgeball', '__dodge'], ['sumo', '__sumo'], ['curling', '__curl'], ['tabletennis', '__table'], ['pool', '__pool'], ['basketball', '__hoop'], ['frisbee', '__fris'], ['football', '__foot'], ['icehockey', '__ice']];
+  for (let q = 0; q < 5; q++) { const part_ = DISK.filter((_, i) => i % 5 === q); part(async fp => {
   // the site opened from disk (file://): folder links do not resolve there, so every link names index.html
-  const fp = await br.newPage({ viewport: { width: 1280, height: 800 } });
   fp.on('pageerror', e => errs.push('file: ' + e.message));
   await fp.goto('file:///' + path.resolve(__dirname, '../../site/index.html').replace(/\\/g, '/')); await fp.waitForFunction(() => window.__resort);
-  for (const [id, hook] of [['sevens-rush', '__game'], ['bowling', '__bowl'], ['tennis', '__courts'], ['golf', '__golf'], ['racing', '__race'], ['airhockey', '__puck'], ['discgolf', '__disc'], ['bumper', '__bump'], ['chess', '__chess'], ['volleyball', '__volley'], ['wikirace', '__wiki'], ['wordbomb', '__bomb'], ['pinball', '__pinball'], ['carfootball', '__carfoot'], ['waterslides', '__slide'], ['athletics', '__track'], ['skiing', '__ski'], ['dodgeball', '__dodge'], ['sumo', '__sumo'], ['curling', '__curl'], ['tabletennis', '__table'], ['pool', '__pool'], ['basketball', '__hoop'], ['frisbee', '__fris'], ['football', '__foot'], ['icehockey', '__ice']]) {
+  for (const [id, hook] of part_) {
     await fp.click(`[data-id=${id}]`);
     const loaded = await fp.waitForFunction(h => !!window[h], hook, { timeout: 8000 }).then(() => true, () => false);
     ok(loaded, `from disk, the ${id} card opens the game`);
@@ -111,6 +113,8 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
     ok(await fp.waitForFunction(() => !!window.__resort, null, { timeout: 8000 }).then(() => true, () => false), `from disk, ${id}'s "Resort" button returns to the hub`);
   }
 
+  }); }
+  part(async (pg, br) => {
   // phone, portrait and landscape
   const ph = await br.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   ph.on('pageerror', e => errs.push('phone: ' + e.message));
@@ -124,7 +128,9 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await ph.waitForFunction(() => window.__bowl);
   ok(/bowling/.test(ph.url()), 'a tap opens a game on a phone');
 
+  });
+  await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await jobs.shift()(); }));
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs));
   console.log(ok.fails.length ? `hub FAILED (${ok.fails.length})` : 'hub ok');
-  await br.close(); srv.close(); process.exit(ok.fails.length ? 1 : 0);
+  srv.close(); process.exit(ok.fails.length ? 1 : 0);
 })().catch(e => { console.log('hub FAILED', e.message); process.exit(1); });

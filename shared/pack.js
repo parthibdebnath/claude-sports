@@ -32,7 +32,7 @@ function toned(css, [hue, str]) {
 function parts(id, src) {
   const look = Object.assign({}, LOOKS[id]), tone = look.tone || [262, 1], L = Object.fromEntries(ids(id).filter(i => LESSONS[i]).map(i => [i, LESSONS[i]])), w = id === 'world'; if (id === 'courts') look.by = { tennis: LOOKS.tennis, badminton: LOOKS.badminton };
   return {
-    js: [`window.LOOK = ${JSON.stringify({ ...look, tone: undefined })};\nwindow.GAME_ID = '${id}';\nwindow.LESSONS = ${JSON.stringify(L)};`, ...(w ? [] : [cardArt(id, src)]), ...(w ? ['post', 'pass'] : [...(/^const Stage = /m.test(src) ? [] : ['post']), 'coach', 'pass']).map(f => slim(rd(f + '.js')))].join('\n'),
+    js: [`window.LOOK = ${JSON.stringify({ ...look, tone: undefined })};\nwindow.GAME_ID = '${id}';\nwindow.LESSONS = ${JSON.stringify(L)};`, ...(w ? [] : [cardArt(id, src)]), ...[...(/^const Stage = /m.test(src) ? [] : ['post']), ...(w ? [] : ['coach']), 'pass'].map(f => slim(rd(f + '.js')))].join('\n'),
     css: toned(slim(rd('ui.css').replace(/\/\*[^]*?\*\/\n?/g, '')), tone) + `\n:root{--c1:${look.c[0]};--c2:${look.c[1]}}`,
   };
 }

@@ -11,7 +11,7 @@ const Iris = {
   shut(label, then) { this.to = 0; this.then = then; this.label = label; },
   busy() { return this.k !== this.to || !!this.then; },
   draw(dt) {
-    if (this.k === 1 && this.to === 1) return; this.k = clamp(this.k + Math.sign(this.to - this.k) * Math.min(dt, 0.034) * 2.1, 0, 1); const e = this.k * this.k * (3 - 2 * this.k), s = at(Sim.p.x, Sim.p.y, 1), x = s[0], y = s[1], R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) * e, g = ctx;
+    if (this.k === 1 && this.to === 1) return; this.k = clamp(this.k + Math.sign(this.to - this.k) * Math.min(dt, 0.034) * 2.1, 0, 1); const e = this.k * this.k * (3 - 2 * this.k), s = at(Sim.p.x, Sim.p.y, 1), x = s.x, y = s.y, R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) * e, g = ctx;
     g.fillStyle = '#16183a'; g.beginPath(); g.rect(0, 0, W, H); if (R > 0.5) g.arc(x, y, R, 0, TAU, true); g.fill(); if (R > 0.5) { g.strokeStyle = '#ffd23f'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, R + 2, 0, TAU); g.stroke(); }
     if (this.label && this.k < 0.3) { g.globalAlpha = clamp(1.2 - this.k * 4, 0, 1); Art.banner(g, W, H, this.label, '', 1, '#ffd23f', g.globalAlpha, 0.5, 84); g.globalAlpha = 1; }
     if (this.k === 0 && this.then) { const f = this.then; this.then = null; f(); }
@@ -22,7 +22,7 @@ const UI = {
   screen: null, el: null, sel: 0, area: -1, areaT: 0, areaN: 0, hideT: 0, toastQ: [], toastT: 0, leaving: null, going: 0, nearT: 0, hintT: 0, moved: 0, promptKey: '-',
   show(name) {
     this.screen = name; this.sel = 0; this.still = false; this.el.hidden = !name; $('hud').hidden = !!name; Touch.end(); Input.clear(); for (const a of Input.actions) if (Input.pd[a]) Input.s[a] = Input.p[a] = true;   // a pad button still down from the last screen is not a new press
-    Input.pb1 = Input.pb2 = true; if (!name) { this.el.innerHTML = ''; this.promptKey = '-'; View.last = 0; return; }
+    Input.pb1 = Input.pb2 = true; if (!name) { this.el.innerHTML = ''; this.promptKey = '-'; Cam.shot = null; Hero.wave = 0; return; } Cam.shot = null;
     this.el.className = 'menu ' + name; this.el.innerHTML = this['render_' + name](); this.el.scrollTop = 0; if (this['after_' + name]) this['after_' + name](); this.focus();
   },
   items() { return [...this.el.querySelectorAll('[data-i]')]; },
@@ -51,21 +51,19 @@ const UI = {
   render_settings() { return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${this.row('time', 'Time of day', ['By the clock', 'Day', 'Sunset', 'Night'][SETTINGS.time])}${this.row('sound', 'Sound', SETTINGS.sound ? 'On' : 'Off')}${this.row('map', 'Small map', SETTINGS.map ? 'On' : 'Off')}<button data-i data-act="back" class="go">Done</button></div></div>`; },
   ch(k, d) {
     Sfx.blip(0.9); if (this.screen === 'look') return this.chLook(k, d);
-    SETTINGS[k] = mod(SETTINGS[k] + d, k === 'time' ? 4 : 2); save('settings', SETTINGS); if (k === 'sound') Sfx.setOn(SETTINGS.sound); if (k === 'map') $('mini').hidden = !SETTINGS.map; if (k === 'time') { Scene.setup(Cam.K * DPR, timeNow()); People.clear(); Hero.dress(); this.still = false; }
+    SETTINGS[k] = mod(SETTINGS[k] + d, k === 'time' ? 4 : 2); save('settings', SETTINGS); if (k === 'sound') Sfx.setOn(SETTINGS.sound); if (k === 'map') $('mini').hidden = !SETTINGS.map; if (k === 'time') { Scene.setup(timeNow()); this.still = false; }
     const sel = this.sel; this.el.innerHTML = this.render_settings(); this.sel = sel; this.focus();
   },
   // ---------- the wardrobe
-  render_look() { const L = Me.look, h = HATS[this.hat === undefined ? L.hat : this.hat], sw = c => `<i class="sw" style="background:${c}"></i>`; return `<div class="center look"><h2 class="hd">Your look</h2><div class="lookbox"><canvas id="me" width="1" height="1" aria-label="You"></canvas><div class="list set">${this.row('shirt', 'Shirt', sw(SHIRTS[L.shirt]))}${this.row('shorts', 'Shorts', sw(SHORTS[L.shorts]))}${this.row('skin', 'Skin', sw(SKINS[L.skin]))}${this.row('style', 'Hair', STYLES[L.style][0])}${this.row('hair', 'Hair colour', sw(HAIRS[L.hair]))}${this.row('hat', 'Hat', h[2]() ? h[0] : `<span class="lock">${h[0]}: ${h[1]}</span>`)}<button data-i data-act="back" class="go">Looking good</button></div></div></div>`; },
-  after_look() { this.mirror(); },
-  chLook(k, d) { const L = Me.look, n = { shirt: SHIRTS, shorts: SHORTS, skin: SKINS, hair: HAIRS, style: STYLES, hat: HATS }[k].length; if (k === 'hat') { this.hat = mod((this.hat === undefined ? L.hat : this.hat) + d, n); if (HATS[this.hat][2]()) L.hat = this.hat; } else L[k] = mod(L[k] + d, n); save('look', L); Hero.dress(); const sel = this.sel; this.el.innerHTML = this.render_look(); this.sel = sel; this.focus(); this.mirror(); },
-  mirror() {   // the walker, large, on a little stage
-    const c = $('me'); if (!c) return; const w = c.clientWidth || 200, h = c.clientHeight || 280, d = Math.min(2, devicePixelRatio || 1), g = c.getContext('2d'); c.width = w * d; c.height = h * d; g.scale(d, d); g.fillStyle = Art.grad(g, 0, 0, 0, h, '#3a3f8a', '#6a4a9a', '#e08a6a'); g.fillRect(0, 0, w, h); E(g, w / 2, h * 0.88, w * 0.4, h * 0.06, 'rgba(30,14,60,.45)'); E(g, w / 2, h * 0.865, w * 0.4, h * 0.055, '#f1dfc0');
-    const f = Art.person(Hero.look, Hero.kit, 1), k = h * 0.4; f.h = -Math.PI / 2 + 0.35; Object.assign(f, { lo: 1 }); f.pose = [...Art.POSE.stand]; f.q.set(f.pose); Art.solve(f, 0); const pt = (x, y, z, o) => { o[0] = w / 2 + x * k; o[1] = h * 0.86 - y * k * 0.3 - z * k * 0.98; o[2] = y; o[3] = k; }; Art.fig(g, f, pt); hat(g, f, this.hat === undefined ? Me.look.hat : this.hat);
-  },
+  render_look() { const L = Me.look, h = HATS[this.hat === undefined ? L.hat : this.hat], sw = c => `<i class="sw" style="background:${c}"></i>`; return `<div class="lookbox"><h2 class="hd">Your look</h2><div class="list set">${this.row('shirt', 'Shirt', sw(SHIRTS[L.shirt]))}${this.row('shorts', 'Shorts', sw(SHORTS[L.shorts]))}${this.row('skin', 'Skin', sw(SKINS[L.skin]))}${this.row('style', 'Hair', STYLES[L.style][0])}${this.row('hair', 'Hair colour', sw(HAIRS[L.hair]))}${this.row('hat', 'Hat', h[2]() ? h[0] : `<span class="lock">${h[0]}: ${h[1]}</span>`)}<button data-i data-act="back" class="go">Looking good</button></div></div>`; },
+  // the walker stands in front of you: beside the list, or above it on a narrow screen
+  after_look() { this.pose(); },
+  pose() { const side = W > H * 1.05; Cam.shot = Object.assign(Cam.shot || {}, side ? { d: 6.4, sx: 0.36, sy: 0.02 } : { d: 8.4, sx: 0, sy: 0.44 }); },
+  chLook(k, d) { const L = Me.look, n = { shirt: SHIRTS, shorts: SHORTS, skin: SKINS, hair: HAIRS, style: STYLES, hat: HATS }[k].length; if (k === 'hat') { this.hat = mod((this.hat === undefined ? L.hat : this.hat) + d, n); if (HATS[this.hat][2]()) L.hat = this.hat; } else L[k] = mod(L[k] + d, n); save('look', L); Hero.hat = this.hat; Hero.dress(); const sel = this.sel; this.el.innerHTML = this.render_look(); this.sel = sel; this.focus(); },
   // ---------- the passport
   render_passport() {
     const n = Me.stamps.size, b = Sim.found.size, M = Pass.all(), md = VENUES.reduce((q, v) => q + (M[v.id] | 0), 0), next = HATS.find(h => h[1] && !h[2]());
-    return `<div class="center pass"><h2 class="hd">Passport</h2><p class="foot">${n} of 27 games stamped, ${b} of 12 lost balls found, ${md} of ${VENUES.length * 3} medal points won.${next ? ` Next hat: <b>${next[0]}</b> for ${next[1].toLowerCase()}.` : ' You have earned every hat.'}</p><div class="stamps">${VENUES.map((v, i) => `<span class="st${Me.stamps.has(v.id) ? ' got' : ''}" style="--r:${(i * 37 % 13) - 6}deg;--c:${['#ff8a6a', '#7ad4ff', '#a9ff8a', '#ffd23f', '#ff9ad0'][i % 5]}">${esc(v.name)}${M[v.id] ? Pass.medal(M[v.id]) : ''}</span>`).join('')}</div><h3>Lost balls</h3><div class="clues">${LOST.map((l, i) => `<span class="${Sim.found.has(i) ? 'got' : ''}">${Sim.found.has(i) ? '✓ ' : ''}${esc(l[3])}</span>`).join('')}</div><button data-i data-act="back" class="go">Close</button></div>`;
+    return `<div class="center pass"><h2 class="hd">Passport</h2><p class="foot">${n} of 27 games stamped, ${b} of 12 lost balls found, ${md} of ${VENUES.length * 4} medal points won.${next ? ` Next hat: <b>${next[0]}</b> for ${next[1].toLowerCase()}.` : ' You have earned every hat.'}</p><div class="stamps">${VENUES.map((v, i) => `<span class="st${Me.stamps.has(v.id) ? ' got' : ''}" style="--r:${(i * 37 % 13) - 6}deg;--c:${['#ff8a6a', '#7ad4ff', '#a9ff8a', '#ffd23f', '#ff9ad0'][i % 5]}">${esc(v.name)}${M[v.id] ? Pass.medal(M[v.id]) : ''}</span>`).join('')}</div><h3>Lost balls</h3><div class="clues">${LOST.map((l, i) => `<span class="${Sim.found.has(i) ? 'got' : ''}">${Sim.found.has(i) ? '✓ ' : ''}${esc(l[3])}</span>`).join('')}</div><button data-i data-act="back" class="go">Close</button></div>`;
   },
   render_map() { return Maps.html(); }, after_map() { Maps.after(); },
   act_ride() { this.ride(Maps.at); }, act_pin(b) { const v = venue(b.dataset.v); if (Maps.at === v) this.ride(v); else Maps.pick(v); },
@@ -101,9 +99,9 @@ const UI = {
 const Maps = {
   pic: null, k: 0, time: -1, at: null, box: [-10, 0, 232, 166],
   bake() {
-    const [x0, y0, x1, y1] = this.box, w = Math.max(H > W ? 1000 : 720, Math.min(W, (H - 84) * (x1 - x0) / ((y1 - y0) * TY))), d = Math.min(1.5, devicePixelRatio || 1), k = w * d / (x1 - x0); this.w = w; if (this.pic && Math.abs(this.k - k) < 0.01 && this.time === Scene.time) return; if (this.pic) this.pic.width = 0;
-    this.k = k; this.time = Scene.time; const c = this.pic = Scene.picture(x0, y0, x1, y1, k, Scene.time), g = c.getContext('2d');
-    g.setTransform(d, 0, 0, d, 0, 0); const P = (x, y) => [(x - x0) * k / d, (y - y0) * k * TY / d]; for (const [n, x, y] of [['SNOW PEAK', 47, 49], ['STADIUM PARK', 160, 49], ['OLD TOWN', 56, 82.5], ['ARCADE STREET', 160, 82], ['THE GARDENS', 60, 117], ['SHOWTOWN', 146, 117], ['MOTOR PARK', 197, 117], ['THE BEACH', 100, 131]]) { const q = P(x, y); Art.txt(g, n, q[0], q[1], Math.max(9, w / 108), '#fff6dc', 'center', true, 800); }
+    const [x0, y0, x1, y1] = this.box, w = Math.max(H > W ? 1000 : 720, Math.min(W, (H - 84) * (x1 - x0) / ((y1 - y0) * Scene.MY))), d = Math.min(1.5, devicePixelRatio || 1), k = w * d / (x1 - x0); this.w = w; if (this.pic && Math.abs(this.k - k) < 0.01 && this.time === Scene.time) return; if (this.pic) this.pic.width = 0;
+    this.k = k; this.time = Scene.time; const c = this.pic = Scene.photo(x0, y0, x1, y1, w, d), g = c.getContext('2d');
+    g.setTransform(d, 0, 0, d, 0, 0); const P = (x, y) => [(x - x0) * k / d, (y - y0) * k * Scene.MY / d]; for (const [n, x, y] of [['SNOW PEAK', 47, 49], ['STADIUM PARK', 160, 49], ['OLD TOWN', 56, 82.5], ['ARCADE STREET', 160, 82], ['THE GARDENS', 60, 117], ['SHOWTOWN', 146, 117], ['MOTOR PARK', 197, 117], ['THE BEACH', 86, 144.5]]) { const q = P(x, y); Art.txt(g, n, q[0], q[1], Math.max(9, w / 108), '#fff6dc', 'center', true, 800); }
   },
   html() { this.bake(); const [x0, y0, x1, y1] = this.box, p = Sim.p, pos = (x, y) => `left:${((x - x0) / (x1 - x0) * 100).toFixed(2)}%;top:${((y - y0) / (y1 - y0) * 100).toFixed(2)}%`; return `<div class="mapwrap"><div class="isle" style="width:${this.w | 0}px">${VENUES.map(v => `<button class="pin${Me.stamps.has(v.id) ? ' got' : ''}" data-act="pin" data-v="${v.id}" aria-label="${esc(v.name)}" style="${pos(v.gx, v.gy)}"></button>`).join('')}<i class="me" style="${pos(p.x, p.y)}"></i><span id="maptag"></span></div></div><div class="mapbar"><span class="mi"><b id="mapn"></b><small id="maps"></small></span><button class="go" data-act="ride">Ride there</button><button class="soft" data-act="surprise">Surprise me</button><button class="soft" data-act="resume" aria-label="Close the map">Close</button></div>`; },
   after() { const m = UI.el.querySelector('.isle'); this.pic.className = 'mappic'; m.prepend(this.pic); let b = null, bd = 1e9; for (const v of VENUES) { const d = Math.hypot(v.gx - Sim.p.x, v.gy - Sim.p.y); if (d < bd) { bd = d; b = v; } } this.pick(b); },
@@ -115,11 +113,15 @@ const Maps = {
   },
   // the small map in the corner: a cheap flat picture of the island, turned into a disc round the walker
   small: null, mg: null, t: 0,
+  path(p, shut) { const q = new Path2D(); for (let i = 0; i < p.length; i += 2) i ? q.lineTo(p[i], p[i + 1]) : q.moveTo(p[i], p[i + 1]); if (shut) q.closePath(); return q; },
   mini() {
-    const c = $('mini'); if (!SETTINGS.map) return; const q = 2, S = c.clientWidth || 120, d = Math.min(1.5, devicePixelRatio || 1);
-    if (!this.small) { const m = this.small = Scene.canvas(GW * q, GH * q * TY), g = m.getContext('2d'); g.setTransform(q, 0, 0, q * TY, -X0 * q, -Y0 * q * TY); Rc(g, X0, Y0, GW, GH, '#1f6f9f'); g.fillStyle = '#eed29a'; g.fill(GP.coast); g.fillStyle = '#5da653'; g.fill(GP.grass); g.fillStyle = '#e9f0fb'; g.fill(GP.snow); for (const [a, b, e, f] of [PIER, PIER2]) Rc(g, a, b, e - a, f - b, '#b07a52'); g.lineCap = 'round'; for (const s of STREETS) { g.lineWidth = s.w; g.strokeStyle = s.k === 'neon' ? '#5d5288' : s.k === 'wood' ? '#c08a5a' : '#d8c9ae'; g.stroke(s.path); } E(g, PLAZA.x, PLAZA.y, 13, 13, '#d8c9ae'); E(g, PLAZA.x, PLAZA.y, 4, 4, '#3cb0d0'); for (const v of PLACES) { Rc(g, v.x - v.w / 2, v.y - v.d, v.w, v.d, v === HOTEL ? '#c23b4e' : v.open ? '#3f7a48' : '#5a3a78'); } }
-    const w = Math.round(S * d); if (c.width !== w) { c.width = c.height = w; this.mg = c.getContext('2d'); } const g = this.mg, z = S / 74, p = Sim.p; g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#1f6f9f'; g.fillRect(0, 0, S, S); g.save(); g.translate(S / 2, S / 2); g.scale(z / q, z / q); g.drawImage(this.small, -(p.x - X0) * q, -(p.y - Y0) * q * TY); g.restore();
-    for (const v of VENUES) { const x = S / 2 + (v.gx - p.x) * z, y = S / 2 + (v.gy - p.y) * z * TY; if (x < -5 || y < -5 || x > S + 5 || y > S + 5) continue; g.fillStyle = OUT; g.beginPath(); g.arc(x, y, 4.2, 0, TAU); g.fill(); g.fillStyle = Me.stamps.has(v.id) ? '#8df29a' : '#ffd23f'; g.beginPath(); g.arc(x, y, 2.9, 0, TAU); g.fill(); }
+    const c = $('mini'); if (!SETTINGS.map) return; const q = 2, MY = Scene.MY, S = c.clientWidth || 120, d = Math.min(1.5, devicePixelRatio || 1);
+    if (!this.small) {
+      const m = this.small = document.createElement('canvas'), g = m.getContext('2d'), rc = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); }, fill = (p, c) => { g.fillStyle = c; g.fill(this.path(p, 1)); }, dot = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(PLAZA.x, PLAZA.y, r, 0, TAU); g.fill(); }; m.width = GW * q; m.height = GH * q * MY; g.setTransform(q, 0, 0, q * MY, -X0 * q, -Y0 * q * MY); rc(X0, Y0, GW, GH, '#1c7fae'); fill(COAST, '#f2d9a4'); fill(GRASS, '#74b84a'); fill(SNOW, '#f1f6ff'); for (const [a, b, e, f] of [PIER, PIER2]) rc(a, b, e - a, f - b, '#b07a52');
+      g.lineCap = 'round'; for (const s of STREETS) { g.lineWidth = s.w; g.strokeStyle = s.k === 'neon' ? '#5d5288' : s.k === 'wood' ? '#c08a5a' : '#e0d0b2'; g.stroke(this.path(s.p)); } dot(13, '#e0d0b2'); dot(4, '#3cb0d0'); for (const v of PLACES) rc(v.x - v.w / 2, v.y - v.d, v.w, v.d, v === HOTEL ? '#c23b4e' : v.open ? '#3f7a48' : '#5a3a78');
+    }
+    const w = Math.round(S * d); if (c.width !== w) { c.width = c.height = w; this.mg = c.getContext('2d'); } const g = this.mg, z = S / 74, p = Sim.p; g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#1f6f9f'; g.fillRect(0, 0, S, S); g.save(); g.translate(S / 2, S / 2); g.scale(z / q, z / q); g.drawImage(this.small, -(p.x - X0) * q, -(p.y - Y0) * q * MY); g.restore();
+    for (const v of VENUES) { const x = S / 2 + (v.gx - p.x) * z, y = S / 2 + (v.gy - p.y) * z * MY; if (x < -5 || y < -5 || x > S + 5 || y > S + 5) continue; g.fillStyle = OUT; g.beginPath(); g.arc(x, y, 4.2, 0, TAU); g.fill(); g.fillStyle = Me.stamps.has(v.id) ? '#8df29a' : '#ffd23f'; g.beginPath(); g.arc(x, y, 2.9, 0, TAU); g.fill(); }
     g.save(); g.translate(S / 2, S / 2); g.rotate(p.h); g.fillStyle = '#fff'; g.strokeStyle = OUT; g.lineWidth = 2; g.beginPath(); g.moveTo(8, 0); g.lineTo(-6, 5.5); g.lineTo(-3, 0); g.lineTo(-6, -5.5); g.closePath(); g.stroke(); g.fill(); g.restore();
   },
 };
@@ -135,9 +137,10 @@ const Touch = {
   },
   R: () => clamp(Math.min(W, H) * 0.12, 40, 80), end() { this.id = -1; this.on = false; this.x = this.y = 0; },
   name(s) { if (s === this.label) return; this.label = s; $('bact').textContent = s; $('bact').style.visibility = s ? '' : 'hidden'; },
-  tap(sx, sy) {   // what is under the finger: the front-most building whose picture covers it, or the ground
-    const x = (sx * DPR + Cam.px) / (Cam.K * DPR) + X0, y = (sy * DPR + Cam.py) / (Cam.K * DPR * TY) + Y0; let hit = null; for (const v of PLACES) if (Math.abs(x - v.x) < v.w / 2 + 0.3 && y < v.y + 0.6 && y > v.y - v.d - (v.open ? 3 : v.h * TZ / TY)) if (!hit || v.y > hit.y) hit = v;
-    for (const v of PLACES) if (Math.hypot(x - v.gx, y - v.gy - v.out * 1.4) < 1.7) hit = v; const n = Sim.near; if (hit && n && n.v === hit) return UI.enter(hit); if (n && n.k !== 'door' && Math.abs(x - n.v.x) < 1 && y > n.v.y - 2.6 && y < n.v.y + 0.5) return UI.act();
+  tap(sx, sy) {   // what is under the finger: the first building the line of sight goes through, or the ground
+    const G = Stage.ground(sx, sy, LAND), x = G.x, y = -G.y, e = Stage.eye, d = [x - e[0], G.y - e[1], LAND - e[2]]; let hit = null, first = 1.0001;
+    for (const v of PLACES) { const lo = [v.x - v.w / 2, -v.y - 0.4, 0], hi = [v.x + v.w / 2, -v.y + v.d, v.open ? 1 : v.h]; let a = 0, b = 1; for (let i = 0; i < 3; i++) { const p = (lo[i] - e[i]) / d[i], q = (hi[i] - e[i]) / d[i]; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); } if (a <= b && a < first) { first = a; hit = v; } }
+    for (const v of PLACES) if (Math.hypot(x - v.gx, y - v.gy - v.out * 1.4) < 1.7) hit = v; const n = Sim.near; if (hit && n && n.v === hit) return UI.enter(hit); if (n && n.k !== 'door') { const s = at(n.v.x, n.v.y, 0.9), k = s.k * 0.9; if (Math.abs(sx - s.x) < k && Math.abs(sy - s.y) < k * 1.4) return UI.act(); }
     if (!Sim.walkTo(x, y, hit)) Sfx.blip(0.5); else Sfx.blip(1.1);
   },
   draw(g) { if (!this.on) return; const R = this.R(); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.4)'; g.fillStyle = 'rgba(16,10,34,.25)'; g.beginPath(); g.arc(this.ox, this.oy, R, 0, TAU); g.fill(); g.stroke(); g.fillStyle = Math.hypot(this.x, this.y) > 0.98 ? 'rgba(255,210,63,.75)' : 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(this.ox + this.x * R, this.oy + this.y * R, R * 0.42, 0, TAU); g.fill(); },
@@ -166,15 +169,15 @@ function unlocked() { const had = load('hats', 4), n = HATS.reduce((m, h, i) => 
 const moving = f => { f(Sim); f(Sim.p); Sim.guests.forEach(f); Sim.balls.forEach(f); f(Sim.dog); Sim.gulls.forEach(f); };   // drawn between two steps, see Blend
 let airT = 0, sky = 6;
 function frame(dt) {
-  Post.dim = [1, 0.55, 0][Scene.time];   // the clouds' shade is faint at sunset, and gone at night
   Input.poll(dt); const I = Input;
-  if (UI.screen) { UI.nav(); if (UI.screen) { if (UI.still) return; UI.still = true; draw(0); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return; } }
+  // behind a menu the island stands still and out of focus. In front of the mirror it is live
+  if (UI.screen) { UI.nav(); if (UI.screen === 'look') { Stage.blur = 0; Sim.t += dt; look(1 - Math.exp(-dt * 7), dt); draw(dt); return; } if (UI.screen) { Stage.blur = 0.8; if (UI.still) return; UI.still = true; draw(0); return; } } Stage.blur = 0;
   if (!Iris.busy()) { if (I.pr('pause')) return UI.pause(); if (I.pr('map') || I.padMap) { I.padMap = false; UI.from = null; return UI.show('map'); } if (I.pr('act') || Touch.act) { Touch.act = false; Sfx.unlock(); if (!UI.act()) inp.hop = true; if (UI.screen) return; } } Touch.act = false;
   input.call(Input); steps.run(dt, () => { moving(Blend.keep); Sim.step(1 / 60, inp); inp.hop = false; });
   if (UI.leaving) { const v = UI.leaving, p = Sim.p; p.h = -v.out * Math.PI / 2; p.x += (v.gx - p.x) * Math.min(1, dt * 7); p.y += (v.gy - v.out * 0.1 - p.y) * Math.min(1, dt * 4); p.ph += dt * 10; p.run = 0.7; }
-  events(); Blend.a = steps.alpha; moving(Blend.show); look(1 - Math.exp(-dt * 7)); if (Bubble.g) { Bubble.t -= dt; if (Bubble.t <= 0 || Math.hypot(Bubble.g.x - Sim.p.x, Bubble.g.y - Sim.p.y) > 9) Bubble.g = null; } Fx.step(dt);
-  if (Scene.time === 2) { sky -= dt; if (sky <= 0) { sky = 5 + Math.random() * 9; const x = Cam.x + (Math.random() - 0.5) * W / Cam.K * 0.8, y = Cam.y - H / Cam.K * 0.3, c = [['#ff5a8a', '#ffd0e0'], ['#54e0ff', '#e0faff'], ['#ffd23f', '#fff6c8'], ['#9aff7a', '#eaffdc']][Math.random() * 4 | 0]; Fx.burst(x, y, 8, 34, 7, c, 2.6, 1.3); Sfx.boom(); } }
-  pace(); draw(dt); Touch.draw(ctx); moving(Blend.hide); Iris.draw(dt); UI.hud(dt); airT -= dt; if (airT <= 0) { airT = 0.12; Maps.mini(); Sfx.air(clamp(1 - shore(Sim.p.x, Sim.p.y) / 16, 0, 1)); }
+  events(); Blend.a = steps.alpha; moving(Blend.show); look(1 - Math.exp(-dt * 7), dt); if (Bubble.g) { Bubble.t -= dt; if (Bubble.t <= 0 || Math.hypot(Bubble.g.x - Sim.p.x, Bubble.g.y - Sim.p.y) > 9) Bubble.g = null; } Fx.step(dt);
+  if (Scene.time === 2) { sky -= dt; if (sky <= 0) { sky = 5 + Math.random() * 9; const x = Cam.x + (Math.random() - 0.5) * 30, y = Cam.y - 24, c = [['#ff5a8a', '#ffd0e0'], ['#54e0ff', '#e0faff'], ['#ffd23f', '#fff6c8'], ['#9aff7a', '#eaffdc']][Math.random() * 4 | 0]; Fx.burst(x, y, 8, 34, 7, c, 2.6, 1.3); Sfx.boom(); } }
+  draw(dt); Touch.draw(ctx); moving(Blend.hide); Iris.draw(dt); UI.hud(dt); airT -= dt; if (airT <= 0) { airT = 0.12; Maps.mini(); Sfx.air(clamp(1 - shore(Sim.p.x, Sim.p.y) / 16, 0, 1)); }
 }
 // ---------- arriving: out of the door of the game you left, back where you were, or on the plaza for the first time
 function arrive() {
@@ -184,9 +187,9 @@ function arrive() {
   if (!load('knows', 0)) { UI.hintT = 1; UI.moved = 0; $('hint').innerHTML = isTouch ? 'Drag to walk, or tap a place. Go in where you see a <b>yellow arrow</b>' : '<kbd>W A S D</kbd> or arrows walk <kbd>Shift</kbd> run <kbd>Space</kbd> go in <kbd>M</kbd> map'; $('hint').classList.add('on'); }
 }
 (function boot() {
-  cv = $('game'); ctx = cv.getContext('2d', { alpha: false }); UI.el = $('menu'); Sim.init(1 + Date.now() % 99991); Sim.found = new Set(load('found', []).filter(i => i >= 0 && i < LOST.length)); resize(); Hero.dress(); addEventListener('resize', () => { resize(); if (UI.screen) UI.show(UI.screen); }); Input.init(); Touch.init(); if (isTouch) Input.last = 'touch'; UI.el.addEventListener('click', e => UI.click(e)); $('mini').hidden = !SETTINGS.map;
+  cv = $('game'); ctx = cv.getContext('2d'); UI.el = $('menu'); Sim.init(1 + Date.now() % 99991); Sim.found = new Set(load('found', []).filter(i => i >= 0 && i < LOST.length)); if (!Stage.open(cv)) { Stage.sorry(); return; } Scene.open(); resize(); Hero.dress(); addEventListener('resize', () => { resize(); if (UI.screen) UI.show(UI.screen); }); Input.init(); Touch.init(); if (isTouch) Input.last = 'touch'; UI.el.addEventListener('click', e => UI.click(e)); $('mini').hidden = !SETTINGS.map;
   arrive(); const leave = () => { if (!UI.leaving) UI.keep(); }; addEventListener('pagehide', leave); addEventListener('pageshow', e => { if (e.persisted) { Me.stamps = new Set(load('stamps', [])); arrive(); UI.show(null); Loop.poke(); } });
-  window.__world = { Sim, UI, Me, Cam, Scene, View, Iris, Maps, Touch, Input, SETTINGS, VENUES, PLACES, LOST, People, Hero, STAND, steps, Loop, HATS, districtAt, PROPS };
+  window.__world = { Sim, UI, Me, Cam, Scene, View, Iris, Maps, Touch, Input, SETTINGS, VENUES, PLACES, LOST, People, Hero, Stage, K3, steps, Loop, HATS, districtAt, PROPS };
   // an untouched world keeps moving at full rate for a while, then slows to a few frames a second
-  Loop.start({ frame, busy: () => !UI.screen && (Iris.busy() || Input.active || !!Sim.path || Touch.id >= 0 || performance.now() < Loop.until + 25000), hide() { leave(); Sfx.hold(true); }, show() { Sfx.hold(false); if (timeNow() !== Scene.time) { Scene.setup(Cam.K * DPR, timeNow()); People.clear(); Hero.dress(); } } });
+  Loop.start({ frame, busy: () => !UI.screen && (Iris.busy() || Input.active || !!Sim.path || Touch.id >= 0 || performance.now() < Loop.until + 25000), hide() { leave(); Sfx.hold(true); }, show() { Sfx.hold(false); if (timeNow() !== Scene.time) { Scene.setup(timeNow()); UI.still = false; } } });
 })();

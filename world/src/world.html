@@ -13,7 +13,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#0b0719;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
-#game{position:fixed;inset:0;display:block;width:100%;height:100%}
+#game{z-index:0;position:fixed;inset:0;display:block;width:100%;height:100%}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .menu{position:fixed;inset:0;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,rgba(12,22,44,.93) 0%,rgba(12,22,44,.74) 45%,rgba(12,22,44,.25) 100%)}
 .menu.title{align-items:flex-end;background:linear-gradient(0deg,rgba(12,22,44,.92) 0%,rgba(12,22,44,.4) 55%,rgba(12,22,44,.1) 100%)}
@@ -95,9 +95,8 @@ kbd{font:800 14px Rubik,system-ui,sans-serif;background:#f4f1ff;color:#1a1530;bo
 #bhop{right:calc(max(4vw,env(safe-area-inset-right)) + 116px);bottom:max(5vh,env(safe-area-inset-bottom));width:72px;height:72px;font-size:15px;background:rgba(24,104,190,.6)}
 .sw{display:inline-block;width:54px;height:22px;border-radius:7px;border:2px solid rgba(255,255,255,.5);vertical-align:middle}
 .lock{color:var(--mut);font-size:14px}
-.menu.look,.menu.passport{background:rgba(12,22,44,.88)}
-.lookbox{display:flex;gap:26px;align-items:stretch;width:100%;justify-content:center}.lookbox .list{width:min(440px,100%)}.lookbox .go{align-self:flex-start}
-#me{width:220px;min-height:300px;border-radius:16px;flex:none;align-self:center;height:380px;max-height:70vh}
+.menu.passport{background:rgba(12,22,44,.8)}.menu.look{background:linear-gradient(90deg,rgba(12,22,44,.86) 0%,rgba(12,22,44,.7) 34%,rgba(12,22,44,0) 56%)}
+.lookbox{display:flex;flex-direction:column;gap:8px;width:min(440px,100%);margin:auto 0;padding:2vh 1vw}.lookbox .go{align-self:flex-start}
 .center.pass{width:min(980px,100%)}.pass .foot{margin:0;font-size:16px}.pass .foot b{color:var(--acc)}.pass h3{margin:8px 0 0;font-size:20px;font-style:italic;font-weight:900;text-transform:uppercase}
 .st .medal{position:absolute;right:-6px;top:-10px;transform:scale(.62);transform-origin:100% 0}#prompt .medal{margin:-8px -6px -8px 4px;transform:scale(.8)}
 .stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:10px;width:100%}
@@ -118,9 +117,11 @@ kbd{font:800 14px Rubik,system-ui,sans-serif;background:#f4f1ff;color:#1a1530;bo
 @media (prefers-reduced-motion:reduce){#area,#toast,#hint{transition:none}#prompt{animation:none}}
 @media (pointer:coarse){#mini{width:104px;height:104px;top:max(12px,env(safe-area-inset-top));bottom:auto}#area{top:calc(max(12px,env(safe-area-inset-top)) + 122px);left:max(14px,env(safe-area-inset-left))}#prompt{bottom:max(20px,env(safe-area-inset-bottom));padding:8px 16px 8px 12px}#prompt b{font-size:17px}#hint{bottom:max(16px,env(safe-area-inset-bottom));line-height:1.35;width:max-content;max-width:min(370px,calc(100vw - 28px))}}
 @media (pointer:coarse) and (max-width:640px){#prompt,#hint{bottom:calc(max(6vh,env(safe-area-inset-bottom)) + 122px)}}
-@media (max-width:760px){.lookbox{flex-direction:column;align-items:center;gap:10px}#me{height:210px;min-height:0;width:170px}.mapbar{flex-wrap:wrap}.mapbar .mi{flex:1 0 100%}.mapbar button{padding:10px 14px;font-size:14px}#area small{display:none}}
-@media (max-height:480px){.lookbox{flex-direction:row;align-items:flex-start}#me{height:240px;width:150px;align-self:flex-start;position:sticky;top:8px}.lookbox .srow{padding-block:5px}.center{gap:8px}#area b{font-size:26px}.mapbar{padding-block:6px}}
+@media (max-width:560px) and (pointer:fine){#area{top:calc(max(12px,env(safe-area-inset-top)) + 56px)}}
+@media (max-width:760px){.mapbar{flex-wrap:wrap}.mapbar .mi{flex:1 0 100%}.mapbar button{padding:10px 14px;font-size:14px}#area small{display:none}}
+@media (max-height:480px){.lookbox .srow{padding-block:5px}.center{gap:8px}#area b{font-size:26px}.mapbar{padding-block:6px}}
 @media (max-width:640px){.list>button b{font-size:18px}.srow{padding:6px 8px 6px 12px}.val b{min-width:7em;font-size:14px}.arr{width:38px;height:38px}}
+@media (max-aspect-ratio:105/100){.menu.look{background:linear-gradient(0deg,rgba(12,22,44,.9) 0%,rgba(12,22,44,.78) 46%,rgba(12,22,44,0) 62%)}.lookbox{margin:auto auto 0}.lookbox .hd{display:none}.lookbox .srow{padding-block:3px}}
 </style>
 </head>
 <body>

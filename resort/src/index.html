@@ -3,125 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#120d2b">
+<meta name="theme-color" content="#0f6fb4">
 <title>Claude Sports Resort</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#f4f1ff;--mut:#b7b0d6;--acc:#ffd23f;--card:#1a1740}
+:root{--sea:#0f6fb4;--deep:#08375f;--ink:#fff;--mut:#d4eaff;--acc:#ffd23f;--paper:#fffdf6}
+:root.t1{--sea:#3a3f86;--deep:#1c1b4e;--mut:#dcd6ff}
+:root.t2{--sea:#06276f;--deep:#03113a;--mut:#c3d2ff}
 *{box-sizing:border-box}
-html{background:#120d2b}
-html,body{margin:0;min-height:100%;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif}
-body{padding:max(20px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 40px max(18px,env(safe-area-inset-left))}
-#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
-header{max-width:1180px;margin:0 auto 26px;display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
-h1{margin:0;font-weight:900;font-style:italic;text-transform:uppercase;line-height:.88;font-size:clamp(40px,7.5vw,92px);letter-spacing:-.02em}
-h1 span{display:block;text-shadow:4px 5px 0 #2b1f6a}
-h1 span:last-child{color:var(--acc);text-shadow:4px 5px 0 #a34a1e,0 0 24px rgba(255,210,63,.25)}
-header p{margin:0 0 6px;color:var(--mut);max-width:34ch;font-size:clamp(15px,1.6vw,18px)}
-h2{max-width:1180px;margin:30px auto 12px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-.grid{max-width:1180px;margin:0 auto;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
-.grid.soon{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-.card{position:relative;display:flex;flex-direction:column;text-align:left;text-decoration:none;color:inherit;font:inherit;background:var(--card);border:2px solid #2f2b66;border-radius:16px;box-shadow:0 6px 0 #0c0a26,0 14px 26px rgba(8,4,24,.4);padding:0;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
-.card canvas{display:block;width:100%;aspect-ratio:16/9;background:var(--bg)}
-.card .txt{padding:12px 16px 16px}
-.card b{display:block;font-size:22px;font-weight:800}
-.card small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
-.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.tags i{font-style:normal;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.1)}
-.tags i.on{background:rgba(125,255,122,.16);color:#a9ffa6}
-.pic{position:relative;display:block}
-.card .go{position:absolute;right:12px;bottom:12px;background:var(--acc);color:#1a1530;font-weight:800;font-size:14px;padding:6px 14px;border-radius:999px;opacity:0;transform:translateY(4px);transition:.15s}
+html{background:var(--deep)}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;background:linear-gradient(180deg,var(--sea),var(--sea) 100vh,var(--deep) 260vh)}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+/* the island, from the air */
+#world{position:relative;display:block;overflow:hidden;outline:none}
+#world img{display:block;width:100%;height:min(42.7vw,82vh);min-height:460px;object-fit:cover;object-position:46% 60%;background:var(--sea)}
+#world::after{content:"";position:absolute;inset:auto 0 0;height:44%;background:linear-gradient(180deg,transparent,var(--sea));pointer-events:none}
+#world .txt{position:absolute;z-index:1;left:max(clamp(18px,4vw,64px),env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));bottom:clamp(8px,2vw,26px);display:flex;align-items:flex-end;justify-content:space-between;gap:18px 40px;flex-wrap:wrap}
+h1{margin:0;font-weight:900;font-style:italic;text-transform:uppercase;line-height:.86;font-size:clamp(40px,6.6vw,98px);letter-spacing:-.025em;text-shadow:0 3px 0 rgba(0,20,60,.45),0 8px 30px rgba(0,20,60,.5)}
+h1 span{display:block}h1 span:last-child{color:var(--acc)}
+#world .in{display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-width:34ch;font-size:clamp(15px,1.4vw,18px);font-weight:500;text-shadow:0 1px 8px rgba(0,20,60,.8)}
+#world .enter{background:var(--acc);color:#1a1530;font-weight:800;font-size:clamp(19px,1.8vw,24px);padding:14px 32px;border-radius:999px;box-shadow:0 5px 0 #b06a10,0 14px 30px rgba(0,16,50,.4);text-shadow:none;transition:transform .15s,box-shadow .15s}
+#world:hover .enter,#world:focus-visible .enter,#world.sel .enter{transform:translateY(-3px);box-shadow:0 8px 0 #b06a10,0 18px 34px rgba(0,16,50,.45)}
+#world:focus-visible .enter,#world.sel .enter{outline:4px solid #fff;outline-offset:3px}
+main{padding:6px max(clamp(18px,4vw,64px),env(safe-area-inset-right)) 48px max(clamp(18px,4vw,64px),env(safe-area-inset-left));max-width:1560px;margin:0 auto}
+/* medals */
+#cup{display:flex;align-items:center;gap:22px;padding:16px 0 0}
+#cup b{font-size:20px;font-weight:900;font-style:italic;display:block}#cup small{color:var(--mut);font-size:15px}
+#cup .bar{flex:1;min-width:60px;height:12px;border-radius:9px;background:rgba(0,14,50,.4);overflow:hidden}
+#cup .bar i{display:block;height:100%;border-radius:9px;background:var(--acc)}
+#cup .n{display:flex;gap:16px;font-weight:800;font-size:17px}#cup .n span{display:flex;align-items:center;gap:5px}#cup .medal{width:23px;height:29px}#cup .medal>*{scale:.5;transform-origin:0 100%}#cup .medal::before{scale:.5;transform-origin:0 0;left:6px}
+/* the games: a postcard from each */
+.grid{display:grid;gap:clamp(14px,1.6vw,24px);grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+h2{grid-column:1/-1;margin:34px 0 0;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;font-size:clamp(24px,2.8vw,38px);line-height:1;font-weight:900;font-style:italic;letter-spacing:-.01em}
+h2 i{font-style:normal;font-size:16px;font-weight:500;letter-spacing:0;color:var(--mut)}
+#open .card{position:relative;display:flex;flex-direction:column;background:var(--paper);color:#1b2340;border-radius:14px;padding:9px 9px 0;box-shadow:0 2px 0 #cfc6ae,0 12px 26px rgba(0,16,50,.32);transition:transform .2s cubic-bezier(.2,.9,.3,1.3),box-shadow .2s;outline:none}
+.pic{position:relative;display:block;overflow:hidden;border-radius:8px;aspect-ratio:16/9;background:#c9d6df}
+.pic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.3,1)}
+.card .go{position:absolute;right:10px;bottom:10px;background:var(--acc);color:#1a1530;font-weight:800;font-size:15px;padding:6px 16px;border-radius:999px;box-shadow:0 3px 0 #b06a10;opacity:0;transform:translateY(6px);transition:.15s}
 .card.last .go{opacity:1;transform:none}
-.card:hover,.card:focus-visible,.card.sel{transform:translateY(-3px);border-color:var(--acc);box-shadow:0 9px 0 #0c0a26,0 18px 34px rgba(8,4,24,.5),0 0 0 4px rgba(255,210,63,.2);outline:none}
+#open .txt{padding:11px 6px 13px;display:flex;flex-direction:column;flex:1}
+#open b{font-size:21px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+#open small{color:#56607c;font-size:15px;margin:3px 0 10px}
+.tags{display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:auto;font-size:13px;font-weight:700;color:#56607c}
+.tags i{font-style:normal}.tags i.on{color:#087a4e}
+#open .card:hover,#open .card:focus-visible,#open .card.sel{transform:translateY(-6px) rotate(-.6deg);box-shadow:0 2px 0 #cfc6ae,0 24px 40px rgba(0,16,50,.42)}
+#open .card:focus-visible,#open .card.sel{box-shadow:0 0 0 4px var(--acc),0 24px 40px rgba(0,16,50,.42)}
+.card:hover .pic img,.card:focus-visible .pic img,.card.sel .pic img{transform:scale(1.07)}
 .card:hover .go,.card:focus-visible .go,.card.sel .go{opacity:1;transform:none}
-.soon .card{cursor:default}
-.soon .card canvas{aspect-ratio:2/1;filter:saturate(.7) brightness(.82)}
-.soon .card .txt{padding:8px 12px 12px}
-.soon .card b{font-size:16px}
-.soon .card small{font-size:12px}
-.soon .card:hover,.soon .card:focus-visible,.soon .card.sel{border-color:rgba(255,255,255,.45)}
-#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#241c4d;border:2px solid var(--acc);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;white-space:nowrap}
-#toast.on{opacity:1;transform:translate(-50%,0)}
-#world{max-width:1180px;margin:0 auto;border-radius:22px}
-#world canvas{aspect-ratio:1180/460;background:#1f6f9f}
-#world .txt{position:absolute;left:0;top:0;bottom:0;width:min(46%,480px);padding:clamp(18px,3vw,38px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;background:linear-gradient(90deg,rgba(14,16,48,.9),rgba(14,16,48,.72) 62%,rgba(14,16,48,0))}
-#world b{font-size:clamp(28px,4vw,50px);font-weight:900;font-style:italic;text-transform:uppercase;line-height:.95;letter-spacing:-.01em;text-shadow:3px 4px 0 #2b1f6a}
-#world small{font-size:clamp(15px,1.5vw,18px);color:#e6e1ff;margin:10px 0 18px;max-width:30ch}
-#world .enter{background:var(--acc);color:#1a1530;font-weight:800;font-size:19px;padding:12px 26px;border-radius:999px;box-shadow:0 4px 0 #a86a10}
-@media (max-width:760px){#world canvas{aspect-ratio:16/10}#world .txt{position:static;width:auto;background:none;padding:14px 18px 20px}#world b{font-size:32px}}
-footer{max-width:1180px;margin:34px auto 0;color:var(--mut);font-size:13px}
-@media (max-width:560px){.grid{grid-template-columns:1fr}.grid.soon{grid-template-columns:1fr 1fr}}
-@media (prefers-reduced-motion:reduce){.card,.card .go,#toast{transition:none}}
+.won{position:absolute;left:8px;top:-2px;filter:drop-shadow(0 3px 4px rgba(8,2,26,.5))}
+footer{margin:40px 0 0;color:var(--mut);font-size:15px;max-width:70ch}
+@media (max-width:760px){#world img{height:min(118vw,72vh);min-height:300px;object-position:44% 60%}#world .txt{padding-bottom:6px}#cup{flex-wrap:wrap;gap:10px 18px}#cup .bar{flex-basis:100%;order:9}h2 i{font-size:15px}}
+@media (max-width:560px){.grid{grid-template-columns:1fr 1fr;gap:12px}#open .card{padding:6px 6px 0;border-radius:11px}#open b{font-size:17px}#open small{font-size:14px;line-height:1.3;margin-bottom:8px}#open .txt{padding:8px 4px 9px}.tags{font-size:12px;gap:2px 9px}.pic{aspect-ratio:4/3}.card .go{display:none}.card.last .go{display:block;font-size:13px;padding:4px 11px}.won{scale:.72;transform-origin:0 0}}
+@media (max-height:520px){#world img{height:96vh;min-height:0}h1{font-size:clamp(34px,5.4vw,60px)}#world .txt{flex-wrap:nowrap}#world .in{gap:8px;max-width:25ch}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}#open .card:hover,#open .card:focus-visible,#open .card.sel{transform:none}}
 /*__MEDAL__*/
-#open h2{grid-column:1/-1;margin:22px 0 -2px;display:flex;align-items:baseline;gap:12px;font-size:clamp(20px,2.4vw,28px);font-weight:900;font-style:italic;letter-spacing:0;color:#fff;text-shadow:2px 3px 0 #2b1f6a}
-#open h2 i{text-transform:none;font-style:normal;font-size:14px;font-weight:600;color:var(--mut);text-shadow:none}
-.pic{overflow:hidden}
-.pic canvas{transition:transform .5s cubic-bezier(.2,.8,.3,1)}
-.pic::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.3) 50%,transparent 58%) no-repeat 170% 0/260% 100%,linear-gradient(0deg,rgba(14,8,40,.42),transparent 38%)}
-.card:hover .pic canvas,.card:focus-visible .pic canvas,.card.sel .pic canvas{transform:scale(1.06)}
-.card:hover .pic::after,.card:focus-visible .pic::after,.card.sel .pic::after{background-position:-70% 0,0 0;transition:background-position .7s}
-.won{position:absolute;left:10px;top:0;filter:drop-shadow(0 3px 4px rgba(8,2,26,.5))}
-#cup{max-width:1180px;margin:18px auto 0;display:flex;align-items:center;gap:18px;padding:14px 22px;border-radius:20px;background:linear-gradient(100deg,rgba(74,44,140,.92),rgba(36,19,82,.88));border:2px solid #4b3a94;box-shadow:0 6px 0 #0c0a26}
-#cup b{font-size:20px;font-weight:900;font-style:italic}#cup small{display:block;color:#d3c9f2;font-size:14px}
-#cup .bar{flex:1;min-width:60px;height:14px;border-radius:9px;background:#150d38;overflow:hidden;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
-#cup .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(180deg,#fff0a8,#ffd23f 45%,#f2901e)}
-#cup .n{display:flex;gap:14px;font-weight:800;font-size:17px}#cup .n span{display:flex;align-items:center;gap:4px}#cup .medal{width:23px;height:29px}#cup .medal>*{scale:.5;transform-origin:0 100%}#cup .medal::before{scale:.5;transform-origin:0 0;left:6px}
-@media (max-width:760px){#cup{flex-wrap:wrap;gap:10px 18px}#cup .bar{flex-basis:100%;order:9}}
-@media (prefers-reduced-motion:reduce){.pic canvas,.pic::after{transition:none!important}}
 </style>
 </head>
 <body>
-<canvas id="sky" aria-hidden="true"></canvas>
-<header><h1><span>Claude Sports</span><span>Resort</span></h1><p>Walk around the island and go into any building, or scroll down and pick a game.</p></header>
-<a class="card" id="world" data-id="world" href="world/index.html"><canvas aria-hidden="true"></canvas><span class="txt"><b>Enter the resort</b><small>An island with twenty-seven games on it. Walk up to a door, play, and come back out when you fancy something else.</small><span class="enter">Start walking</span></span></a>
+<a class="card" id="world" data-id="world" href="world/index.html"><img alt="The resort island from the air: twenty-seven sports buildings, a beach and a pier" width="1920" height="820"><span class="txt"><h1><span>Claude Sports</span><span>Resort</span></h1><span class="in"><span>Walk around the island, go in at any door and play what is inside.</span><span class="enter">Enter the resort</span></span></span></a>
+<main>
 <div id="cup" aria-live="off"></div>
 <div class="grid" id="open"></div>
-<h2 id="soonh">Coming soon</h2>
-<div class="grid soon" id="soon"></div>
 <footer>Arrow keys or a gamepad move about this page, Enter or A opens what is picked. Every game has a way back from its menu and its pause menu.</footer>
-<div id="toast" role="status"></div>
+</main>
 <script>
 'use strict';
-/*__ART__*/
+/*__PASS__*/
+// the island by day, at sunset or at night, by the clock, as it will be when you walk in. The page is the sea around it
+{ const h = new Date().getHours(), t = h >= 20 || h < 6 ? 2 : h >= 17 || h < 7 ? 1 : 0; document.documentElement.classList.add('t' + t); document.querySelector('#world img').src = `pics/isle-${t}.webp`; }
 // ---------- the games. Open ones link to their own folder, so nothing loads until it is picked
 const GAMES = [
-  { id: 'sevens-rush', name: 'Soccer', sub: 'Seven-a-side arcade football', tags: ['1–4 players', 'Online', 'Cup'], bg: '#1f6b3a', art: football },
-  { id: 'bowling', name: 'Bowling', sub: 'Ten-pin bowling under neon', tags: ['1–4 players', 'Online'], bg: '#2a1650', art: bowling },
+  { id: 'sevens-rush', name: 'Soccer', sub: 'Seven a side at the old brick ground', tags: ['1–4 players', 'Online', 'Cup'] },
+  { id: 'bowling', name: 'Bowling', sub: 'Ten pins and a ball that really hooks', tags: ['1–4 players', 'Online'] },
   // the courts game plays both racket sports, and the card picks which one it opens with
-  { id: 'tennis', href: 'courts/index.html?sport=tennis', name: 'Tennis', sub: 'Hard, clay or grass courts', tags: ['1–2 players'], bg: '#2f7d4f', art: tennis },
-  { id: 'badminton', href: 'courts/index.html?sport=badminton', name: 'Badminton', sub: 'Shuttle duels indoors', tags: ['1–2 players'], bg: '#355a9c', art: badminton },
-  { id: 'golf', name: 'Mini Golf', sub: 'Nine garden holes', tags: ['1–4 players'], bg: '#0e3a2e', art: golf },
-  { id: 'racing', name: 'Racing', sub: 'Top-down track racing', tags: ['1–4 players', 'Online'], bg: '#5a5a66', art: racing },
-  { id: 'airhockey', name: 'Air Hockey', sub: 'Fast pucks at the arcade', tags: ['1–2 players'], bg: '#151a3a', art: airhockey },
-  { id: 'discgolf', name: 'Disc Golf', sub: 'Nine holes through the pines', tags: ['1–4 players'], bg: '#2f6b3a', art: discgolf },
-  { id: 'bumper', name: 'Bumper Cars', sub: 'Knock rivals off the arena', tags: ['1–2 players'], bg: '#3a1d4a', art: bumper },
-  { id: 'chess', name: 'Chess', sub: 'A quiet game in the lounge', tags: ['1–2 players'], bg: '#6b4a2f', art: chess },
-  { id: 'volleyball', name: 'Volleyball', sub: 'Beach two against two', tags: ['1–2 players'], bg: '#d39a4a', art: volleyball },
-  { id: 'icehockey', name: 'Ice Hockey', sub: 'Sticks, skates and pucks', tags: ['1–2 players'], bg: '#5d88b8', art: hockey },
-  { id: 'football', name: 'American Football', sub: 'Call a play, run it in', tags: ['1–2 players'], bg: '#4b6b2c', art: gridiron },
-  { id: 'frisbee', name: 'Ultimate Frisbee', sub: 'Pass it up to the end zone', tags: ['1–2 players'], bg: '#2d7f8a', art: frisbee },
-  { id: 'basketball', name: 'Basketball', sub: 'Three on three under the lights', tags: ['1–2 players'], bg: '#7a3a2a', art: basketball },
-  { id: 'pool', name: 'Pool', sub: 'Eight-ball and nine-ball by lamplight', tags: ['1–2 players'], bg: '#124b4c', art: pool },
-  { id: 'tabletennis', name: 'Table Tennis', sub: 'Spin, timing and quick hands', tags: ['1–2 players'], bg: '#7a1f38', art: tabletennis },
-  { id: 'curling', name: 'Curling', sub: 'Weight, curl and frantic brooms', tags: ['1–2 players'], bg: '#7fb4e0', art: curling },
-  { id: 'sumo', name: 'Sumo', sub: 'Shove, charge, dodge and throw', tags: ['1–2 players'], bg: '#c8506a', art: sumo },
-  { id: 'dodgeball', name: 'Dodgeball', sub: 'Four red balls on a rooftop', tags: ['1–2 players'], bg: '#ff9a62', art: dodgeball },
-  { id: 'skiing', name: 'Skiing', sub: 'Parallel slalom, side by side', tags: ['1–2 players'], bg: '#7cc4e8', art: skiing },
-  { id: 'athletics', name: 'Athletics', sub: 'Four events for medals', tags: ['1–2 players'], bg: '#f08a56', art: athletics },
-  { id: 'waterslides', name: 'Water Slides', sub: 'Race down in a rubber ring', tags: ['1–2 players'], bg: '#38cfe0', art: waterslides },
-  { id: 'carfootball', name: 'Car Football', sub: 'Buggies and a giant ball', tags: ['1–2 players'], bg: '#4fae4e', art: carfootball },
-  { id: 'pinball', name: 'Pinball', sub: 'Two tables, three balls', tags: ['1–2 players'], bg: '#8a3fd0', art: pinball },
-  { id: 'wordbomb', name: 'Word Bomb', sub: 'Type a word before it blows', tags: ['1–4 players'], bg: '#5a3a9c', art: wordbomb },
-  { id: 'wikirace', name: 'Wiki Race', sub: 'Article to article, by links', tags: ['1–4 players'], bg: '#1d6a6c', art: wikirace },
-];
-const SOON = [
+  { id: 'tennis', href: 'courts/index.html?sport=tennis', name: 'Tennis', sub: 'Grass, clay or hard, at the garden club', tags: ['1–2 players'] },
+  { id: 'badminton', href: 'courts/index.html?sport=badminton', name: 'Badminton', sub: 'Smashes and drops in the market hall', tags: ['1–2 players'] },
+  { id: 'golf', name: 'Mini Golf', sub: 'Nine holes in a toy garden', tags: ['1–4 players'] },
+  { id: 'racing', name: 'Racing', sub: 'Old racing cars around the harbour', tags: ['1–4 players', 'Online'] },
+  { id: 'airhockey', name: 'Air Hockey', sub: 'Fast pucks on a glowing table', tags: ['1–2 players'] },
+  { id: 'discgolf', name: 'Disc Golf', sub: 'Nine holes through the pine forest', tags: ['1–4 players'] },
+  { id: 'bumper', name: 'Bumper Cars', sub: 'Knock everyone into the ball pit', tags: ['1–2 players'] },
+  { id: 'chess', name: 'Chess', sub: 'A quiet game in the palm house', tags: ['1–2 players'] },
+  { id: 'volleyball', name: 'Volleyball', sub: 'Two against two by the lagoon', tags: ['1–2 players'] },
+  { id: 'icehockey', name: 'Ice Hockey', sub: 'Body checks and big saves at night', tags: ['1–2 players'] },
+  { id: 'football', name: 'American Football', sub: 'Call a play and run it in', tags: ['1–2 players'] },
+  { id: 'frisbee', name: 'Ultimate Frisbee', sub: 'Pass it up the field by the lake', tags: ['1–2 players'] },
+  { id: 'basketball', name: 'Basketball', sub: 'Three on three beside the sea', tags: ['1–2 players'] },
+  { id: 'pool', name: 'Pool', sub: 'Eight-ball and nine-ball at the pub', tags: ['1–2 players'] },
+  { id: 'tabletennis', name: 'Table Tennis', sub: 'Spin and quick hands in the brick loft', tags: ['1–2 players'] },
+  { id: 'curling', name: 'Curling', sub: 'Slide a stone, then sweep like mad', tags: ['1–2 players'] },
+  { id: 'sumo', name: 'Sumo', sub: 'Shove, dodge and throw at the shrine', tags: ['1–2 players'] },
+  { id: 'dodgeball', name: 'Dodgeball', sub: 'Four red balls on a city roof', tags: ['1–2 players'] },
+  { id: 'skiing', name: 'Skiing', sub: 'Parallel slalom, side by side', tags: ['1–2 players'] },
+  { id: 'athletics', name: 'Athletics', sub: 'Four events in a marble stadium', tags: ['1–2 players'] },
+  { id: 'waterslides', name: 'Water Slides', sub: 'Down the volcano in a rubber ring', tags: ['1–2 players'] },
+  { id: 'carfootball', name: 'Car Football', sub: 'Buggies and a giant beach ball', tags: ['1–2 players'] },
+  { id: 'pinball', name: 'Pinball', sub: 'Two tables in a fifties diner', tags: ['1–2 players'] },
+  { id: 'wordbomb', name: 'Word Bomb', sub: 'Type a word before it goes off', tags: ['1–4 players'] },
+  { id: 'wikirace', name: 'Wiki Race', sub: 'From article to article, by links', tags: ['1–4 players'] },
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 const last = store.get('resort.last');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const open = document.getElementById('open'), soon = document.getElementById('soon');
+const open = document.getElementById('open');
 // the games by the part of the island they are on
 const AREAS = [
   ['Fields and tracks', 'grass, tarmac and long afternoons', 'sevens-rush football frisbee athletics racing carfootball golf discgolf'],
@@ -130,46 +116,16 @@ const AREAS = [
   ['Ice, snow and water', 'hold on to something', 'icehockey curling skiing waterslides'],
 ].map(([n, s, l]) => [n, s, l.split(' ')]);
 GAMES.sort((a, b) => { const at = g => AREAS.findIndex(q => q[2].includes(g.id)) * 100 + AREAS.reduce((v, q) => Math.max(v, q[2].indexOf(g.id)), 0); return at(a) - at(b); });
-const card = g => `<a class="card${g.id === last ? ' last' : ''}" href="${g.href || g.id + '/index.html'}" data-id="${g.id}" style="--bg:${g.bg}"><span class="pic"><canvas></canvas><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`;
+const card = (g, i) => `<a class="card${g.id === last ? ' last' : ''}" href="${g.href || g.id + '/index.html'}" data-id="${g.id}"><span class="pic"><img src="pics/${g.id}.webp" alt="" width="640" height="360" loading="lazy"><span class="go">${g.id === last ? 'Play again' : 'Play'}</span></span><span class="txt"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small><span class="tags">${g.tags.map(t => `<i${t === 'Online' ? ' class="on"' : ''}>${esc(t)}</i>`).join('')}</span></span></a>`;
 open.innerHTML = AREAS.map(([n, s, l]) => `<h2>${n}<i>${s}</i></h2>` + GAMES.filter(g => l.includes(g.id)).map(card).join('')).join('');
 // medals, read again each time the page is shown
 function medals() {
-  const a = Pass.all(), n = [0, 0, 0, 0]; let sum = 0; for (const g of GAMES) { const t = Math.min(3, a[g.id] | 0), p = open.querySelector(`[data-id="${g.id}"] .pic`), o = p.querySelector('.won'); if (o) o.remove(); if (!t) continue; n[t]++; sum += t; p.insertAdjacentHTML('beforeend', `<span class="won" title="${Pass.NAMES[t]} medal">${Pass.medal(t)}</span>`); }
-  document.getElementById('cup').innerHTML = `<div><b>${sum ? `${sum} of ${GAMES.length * 3} medal points` : 'Your medal cabinet'}</b><small>${sum === GAMES.length * 3 ? 'Gold in every game. The resort is yours.' : 'Every game has a bronze, a silver and a gold to win'}</small></div><div class="bar"><i style="width:${(sum / GAMES.length / 3 * 100).toFixed(1)}%"></i></div><div class="n">${[3, 2, 1].map(t => `<span aria-label="${n[t]} ${Pass.NAMES[t]}">${Pass.medal(t)}${n[t]}</span>`).join('')}</div>`;
+  const a = Pass.all(), n = [0, 0, 0, 0, 0], most = GAMES.length * 4; let sum = 0; for (const g of GAMES) { const t = Math.min(4, a[g.id] | 0), p = open.querySelector(`[data-id="${g.id}"] .pic`), o = p.querySelector('.won'); if (o) o.remove(); if (!t) continue; n[t]++; sum += t; p.insertAdjacentHTML('beforeend', `<span class="won" title="${Pass.NAMES[t]} medal">${Pass.medal(t)}</span>`); }
+  document.getElementById('cup').innerHTML = `<div><b>${sum ? `${sum} of ${most} medal points` : 'No medals yet'}</b><small>${sum === most ? 'Diamond in every game. The resort is yours.' : 'Every game has a bronze, a silver, a gold and, for beating Expert, a diamond'}</small></div><div class="bar"><i style="width:${(sum / most * 100).toFixed(1)}%"></i></div><div class="n">${[4, 3, 2, 1].map(t => `<span aria-label="${n[t]} ${Pass.NAMES[t]}">${Pass.medal(t)}${n[t]}</span>`).join('')}</div>`;
 }
 medals(); addEventListener('pageshow', medals);
-soon.innerHTML = SOON.map(([n, s, bg]) => `<button class="card" data-soon="${esc(n)}" style="--bg:${bg}"><canvas></canvas><span class="txt"><b>${esc(n)}</b><small>${esc(s)}</small></span></button>`).join('');
-soon.hidden = document.getElementById('soonh').hidden = !SOON.length;
 const cards = [...document.querySelectorAll('.card')];
-// the island by day, at sunset or at night, by the clock, as it will be when you walk in
-function isle(g, w, h) {
-  const H = new Date().getHours(), time = H >= 20 || H < 6 ? 2 : H >= 17 || H < 7 ? 1 : 0, wide = w > 700, vw = wide ? 238 : 150, x0 = wide ? -46 : 38, k = w / vw, vh = h / k / Isle.TY, y0 = Math.min(wide ? 22 : 44, 164 - vh), d = g.canvas.width / w, c = Isle.picture(x0, y0, x0 + vw, y0 + vh, k * d, time);
-  g.drawImage(c, 0, 0, w, h); c.width = 0;
-}
-const arts = [isle, ...GAMES.map(g => g.art), ...SOON.map(s => s[3])];
 document.querySelectorAll('a.card').forEach(a => a.addEventListener('click', () => store.set('resort.last', a.dataset.id)));
-let toastT = 0;
-function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800); }
-document.querySelectorAll('[data-soon]').forEach(b => b.addEventListener('click', () => toast(b.dataset.soon + ' is coming soon')));
-
-// ---------- art: drawn once per resize, nothing animates, so the page idles at zero CPU
-function paint() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  cards.forEach((c, i) => {
-    const cv = c.querySelector('canvas'), w = cv.clientWidth, h = cv.clientHeight;
-    if (!w || !h) return;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.save(); arts[i](g, w, h); g.restore();
-  });
-  sky();
-}
-function sky() {
-  const cv = document.getElementById('sky'), w = innerWidth, h = innerHeight, dpr = Math.min(1.5, window.devicePixelRatio || 1);
-  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); skyline(g, w, h);
-}
-let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(paint, 120); });
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(paint); paint();
 
 // ---------- keyboard and gamepad: move to the nearest card in the pressed direction
 let cur = Math.max(0, cards.findIndex(c => c.dataset.id === last));
@@ -206,7 +162,7 @@ function pad() {
 addEventListener('gamepadconnected', () => { if (!padOn) { padOn = true; requestAnimationFrame(pad); } });
 // coming back with the browser's back button restores the page from cache: drop any stale highlight
 addEventListener('pageshow', () => cards.forEach(c => c.classList.remove('sel')));
-window.__resort = { GAMES, SOON, cards };
+window.__resort = { GAMES, cards };
 </script>
 </body>
 </html>
