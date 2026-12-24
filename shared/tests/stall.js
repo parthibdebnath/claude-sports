@@ -7,7 +7,7 @@ const LIMIT = 1200, names = process.argv.slice(2).length ? process.argv.slice(2)
   const br = await chromium.launch(); let bad = 0;
   for (const n of names) {
     const P = PRESETS[n], cx = await br.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), pg = await cx.newPage(), cdp = await cx.newCDPSession(pg);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); const t = Date.now(); await pg.goto('file://' + P.file); await pg.waitForFunction(P.ready || 'true'); const load = Date.now() - t; await wait(600);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); const t = Date.now(); await pg.goto('file://' + P.file + (P.q || '')); await pg.waitForFunction(P.ready || 'true'); const load = Date.now() - t; await wait(600);
     const [at, worst] = await pg.evaluate(start => new Promise(done => {
       let last = performance.now(), best = [0, 0]; const t0 = last; eval(start);
       const f = () => { const t = performance.now(); if (t - last > best[1]) best = [Math.round(last - t0), Math.round(t - last)]; last = t; t - t0 < 3000 ? requestAnimationFrame(f) : done(best); }; f();

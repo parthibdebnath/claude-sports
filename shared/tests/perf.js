@@ -98,6 +98,24 @@ const PRESETS = {
     ],
     steps: 'window.__volley.Game.st.peak',
   },
+  tennis: {
+    file: path.join(root, 'courts/index.html'), q: '?sport=tennis',
+    ready: '!!window.__courts',
+    start: '(() => { const V = window.__courts; V.UI.mode = "watch"; V.UI.act_go(); })()',
+    idle: [
+      '(() => { const V = window.__courts; V.UI.act_quit(); })()',
+      '(() => { const V = window.__courts; V.UI.mode = "cpu"; V.UI.act_go(); V.UI.pause(); })()',
+    ],
+  },
+  badminton: {
+    file: path.join(root, 'courts/index.html'), q: '?sport=badminton',
+    ready: '!!window.__courts',
+    start: '(() => { const V = window.__courts; V.UI.mode = "watch"; V.UI.act_go(); })()',
+    idle: [
+      '(() => { const V = window.__courts; V.UI.act_quit(); })()',
+      '(() => { const V = window.__courts; V.UI.mode = "cpu"; V.UI.act_go(); V.UI.pause(); })()',
+    ],
+  },
   icehockey: {
     file: path.join(root, 'icehockey/index.html'),
     ready: '!!window.__ice',
@@ -294,7 +312,7 @@ const cfg = {
   steps: opt.steps || preset.steps, throttle: +(opt.throttle || 4), playS: +(opt['play-s'] || 12), idleS: +(opt['idle-s'] || 6),
 };
 if (!pos[0] || !cfg.start) { console.error('usage: node shared/tests/perf.js GAME|URL --start EXPR [budget flags], see the header of this file'); process.exit(2); }
-const target = /^https?:/.test(pos[0]) ? pos[0] : url(opt.file || preset.file || pos[0]);
+const target = /^https?:/.test(pos[0]) ? pos[0] : url(opt.file || preset.file || pos[0], opt.file ? '' : preset.q);
 
 // frame intervals in ms over a window, taken in the page with requestAnimationFrame
 const frames = (page, ms) => page.evaluate(ms => new Promise(res => {
