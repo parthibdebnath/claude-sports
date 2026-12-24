@@ -6,7 +6,7 @@ Read this before changing anything. It records what exists, how it works, how it
 
 **Soccer** is a seven-a-side arcade football game for the browser, with local multiplayer for up to four players (two keyboard layouts, gamepads, touch). It started as a request for "accurate Super Liquid Soccer". We deliberately built an **original** game instead: its own name, clubs, art and look. Its mechanics follow what research found about that genre and game (pass / shoot / chip / through ball / sprint with fading stamina / switch player, fouls and cards, set pieces, headers and volleys, keeper saves, cup, penalties). Do not rename it to, or copy assets from, the existing game.
 
-Everything is hand-written plain JavaScript drawn on a 2D canvas. There is no framework, no external runtime dependency, and no image or audio files: the art is drawn in code and the sound is synthesised with Web Audio. The only network request is the Google Fonts stylesheet (Rubik), which falls back to system-ui.
+Everything is hand-written plain JavaScript, drawn in 3D with our own small WebGL2 renderer (see "The 3D stage"). There is no framework, no external runtime dependency, and no image or audio files: the art is drawn in code and the sound is synthesised with Web Audio. The only network request is the Google Fonts stylesheet (Rubik), which falls back to system-ui.
 
 ## Where it lives
 
@@ -264,7 +264,7 @@ bowling/
   src/
     base.js     storage (localStorage keys start with starlight.), SETTINGS {sound, guide}, the key map, Input, Sfx, all built from shared/core.js
     sim.js      L lane constants, Lane (ball and pin physics), scoreCard, frameState, isSplit, CPU_LEVELS, cpuPlan, cpuThrow
-    render.js   camera and projection, the alley (7 lanes, neon signs), pins, ball, bowler, HUD (scoreboard, meters, banners, rack icon), Confetti
+    render.js   camera and projection, the hall (7 lanes, sunburst mural), pins, ball, bowler, HUD (scoreboard, meters, banners, rack icon), Confetti
     ui.js       Game (turn phases, aiming, scoring, camera), UI (DOM menus), Touch, busy() and the frame function, boot()
     online.js   online play over shared/net.js: lobby screens, host relay, guest mirror. Ends with boot()
     shell.html  HTML and CSS. build.js inlines the JS at /*__GAME__*/
@@ -426,7 +426,6 @@ Load order: `shared/core.js` → base → holes → sim → render → ui. Run `
 
 **CPU** (`CPU_LEVELS`: Easy aim 0.075 rad and power 0.18, Medium 0.04 and 0.12, Hard 0.02 and 0.06). `Planner` tries shots on the real physics: 36 even angles plus bank-route angles at 8 powers, a 5 by 5 refinement round the best 6, then a nudge check on the best sinking shots. Shots are scored by the path distance to the cup (`fieldOf`), with a large bonus for sinking and a penalty for water and sand. All levels plan alike, and `cpuShot` adds the level's Gaussian error. `Planner.run(ms)` works in slices (6 ms a frame) so the page stays smooth, and `planNow` runs one to the end and caches it by hole, position and `tick % cycle`. On moving holes the CPU waits for its tick, or a whole number of cycles later.
 
-**Drawing.** The static course is drawn once into an offscreen canvas and rebuilt only when the hole or the window size changes. Each frame only draws movers, balls, the guide and the HUD, and a frame is skipped unless the aim, turn, size or a moving part changed (`Game.key()`, `Game.animating()`, `View.dirty`). Nothing allocates per frame in the physics. The aim guide is a straight ray with one bounce, and it ignores slopes, sand and movers. Debug hook: `window.__golf`.
 
 **Known limits.** The CPU plans on the exact physics, so Hard plays far under par (it made hole 1 in one every time). A person has not played the course, so the pars may still be wrong for people. There is no replay, no minified build and no stroke-by-stroke undo.
 
@@ -439,14 +438,14 @@ Load order: `shared/core.js` → base → holes → sim → render → ui. Run `
 
 ## Racing (racing)
 
-`racing/` is top-down track racing on three circuits. It is built like bowling: plain JS on a canvas, classic scripts in one global scope, art drawn in code, sound synthesised with Web Audio. One person races five CPU drivers, two people share one screen and keyboard, or up to four race online (a host and three guests, with CPU drivers in the other cars). `logic.js` and `flows.js` passed before multiplayer was added. Two-player and online play have not been run yet, and nobody has played it.
+`racing/` is racing on three hilly circuits, seen from behind the car. It is built like bowling: plain JS on the 3D stage, classic scripts in one global scope, art drawn in code, sound synthesised with Web Audio. One person races five CPU drivers, two people share one screen and keyboard, or up to four race online (a host and three guests, with CPU drivers in the other cars). `logic.js` and `flows.js` passed before multiplayer was added. Two-player and online play have not been run yet, and nobody has played it.
 
 ```
 racing/
   src/
     base.js     on top of ../shared/core.js: store('racing.') (localStorage keys start with racing.), SETTINGS {sound, units}, Input (core input plus analog gamepad and Y reset), playerInput, Sfx (engine, tyres), seeded rng, gaussOf, hashStr, mod, wrapPI
     sim.js      constants, TRACKS (3), Track, buildLine (racing line and speed plan), cpAdvance (checkpoints), Car, Race (rules, CPU driver, collisions)
-    render.js   pre-rendered track art and minimap, car sprites, camera, particles, HUD
+    render.js   the three circuits in 3D, cars and drivers, cameras, split screen, HUD
     ui.js       Game (race flow, banners, best laps), UI (DOM menus), Touch, the frame loop
     online.js   Online (host lobby, join, controls and snapshots, interpolation), boot() last
     shell.html  HTML and CSS. build.js inlines the JS at /*__GAME__*/
@@ -513,10 +512,8 @@ Each CPU car also has a skill factor of 1 plus or minus 1.5%. The person starts 
 
 **Stuck cars.** A car under 2 m/s on grass, against a wall or facing backwards is reset 4 m back on the centreline after 3 s (person) or 2 s (CPU). A CPU car facing the wrong way for 4 s is reset too. R resets the person's car at once.
 
-**Rendering.** `makeArt(T)` draws the whole track once to an offscreen canvas (about 4.2 million pixels at most, so about 17 MB) and a minimap. Only one track's art is kept (`releaseArt`). Cars are baked sprites. The camera is fixed north-up with a short look-ahead. For one person the zoom is fixed (`camOne`) and the camera moves in whole pixels, so tiles, trees and huts are copied at their own size; the zoom that eased with speed was dropped in December 2026 because it rescaled the whole screen every frame. Two on one screen still zoom. Smoke, dust and skid marks use a pool of 90 particles and the art canvas. The device pixel ratio is capped at 1.5. The menu background is a still, blurred picture of the cars on the grid.
 
 **Known limits.**
-- The art canvas is upscaled about 1.5 to 2.3 times on large screens, so fine detail is soft.
 - Guests have no prediction. Their own car reacts about 80 ms plus the one-way latency after a key.
 - Two players on one keyboard need the keyboard to report both key sets at once. Keys are read by physical position (`e.code`), so `Slash` and `Semicolon` are the keys in those places on any layout, even where the printed symbol differs.
 - Gamepads are assigned in the browser's gamepad order.
@@ -598,8 +595,6 @@ Built, played and tested (December 2026). `node tests/logic.js` and `node tests/
 - Balance (`tests/logic.js`, CPU rounds on par 30): Easy about 36, Medium about 27, Hard about 24. A scripted human (aims at the basket or the tee pad's line, the default power, timing σ .03 or .06, the wobble) scores about 27 when sharp and 29 when average, so Hard is a strong player and Medium an even match. The hardest holes are 6 (Dogleg Left) and 8 (Island Basket).
 - Turn order: setup order on hole 1, then by the previous hole's score. Within a hole the farthest from the basket throws next. Pickup at par + `OVER` (5).
 - Camera (`camera()` in `render.js`) rotates so the throw direction points up. Aim view frames lie and basket, follow view in flight, basket view on a catch.
-- Hole art is drawn once per hole into one offscreen canvas (`buildArt`, at most 2048 px, 16 px per metre), plus a copy `LO` (3) times smaller used when the screen shows fewer device pixels per metre (the aim view on a phone). Only the current hole is kept. No per-frame gradients or shadowBlur.
-- Cost: the camera turns, so the art is a rotated `drawImage` every frame. In the perf test's software rasteriser that is most of the frame (about 25 ms at 4x throttle in flight), so play runs at 30 fps there. Turning image smoothing off halves it but makes pine edges jagged and shimmer, so it stays on. Phones raster canvas on the GPU, where this is cheap.
 - Aiming: slingshot drag on the canvas, two `#curve` buttons on touch, arrows or stick plus Q/E or LB/RB. Hints come from `Input.label`.
 - `busy()` covers `View.dirty`, `View.moving`, flight and timers, a wind-up, the tap hint, held input and the drag. Menus show a still blurred picture. `Sfx.hold` on hide and show.
 - Debug hook `window.__disc`. localStorage keys start with `discgolf.`, best round under `best` (the lowest human total, saved at the result).
@@ -631,7 +626,6 @@ Built, played and tested (December 2026). `node tests/logic.js` and `node tests/
 
 - Balance (`tests/logic.js`). A human-like bot is the CPU's own logic in seat 0 with a person's numbers at full speed: casual (react .45, err .25, edge 1.6, boost .3), average (.3, .13, 2.6, .5), sharp (.2, .08, 3.2, .65). Their share of round wins against three CPUs, where a fair share is 0.25: casual v Easy 0.38, average v Medium 0.25, sharp v Hard 0.21, and average v Easy 0.53, average v Hard 0.10. The first values (Easy .45 s, .32 rad, ...) left a casual player 13 % of rounds against Easy CPUs. In one arena of Easy, Medium, Hard, Medium the Hard car wins about half the matches. Rounds last about 28 s on average and at most about 54 s. More than 90 % of falls are knock-offs.
 
-- `render.js`: floor and pit art drawn once per resolution change over 15% (`makeArt`). While the camera has settled, the edge has not moved and no car is falling (the first 30 s of a round), the pit and floor are composed once into a screen-sized canvas (`Bg`) and each frame copies it: one plain copy instead of two scaled images and a round clip, 17.6 ms down to 0.6 ms a frame at 4x throttle. A falling car is drawn between the pit and the floor so it goes under the edge, so falls use the full path. Also car sprites cached per colour, pooled sparks and rings, chasing rim bulbs in three batches. The camera zooms in as the edge moves in. HUD: scoreboard with round pips, round panel, knock-off feed, banners.
 - `ui.js`: `Game` (match flow, sounds, feed, banners), `UI` (title, main, setup, help, settings, pause, result), `Touch` (stick on the left 60% of the canvas, Boost button bottom right, pause button).
   - Behind menus the scene is a blurred still picture (`Cam.still`). The CPU-only demo match is simulated for 2.5 s once and then drawn still. `busy()` is `!UI.screen`, and a hidden page pauses the match and holds the audio.
 - Debug hook `window.__bump`. localStorage keys start with `bumper.` (settings, setup, stats).
@@ -671,7 +665,6 @@ Everything around a two-button team game that is not the game itself, so each ne
 - base.js declares `GAME` (name, tag, debug hook, button names, `modes` with the team of each person, setup `rows`, setting `toggles`, `keys`, help `tips()`), `ST`, `SETTINGS` and `Sfx`. render.js declares `Fx` and sets `View.onResize`. ui.js declares `Game` (`start`, `startDemo`, `update`, `draw`, `result`) and calls `boot()`.
 - A match needs `ctl: [{n, team, cur, in}]`, `tick()` and a `phase` that ends at `'over'`. `runMatch` feeds input and runs the steps. Presses stay set until a step has seen them, because a 240 Hz screen draws frames that run no step.
 - `Touch.name(a, b)` renames the two buttons for the moment. `scoreboard`, `marker`, `helmet` and `baked` are shared drawing.
-- The tilted camera (`Cam`, `proj`, `fpt`, `follow`, `layer`, `depthSort`, `stands`) is in the kit too. `layer` copies a baked picture pixel for pixel, because a scaled copy doubled the frame time.
 - `Game.tap(x, y)` lets a game take taps on the canvas before the stick does (American Football's cards). An empty button name hides the button.
 - Direction taps are latched like button presses, so a tap shorter than a frame still moves along the cards.
 - `shared/tests/sport.js` holds the browser checks every kit game shares.
@@ -687,7 +680,6 @@ Three skaters and a CPU keeper a side. Built in December 2026. `node tests/logic
 - **Keeper.** Sees the puck late (`gr`), slides at `gk` m/s, stops what reaches its body and sometimes more (`glove`). It covers slow pucks, then passes out or clears.
 - **CPU.** One hunts the puck, one marks, one minds the slot (`rank`). With the puck: one runs ahead across the ice, one trails.
 - **Balance.** Wins of human-like bots against Easy, Medium, Hard (14 matches each, so rough): newcomer 93, 7, 7%, regular 100, 71, 29%, expert 100, 86, 71%. A person's own team-mates and keeper are always Medium.
-- **Drawing.** The ice, far boards and crowd are one baked picture that `layer()` copies pixel for pixel. A scaled copy doubled the frame time. Skate marks are cut into that picture. Skaters are drawn 1.42 times life size so that they read on a phone.
 - **Traps.** `render.js` loads after `shared/sport.js` because it sets `View.onResize`. Clear every skater's `human` at a face-off before handing them out, or a person can end up with nobody.
 - Debug hook `window.__ice`. localStorage keys start with `icehockey.`.
 
@@ -740,7 +732,6 @@ Three a side on a full court. Built in December 2026. `node tests/logic.js [N] [
 - **Physics.** `Table` in `src/sim.js`: metres, 480 small steps a second, flat arrays. Each ball has a speed and a rolling speed (`sx`, `sy`); friction pulls the two together, which is what makes top and back spin work. No side spin. Balls are a little bigger than life.
 - **Rules.** `judge()` runs once everything has stopped. 8-ball: the first legal pot after the break picks the group, the eight on the break is put back, the eight too soon loses. Any foul gives ball in hand anywhere. Pockets are not called.
 - **CPU.** `shots()` lists the direct pots, `value()` plays candidates on a copy of the table, one a step so a frame never stalls. `LEVELS`: spread of angle and power, shots tried, and how much it plans the next shot. No bank or combination shots on purpose.
-- **Drawing.** The room and table are one baked picture. On tall screens the table is turned a quarter (`View2.rot`). Balls really roll: `SPOT` is where the number points, `AX` the axis of the stripe.
 - **Balance.** Wins of person-like bots against Easy, Medium, Hard: newcomer 55, 25, 5% (20 frames), regular 85, 38, 15% and expert 93, 73, 45% (40 frames).
 - Debug hook `window.__pool`. localStorage keys start with `pool.`.
 
@@ -754,7 +745,6 @@ Built in December 2026 as its own small game: the engine in courts/ is about run
 - **Spin.** Topspin dips and kicks on, backspin floats and holds up (`kick()`). Gravity is lighter than life so that rallies can be read.
 - **A person's delay.** As in Athletics, `P.own` learns how late a person's screen and keys always are (at most `OWN` = 60 ms) and `press()` takes it off. Without it 33 ms took an expert against Hard from 45% to nothing.
 - **CPU.** `LEVELS`: pace of the whole match, feet, spread of the timing, corners, and `slip`, a now and then lapse. `form` differs a little per match.
-- **Drawing.** A fixed perspective camera (`Eye`, `pt`). Room, table and net are three baked layers with the people and the ball between them.
 - **Balance.** Wins of person-like bots (40 games) against Easy, Medium, Hard: newcomer 77, 10, 0%, regular 100, 67, 0%, expert 100, 100, 43%.
 - Debug hook `window.__table`. localStorage keys start with `tabletennis.`.
 
@@ -791,7 +781,6 @@ Four a side, four balls, rounds of a minute at most. Built in December 2026. `no
 - **Players.** free, wind, throw, dodge, catch, then down, walk and bench. A catch puts the thrower out and brings the first one on the bench back. A person whose player is out takes over a team-mate (`swap()`).
 - **Aim.** `mark()` picks the rival closest to where the stick points, or simply the closest.
 - **CPU.** `think()`: each coming ball gets one roll per player (dodge, catch or nothing), acted on after `react`.
-- **Speed.** Eight big figures were too slow, so shared/sport.js got `sprites()` and `sprite()` (one sheet, half of the figures painted per frame) and `panel()` (a scoreboard painted only when it changes). Other games may use them.
 - **Balance.** Wins of person-like bots (40 matches) against Easy, Medium, Hard: newcomer 67, 23, 10%, regular 67, 40, 33%, expert 90, 80, 67%.
 - **Slow balls.** `LEVELS[].ball` (0.62, 0.8, 0.95) scales every throw at a level, a person's too. Gravity on a live ball is scaled by its square, so the path is the same and a duck clears it at any level. The room that counts as a dodge grows the same way.
 - Debug hook `window.__dodge`. localStorage keys start with `dodgeball.`.
@@ -803,7 +792,6 @@ Two skiers on two equal courses side by side, slalom (30 gates) or giant slalom 
 - **World.** Metres, `d` down the hill, `x` across, `a` the heading (0 straight down). Each skier has a course `cx`, swapped every run.
 - **Gates.** `gates[i].x` is the inner pole, the opening goes `s * WIDE` from it. A miss adds a second. Skimming the inner pole gives speed (`hot`), more for each in a row (`tight`).
 - **View.** `ept()` is a perspective camera behind the skier. The hill is a plane; bands of light that stay put make it look rolling. All shapes are straight-sided on purpose: long bent paths cost far more than their pixels on a slow phone.
-- **Speed.** Everything moves every frame, so no layer can be cached. Trees and standing poles come from one sheet. `GAME.light` turns on `View.pace()` in shared/sport.js: when a device cannot keep up, the picture drops once from 1.5 to 1 pixel per CSS pixel. Use it for any game whose camera never rests.
 - **Balance.** Wins of person-like bots (30 races) against Easy, Medium, Hard: newcomer 63, 18, 0%, regular 90, 85, 10%, expert 100, 95, 60%.
 - **Help.** `help` (1, 0.35, 0): with the stick released, a person's skis settle towards the next gate.
 - Debug hook `window.__ski`. localStorage keys start with `skiing.`.
@@ -829,8 +817,6 @@ A race of four rubber rings down a half pipe. Built in December 2026. `node test
 - **World.** `s` metres down the slide, `q` the angle up the wall (0 the bottom, + right), `h` metres off the wall. `SLIDES` are lists of parts (length, turn, slope, tunnel or drop); `Slide` samples them every metre.
 - **Forces.** Gravity pulls to the bottom, a turn throws outwards with the square of the speed, the stick adds a lean. Past `RIM` with enough speed a rider goes over and loses about two seconds. Tunnels are full pipes.
 - **The current.** `flow` is the fast line. In it a rider is quicker and the boost fills; `off` it costs speed.
-- **View.** True perspective, one view per person (`Views`). `aim()` lays the middle line out ahead of the camera, `spt3()` projects, `band()` draws two or four metres of flume, far to near. The world is one painted panorama per slide that turns with the track.
-- **Cost.** Only your own rider is drawn live. Rivals further than 5 m are one of seven baked poses (`Pic.rider`), rings and ducks are sprites. Redrawing small canvases during play was slower than drawing the figure.
 - **CPU.** `LEVELS`: `err` radians off the line, `gain` how firmly it steers, `miss` ducks not seen. `off` makes the three differ.
 - **Balance.** Races won by person-like bots (48) against three Easy CPUs, Leagues, Pros: newcomer 74, 1, 0%, regular 100, 42, 2%, expert 100, 93, 42%.
 - Debug hook `window.__slide`. localStorage keys start with `waterslides.`.
@@ -843,7 +829,6 @@ Buggies push a giant ball into goals. Built in December 2026. `node tests/logic.
 - **Driving.** The stick points where to go. Turning is quick at low speed; sideways speed dies away slowly, so cars slide. `PADS` refill the boost.
 - **Hits.** `touch()` pushes along the line from the nearest point of the car's box to the ball, leaned towards the way the car drives, so that aiming works. Upward speed is capped: without the cap a ball squeezed between two cars flew 150 m up. A squeezed ball pops out sideways.
 - **CPU.** The best placed car goes for the ball (`role` 0), the next covers the goal or fetches boost. `LEVELS` set how often it looks, how far off it aims and how freely it boosts.
-- **View.** The ground is one baked opaque picture that scrolls both ways, tyre marks are drawn into it. Buggies are small solid models (`solid`, `wheel`, `bars`), sorted and shaded each frame. The ball's patches follow three turning axes (`spin`).
 - **Balance.** Matches won by person-like bots (30) next to a CPU team-mate of the rivals' level, against Easy, Medium, Hard: newcomer 47, 23, 23%, regular 83, 40, 17%, expert 90, 57, 33%.
 - Debug hook `window.__carfoot`. localStorage keys start with `carfootball.`.
 
@@ -856,7 +841,6 @@ Two tables, Lagoon and Night Flight. Built in December 2026. `node tests/logic.j
 - **Flippers.** `bat()` adds the bar's own speed where it touches the ball, so the contact point decides the shot. A tap shorter than 0.08 s is still a whole flip. `in.l` and `in.r` are set by `Game.update` from keys, pads and taps, because the kit's stick cannot hold both ways at once.
 - **Rails.** A ball on a ramp follows `rail` by distance, slows on the climb and rolls back when too slow. It scores after 3.2 units.
 - **Rules.** All targets light the hole, the lit hole starts three balls, ramps are then jackpots. Targets and the lit hole last from ball to ball. Lanes raise the bonus multiplier. `SAVE` seconds of ball save.
-- **View.** The room, the table and the rails are three baked pictures. On a wide phone the table is taller than the screen and the view follows the lowest ball. No figures, so `build.js` leaves shared/figure.js out.
 - **Balance.** House scores beaten by person-like bots (30), Easy, Medium, Hard, both tables together: newcomer 80, 35, 13%, regular 85, 73, 47%, expert 97, 82, 72%. One frame of delay on the flippers cuts a score to a third until a person learns to flip earlier, so on the real page the same bots reach about 46, 25 and 13% at their own levels.
 - Debug hook `window.__pinball`. localStorage keys start with `pinball.`.
 
@@ -869,7 +853,6 @@ From the backlog entry on the branch `claude/nifty-ramanujan-m99o90`. Built in D
 - **CPU.** It knows a share of the 11,000 common words (`know`), takes longer when few fit, and types letter by letter. `SKIP` in the tool keeps crude and grim words out of what the CPU and the hints say. People may type them.
 - **Rules.** Each word shortens the next fuse. A word of 8 letters or more (`LONG`) makes the next one a fifth shorter. One person's match ends when they are out.
 - **Typing.** `Typing` in ui.js listens before shared/core.js, but only while a match is on the screen, so P and Backspace type there and work the menus elsewhere. The keyboard on the screen shows for touch and gamepads. The scene is laid out again in the space above it (`Typing.h`).
-- **View.** One baked picture for the hut. Each player is baked once per mood (`MOOD`, `face()`), then only moved and squashed. The tiles are painted when the word changes.
 - **Balance.** Four-player games won by person-like bots: newcomer 47% against Easy, regular 57% against Medium, expert 52% against Hard. A game takes about four minutes.
 - **Not built.** Online play from the backlog entry.
 - Debug hook `window.__bomb`. localStorage keys start with `wordbomb.`.
@@ -883,7 +866,7 @@ From the backlog entry on the branch `claude/nifty-ramanujan-m99o90`. Built in D
 - **Requests.** `action=query` with `extracts` for the target, `action=parse` for articles, both with `origin=*` and no cookies. Its 429 replies carry no CORS header, so a browser sees them as a failed request (`net`), not as `busy`. Each article is asked for once and the last 40 are kept. The resort sends only the titles that a player opens.
 - **Safety.** `clean()` in reader.js never puts the answer into the page as HTML. It parses it into a document that runs and loads nothing, then copies only known elements, text and links to articles. Titles go in through `textContent` or `esc()`. Keep it so.
 - **Rules.** Going back is a click. A missing article or a failed request is not. The clock stands still while an article is on its way. A redirect counts as its real title.
-- **View.** The book, the bar and the cards are page elements over the canvas (`Book` in ui.js). The canvas has the room, the wall map with its pins and the reader. While a page is read `Game.rest()` lets the loop idle, and the race clock then goes by the real time.
+- **View.** The page being read, the bar and the cards are page elements over the picture (`Book` in ui.js). The stage has the library with its lanterns, one lit for every article read, and the reader. While a page is read `Game.rest()` lets the loop idle, and the race clock then goes by the real time.
 - **Licence.** Wikipedia's text is CC BY-SA 4.0. Every article and the result screen credit it, and the result links to each article read. The name and look are our own.
 - **Not built.** Online play from the backlog entry, side tables and pictures.
 - Debug hook `window.__wiki`. localStorage keys start with `wikirace.`.
@@ -936,13 +919,60 @@ One classic script that games concatenate first. Bowling, golf and racing use it
 
 Rebinding has no menu in bowling yet. `Input.bind('act', ['KeyZ'])` works from the console, and the hints and help text already read `Input.label()`.
 
-## The drawing kit and the art direction
+## The 3D stage
 
-Every game and the hub follow one art direction (`notes.md` §7): a warm key light from the upper right, violet shadows thrown down and left, a warm near-black outline (`#2b1a1f`) on people and play pieces but not on scenery, texture at two scales, framed and layered scenes, and dark plates (`#16183a`) with yellow (`#ffd23f`) for the current player.
+`shared/stage.js` (the renderer), `shared/people.js` (bodies) and `shared/arena.js` (cameras and places). The header of each file lists its functions. What is not obvious from there:
+
+- **Axes.** x right, y away from the camera, z up, metres. Most games have y down the screen, so their renderers negate it once, in one place. `Stage.on()` and `Stage.ground()` return shared objects (`SP`, `GP`): read them before the next call.
+- **Still and live.** `Stage.still` is for what never moves and costs next to nothing afterwards: it is cut into cells and cells out of view are skipped (`cell` in the options of `Place.trees` for woods). `Stage.put`, `putX`, `limb`, `spark` and the rest last one frame. `X` is one shared matrix: use a second one (`Y` in `world/src/kit.js`) when building a shape inside a call that uses `X`.
+- **Several views.** For each view call `Stage.part(x, y, w, h)`, aim with `Stage.look`, then `Stage.add(box)`; `Stage.draw` paints them all. A person's own view can leave something out through `Game.hide`.
+- **Quality.** `Q` has five steps. A second and a half of slow frames goes down one and the device remembers. `?q=0..4` fixes it, `?light=on` is the best. Software renderers start at the bottom, so test pictures are coarse unless `FULL=1` and `?light=on` are used.
+- **`Stage.blind = true`** draws nothing. Tests about rules, links and controls set it, because without a GPU a frame takes 50 to 300 ms.
+- **`Stage.peep = [x, y, z, r]`** opens a dithered hole through whatever is between the camera and that place.
+- **`Stage.shot`** is a small canvas with the last sharp picture of the title view. The first-play card and How to play show it.
+- **Shadows** cover `Stage.S.box`. Its floor must be below everything that catches shade, or the ground outside looks shaded (this drew a dark square on the island's sea).
+- **`marks3`** keeps tyre and skate marks, `Game.turn` (Pool, Curling) says whose turn it is for the camera, `GAME.moving` names what `Blend` draws between steps.
+- **No WebGL2.** `Stage.open` says so on the page (`sorry()`) and the menus still lead back to the resort.
+
+**One place for each game.** Two that look alike are a fault.
+
+| Game | Place and hour | What is special about the picture |
+| --- | --- | --- |
+| Air Hockey | Arcade at night | The table is the lamp of the room. The score stands behind it |
+| Ice Hockey | Arena at night | Glass, hanging screen, skate marks |
+| Basketball | Painted court by the sea at sunset | Score on a board at the court |
+| Dodgeball | City roof at dusk | A fox and an owl on the floor |
+| Sumo | Shrine yard on a festival night | Clay ring under lanterns |
+| American Football | College bowl in autumn | A view from behind the kicker |
+| Ultimate Frisbee | Lakeside meadow in spring | Picnics, no stand |
+| Volleyball | Coral lagoon at noon | White sand, rocks in the sea |
+| Soccer | Old brick town ground | Sun, floodlights, rain or snow |
+| Tennis | Garden club, afternoon | Three surfaces |
+| Badminton | Market hall on a rainy night | Food stalls, folding chairs |
+| Table Tennis | Brick loft, Saturday morning | Sun through tall windows |
+| Pool | Back room of a pub at night | Players walk round the table |
+| Curling | Timber hall under the peaks | Seen down the sheet |
+| Pinball | Fifties diner at night | Real rails and glass, amber dot display |
+| Bowling | Fifties hall, sunny | The camera rides with the ball |
+| Chess | Palm house | Somebody sits across from you |
+| Mini Golf | Pastel toy garden | A giant toy at every hole |
+| Racing | Harbour, mountain forest, desert | Hills and banking, split screen |
+| Car Football | Container port, morning | Camera behind the car |
+| Bumper Cars | Circus big top | The drum loses its hoops |
+| Skiing | Slope above the clouds | A half each for two |
+| Water Slides | Jungle, volcano at dusk, night city | Camera inside the flume |
+| Athletics | Marble stadium among cypresses | One stadium, a camera per event |
+| Disc Golf | Spruce forest, dawn to dusk | The day passes over nine holes |
+| Word Bomb | Fireworks workshop on a pier, night | Each word goes up as a rocket |
+| Wiki Race | Library tower, morning | Each article lights a lantern |
+
+## The drawing kit
+
+`Art` paints textures for the stage and the HUD over it: dark plates (`#16183a`) with yellow (`#ffd23f`) for the current player.
 
 - `shared/art.js` declares one global, `Art`: `noise`, `shade` (lighter warm, darker violet, takes only `#rgb` or `#rrggbb`), `grain`, `grad`, `glow`, `vignette`, trees, crowds, lit balls (`ball`), pooled effects (`puffs`), and the HUD parts `plate`, `txt`, `banner` and `prompt`. Functions marked "bake" allocate, so call them only while building a cached layer. A game must not declare its own `Art` (Bumper Cars calls its cache `Pic`).
 - `shared/figure.js` adds jointed people to `Art`: `person`, `solve`, `fig`, `shadow`, `stick`, `hoop`. The world is x right, y up the screen, so a game with y down the page negates y and the heading. Below 52 px per metre a figure is drawn with fewer strokes. Load it after `art.js`.
-- Users: Soccer, Tennis and Badminton, Bowling, Disc Golf, Ice Hockey, American Football, Ultimate Frisbee and the hub load both files. Mini Golf, Air Hockey, Bumper Cars, Racing and Chess load `art.js` only. Volleyball loads both too, and keeps its own copy of the painting helpers.
+- Every game loads both. `people.js` turns the solved joints into a body on the stage.
 
 **How people move** (`Art.solve(f, dt, rate)`). Call it once a frame with the figure's real `x`, `y` and `h`.
 
@@ -952,57 +982,13 @@ Every game and the hub follow one art direction (`notes.md` §7): a warm key lig
 - Walks drawn ahead (the island's crowd) use `f.phase` with `Art.stride(run)` metres a cycle, so their feet fit the ground too.
 - Checks: `shared/tests/motion.js` (the rig), `people.js` (every game), `motion-sheet.js` (for the eye).
 
-**The light in the air** (`AIR` in `shared/post.js`, chosen per game in `shared/looks.js`). Each has a cause in the scene:
-
-| Key | What | Where |
-| --- | --- | --- |
-| `cloud`, `cell`, `wind` | Clouds' shade in metres on the ground. `Post.eye()` reads the game's camera, so it stays put when the view moves | Soccer, Tennis, Mini Golf, Racing, Disc Golf, Ultimate Frisbee, the island |
-| `glow` | Beams traced from the sun in the picture (`window.SUN_AT`, CSS px, set by the painter). What is dark before the sun cuts them | Volleyball, Skiing, Athletics, Water Slides |
-| `leaf` | Shafts through the treetops, shut by the clouds | Disc Golf |
-| `win`, `pane` | A window's light with leaves moving outside. Scales with the surface, so black chess pieces stay black | Chess, Wiki Race |
-| `beam`, `lamp` | Lamps in a roof. They flare and swing after a hard hit (`Post.show`) | The halls, Pool, Pinball, Word Bomb |
-
-`Post.dim` (0 to 1) turns daylight down: the island at sunset and night, Soccer at night, in rain and in snow. Clouds much larger than the screen look like nothing at all for half a minute, so keep `cell` under about 0.9.
-
-How each game keeps the richer scenes cheap:
-
-| Game | What is cached |
-| --- | --- |
-| Bowling | The alley as one picture while the camera is still (`Still`). While it moves, `Floor` works out every floor pixel in script (each screen row is one row of the texture at a constant step) and `rack()` keeps one picture of the pins per side lane |
-| Soccer | The turf is stretched to screen scale once (`groundFor`), then copied in unsmoothed rows of 3 px (`drawGrass`) |
-| Chess | `drawRest`: board, marks and standing pieces as one picture, painted again only when something changes |
-| Mini Golf, Air Hockey, Chess | One layer per screen size (Mini Golf: per hole) |
-| Bumper Cars | Ground layer, and one sprite per car colour and heading (48 headings) |
-| Racing | `makeArt` bakes the ground once per track. `propAt` keeps trees and huts at the size they are drawn. `Tiles` copies 36 m squares of it at screen resolution and draws grit, kerbs, lines and barriers over them. One spare tile a frame is made just outside the view. Skid marks go through `Tiles.mark`, which draws on the tiles and on the map. `drawTall` then draws trees, huts, the stand and the gantry live, leaning away from the screen centre (`LEAN`) |
-| Disc Golf | `buildArt` bakes the ground per hole. `Still.draw` keeps the painted scene: one picture at rest, 18 m tiles over that picture during a flight, a half-resolution repaint while the camera turns. Without it a frame took 106 ms instead of 24 in the perf test |
-
-Trap: the test machine draws canvases in software, so a full-screen pattern fill or a scaled full-screen image costs far more there than flat fills. Measure with `perf.js` before adding one to every frame.
-
-**What a full-screen copy costs** (landscape phone, 4x throttle, software canvas, main thread per frame; changing a single pixel already costs about 4 ms, so that is the floor):
-
-| Way of copying | ms |
-| --- | --- |
-| Opaque canvas, own size, whole pixels | 6 |
-| Baked vignette | 7 |
-| Scaled, smoothing off | 7.5 |
-| See-through canvas, own size | 10 |
-| A live full-screen gradient | 11 |
-| Scaled with smoothing | 15 to 17 |
-| Own size, but half a pixel off | 16.5 |
-| Slanted smooth strips | 21 |
-
-So in shared/sport.js: `baked(w, h, d, paint, true)` for a background that covers everything (opaque), `layer()` and `stamp(g, c, x, y)` to copy a picture at its own size on whole pixels, and `cropped()` for an overlay that is mostly empty. `stamp` is not called `put` because some games have a `put` of their own: a second one stops the whole script, and the page only hangs at loading.
-
-Tried and dropped: `sprites()` (Dodgeball's half-rate players) for the other team sports. It made Ultimate Frisbee slower: small figures cost less to draw than to copy through a sheet.
-
-## The light, first-play lessons, medals and menus
+## First-play lessons, medals and menus
 
 Added in December 2026 on top of every game by `shared/pack.js`. `CLAUDE.md` has the file list and rules.
 
 - **First play.** The first time a game is started, a card says what the goal is, how it is played in three or four steps, and the controls for keyboard, gamepad and touch, read from the real bindings. The match waits behind it. During that first match a row of chips ticks off each control as it is used. How to play shows the same card later. Online matches skip it
-- **Medals.** Bronze, silver and gold in every game, for beating Easy, Medium and Hard, or the nearest thing in games without an opponent. The hub shows them on the cards with a total out of 81
+- **Medals.** Bronze, silver, gold and diamond in every game, for beating Easy, Medium, Hard and Expert, or the nearest thing in games without an opponent. The hub shows them on the cards with a total out of 108
 - **Tennis and Badminton** are separate: only the link says which one opens
-- **Light.** Bloom, relief, sunbeams or roof lamps, cloud shadows, reflections, dust, colour grade and shock waves on hits
 - **Fixed on the way:** a hockey puck that dropped through the roof of the net stuck there; volleyball rallies between steady CPUs could last over 90 seconds (they now tire after 24 touches); a chess click made while a piece was sliding was lost; Easy in volleyball was too hard for a newcomer (48% wins in 240 matches, now 65% in 60)
 
 **Speed.** The previous and new builds were run in turn on the same slow container (4x throttle, light off). Bowling, Racing, Ice Hockey, American Football, Air Hockey and the island took the same time per frame. Soccer's script time fell from about 50 to 11 ms. Air Hockey, Bowling, Bumper Cars, Chess, Disc Golf, American Football, Frisbee, Golf, Ice Hockey, Racing, Soccer and the island missed one or more limits in the single full run there. Of those, Bumper Cars, Chess, Disc Golf, Frisbee and Golf were not compared with the old build
@@ -1135,9 +1121,10 @@ The resort as a place. `site/index.html` opens with a panel, "Enter the resort",
 | `map.js` | coast, streets, `VENUES`, props, lost balls, solid shapes, `pushOut`. Runs in Node |
 | `sim.js` | `Sim`: walking, `route` on the street graph, guests, dog, balls, gulls, `near` (what Space would do), events in `Sim.ev`. Runs in Node |
 | `base.js` | storage, settings, keys, looks, hats, what guests say, sound |
-| `paint.js` | `Kit`: walls, roofs, windows, signs, awnings and other parts, with their night lights |
-| `places.js` | `FACE[id]` paints a building, `GROUND[id]` and `PARTS[id]` a pitch |
-| `scene.js` | `Scene`: ground tiles, pictures, props, `picture()` (the whole island as one image, for the map and the hub panel) |
+| `kit.js` | materials, `Build`: walls, roofs, windows, signs, gates and other parts, and `K3`, the lists of flags, lamps, smoke, fires and what is alive |
+| `places.js` | `MAKE[id](k)` builds a place in 3D, and `k.live(...)` what moves there |
+| `fountain.js` | the plaza's fountain, worked out from the clock alone |
+| `scene.js` | `Scene`: light for day, sunset and night, land, sea, streets, props; `grow()` builds places as the walker comes near, `photo()` takes a picture from above for the map |
 | `render.js` | camera, people, things that move, draw order, particles, speech |
 | `ui.js` | iris, prompt, menus, map, touch, the loop, `arrive()` |
 
@@ -1146,23 +1133,17 @@ The resort as a place. `site/index.html` opens with a panel, "Enter the resort",
 **Traps.**
 
 - The menus' class is the screen's name, so the map's own box is `.isle`, not `.map`.
-- The fountain (`src/fountain.js`) is worked out from the clock alone. Every jet is a throw from a spout into water at one gravity, which `tests/logic.js` checks. The still body of the water is baked into the basin's picture (`Fountain.body`), and only drops, rings and spray are drawn each frame, in three paths. Drawn stroke by stroke it cost 13 ms on the slowed phone, enough for `pace()` to lower the resolution and repaint every ground tile, a freeze of half a second. When measuring drawing, read a pixel back, or only the script is counted.
-- The hub paints its island panel with the island's own `map`, `paint`, `places`, `fountain` and `scene` files (`ISLE` in `resort/build.js`). If one of these starts to need another file, add it there too.
+- The fountain is worked out from the clock alone. Every jet is a throw from a spout into water at one gravity, which `tests/logic.js` checks.
 - A guest leaving a building is set down outside its walls (`pushOut`), or they stand in the door frame for a moment.
 - A gamepad button still down when a screen changes must not count as a new press (`UI.show` marks it as held).
-- A picture's box has to hold all of it, or it is cut off with a straight edge (tree tops, flags).
-- Things north of a south-side gate hide the walker. `one()` fades them, and `gate` marks the arches.
 
-**Cost.** `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 310` sprints between far doors on the slowed phone. An untouched island keeps full rate for 25 seconds, then drops to the idle rate. Menus and the map stand still.
+**Cost.** About 1.2 million triangles over all passes in a busy street, 432 KB (143 KB zipped). `shared/tests/perf.js world` sprints between far doors on the slowed phone: 19 ms of script a frame. An untouched island keeps full rate for 25 seconds, then drops to the idle rate. Menus and the map stand still.
 
 ## The resort hub
 
-**The top panel** is painted by the island's own code (`Isle.picture`), by day, at sunset or at night like the island itself. It takes about 80 ms on a laptop, once per resize.
+The page is the sea around the island: a photograph of the island from the air by day, at sunset or at night (by the clock, `t0` to `t2` on the page) with the name and the way in, then a postcard of every game. The page's colour is the sea's in that photograph.
 
-
-The card pictures and the dusk sky are in `resort/src/art.js`, one function per game as `art(g, w, h)`. `resort/build.js` puts `shared/art.js`, `shared/figure.js` and that file into the page at `/*__ART__*/`, so open `site/index.html`, not `resort/src/index.html`. All of it is painted once per resize (about 350 ms on the 4x slowed phone profile), then the page idles.
-
-`resort/src/index.html` is one self-contained page: a dusk sky over the sea with a small stadium, a card for each open game (Soccer, Bowling, Tennis and Badminton, which both open `courts/` with `?sport=`, Mini Golf, Racing, Air Hockey, Disc Golf, Bumper Cars, Chess, Volleyball, Ice Hockey, American Football, Ultimate Frisbee, Basketball, Pool, Table Tennis, Curling, Sumo, Dodgeball, Skiing, Athletics, Water Slides, Car Football, Pinball, Word Bomb, Wiki Race). `SOON` lists smaller "coming soon" cards; it is empty now, which hides the heading (add an entry to bring it back). All art is drawn on canvases once per resize. Nothing animates, so the page idles at zero CPU. Arrow keys and gamepads move between cards by screen position, and gamepads are polled only while one is connected. The last game played is remembered (`resort.last`) and its card says "Play again".
+**The photographs** (`resort/pics/*.webp`, 1.4 MB for 30, loaded as they are scrolled to) are taken by `node resort/photos.js`: it starts a game with CPU players at the stage's best quality, hides the HUD, waits and takes the picture. A game never goes the same way twice, so take a few with `--try 3 OUT` and copy the best one into `resort/pics/`. Take new ones when a game changes its looks. They are the only image files in the resort, and they are pictures of our own games.
 
 **Order.** Cards are grouped by the part of the island a game is on (`AREAS`). A game missing from `AREAS` gets no card. The bar above them adds up the medals (`medals()`), read again on `pageshow`.
 
@@ -1172,6 +1153,6 @@ The card pictures and the dusk sky are in `resort/src/art.js`, one function per 
 
 **Deploy.** Two hosts, both by hand after merging to `main`. Vercel: see "The resort (all games)" under Deploying. GitHub Pages: the `gh-pages` branch holds the contents of `site/` and nothing else, plus an empty `.nojekyll`. To update it, run `node resort/build.js --no-games` on `main`, then commit the new `site/` onto `gh-pages` and push (`git worktree add ../pages gh-pages` keeps it apart from the sources). It is served from `/claude-sports/`, so every link in the site must stay relative.
 
-**Test.** `node resort/tests/hub.js OUTDIR` (repo root, after the build) serves `site/` over HTTP and checks: the cards and their art, that the hub requests no game files, the coming-soon note, keyboard movement, opening and returning from Soccer and Bowling (title button and menu item), the Tennis and Badminton cards opening Tennis and Badminton on their sport, the "Play again" memory, no sideways scroll on a phone, a tap opening a game, and every game opening and returning with the site loaded from disk. Expect `hub ok`.
+**Test.** `node resort/tests/hub.js OUTDIR` (repo root, after the build) serves `site/` over HTTP and checks: the cards and their pictures, that the hub requests no game files, that it says the same about each game as the island, keyboard movement, opening and returning from Soccer and Bowling (title button and menu item), the Tennis and Badminton cards opening Tennis and Badminton on their sport, the "Play again" memory, no sideways scroll on a phone, a tap opening a game, and every game opening and returning with the site loaded from disk. Expect `hub ok`.
 
-**Add a game.** Put it in its own folder with a build. Add an entry to `GAMES` in `resort/src/index.html` with an art function, add its folder to `ONE_FILE` in `resort/build.js`, show the resort link when `window.RESORT` is set, and extend `resort/tests/hub.js`.
+**Add a game.** Put it in its own folder with a build. Add an entry to `GAMES` in `resort/src/index.html`, take its photograph, add its folder to `ONE_FILE` in `resort/build.js`, show the resort link when `window.RESORT` is set, and extend `resort/tests/hub.js`.

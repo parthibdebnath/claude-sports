@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tennis and Badminton</title>
-<meta name="description" content="Tennis and badminton for the browser: one player against the CPU at three levels, or two players on one keyboard or two gamepads. Hard, clay and grass courts. Plays with keyboard, gamepad or touch.">
+<meta name="description" content="Tennis and badminton for the browser: one player against the CPU at four levels, or two players on one keyboard or two gamepads. Hard, clay and grass courts. Plays with keyboard, gamepad or touch.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
@@ -145,9 +145,9 @@ kbd.tk{height:34px;border-radius:17px;padding:0 13px;background:radial-gradient(
 .coach.out{opacity:0;transition:opacity .22s;pointer-events:none}
 .coach-card{width:min(960px,100%);max-height:100%;overflow:auto;border-radius:22px;background:linear-gradient(170deg,#204335,#12291e 60%);border:3px solid #0f201b;box-shadow:0 0 0 2px rgba(107,224,169,.3),0 24px 60px rgba(4,14,10,.7);animation:card-in .45s cubic-bezier(.2,1.3,.4,1) both}
 @keyframes card-in{from{transform:translateY(40px) scale(.94);opacity:0}}
-.coach-top{position:relative;overflow:hidden;border-bottom:3px solid #0f201b;min-height:clamp(104px,31vh,250px);display:flex;align-items:flex-end}
+.coach-top{position:relative;overflow:hidden;border-bottom:3px solid #0f201b;min-height:clamp(104px,31vh,250px);display:flex;align-items:stretch}
 .coach-top canvas{position:absolute;inset:0;width:100%;height:100%}
-.coach-top>div{position:relative;width:100%;padding:40px 24px 12px;background:linear-gradient(90deg,rgba(13,33,25,.93) 0,rgba(13,33,25,.78) 34%,rgba(13,33,25,.16) 62%,transparent 80%);text-shadow:0 1px 4px rgba(6,19,13,.9)}
+.coach-top>div{position:relative;width:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:40px 24px 12px;background:linear-gradient(90deg,rgba(13,33,25,.93) 0,rgba(13,33,25,.78) 34%,rgba(13,33,25,.16) 62%,transparent 80%);text-shadow:0 1px 4px rgba(6,19,13,.9)}
 .coach-top small{font-weight:800;color:var(--c1);font-size:14px}
 .coach-top h2{margin:0;font-size:clamp(28px,4.4vw,46px);line-height:1;font-weight:900;font-style:italic;text-transform:uppercase;color:#fff;text-shadow:0 .06em 0 #0f201b}
 .coach-top p{margin:8px 0 0;font-size:clamp(15px,1.7vw,18px);line-height:1.4;font-weight:500;color:#fff;max-width:min(46ch,64%)}
@@ -207,43 +207,9 @@ kbd.tk{height:34px;border-radius:17px;padding:0 13px;background:radial-gradient(
   <button class="tb" data-b="hit">Hit</button>
 </div>
 <script>
-window.LOOK = {"cloud":0.3,"cell":0.8,"wind":0.08,"dust":0.12,"bloom":0.5,"thr":0.86,"sun":[0.86,1.1],"sunC":[1,0.86,0.58],"relief":0.9,"c":["#ffe14a","#ff4a8a"],"by":{"tennis":{"cloud":0.24,"cell":0.85,"wind":0.09,"c":["#f4ff6a","#4ac83a"]},"badminton":{"beam":[0.26,0.2,0.05,0.13],"dust":0.3,"bloom":0.75,"thr":0.76,"sun":[0.7,1.15],"sunC":[1,0.86,0.66],"relief":0.85,"vig":1,"cloud":0,"lamp":[4,1,0.1,1.5],"c":["#ffd0f0","#ff4a8a"]}}};
+window.LOOK = {"c":["#ffe14a","#ff4a8a"],"by":{"tennis":{"c":["#f4ff6a","#4ac83a"]},"badminton":{"c":["#ffd0f0","#ff4a8a"]}}};
 window.GAME_ID = 'courts';
 window.LESSONS = {"tennis":{"goal":"Hit the ball over the net and into the court so that it is not returned. Points go 15, 30, 40, game.","how":[["Press early","Press Hit before the ball reaches you. Your player gets ready and swings by themselves. The longer they are ready, the harder the shot."],["Hold a way to aim","Left and right pick the side. Towards the net is deep, away from it is short."],["One bounce only","The ball may bounce once on your side. Two bounces, the net or out of the lines loses the point."],["Serving","Press Hit to toss, and your player hits it at the top. Two missed serves lose the point."]],"ctl":[["move","Run, and aim while you hit","stick"],["a","Hit. Also serves","Hit"],["b","Lob over their head, or a drop shot when you hold back","Lob"]]},"badminton":{"goal":"Land the shuttle on the floor on the other side. Every rally scores a point, first to 11 or 21.","how":[["It must not land","There is no bounce in badminton. Hit the shuttle out of the air, always."],["Press early","Press Hit before the shuttle reaches you. It slows down a lot in the air, so there is more time than it seems."],["Smash the high ones","A shuttle above your head is smashed when you press Hit. Send yours low or deep so that they cannot do the same."],["Clear and drop","A clear flies high to the back line. Hold back for a drop that dies just over the net."]],"ctl":[["move","Run, and aim while you hit","stick"],["a","Hit or smash. Low, short serve","Hit"],["b","Clear to the back, or a drop when you hold back. High serve","Lob"]]}};
-const CardArt = () => CardArt.v = CardArt.v || (() => {
-const box = (g, x, y, w, h, f) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
-const TAU = Math.PI * 2, S = Art.shade, FACE = 'Rubik,system-ui,sans-serif';
-function crowd(g, w, y0, y1, rows, s, seed, dim) { const r = Art.rng(seed); box(g, 0, y0 - s * 0.6, w, y1 - y0 + s, '#33264e'); for (let j = 0; j < rows; j++) { const y = y0 + (y1 - y0) * (j + 1) / rows, z = s * (0.8 + 0.3 * j / rows); box(g, 0, y - z * 0.12, w, z * 0.3, S('#5a4a80', -0.3 + j * 0.08)); for (let x = r() * z * 0.5; x < w; x += z * (0.5 + r() * 0.16)) if (r() > 0.06) Art.fan(g, x, y, z, r, dim - j * 0.05); } }
-const poly = (g, f, ...p) => { g.fillStyle = f; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
-const texture = (g, x, y, w, h, sx, sy, a, seed = 3) => { const n = Art.noise(seed), m = Art.noise(seed + 8); Art.grain(g, x, y, w, h, 0.8, (u, v) => (n(u / sx, v / sy) - 0.5) * 0.7 + (m(u / 1.7, v / 1.7) - 0.5) * 0.4, '#fff0c0', '#240c44', a); };
-const line = (g, c, lw, ...p) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
-function net(g, w, x0, y0, x1, y1, hgt, n) { for (let i = 0; i <= n; i++) { const t = i / n; line(g, 'rgba(30,14,54,.4)', 1, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - hgt); } for (let j = 1; j < 6; j++) line(g, 'rgba(30,14,54,.4)', 1, x0, y0 - hgt * j / 6, x1, y1 - hgt * j / 6); line(g, '#fffaf0', hgt * 0.14, x0, y0 - hgt, x1, y1 - hgt); }
-function actor(g, x, gy, k, h, look, kit, pose, o = {}) {
-const f = Art.person(look, kit, 1); f.pose = pose; f.q.set(pose); f.h = h; f.z = o.z || 0; f.tilt = o.tilt || 0; f.roll = o.roll || 0; f.tool = o.tool || null;
-const pt = (a, b, z, q) => { q[0] = x + a * k; q[1] = gy - z * k - b * k * 0.28; q[2] = b; q[3] = k; }; f.z0 = 0.001; Art.solve(f, 0.001, 1); if (!o.float) Art.shadow(g, f, pt, 0.5, 0.35, 'rgba(26,8,52,.38)'); Art.fig(g, f, pt); f.pt = pt; return f;
-}
-const LK = [{ skin: Art.SKIN[0], hair: Art.HAIR[1], style: 'short' }, { skin: Art.SKIN[3], hair: Art.HAIR[2], style: 'curls', band: '#fff4e0' }, { skin: Art.SKIN[2], hair: Art.HAIR[3], style: 'pony', band: 1 }, { skin: Art.SKIN[1], hair: Art.HAIR[0], style: 'bun' }];
-const racket = (len, a, b, col) => (g, f, pt) => { const k = 70; g.lineCap = 'round'; const q = Art.stick(g, f, pt, -0.05, len), u = q[3]; g.strokeStyle = Art.OUT; g.lineWidth = u * 0.075; g.stroke(); g.strokeStyle = '#f4efe6'; g.lineWidth = u * 0.045; g.stroke(); Art.hoop(g, f, pt, len + a, a, b); g.fillStyle = 'rgba(255,255,255,.3)'; g.fill(); g.strokeStyle = Art.OUT; g.lineWidth = u * 0.085; g.stroke(); g.strokeStyle = col; g.lineWidth = u * 0.045; g.stroke(); };
-const streaks = (g, x, y, r, a, col = '255,250,225') => { g.save(); g.translate(x, y); g.rotate(a); const q = Art.grad(g, 0, 0, r * 6, 0, `rgba(${col},.75)`, `rgba(${col},0)`); g.fillStyle = q; for (const [o, l, w] of [[0, 6, 1.1], [-0.62, 4.2, 0.28], [0.62, 4.8, 0.28]]) { g.beginPath(); g.moveTo(0, (o - w / 2) * r); g.lineTo(r * l, o * r); g.lineTo(0, (o + w / 2) * r); g.fill(); } g.restore(); };
-const E = (g, x, y, rx, ry, f, a = 0) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, TAU); g.fill(); };
-const ballAt = (g, x, y, r, col, paint, sy) => { if (sy) E(g, x - r * 0.4, sy, r * 1.1, r * 0.3, 'rgba(26,8,52,.42)'); const b = Art.ball(r, 2, col, paint, Math.max(1, r * 0.06)); g.drawImage(b, x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4); };
-function tennis(g, w, h) {
-crowd(g, w, h * 0.06, h * 0.32, 5, h * 0.09, 11, 0.42); box(g, 0, h * 0.33, w, h * 0.12, '#1f4a78'); box(g, 0, h * 0.33, w, h * 0.012, '#7fb4e0'); for (const x of [0.1, 0.72]) Art.txt(g, 'RESORT OPEN', w * x, h * 0.39, h * 0.055, '#ffd23f');
-box(g, 0, h * 0.45, w, h, '#3a7f5c'); poly(g, '#2f74b8', w * 0.08, h * 0.54, w, h * 0.54, w * 1.25, h, -w * 0.2, h); texture(g, 0, h * 0.45, w, h * 0.55, 26, 9, 0.25); line(g, '#fffaf0', h * 0.012, -w * 0.02, h * 0.66, w, h * 0.66); line(g, '#fffaf0', h * 0.014, w * 0.08, h * 0.54, w, h * 0.54); line(g, '#fffaf0', h * 0.016, w * 0.08, h * 0.54, -w * 0.2, h);
-net(g, w, w * 0.74, h * 0.98, w * 0.98, h * 0.6, h * 0.24, 14); g.lineCap = 'round'; line(g, Art.OUT, h * 0.035, w * 0.98, h * 0.61, w * 0.98, h * 0.33); line(g, '#cfc6da', h * 0.02, w * 0.98, h * 0.61, w * 0.98, h * 0.33);
-actor(g, w * 0.36, h * 0.93, h * 0.41, 0.15, LK[2], { shirt: '#fff4e0', shorts: '#ff7a4d', sock: '#fff', shoe: '#fff', trim: '#ff7a4d', second: '#ff7a4d', pat: 'sash' }, [0.12, 0, 0.5, 0.65, 0.25, -0.35, -0.35, 0.25, -0.8, 1, 1, 1.4, 0.4, 1.2, 0.6, 1.5, 0.4, 1.75, 0.25, 0], { tool: racket(0.32, 0.17, 0.14, '#e23a48') });
-const x = w * 0.68, y = h * 0.4, r = h * 0.065; streaks(g, x, y, r, Math.PI * 0.9, '230,255,150'); ballAt(g, x, y, r, '#d3ee3c', (q, R) => { q.strokeStyle = '#fffff0'; q.lineWidth = R * 0.14; q.beginPath(); q.arc(-R * 0.9, 0, R * 0.9, -1, 1); q.stroke(); q.beginPath(); q.arc(R * 1.1, 0, R * 0.9, 2.1, 4.2); q.stroke(); }); Art.vignette(g, w, h, 0.35);
-}
-const C = (g, x, y, r, f, s, lw) => { g.beginPath(); g.arc(x, y, r, 0, TAU); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = lw || 2; g.stroke(); } };
-function badminton(g, w, h) {
-box(g, 0, 0, w, h * 0.6, Art.grad(g, 0, 0, 0, h * 0.6, '#2a2558', '#5a4a94')); for (let i = 0; i < 5; i++) { const x = w * (0.1 + i * 0.22); poly(g, 'rgba(255,244,200,.13)', x - h * 0.05, h * 0.05, x + h * 0.05, h * 0.05, x + h * 0.3, h * 0.62, x - h * 0.3, h * 0.62); box(g, x - h * 0.08, h * 0.03, h * 0.16, h * 0.03, '#fff8d8'); Art.glow(g, x, h * 0.05, h * 0.22, '#fff0b8', 0.5); }
-crowd(g, w, h * 0.3, h * 0.48, 3, h * 0.08, 21, 0.45); box(g, 0, h * 0.5, w, h * 0.09, '#2b2f72'); for (let i = 0; i < 4; i++) Art.txt(g, ['SMASH', 'CLUB', 'DROP', 'HALL'][i], w * (0.06 + i * 0.26), h * 0.545, h * 0.05, ['#ffd23f', '#7fe0ff'][i & 1]);
-box(g, 0, h * 0.59, w, h, '#c98a54'); for (let i = 0; i < 26; i++) poly(g, i & 1 ? 'rgba(255,220,160,.12)' : 'rgba(80,30,60,.1)', w * (0.5 + (i - 13) * 0.05), h * 0.59, w * (0.5 + (i - 12) * 0.05), h * 0.59, w * (0.5 + (i - 12) * 0.13), h, w * (0.5 + (i - 13) * 0.13), h); poly(g, '#2f9c86', w * 0.12, h * 0.66, w * 0.96, h * 0.66, w * 1.2, h, -w * 0.1, h); texture(g, 0, h * 0.59, w, h * 0.41, 40, 10, 0.18); line(g, '#fffaf0', h * 0.012, w * 0.12, h * 0.66, w, h * 0.66); line(g, '#fffaf0', h * 0.014, -w * 0.02, h * 0.86, w, h * 0.86);
-net(g, w, w * 0.8, h * 0.95, w * 0.97, h * 0.66, h * 0.36, 11); g.lineCap = 'round'; line(g, Art.OUT, h * 0.035, w * 0.8, h * 0.96, w * 0.8, h * 0.58); line(g, '#ffd23f', h * 0.02, w * 0.8, h * 0.96, w * 0.8, h * 0.58);
-actor(g, w * 0.36, h * 0.97, h * 0.4, 0.1, LK[3], { shirt: '#ffd23f', shorts: '#2b2f72', sock: '#fff', shoe: '#ff4f92', trim: '#2b2f72' }, [-0.15, 0, 0.3, 0.7, 0.2, -0.9, -0.3, 0.2, -1.3, 2.1, 0.5, 2.3, 0.3, 2.7, 0.2, 2.5, 0.1, 2.35, 0.05, 0], { z: 0.3, tool: racket(0.36, 0.14, 0.11, '#23b9f2') });
-g.save(); g.translate(w * 0.68, h * 0.3); streaks(g, 0, 0, h * 0.07, Math.PI * 1.12); g.rotate(0.5); const r = h * 0.1; poly(g, Art.OUT, 0, -r * 0.42, 0, r * 0.42, -r * 1.75, r * 0.98, -r * 1.75, -r * 0.98); for (let i = 0; i < 7; i++) { const a = (i - 3.5) / 3.5, b = (i - 2.5) / 3.5; poly(g, S('#fffdf6', -0.28 + (6 - i) * 0.045), 0, a * r * 0.36, 0, b * r * 0.36, -r * 1.65 - (i % 2) * r * 0.08, b * r * 0.88, -r * 1.65 - (i % 2) * r * 0.08, a * r * 0.88); } line(g, '#e23a48', r * 0.1, -r * 0.55, -r * 0.5, -r * 0.55, r * 0.5); C(g, r * 0.05, 0, r * 0.45, '#f2dcb4', Art.OUT, 2); E(g, r * 0.15, -r * 0.16, r * 0.16, r * 0.1, '#fffaf0'); g.restore(); Art.vignette(g, w, h, 0.4);
-}
-return { 'tennis': tennis, 'badminton': badminton }; })();
 const Coach = (() => {
 const NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ShiftLeft: 'Shift', ShiftRight: 'Shift', Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", Enter: 'Enter', Backspace: '⌫' };
 const name = c => NAMES[c] || c.replace(/^(Key|Digit)/, ''), dirs = (u, l, d, r) => ({ move: [u, l, d, r], lr: [l, r], ud: [u, d], up: [u], down: [d] });
@@ -290,11 +256,11 @@ wire(UI, o) {
 const go = UI.act_go, help = UI.render_help, set = UI.render_settings, main = UI.render_main, ch = UI.ch, opt = () => ({ id: o.id(), name: o.name ? o.name() : null, two: !!o.two && o.two(), skip: !!o.skip && o.skip() }), me = this;
 UI.act_go = function (...a) { me.first(opt(), () => go.apply(this, a)); };
 UI.render_help = function () { const t = /<div class="help">([^]*?)<\/div>/.exec(help.call(this)), q = opt(); return `<div class="side coach-help"><div class="coach-card">${me.html(q.id, { name: q.name, two: q.two, tips: t ? t[1].match(/<p[^>]*>[^]*?<\/p>/g).map(p => p.replace(/^<p[^>]*>|<\/p>$/g, '')) : null })}</div><button data-i data-act="back" class="go">Got it</button></div>`; };
-if (set) UI.render_settings = function () { return set.call(this).replace('<button data-i data-act="back"', `<div class="srow" data-i data-k="light"><span>Light effects</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${Post.want ? 'On' : 'Off'}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div><button data-i data-act="back"`); };
+if (set) UI.render_settings = function () { return set.call(this).replace('<button data-i data-act="back"', `<div class="srow" data-i data-k="light"><span>Graphics</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${Post.want ? 'Full' : 'Simple'}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div><button data-i data-act="back"`); };
 UI.ch = function (k, d) { if (k !== 'light') return ch.call(this, k, d); Post.set(!Post.want); const s = this.sel; this.show('settings'); this.sel = s; if (this.focus) this.focus(); };
 UI.render_main = function () { return main.call(this).replace('<p class="foot">', `<p class="foot">${Pass.line(o.id(), o.medals)}. `); };
 },
-paint(c) { const f = typeof CardArt === 'function' && CardArt()[c.dataset.art], w = c.clientWidth, h = c.clientHeight; if (!f || !w || c.done) return; c.done = true; const d = Math.min(1.5, devicePixelRatio || 1); c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.scale(d, d); try { f(g, w, h); } catch (e) { } },
+paint(c) { const p = Stage.shot, w = c.clientWidth, h = c.clientHeight; if (!p || !w || c.done) return; c.done = true; const k = Math.min(1.5, devicePixelRatio || 1), q = Math.max(w / p.width, h / p.height); c.width = w * k; c.height = h * k; c.getContext('2d').drawImage(p, (w - p.width * q) / 2 * k, (h - p.height * q) * 0.42 * k, p.width * q * k, p.height * q * k); },
 };
 addEventListener('keydown', e => {
 if (C.open) { e.preventDefault(); e.stopImmediatePropagation(); C.eat[e.code] = 1; if (e.repeat) return; if (C.last !== 'kb') C.dev('kb'); const s = C.el.querySelector('.coach-card'); if (e.code === 'ArrowDown' || e.code === 'KeyS') s.scrollTop += 90; else if (e.code === 'ArrowUp' || e.code === 'KeyW') s.scrollTop -= 90; else if (/^(Enter|NumpadEnter|Space|KeyJ|Escape|Backspace|Period)$/.test(e.code)) C.done(); return; }
@@ -546,7 +512,7 @@ const Loop = {
   idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
   o: null, last: 0, until: 0, raf: 0, timer: 0,
   start(o) {
-    this.o = o; this.until = performance.now() + this.lingerMs; if (typeof Post !== 'undefined') Post.start(document.getElementById('game'));   // the light (shared/post.js)
+    this.o = o; this.until = performance.now() + this.lingerMs; if (typeof Post !== 'undefined') Post.start();   // plain graphics when they were asked for (shared/stage.js)
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
       else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
@@ -574,7 +540,7 @@ const Loop = {
     this.frames++;
     // a frame that throws must not stop the loop
     // while the first-play card is up the game underneath stands still
-    try { if (typeof Coach === 'undefined' || !Coach.open) { this.turn(); this.o.frame(dt); if (typeof Post !== 'undefined') Post.tick(dt); } } finally { this.next(); }
+    try { if (typeof Coach === 'undefined' || !Coach.open) { this.turn(); this.o.frame(dt); } } finally { this.next(); }
   },
 };
 
@@ -775,14 +741,14 @@ void main(){vec2 u=v;for(int i=0;i<2;i++)if(wv[i].w>0.){vec2 q=(v-wv[i].xy)*vec2
 vec3 c=texture(s,u).rgb,B=texture(b,u).rgb;float t=clamp(blur+tilt*smoothstep(.12,.5,abs(v.y-.46)),0.,1.);if(t>0.)c=mix(c,texture(b1,u).rgb,t);c=mix(c,B,bloom+blur*.25);c*=ex*tint;c=tone(c);c=pow(max(c,0.),vec3(1./2.2));
 float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.);vec2 q=(v-.5)*vec2(1.,.92);c*=1.-vig*smoothstep(.12,.62,dot(q,q)*1.9);c=mix(c,flashC,flash);c+=(h1(v*px+fract(T))-.5)/220.;o=vec4(c,1.);}`;
 
-  let PA = null, full_, lite_, gl = null, cv = null, over = null, W = 1, H = 1, bw = 0, bh = 0, S = null, t = 0, main, dep, sky, down, up, fin, FB = {}, hdr = true, blankT = null;
+  let PA = null, shotT = 0, full_, lite_, gl = null, cv = null, over = null, W = 1, H = 1, bw = 0, bh = 0, S = null, t = 0, main, dep, sky, down, up, fin, FB = {}, hdr = true, blankT = null;
   const mats = [], stills = [], live = new Map(), one = new F([0, 0, 1, 1]), waves = [new F(4), new F(4)];
   // ---------- quality. scale: of the canvas's pixels. msaa, size of the sun's shadow map, contact shade, mirror floors, bloom
   const Q = [
     window.STAGE_LITE ? { scale: .2, cap: 1, msaa: 0, sun: 128, top: 0, mir: 0, bloom: 0 } : { scale: .45, cap: 1, msaa: 0, sun: 640, top: 0, mir: 0, bloom: 0 }, { scale: .72, cap: 1.25, msaa: 0, sun: 1024, top: 0, mir: 0, bloom: 1 },
     { scale: .85, cap: 1.5, msaa: 4, sun: 1536, top: 512, mir: 0, bloom: 1 }, { scale: 1, cap: 1.5, msaa: 4, sun: 2048, top: 768, mir: .5, bloom: 1 }, { scale: 1, cap: 2, msaa: 4, sun: 3072, top: 1024, mir: .75, bloom: 1 }];
   const me = {
-    ready: false, blind: false, q: 3, auto: true, cheer: 0, blur: 0, flash: 0, flashC: [1, 1, 1], eye: [0, -10, 10], frames: 0, tris: 0, peep: [0, 0, 0, 0], soft: false, V: new F(16), VP: new F(16), clouds: 0,
+    shot: null, ready: false, blind: false, q: 3, auto: true, cheer: 0, blur: 0, flash: 0, flashC: [1, 1, 1], eye: [0, -10, 10], frames: 0, tris: 0, peep: [0, 0, 0, 0], soft: false, V: new F(16), VP: new F(16), clouds: 0,
     open(c) {
       over = c; cv = document.createElement('canvas'); cv.id = 'stage'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none'; c.before(cv); c.style.position = 'fixed'; c.style.inset = '0'; c.style.background = 'transparent';
       gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) { me.sorry(); return false; }
@@ -874,6 +840,8 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
         gl.useProgram(up.p); gl.uniform1i(up.u.s, 0); gl.uniform1i(up.u.b, 1); gl.uniform1f(up.u.k, .62); for (let i = B.length - 2; i >= 0; i--) { const u = B[i]; pass(u.f2, u.w, u.h); bind(0, i === B.length - 2 ? B[i + 1].t : B[i + 1].t2); bind(1, u.t); gl.uniform2f(up.u.d, 1 / u.w, 1 / u.h); gl.drawArrays(gl.TRIANGLES, 0, 3); } }
       pass(null, bw, bh); gl.useProgram(fin.p); const u = fin.u; bind(0, FB.resT); bind(1, B[0].t2); bind(2, B[1].t2); gl.uniform1i(u.s, 0); gl.uniform1i(u.b, 1); gl.uniform1i(u.b1, 2); const bl = q.bloom || me.blur > 0; gl.uniform1f(u.bloom, bl ? S.bloom : 0); gl.uniform1f(u.ex, S.exp); gl.uniform1f(u.con, S.con); gl.uniform1f(u.sat, S.sat); gl.uniform1f(u.vig, S.vig); gl.uniform1f(u.blur, me.blur); gl.uniform1f(u.tilt, bl ? S.tilt : 0); gl.uniform1f(u.T, t % 10); gl.uniform1f(u.flash, me.flash); gl.uniform3fv(u.flashC, me.flashC); gl.uniform3fv(u.tint, S.tint); gl.uniform2f(u.px, bw, bh);
       for (const w of waves) if (w[3] > 0) { w[2] += dt * 1.5; w[3] = Math.max(0, w[3] - dt * 2.2); } WV.set(waves[0]); WV.set(waves[1], 4); gl.uniform4fv(u.wv, WV); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); reset();
+      // the last sharp picture of the title, kept small, for the first-play card and How to play
+      if (!me.blur && typeof UI !== 'undefined' && UI.screen === 'title' && (!me.shot || t - shotT > 4)) { const c = me.shot || document.createElement('canvas'); c.width = 960; c.height = Math.round(960 * H / W); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); shotT = t; me.shot = c; }
     },
     // is the device keeping up? About a second and a half of slow frames takes quality down one step, and the device remembers
     slow: 0, avg: 16, was: 0,

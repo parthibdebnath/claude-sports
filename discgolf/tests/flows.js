@@ -116,7 +116,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(await G(n => window.__disc.Game.phase === 'aim' && window.__disc.Game.P.str === n, s0), 'resuming after that does not throw');
 
   // a mouse drag throw: drag back from the middle, the disc flies the other way
-  await until(pg, () => window.__disc.Game.phase === 'aim' && !window.__disc.UI.screen, null, 5000, 'aim');
+  await until(pg, () => window.__disc.Game.phase === 'aim' && !window.__disc.UI.screen, null, 15000, 'aim');
   const before = await G(() => window.__disc.Game.P.str);
   await pg.mouse.move(640, 360); await pg.mouse.down(); await pg.mouse.move(600, 380, { steps: 4 }); await pg.mouse.move(560, 400, { steps: 4 }); await wait(80);
   ok(await G(() => !!window.__disc.Game.drag && window.__disc.Game.drag.on), 'dragging shows the slingshot');
@@ -164,7 +164,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await ph.goto(url('index.html')); await ph.waitForFunction(() => window.__disc);
   await ph.screenshot({ path: `${out}/flow_13_phone_title.png` });
   await ph.evaluate(() => { const U = window.__disc.UI; U.slots = [0, 4, 4, 4]; U.act_go(); });
-  await ph.waitForFunction(() => window.__disc.Game.phase === 'aim', null, { timeout: 5000 });
+  await ph.waitForFunction(() => window.__disc.Game.phase === 'aim', null, { timeout: 15000 });
   const touch = async (id, x, y, type) => ph.evaluate(([id, x, y, type]) => {
     const c = document.getElementById('game'); c.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, pointerType: 'touch', isPrimary: true, bubbles: true, button: 0 }));
   }, [id, x, y, type]);

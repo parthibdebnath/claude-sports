@@ -4,9 +4,8 @@
 // Run from chess/: node tests/logic.js [games per pairing, default 8]. Expect "logic ok". Takes about a minute
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const N = +process.argv[2] || 8;
-const ctx = {}; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/engine.js'), 'utf8') + ';this.E = makeEngine();', ctx);
-const E = ctx.E, fails = [];
+const engine = () => { const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/engine.js'), 'utf8') + ';this.E = makeEngine();', c); return c.E; };
+const E = engine(), E2 = engine(), fails = [];   // two players need an engine each, or one reads what the other has worked out
 const ok = (c, m) => { if (!c) { fails.push(m); console.log('FAIL', m); } };
 const play = (p, list) => { for (const u of list) { const m = E.fromUci(p, u); if (!m) throw new Error('illegal ' + u + ' in ' + p.fen()); p.make(m); } return p; };
 const at = (fen, list = []) => play(E.fromFen(fen), list);
@@ -115,26 +114,28 @@ console.log('perft', Date.now() - t0, 'ms');
 
 // ---------- the levels, CPU against CPU. Hard gets a node budget instead of a clock so the test is the same on any machine
 {
-  const LV = { random: { depth: 1, noise: 5000 }, Easy: { depth: 1, noise: 150 }, Medium: { depth: 3, noise: 25 }, Hard: { nodes: 60000 }, quick: { nodes: 12000 }, long: { nodes: 45000 } };   // Expert is Hard with nearly four times the thinking, shown here on a small scale
-  function game(wo, bo, seed) {
-    const p = E.fromFen(E.START); let st = 'play';
-    for (let ply = 0; ply < 240; ply++) {
+  const LV = { random: { depth: 1, noise: 5000 }, Easy: { depth: 1, noise: 150 }, Medium: { depth: 3, noise: 25 }, Hard: { nodes: 60000 }, quick: { nodes: 12000 }, long: { nodes: 45000 } };   // Expert is Hard with nearly four times the thinking, shown here on a small scale (0.85 over 64 games)
+  // every pair of games starts from the same six random moves, once with each colour
+  function game(wo, bo, seed, we, be) {
+    const p = E.fromFen(E.START); let st = 'play', r = ((seed >> 1) * 7919 + 17) >>> 0; const rnd = () => { r ^= r << 13; r >>>= 0; r ^= r >>> 17; r ^= r << 5; r >>>= 0; return r / 4294967296; };
+    for (let i = 0; i < 6; i++) { const l = p.legal(); p.make(l[Math.floor(rnd() * l.length)]); }
+    for (let ply = 0; ply < 200; ply++) {
       st = E.status(p); if (st !== 'play') break;
       const o = Object.assign({ seed: seed * 1000 + ply + 1 }, p.side ? bo : wo);
-      const r = E.think(p.fen(), p.hist1.map((h, i) => [h, p.hist2[i]]), o); p.make(E.fromUci(p, r.move));
+      const q = (p.side ? be : we).think(p.fen(), p.hist1.map((h, i) => [h, p.hist2[i]]), o); p.make(E.fromUci(p, q.move));
     }
     if (st === 'mate') return p.side ? 1 : -1;
     if (st === 'play') { const m = E.material(p); return m[0] - m[1] >= 5 ? 1 : m[1] - m[0] >= 5 ? -1 : 0; }   // a long game is judged on material
     return 0;
   }
-  const score = (a, b, n) => { let s = 0; for (let g = 0; g < n; g++) s += g % 2 ? -game(LV[b], LV[a], g + 1) : game(LV[a], LV[b], g + 1); return (s + n) / 2 / n; };
+  const score = (a, b, n) => { let s = 0; for (let g = 0; g < n; g++) s += g % 2 ? -game(LV[b], LV[a], g, E2, E) : game(LV[a], LV[b], g, E, E2); return (s + n) / 2 / n; };
   t0 = Date.now();
   const s1 = score('Easy', 'random', N), s2 = score('Medium', 'Easy', N), s3 = score('Hard', 'Medium', Math.max(4, N / 2)), s4 = score('long', 'quick', Math.max(8, N));
   console.log(`level scores (1 = every game won): Easy v random ${s1.toFixed(2)}, Medium v Easy ${s2.toFixed(2)}, Hard v Medium ${s3.toFixed(2)}, four times the thinking ${s4.toFixed(2)} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   ok(s1 >= 0.7, 'Easy beats a random mover');
   ok(s2 >= 0.75, 'Medium beats Easy');
   ok(s3 >= 0.65, 'Hard beats Medium');
-  ok(s4 >= 0.55, 'Expert: four times the thinking scores more');
+  ok(s4 >= 0.6, 'Expert: four times the thinking scores more');
 }
 
 console.log(fails.length ? `logic FAILED (${fails.length})` : 'logic ok');

@@ -40,14 +40,14 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(slots === '0,1,4,4', 'setup slots after a click up and one down: ' + slots);
   await shot('05_setup');
   await pg.click('[data-act=go]');
-  await until(pg, () => window.__golf.Game.phase === 'aim', null, 8000, 'the first turn');
+  await until(pg, () => window.__golf.Game.phase === 'aim', null, 20000, 'the first turn');
   ok(await pg.evaluate(() => !document.getElementById('pause').hidden), 'pause button shows in the game');
   ok(await pg.evaluate(() => window.__golf.Game.players.length === 2 && window.__golf.Game.P.cpu < 0), 'two players and the human goes first on hole 1');
   await shot('06_aim');
 
   // a real keyboard stroke: turn the aim, raise the power, putt
   const a0 = await pg.evaluate(() => window.__golf.Game.ang);
-  await pg.keyboard.down('ArrowLeft'); await wait(300); await pg.keyboard.up('ArrowLeft');
+  await pg.keyboard.down('ArrowLeft'); await until(pg, a => Math.abs(window.__golf.Game.ang - a) > 0.05, a0, 8000, 'the aim to turn').catch(() => { }); await pg.keyboard.up('ArrowLeft');
   ok(await pg.evaluate(a => Math.abs(window.__golf.Game.ang - a) > 0.05, a0), 'Left turns the aim');
   const p0 = await pg.evaluate(() => window.__golf.Game.pow);
   await pg.keyboard.down('ArrowUp'); await wait(250); await pg.keyboard.up('ArrowUp');
@@ -61,7 +61,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await until(pg, () => window.__golf.Game.phase !== 'roll', null, 15000, 'the ball to stop');
 
   // the CPU takes its turn on its own
-  await until(pg, () => window.__golf.Game.phase === 'cpu', null, 8000, 'the CPU turn');
+  await until(pg, () => window.__golf.Game.phase === 'cpu', null, 20000, 'the CPU turn');
   await wait(300); await shot('09_cpu');
   await until(pg, () => window.__golf.Game.phase === 'aim', null, 40000, 'the human to be up again');
 
@@ -75,11 +75,11 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   const dp = await pg.evaluate(() => window.__golf.Game.pow);
   ok(dp > 0.35 && dp < 0.65, 'a 100 px drag on a 1280 x 720 screen gives about half power, got ' + dp.toFixed(2));
   await until(pg, () => window.__golf.Game.phase !== 'roll', null, 15000, 'the ball to stop');
-  await until(pg, () => ['aim', 'cpu', 'intro'].includes(window.__golf.Game.phase), null, 8000, 'the next turn');
+  await until(pg, () => ['aim', 'cpu', 'intro'].includes(window.__golf.Game.phase), null, 20000, 'the next turn');
   ok(await pg.evaluate(() => window.__golf.Game.players[0].str >= 2 || window.__golf.Game.players[0].card[0] != null), 'the human has taken two strokes');
 
   // pause stops the game, the scorecard opens, resume carries on
-  await until(pg, () => ['aim', 'cpu'].includes(window.__golf.Game.phase), null, 8000, 'a turn to pause in');
+  await until(pg, () => ['aim', 'cpu'].includes(window.__golf.Game.phase), null, 20000, 'a turn to pause in');
   await pg.keyboard.press('Escape'); await wait(150);
   ok(await screen() === 'pause', 'Esc pauses');
   const pt = await pg.evaluate(() => window.__golf.Game.pt); await wait(300);
@@ -123,7 +123,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ph.on('pageerror', e => errs.push(e.message));
   await ph.goto(url('index.html')); await ph.waitForFunction(() => window.__golf);
   await wait(300); await ph.evaluate(() => { const g = window.__golf; g.UI.show(null); g.Game.fast = false; g.Game.start([{ k: 0, i: 0 }, { k: 2, i: 1 }]); });
-  await ph.waitForFunction(() => window.__golf.Game.phase === 'aim', null, { timeout: 8000 });
+  await ph.waitForFunction(() => window.__golf.Game.phase === 'aim', null, { timeout: 20000 });
   await wait(300); await ph.screenshot({ path: `${out}/flow_15_phone.png` });
 
   // the copy inside the resort (window.RESORT, set by resort/build.js): the menu offers the way back

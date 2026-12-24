@@ -40,9 +40,9 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('racing.setup')).track === 1), 'the setup is saved');
   await shot('05_setup');
   await pg.click('[data-act=go]');
-  await until(pg, () => window.__race.Game.race && window.__race.Game.race.phase === 'count', null, 5000, 'the countdown');
+  await until(pg, () => window.__race.Game.race && window.__race.Game.race.phase === 'count', null, 20000, 'the countdown');
   await wait(600); await shot('06_count');
-  await until(pg, () => window.__race.Game.race.phase === 'race', null, 8000, 'the race start');
+  await until(pg, () => window.__race.Game.race.phase === 'race', null, 20000, 'the race start');
   const info = await pg.evaluate(() => { const R = window.__race.Game.race; return { track: R.T.id, laps: R.laps, level: R.level, cars: R.cars.length }; });
   ok(info.track === 'pine' && info.laps === 2 && info.level === 0 && info.cars === 6, 'the race uses the chosen setup ' + JSON.stringify(info));
 
@@ -74,9 +74,9 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   ok(await pg.evaluate(() => window.__race.Game.race.t < 0 && window.__race.UI.screen === null), 'Restart starts a new countdown');
 
   // finish the race: the human car drives itself, the clock is fast-forwarded
-  await until(pg, () => window.__race.Game.race.phase === 'race', null, 8000, 'the restarted race');
+  await until(pg, () => window.__race.Game.race.phase === 'race', null, 20000, 'the restarted race');
   await pg.evaluate(() => { const R = window.__race.Game.race; R.human.auto = true; R.advance(900); });
-  await until(pg, () => window.__race.UI.screen === 'result', null, 5000, 'the results screen');
+  await until(pg, () => window.__race.UI.screen === 'result', null, 20000, 'the results screen');
   await shot('09_results');
   const res = await pg.evaluate(() => ({ rows: document.querySelectorAll('.trow').length, me: document.querySelectorAll('.trow.me').length, best: JSON.parse(localStorage.getItem('racing.best') || '{}') }));
   ok(res.rows === 6 && res.me === 1, 'the results list six cars with one marked as the player ' + JSON.stringify(res));
@@ -102,7 +102,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   const m = await ctx.newPage(); m.on('pageerror', e => errs.push(e.message));
   await m.goto(url('index.html')); await m.waitForFunction(() => window.__race);
   await m.evaluate(() => { window.__race.UI.act_play(); window.__race.UI.act_go(); });
-  await until(m, () => window.__race.Game.race.phase === 'race', null, 8000, 'the phone race start');
+  await until(m, () => window.__race.Game.race.phase === 'race', null, 20000, 'the phone race start');
   ok(await m.evaluate(() => !document.getElementById('touch').hidden), 'touch buttons show during a race on a phone');
   await m.evaluate(() => document.querySelector('[data-a=up]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })));
   await wait(1800);

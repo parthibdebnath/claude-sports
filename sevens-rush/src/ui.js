@@ -195,7 +195,7 @@ const UI = {
     const rows = [
       ['minutes', 'Match length', SETTINGS.minutes + ' minutes'], ['difficulty', 'CPU difficulty', DIFFS[SETTINGS.difficulty]], ['speed', 'Game speed', SPEEDS[SETTINGS.speed][0]],
       ['assist', 'Movement assist', ASSISTS[SETTINGS.assist]], ['autoSwitch', 'Auto switch player', SETTINGS.autoSwitch ? 'On' : 'Off'], ['camera', 'Camera', CAMERAS[SETTINGS.camera]], ['weather', 'Pitch & weather', WEATHERS[SETTINGS.weather]],
-      ['offside', 'Offside', SETTINGS.offside ? 'On' : 'Off'], ['radar', 'Radar', SETTINGS.radar ? 'On' : 'Off'], ['replays', 'Goal replays', SETTINGS.replays ? 'On' : 'Off'], ['light', 'Light effects', Post.want ? 'On' : 'Off'], ['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'],
+      ['offside', 'Offside', SETTINGS.offside ? 'On' : 'Off'], ['radar', 'Radar', SETTINGS.radar ? 'On' : 'Off'], ['replays', 'Goal replays', SETTINGS.replays ? 'On' : 'Off'], ['light', 'Graphics', Post.want ? 'Full' : 'Simple'], ['sound', 'Sound', SETTINGS.sound ? 'On' : 'Off'],
     ];
     return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${rows.map(([k, n, v]) => `<div class="srow" data-i data-ch="set" data-k="${k}"><span>${n}</span><span class="val"><button class="arr" data-lr="-1" aria-label="Decrease">‹</button><b>${v}</b><button class="arr" data-lr="1" aria-label="Increase">›</button></span></div>`).join('')}
       <button data-i data-act="keys"><b>Keyboard controls</b></button>

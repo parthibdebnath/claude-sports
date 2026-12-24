@@ -223,7 +223,7 @@ const Loop = {
   idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
   o: null, last: 0, until: 0, raf: 0, timer: 0,
   start(o) {
-    this.o = o; this.until = performance.now() + this.lingerMs; if (typeof Post !== 'undefined') Post.start(document.getElementById('game'));   // the light (shared/post.js)
+    this.o = o; this.until = performance.now() + this.lingerMs; if (typeof Post !== 'undefined') Post.start();   // plain graphics when they were asked for (shared/stage.js)
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
       else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
@@ -251,6 +251,6 @@ const Loop = {
     this.frames++;
     // a frame that throws must not stop the loop
     // while the first-play card is up the game underneath stands still
-    try { if (typeof Coach === 'undefined' || !Coach.open) { this.turn(); this.o.frame(dt); if (typeof Post !== 'undefined') Post.tick(dt); } } finally { this.next(); }
+    try { if (typeof Coach === 'undefined' || !Coach.open) { this.turn(); this.o.frame(dt); } } finally { this.next(); }
   },
 };

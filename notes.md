@@ -278,6 +278,8 @@ The owner said the art in every game looks vibecoded and lacks depth and persona
 
 **Recommendation:** A everywhere, with B for the hero pieces A can't reach (characters' faces, the hub card art, logos). Keep C in reserve for bowling and tennis if A and B are not enough after a pass.
 
+**What was decided in the end (December 2026).** A was done and was not enough: the owner found the result careless and flat. C was then built for every game and the island: our own small WebGL2 stage (`shared/stage.js`), with five quality steps that a slow device goes down by itself. The size and power rules in `CLAUDE.md` were changed to fit it. D is used in one place only: the hub shows photographs of our own games, taken by a script in the repo (`resort/photos.js`), because a real picture tells more than a drawing of a game that no longer looks like the drawing. The games still have no image files. The audit is in `AUDIT.md`.
+
 ### Rollout order (most visible gain first)
 
 **Status, December 2026: done for every game and the hub.** The owner approved the pilot's look for all of them. The shared kit is `shared/art.js` and `shared/figure.js`. The list below is the original plan.
@@ -318,6 +320,8 @@ The owner asked for a resort you can walk around, with a building or area for ea
 | Weather and seasons | Rain, a snowy winter resort | S–M |
 
 ## 9. The better resort: light, lessons, medals (December 2026)
+
+**Since then:** the light described here (`shared/post.js`, a filter over 2D pictures) was replaced by the light of the 3D stage and removed. Lessons and medals stayed, with a fourth medal, the diamond, for Expert.
 
 What was chosen: one layer shared by every game, so all 27 gain at once, instead of repainting a few. It has the light (`shared/post.js`), first-play lessons, medals, living title screens, one look for menus, plain level names and detailed crowds.
 

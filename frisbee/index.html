@@ -125,9 +125,9 @@ kbd.tk{height:34px;border-radius:17px;padding:0 13px;background:radial-gradient(
 .coach.out{opacity:0;transition:opacity .22s;pointer-events:none}
 .coach-card{width:min(960px,100%);max-height:100%;overflow:auto;border-radius:22px;background:linear-gradient(170deg,#22432a,#132817 60%);border:3px solid #102015;box-shadow:0 0 0 2px rgba(125,223,145,.3),0 24px 60px rgba(4,14,7,.7);animation:card-in .45s cubic-bezier(.2,1.3,.4,1) both}
 @keyframes card-in{from{transform:translateY(40px) scale(.94);opacity:0}}
-.coach-top{position:relative;overflow:hidden;border-bottom:3px solid #102015;min-height:clamp(104px,31vh,250px);display:flex;align-items:flex-end}
+.coach-top{position:relative;overflow:hidden;border-bottom:3px solid #102015;min-height:clamp(104px,31vh,250px);display:flex;align-items:stretch}
 .coach-top canvas{position:absolute;inset:0;width:100%;height:100%}
-.coach-top>div{position:relative;width:100%;padding:40px 24px 12px;background:linear-gradient(90deg,rgba(14,33,19,.93) 0,rgba(14,33,19,.78) 34%,rgba(14,33,19,.16) 62%,transparent 80%);text-shadow:0 1px 4px rgba(7,19,9,.9)}
+.coach-top>div{position:relative;width:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:40px 24px 12px;background:linear-gradient(90deg,rgba(14,33,19,.93) 0,rgba(14,33,19,.78) 34%,rgba(14,33,19,.16) 62%,transparent 80%);text-shadow:0 1px 4px rgba(7,19,9,.9)}
 .coach-top small{font-weight:800;color:var(--c1);font-size:14px}
 .coach-top h2{margin:0;font-size:clamp(28px,4.4vw,46px);line-height:1;font-weight:900;font-style:italic;text-transform:uppercase;color:#fff;text-shadow:0 .06em 0 #102015}
 .coach-top p{margin:8px 0 0;font-size:clamp(15px,1.7vw,18px);line-height:1.4;font-weight:500;color:#fff;max-width:min(46ch,64%)}
@@ -185,28 +185,9 @@ kbd.tk{height:34px;border-radius:17px;padding:0 13px;background:radial-gradient(
   <button class="tb" data-a="act"></button>
 </div>
 <script>
-window.LOOK = {"cloud":0.32,"cell":0.75,"wind":0.11,"dust":0.12,"bloom":0.5,"thr":0.86,"sun":[0.86,1.1],"sunC":[1,0.86,0.58],"relief":0.9,"c":["#f4ffb0","#3ab86a"]};
+window.LOOK = {"c":["#f4ffb0","#3ab86a"]};
 window.GAME_ID = 'frisbee';
 window.LESSONS = {"frisbee":{"goal":"Catch the disc in the far end zone for a point. You may not run while you hold it.","how":[["Pass it up the field","Point at a team-mate. A green ring means open, red means covered."],["Tap or float","A tap is flat and fast. Hold and let go to float it over people’s heads."],["Eight seconds","With a defender close you have eight seconds to throw."],["Dropped means theirs","A throw that lands, is knocked down or goes out is the other side’s disc right there."]],"ctl":[["move","Aim, or run without the disc","stick"],["a","Throw (hold to float), switch player","Throw"],["b","Bend the throw, or dive","Bend"]]}};
-const CardArt = () => CardArt.v = CardArt.v || (() => {
-const box = (g, x, y, w, h, f) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
-const poly = (g, f, ...p) => { g.fillStyle = f; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
-const texture = (g, x, y, w, h, sx, sy, a, seed = 3) => { const n = Art.noise(seed), m = Art.noise(seed + 8); Art.grain(g, x, y, w, h, 0.8, (u, v) => (n(u / sx, v / sy) - 0.5) * 0.7 + (m(u / 1.7, v / 1.7) - 0.5) * 0.4, '#fff0c0', '#240c44', a); };
-const line = (g, c, lw, ...p) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
-const TAU = Math.PI * 2, S = Art.shade, FACE = 'Rubik,system-ui,sans-serif';
-const E = (g, x, y, rx, ry, f, a = 0) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, TAU); g.fill(); };
-function actor(g, x, gy, k, h, look, kit, pose, o = {}) {
-const f = Art.person(look, kit, 1); f.pose = pose; f.q.set(pose); f.h = h; f.z = o.z || 0; f.tilt = o.tilt || 0; f.roll = o.roll || 0; f.tool = o.tool || null;
-const pt = (a, b, z, q) => { q[0] = x + a * k; q[1] = gy - z * k - b * k * 0.28; q[2] = b; q[3] = k; }; f.z0 = 0.001; Art.solve(f, 0.001, 1); if (!o.float) Art.shadow(g, f, pt, 0.5, 0.35, 'rgba(26,8,52,.38)'); Art.fig(g, f, pt); f.pt = pt; return f;
-}
-const LK = [{ skin: Art.SKIN[0], hair: Art.HAIR[1], style: 'short' }, { skin: Art.SKIN[3], hair: Art.HAIR[2], style: 'curls', band: '#fff4e0' }, { skin: Art.SKIN[2], hair: Art.HAIR[3], style: 'pony', band: 1 }, { skin: Art.SKIN[1], hair: Art.HAIR[0], style: 'bun' }];
-const streaks = (g, x, y, r, a, col = '255,250,225') => { g.save(); g.translate(x, y); g.rotate(a); const q = Art.grad(g, 0, 0, r * 6, 0, `rgba(${col},.75)`, `rgba(${col},0)`); g.fillStyle = q; for (const [o, l, w] of [[0, 6, 1.1], [-0.62, 4.2, 0.28], [0.62, 4.8, 0.28]]) { g.beginPath(); g.moveTo(0, (o - w / 2) * r); g.lineTo(r * l, o * r); g.lineTo(0, (o + w / 2) * r); g.fill(); } g.restore(); };
-const DISC = (g, x, y, r, a, col) => { g.save(); g.translate(x, y); g.rotate(a); E(g, 0, r * 0.1, r + 1.6, r * 0.38 + 1.6, Art.OUT); E(g, 0, r * 0.12, r, r * 0.36, S(col, -0.4)); E(g, 0, 0, r, r * 0.36, Art.grad(g, -r, 0, r, -r * 0.3, S(col, -0.1), S(col, 0.4))); g.strokeStyle = 'rgba(255,250,235,.85)'; g.lineWidth = r * 0.06; g.beginPath(); g.ellipse(0, 0, r * 0.66, r * 0.23, 0, 0, TAU); g.stroke(); g.restore(); };
-function frisbee(g, w, h) {
-box(g, 0, 0, w, h * 0.6, Art.grad(g, 0, 0, 0, h * 0.55, '#4fb0dc', '#fff0c4')); Art.clouds(g, w, h * 0.1, h * 0.28, 3, h * 0.09, 14); const r = Art.rng(3); for (let i = 0; i < 12; i++) Art.tree(g, w * (i / 11), h * 0.58, h * (0.22 + r() * 0.16), i % 5 === 2 ? '#e0a04a' : '#4f9a58', r); box(g, 0, h * 0.56, w, h, '#6bb85a'); poly(g, 'rgba(255,255,190,.18)', w * 0.62, h * 0.56, w * 0.98, h * 0.56, w * 1.3, h, w * 0.72, h); texture(g, 0, h * 0.56, w, h * 0.44, 22, 7, 0.32); line(g, '#fffaf0', h * 0.014, w * 0.62, h * 0.56, w * 0.72, h); for (const [x, y, s] of [[0.625, 0.62, 0.05], [0.71, 0.96, 0.1]]) { E(g, w * x - h * s * 0.3, h * y, h * s * 0.7, h * s * 0.2, 'rgba(24,8,52,.4)'); poly(g, '#ff7a3d', w * x - h * s * 0.5, h * y, w * x + h * s * 0.5, h * y, w * x + h * s * 0.1, h * (y - s * 1.3), w * x - h * s * 0.1, h * (y - s * 1.3)); }
-actor(g, w * 0.34, h * 0.93, h * 0.4, 0.15, LK[1], { shirt: '#fff4e0', shorts: '#1f9c94', sock: '#fff', shoe: '#2b1a2f', trim: '#1f9c94', second: '#1f9c94', pat: 'hoops' }, [0.2, 0, -0.3, 0.9, 0.2, -0.3, -0.7, 0.2, -1.4, 0.6, 0.6, 1.2, 0.4, 2.2, 0.15, 2.05, 0.1, 2, 0, 0], { z: 0.35, tilt: 0.35 }); const x = w * 0.62, y = h * 0.24; streaks(g, x, y, h * 0.07, -0.15); DISC(g, x, y, h * 0.13, 0.2, '#ff5a6e'); Art.vignette(g, w, h, 0.3);
-}
-return { 'frisbee': frisbee }; })();
 const Coach = (() => {
 const NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ShiftLeft: 'Shift', ShiftRight: 'Shift', Period: '.', Comma: ',', Slash: '/', Semicolon: ';', Quote: "'", Enter: 'Enter', Backspace: '⌫' };
 const name = c => NAMES[c] || c.replace(/^(Key|Digit)/, ''), dirs = (u, l, d, r) => ({ move: [u, l, d, r], lr: [l, r], ud: [u, d], up: [u], down: [d] });
@@ -253,11 +234,11 @@ wire(UI, o) {
 const go = UI.act_go, help = UI.render_help, set = UI.render_settings, main = UI.render_main, ch = UI.ch, opt = () => ({ id: o.id(), name: o.name ? o.name() : null, two: !!o.two && o.two(), skip: !!o.skip && o.skip() }), me = this;
 UI.act_go = function (...a) { me.first(opt(), () => go.apply(this, a)); };
 UI.render_help = function () { const t = /<div class="help">([^]*?)<\/div>/.exec(help.call(this)), q = opt(); return `<div class="side coach-help"><div class="coach-card">${me.html(q.id, { name: q.name, two: q.two, tips: t ? t[1].match(/<p[^>]*>[^]*?<\/p>/g).map(p => p.replace(/^<p[^>]*>|<\/p>$/g, '')) : null })}</div><button data-i data-act="back" class="go">Got it</button></div>`; };
-if (set) UI.render_settings = function () { return set.call(this).replace('<button data-i data-act="back"', `<div class="srow" data-i data-k="light"><span>Light effects</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${Post.want ? 'On' : 'Off'}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div><button data-i data-act="back"`); };
+if (set) UI.render_settings = function () { return set.call(this).replace('<button data-i data-act="back"', `<div class="srow" data-i data-k="light"><span>Graphics</span><span class="val"><button class="arr" data-lr="-1" aria-label="Previous">‹</button><b>${Post.want ? 'Full' : 'Simple'}</b><button class="arr" data-lr="1" aria-label="Next">›</button></span></div><button data-i data-act="back"`); };
 UI.ch = function (k, d) { if (k !== 'light') return ch.call(this, k, d); Post.set(!Post.want); const s = this.sel; this.show('settings'); this.sel = s; if (this.focus) this.focus(); };
 UI.render_main = function () { return main.call(this).replace('<p class="foot">', `<p class="foot">${Pass.line(o.id(), o.medals)}. `); };
 },
-paint(c) { const f = typeof CardArt === 'function' && CardArt()[c.dataset.art], w = c.clientWidth, h = c.clientHeight; if (!f || !w || c.done) return; c.done = true; const d = Math.min(1.5, devicePixelRatio || 1); c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.scale(d, d); try { f(g, w, h); } catch (e) { } },
+paint(c) { const p = Stage.shot, w = c.clientWidth, h = c.clientHeight; if (!p || !w || c.done) return; c.done = true; const k = Math.min(1.5, devicePixelRatio || 1), q = Math.max(w / p.width, h / p.height); c.width = w * k; c.height = h * k; c.getContext('2d').drawImage(p, (w - p.width * q) / 2 * k, (h - p.height * q) * 0.42 * k, p.width * q * k, p.height * q * k); },
 };
 addEventListener('keydown', e => {
 if (C.open) { e.preventDefault(); e.stopImmediatePropagation(); C.eat[e.code] = 1; if (e.repeat) return; if (C.last !== 'kb') C.dev('kb'); const s = C.el.querySelector('.coach-card'); if (e.code === 'ArrowDown' || e.code === 'KeyS') s.scrollTop += 90; else if (e.code === 'ArrowUp' || e.code === 'KeyW') s.scrollTop -= 90; else if (/^(Enter|NumpadEnter|Space|KeyJ|Escape|Backspace|Period)$/.test(e.code)) C.done(); return; }
@@ -509,7 +490,7 @@ const Loop = {
   idleMs: 66, lingerMs: 1500, maxDt: 0.05, frames: 0,
   o: null, last: 0, until: 0, raf: 0, timer: 0,
   start(o) {
-    this.o = o; this.until = performance.now() + this.lingerMs; if (typeof Post !== 'undefined') Post.start(document.getElementById('game'));   // the light (shared/post.js)
+    this.o = o; this.until = performance.now() + this.lingerMs; if (typeof Post !== 'undefined') Post.start();   // plain graphics when they were asked for (shared/stage.js)
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { cancelAnimationFrame(this.raf); clearTimeout(this.timer); this.raf = this.timer = 0; if (o.hide) o.hide(); }
       else { if (o.show) o.show(); this.last = 0; this.until = performance.now() + this.lingerMs; this.next(); }
@@ -537,7 +518,7 @@ const Loop = {
     this.frames++;
     // a frame that throws must not stop the loop
     // while the first-play card is up the game underneath stands still
-    try { if (typeof Coach === 'undefined' || !Coach.open) { this.turn(); this.o.frame(dt); if (typeof Post !== 'undefined') Post.tick(dt); } } finally { this.next(); }
+    try { if (typeof Coach === 'undefined' || !Coach.open) { this.turn(); this.o.frame(dt); } } finally { this.next(); }
   },
 };
 
@@ -738,14 +719,14 @@ void main(){vec2 u=v;for(int i=0;i<2;i++)if(wv[i].w>0.){vec2 q=(v-wv[i].xy)*vec2
 vec3 c=texture(s,u).rgb,B=texture(b,u).rgb;float t=clamp(blur+tilt*smoothstep(.12,.5,abs(v.y-.46)),0.,1.);if(t>0.)c=mix(c,texture(b1,u).rgb,t);c=mix(c,B,bloom+blur*.25);c*=ex*tint;c=tone(c);c=pow(max(c,0.),vec3(1./2.2));
 float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.);vec2 q=(v-.5)*vec2(1.,.92);c*=1.-vig*smoothstep(.12,.62,dot(q,q)*1.9);c=mix(c,flashC,flash);c+=(h1(v*px+fract(T))-.5)/220.;o=vec4(c,1.);}`;
 
-  let PA = null, full_, lite_, gl = null, cv = null, over = null, W = 1, H = 1, bw = 0, bh = 0, S = null, t = 0, main, dep, sky, down, up, fin, FB = {}, hdr = true, blankT = null;
+  let PA = null, shotT = 0, full_, lite_, gl = null, cv = null, over = null, W = 1, H = 1, bw = 0, bh = 0, S = null, t = 0, main, dep, sky, down, up, fin, FB = {}, hdr = true, blankT = null;
   const mats = [], stills = [], live = new Map(), one = new F([0, 0, 1, 1]), waves = [new F(4), new F(4)];
   // ---------- quality. scale: of the canvas's pixels. msaa, size of the sun's shadow map, contact shade, mirror floors, bloom
   const Q = [
     window.STAGE_LITE ? { scale: .2, cap: 1, msaa: 0, sun: 128, top: 0, mir: 0, bloom: 0 } : { scale: .45, cap: 1, msaa: 0, sun: 640, top: 0, mir: 0, bloom: 0 }, { scale: .72, cap: 1.25, msaa: 0, sun: 1024, top: 0, mir: 0, bloom: 1 },
     { scale: .85, cap: 1.5, msaa: 4, sun: 1536, top: 512, mir: 0, bloom: 1 }, { scale: 1, cap: 1.5, msaa: 4, sun: 2048, top: 768, mir: .5, bloom: 1 }, { scale: 1, cap: 2, msaa: 4, sun: 3072, top: 1024, mir: .75, bloom: 1 }];
   const me = {
-    ready: false, blind: false, q: 3, auto: true, cheer: 0, blur: 0, flash: 0, flashC: [1, 1, 1], eye: [0, -10, 10], frames: 0, tris: 0, peep: [0, 0, 0, 0], soft: false, V: new F(16), VP: new F(16), clouds: 0,
+    shot: null, ready: false, blind: false, q: 3, auto: true, cheer: 0, blur: 0, flash: 0, flashC: [1, 1, 1], eye: [0, -10, 10], frames: 0, tris: 0, peep: [0, 0, 0, 0], soft: false, V: new F(16), VP: new F(16), clouds: 0,
     open(c) {
       over = c; cv = document.createElement('canvas'); cv.id = 'stage'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none'; c.before(cv); c.style.position = 'fixed'; c.style.inset = '0'; c.style.background = 'transparent';
       gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) { me.sorry(); return false; }
@@ -837,6 +818,8 @@ float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat);c=clamp((c-.5)*con+.5,0.,1.
         gl.useProgram(up.p); gl.uniform1i(up.u.s, 0); gl.uniform1i(up.u.b, 1); gl.uniform1f(up.u.k, .62); for (let i = B.length - 2; i >= 0; i--) { const u = B[i]; pass(u.f2, u.w, u.h); bind(0, i === B.length - 2 ? B[i + 1].t : B[i + 1].t2); bind(1, u.t); gl.uniform2f(up.u.d, 1 / u.w, 1 / u.h); gl.drawArrays(gl.TRIANGLES, 0, 3); } }
       pass(null, bw, bh); gl.useProgram(fin.p); const u = fin.u; bind(0, FB.resT); bind(1, B[0].t2); bind(2, B[1].t2); gl.uniform1i(u.s, 0); gl.uniform1i(u.b, 1); gl.uniform1i(u.b1, 2); const bl = q.bloom || me.blur > 0; gl.uniform1f(u.bloom, bl ? S.bloom : 0); gl.uniform1f(u.ex, S.exp); gl.uniform1f(u.con, S.con); gl.uniform1f(u.sat, S.sat); gl.uniform1f(u.vig, S.vig); gl.uniform1f(u.blur, me.blur); gl.uniform1f(u.tilt, bl ? S.tilt : 0); gl.uniform1f(u.T, t % 10); gl.uniform1f(u.flash, me.flash); gl.uniform3fv(u.flashC, me.flashC); gl.uniform3fv(u.tint, S.tint); gl.uniform2f(u.px, bw, bh);
       for (const w of waves) if (w[3] > 0) { w[2] += dt * 1.5; w[3] = Math.max(0, w[3] - dt * 2.2); } WV.set(waves[0]); WV.set(waves[1], 4); gl.uniform4fv(u.wv, WV); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); reset();
+      // the last sharp picture of the title, kept small, for the first-play card and How to play
+      if (!me.blur && typeof UI !== 'undefined' && UI.screen === 'title' && (!me.shot || t - shotT > 4)) { const c = me.shot || document.createElement('canvas'); c.width = 960; c.height = Math.round(960 * H / W); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); shotT = t; me.shot = c; }
     },
     // is the device keeping up? About a second and a half of slow frames takes quality down one step, and the device remembers
     slow: 0, avg: 16, was: 0,
@@ -1577,17 +1560,13 @@ class Match {
 
 const mod = (a, n) => ((a % n) + n) % n;
 const LEVEL_NAMES = ['Easy', 'Medium', 'Hard', 'Expert'];
-const SOLID = typeof Stage !== 'undefined';   // on the 3D stage (shared/stage.js, shared/arena.js): the game's canvas lies over it for words and marks
 const FROM_RESORT = !!window.RESORT;   // set by the copy in site/ (resort/build.js)
 // ---------- canvas
 let cv, ctx, W = 0, H = 0, DPR = 1;
-// a game whose camera never rests (GAME.light) must repaint everything, every frame. If the device cannot keep up (under about 36 frames a
-// second for a second), the picture drops once from 1.5 to 1 pixel per CSS pixel. pace() is told of each frame of play
 const View = {
-  still: false, onResize: null, cap: DPR_CAP, avg: 16, last: 0,
-  pace() { if (SOLID) return; const t = performance.now(), d = t - this.last; this.last = t; if (Post.on || d > 200 || this.cap <= 1 || DPR <= 1) return; this.avg += (d - this.avg) * 0.05; if (this.avg > 27.5) { this.cap = 1; resize(); } },
+  still: false, onResize: null, cap: DPR_CAP,
 };
-function resize() { const r = fitCanvas(cv, View.cap); W = r.w; H = r.h; DPR = r.dpr; View.still = false; if (SOLID && Stage.ready) Stage.resize(); if (View.onResize) View.onResize(); }
+function resize() { const r = fitCanvas(cv, View.cap); W = r.w; H = r.h; DPR = r.dpr; View.still = false; if (Stage.ready) Stage.resize(); if (View.onResize) View.onResize(); }
 
 // ---------- input: actions up, down, left, right, act, alt, back, pause, and the same with a 2 for the second person
 const Input = createInput(GAME.keys);
@@ -1678,7 +1657,7 @@ const UI = {
   back_setup() { this.show('main'); },
   render_help() { return `<div class="side coach-help"><div class="coach-card">${Coach.html(GAME_ID, { name: GAME.name, two: !GAME.turns && (GAME.modes[this.setup.mode].humans || []).length > 1, tips: [...GAME.tips(), GAME.turns ? `<b>All the keys.</b> ${lab('act')} or ${lab('act2')} is ${GAME.act}, ${lab('alt')}, K or ${lab('alt2')} is ${GAME.alt}. People take turns on the same controls.` : `<b>Two players on one keyboard.</b> P1: W A S D, ${lab('act')}, ${lab('alt')}. P2: arrows, ${lab('act2')}, ${lab('alt2')}. Or a gamepad each.`] })}</div><button data-i data-act="back" class="go">Got it</button></div>`; },
   act_back() { this.show(this.paused ? 'pause' : 'main'); }, back_help() { this.act_back(); }, back_settings() { this.act_back(); },
-  render_settings() { return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${GAME.toggles.map(t => this.row(t.k, t.name, SETTINGS[t.k] ? 'On' : 'Off')).join('')}${this.row('light', 'Light effects', Post.want ? 'On' : 'Off')}<button data-i data-act="back" class="go">Done</button></div></div>`; },
+  render_settings() { return `<div class="side wide"><h2 class="hd">Settings</h2><div class="list set">${GAME.toggles.map(t => this.row(t.k, t.name, SETTINGS[t.k] ? 'On' : 'Off')).join('')}${this.row('light', 'Graphics', Post.want ? 'Full' : 'Simple')}<button data-i data-act="back" class="go">Done</button></div></div>`; },
   pause() { if (this.screen || !Game.m) return; this.paused = true; clearHeld(); this.show('pause'); },
   render_pause() { return `<div class="side"><h2 class="hd">Paused</h2>${this.list([['resume', 'Resume'], ['help', 'How to play'], ['settings', 'Settings'], ['restart', 'Restart'], ['quit', 'Quit to menu'], ...(FROM_RESORT ? [['resort', 'Back to the resort']] : [])])}</div>`; },
   back_pause() { this.act_resume(); },
@@ -1722,15 +1701,14 @@ const Touch = {
 const attract = () => !GAME.still && !!Game.demo && Loop.attract();
 function playDemo(dt) { const over = Game.st.run(dt, () => { const D = Game.demo; if (GAME.moving) GAME.moving(D, Blend.keep); D.tick(); D.ev.length = 0; return D.phase === 'over'; }); if (Game.demo.phase === 'over') Game.startDemo(); return over; }
 // GAME.moving(M, f) calls f for everything that moves in a game whose drawing does not blend steps by itself
-function drawNow(dt) { const M = Game.m || Game.demo, f = GAME.moving; if (f) { Blend.a = Game.st.alpha; f(M, Blend.show); } if (SOLID) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); Stage.blur = UI.screen && UI.screen !== 'title' ? 0.8 : 0; Cast.ready(); } try { Game.draw(dt); if (SOLID && !(Game.hide && Game.hide())) Stage.draw(dt); } finally { if (f) f(M, Blend.hide); } }
+function drawNow(dt) { const M = Game.m || Game.demo, f = GAME.moving; if (f) { Blend.a = Game.st.alpha; f(M, Blend.show); } ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); Stage.blur = UI.screen && UI.screen !== 'title' ? 0.8 : 0; Cast.ready(); try { Game.draw(dt); if (!(Game.hide && Game.hide())) Stage.draw(dt); } finally { if (f) f(M, Blend.hide); } }
 function frame(dt) {
   Input.poll(dt); const T = Input.tb;
   if (UI.screen) UI.nav(); else if (Input.pr('pause')) UI.pause();
   if (UI.screen) {
-    T.tact = T.talt = false; if (attract()) { View.still = false; playDemo(dt); drawNow(dt); return; } if (View.still) return; View.still = true; drawNow(0);
-    if (UI.screen === 'title' || SOLID) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${2 * DPR}px)`; ctx.drawImage(cv, 0, 0); ctx.restore(); return;
+    T.tact = T.talt = false; if (attract()) { View.still = false; playDemo(dt); drawNow(dt); return; } if (View.still) return; View.still = true; drawNow(0); return;
   }
-  if (GAME.light) View.pace(); Game.update(dt); T.tact = T.talt = false; drawNow(dt); Touch.draw();
+  Game.update(dt); T.tact = T.talt = false; drawNow(dt); Touch.draw();
   if (Game.m && Game.m.phase === 'over') UI.finish();
 }
 // gives people's input to the match's controllers and runs its fixed steps. ctl: [{n, in}]
@@ -1739,7 +1717,7 @@ function runMatch(M, st, dt) {
   st.run(dt, () => { if (GAME.moving) GAME.moving(M, Blend.keep); M.tick(); for (const c of M.ctl) clearIn(c.in); return M.phase === 'over'; });
 }
 function boot(debug) {
-  cv = document.getElementById('game'); ctx = cv.getContext('2d', { alpha: SOLID }); if (SOLID && Stage.open(cv) && Game.build) Game.build(); resize(); addEventListener('resize', resize);
+  cv = document.getElementById('game'); ctx = cv.getContext('2d', { alpha: true }); if (Stage.open(cv) && Game.build) Game.build(); resize(); addEventListener('resize', resize);
   Input.init(); Touch.init(); if (isTouch) Input.last = 'touch'; Game.startDemo(); UI.init();
   window[GAME.hook] = Object.assign({ Game, UI, SETTINGS, Input, View, Touch, playerInput, Fx }, debug);
   Loop.start({ frame, busy: () => !UI.screen && !(Game.rest && Game.rest()), hide() { UI.pause(); Sfx.hold(true); }, show() { Sfx.hold(false); } });
@@ -1778,59 +1756,11 @@ function marker(c, x, y, t, two) {
   const u = clamp(Math.min(W, H) / 26, 10, 18), col = PCOL[c.n - 1], off = x < u || x > W - u ? (x < u ? -1 : 1) : 0; if (off) { x = off < 0 ? u : W - u; y = clamp(y + u * 2, u * 6, H - u * 4); } else y -= Math.abs(Math.sin(t * 5)) * u * 0.25;
   ctx.save(); ctx.translate(x, y); if (off) ctx.rotate(off < 0 ? Math.PI / 2 : -Math.PI / 2); ctx.fillStyle = col; ctx.strokeStyle = Art.OUT; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-u * 0.5, -u * 0.7); ctx.lineTo(u * 0.5, -u * 0.7); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); if (two) Art.txt(ctx, c.n === 1 ? 'P1' : 'P2', x, y - u * 1.4, u * 0.9, col, 'center');
 }
-// a helmet over a figure just drawn by Art.fig (k: pixels per metre). cage: wires over the face, else a visor
-function helmet(g, f, k, col, stripe, cage) {
-  const x = f.P[52], r = k * 0.2, y = f.P[53] - r * 0.1, sx = Math.cos(f.h), to = -Math.sin(f.h); g.fillStyle = col; g.strokeStyle = Art.OUT; g.lineWidth = Math.max(1, k * 0.03); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(44,16,74,.3)'; g.beginPath(); g.arc(x, y, r * 0.95, Math.PI * 0.5, Math.PI * 1.45); g.fill();
-  if (stripe) { g.strokeStyle = stripe; g.lineWidth = r * 0.3; g.beginPath(); g.moveTo(x - sx * r * 0.5, y - r * 0.9 + Math.abs(sx) * r * 0.2); g.quadraticCurveTo(x, y - r * (1.05 - Math.max(0, -to) * 0.6), x + sx * r * 0.6, y - r * 0.55); g.stroke(); }
-  if (to > -0.45) { const w = r * (0.42 + 0.4 * Math.max(0, to)), cx = x + sx * r * 0.62; g.fillStyle = cage ? '#2b1a2f' : f.look.skin; g.beginPath(); g.ellipse(cx, y + r * 0.3, w, r * 0.5, 0, 0, TAU); g.fill(); if (cage) { g.strokeStyle = '#f4f1ff'; g.lineWidth = Math.max(1, r * 0.13); g.beginPath(); for (const v of [0.12, 0.45]) { g.moveTo(cx - w, y + r * v); g.lineTo(cx + w * 1.05, y + r * v); } g.stroke(); } else { g.fillStyle = 'rgba(150,215,255,.75)'; g.fillRect(cx - w, y + r * 0.02, w * 2, r * 0.3); } }
-  if (r > 5) { g.fillStyle = 'rgba(255,252,240,.6)'; g.beginPath(); g.ellipse(x + r * 0.35, y - r * 0.5, r * 0.28, r * 0.16, 0.6, 0, TAU); g.fill(); }
-}
 // a canvas of w by h CSS px, painted once by f(g) at ratio d. solid: f covers all of it (a background), which makes copying it about a third cheaper
 function baked(w, h, d, f, solid) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * d)); c.height = Math.max(1, Math.ceil(h * d)); const g = c.getContext('2d', { alpha: !solid }); g.scale(d, d); c.w = w; c.h = h; c.d = d; f(g, w, h); return c; }
-// a baked picture at its own size on whole pixels: half a pixel off costs twice as much and is less sharp. sx, sy: the shift g is under (a shake)
-function stamp(g, c, x, y, sx = 0, sy = 0) {
-  const q = DPR / c.d; g.setTransform(1, 0, 0, 1, 0, 0); if (q === 1) g.drawImage(c, Math.round((x + sx) * DPR), Math.round((y + sy) * DPR)); else g.drawImage(c, (x + sx) * DPR, (y + sy) * DPR, c.width * q, c.height * q); g.setTransform(DPR, 0, 0, DPR, sx * DPR, sy * DPR);
-}
-// baked() for a picture that covers little of its canvas: only the box that holds paint is kept, at c.x, c.y. Draw it with stamp(g, c, c.x, c.y)
-function cropped(w, h, d, f) {
-  const a = baked(w, h, d, f), n = a.width, p = a.getContext('2d').getImageData(0, 0, n, a.height).data; let x0 = n, x1 = 0, y0 = a.height, y1 = 0;
-  for (let i = 3, j = 0; i < p.length; i += 4, j++) if (p[i]) { const x = j % n, y = j / n | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < x0) x0 = x1 = y0 = y1 = 0; const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(a, -x0, -y0); c.d = d; c.w = c.width / d; c.h = c.height / d; c.x = x0 / d; c.y = y0 / d; return c;
-}
-// ---------- the tilted camera: a pitch seen from high on one side. Cam.x: the middle of the view, k: pixels per unit, y0: the screen y of the
-// pitch's long axis, sx, sy: the shake. TY and TZ: how much depth and height show on screen
-const TY = 0.62, TZ = 0.86, PT = [0, 0, 0, 1];
-const Cam = { x: 0, k: 40, y0: 0, sh: 0, sx: 0, sy: 0 };
-function proj(x, y, z) { if (SOLID) { Stage.on(x, -y, z); PT[0] = SP.x; PT[1] = SP.y; PT[3] = SP.k; Cam.k = SP.k; return PT; } PT[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; PT[1] = Cam.y0 + y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; return PT; }
-// the same for the figure kit, whose y runs up the screen, and for the effects, whose y runs down
-const fpt = (x, y, z, o) => { o[0] = W / 2 + (x - Cam.x) * Cam.k + Cam.sx; o[1] = Cam.y0 - y * Cam.k * TY - z * Cam.k * TZ + Cam.sy; o[2] = y; o[3] = Cam.k; };
-const wpt = (x, y, z, o) => fpt(x, -y, z, o);
-// follows tx without leaving a pitch lim units long each way (0 when it all fits), and shakes
-function follow(tx, lim, dt, rate, snap) {
-  const c = v => lim > 0 ? clamp(v, -lim, lim) : 0; tx = c(tx); Cam.x = c(snap ? tx : Cam.x + (tx - Cam.x) * Math.min(1, dt * rate)); Cam.sh = Math.max(0, Cam.sh - dt); const q = SETTINGS.shake ? Cam.sh * 26 : 0;
-  Cam.sx = (Math.random() - 0.5) * q; Cam.sy = (Math.random() - 0.5) * q; if (!q) Cam.x = Math.round(Cam.x * Cam.k * DPR) / DPR / Cam.k;
-}
-// copies a wide baked layer, pixel for pixel when the ratios match: whole, because naming a part of it costs half as much again (a scaled copy, several times more)
-function layer(c, x, y) {
-  const g = ctx, q = DPR / c.d; g.setTransform(1, 0, 0, 1, 0, 0); if (q === 1) { g.drawImage(c, Math.round(x * DPR), Math.round(y * DPR)); g.setTransform(DPR, 0, 0, DPR, 0, 0); return; } let sx = Math.round(-x * c.d), dx = 0; if (sx < 0) { dx = Math.round(-sx * q); sx = 0; }
-  const sw = Math.min(c.width - sx, Math.ceil((cv.width - dx) / q)); if (sw > 0) g.drawImage(c, sx, 0, sw, c.height, dx, Math.round(y * DPR), Math.round(sw * q), Math.round(c.height * q)); g.setTransform(DPR, 0, 0, DPR, 0, 0);
-}
-// Art.fig for a crowd of big figures: they share one sheet with a cell each. sprites() paints half of them per frame, sprite() copies one to
-// its place, which moves every frame. f.P then holds places inside the sheet, so use onto() for the screen. r: how far a tilted figure reaches (m)
-const SPR = { x: 0, y: 0, f: null, c: null, g: null, n: 0, on: 0, w: 0, h: 0, ox: 0, oy: 0, per: 4 }, spt = (x, y, z, o) => { const f = SPR.f; o[0] = SPR.x + (x - f.x) * Cam.k; o[1] = SPR.y - (y - f.y) * Cam.k * TY - z * Cam.k * TZ; o[2] = y; o[3] = Cam.k; };
-function sprites(list, r = 1.95) {
-  const k = Cam.k, S = SPR; S.ox = Math.ceil((r * k + 4) * DPR); S.oy = Math.ceil(2.45 * k * DPR); S.w = S.ox * 2; S.h = S.oy + Math.ceil(0.95 * k * DPR); const w = S.w * S.per, h = S.h * Math.ceil(list.length / S.per); if (!S.c) { S.c = document.createElement('canvas'); S.g = S.c.getContext('2d'); } if (S.c.width !== w || S.c.height !== h) { S.c.width = w; S.c.height = h; S.on = 0; } S.n++;
-  for (let i = 0; i < list.length; i++) { const f = list[i], slim = !f.tilt && !f.roll; if (S.on && (S.n + i) % 2 && f.slim === slim) continue; const cx = i % S.per * S.w, cy = (i / S.per | 0) * S.h, p = S.g; f.slim = slim; p.setTransform(1, 0, 0, 1, 0, 0); p.clearRect(cx, cy, S.w, S.h); p.setTransform(DPR, 0, 0, DPR, 0, 0); S.x = (cx + S.ox) / DPR; S.y = (cy + S.oy) / DPR; S.f = f; Art.fig(p, f, spt); } S.on = 1;
-}
-function sprite(g, f, i) {
-  const S = SPR, q = f.slim ? Math.min(S.ox, Math.ceil((1.05 * Cam.k + 4) * DPR)) : S.ox; fpt(f.x, f.y, 0, SO); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(S.c, i % S.per * S.w + S.ox - q, (i / S.per | 0) * S.h, q * 2, S.h, Math.round(SO[0] * DPR) - q, Math.round(SO[1] * DPR) - S.oy, q * 2, S.h); g.setTransform(DPR, 0, 0, DPR, 0, 0);
-}
-const SO = [0, 0, 0, 1], onto = (f, j) => { fpt(f.J[j * 3], f.J[j * 3 + 1], f.J[j * 3 + 2], SO); return SO; };
-// back to front: fills ORDER so that KEY (one depth per thing drawn, set by the game) rises along it
-function depthSort(ORDER, KEY) { for (let i = 1; i < ORDER.length; i++) { const v = ORDER[i]; let j = i - 1; for (; j >= 0 && KEY[ORDER[j]] > KEY[v]; j--) ORDER[j + 1] = ORDER[j]; ORDER[j + 1] = v; } }
-// rows of fans over a box, from the back row down
-function stands(g, x0, x1, y0, y1, s, r, dim, skip = 0.07) { for (let y = y0; y <= y1; y += s * 0.82) for (let x = x0 + r() * s * 0.4; x < x1; x += s * (0.5 + r() * 0.14)) if (r() > skip) Art.fan(g, x, y, s, r, typeof dim === 'function' ? dim(y) : dim); }
+// where a place in the match (y down the screen) is on the canvas: PT = [x, y, , pixels per metre]. Cam: what is left of the shake, see Eye in shared/arena.js
+const PT = [0, 0, 0, 1], Cam = { sh: 0 };
+function proj(x, y, z) { Stage.on(x, -y, z); PT[0] = SP.x; PT[1] = SP.y; PT[3] = SP.k; return PT; }
 
 // shared/arena.js: places and cameras for games on shared/sport.js with the 3D stage. Load order: core, stage, art, figure, people, base, sim, sport, arena, render, ui
 // (shared/sport-build.js with art = '3d'). Everything in here is in stage coordinates: x right, y away from the camera, z up. A game whose y runs down the screen negates it.

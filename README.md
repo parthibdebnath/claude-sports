@@ -1,6 +1,6 @@
 # claude-sports
 
-A sports resort of small browser games. Each game is plain JavaScript on a canvas, with no image files, no audio files and no runtime dependencies.
+A sports resort of small browser games. Each game is a place of its own in 3D, in plain JavaScript on our own small WebGL2 stage, with no image files, no audio files and no runtime dependencies.
 
 - **[The island](world/)**: the resort itself, a place to walk around. Every game has a building or a pitch. Walk to a door and press Space to play, and leave the game to step back out of the same door. Open `site/index.html` after a build, or `world/index.html` for the island alone.
 - **[Soccer](sevens-rush/)**: seven-a-side arcade football with local and online multiplayer. Play: https://sevens-rush.vercel.app

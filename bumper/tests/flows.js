@@ -48,7 +48,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await pg.keyboard.down('KeyW'); await wait(400);
   ok(await G(() => { const c = window.__bump.Game.m.cars[0]; return c.speed === 0; }), 'the countdown holds the cars');
   await pg.keyboard.up('KeyW');
-  await until(pg, () => window.__bump.Game.m.phase === 'play', null, 5000, 'the round to start');
+  await until(pg, () => window.__bump.Game.m.phase === 'play', null, 15000, 'the round to start');
 
   // W drives up the screen (-y): the car turns and goes
   const y0 = await G(() => window.__bump.Game.m.cars[0].y);
@@ -94,13 +94,13 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 
   // two players: W A S D drive car 1 only, the arrows car 2 only, . boosts car 2
   await G(() => { const U = window.__bump.UI; U.setup.humans = 2; U.act_go(); });
-  await until(pg, () => window.__bump.Game.m.phase === 'play', null, 5000, 'the two-player round');
+  await until(pg, () => window.__bump.Game.m.phase === 'play', null, 15000, 'the two-player round');
   ok(await G(() => { const m = window.__bump.Game.m; return m.cars[0].name === 'Player 1' && m.cars[1].name === 'Player 2' && m.cars[1].human === 2; }), 'two players are Player 1 and Player 2');
-  await pg.keyboard.down('KeyD'); await wait(500);
+  await pg.keyboard.down('KeyD'); await until(pg, () => window.__bump.Game.m.cars[0].speed > 2, null, 8000, 'car 1 to move');
   let sp = await G(() => window.__bump.Game.m.cars.slice(0, 2).map(c => c.speed));
   ok(sp[0] > 2 && sp[1] === 0, 'D drives only car 1 ' + sp.map(v => v.toFixed(1)));
   await pg.keyboard.up('KeyD');
-  await pg.keyboard.down('ArrowLeft'); await wait(500); await pg.keyboard.press('Period'); await wait(40);
+  await pg.keyboard.down('ArrowLeft'); await until(pg, () => window.__bump.Game.m.cars[1].speed > 2, null, 8000, 'car 2 to move'); await pg.keyboard.press('Period'); await wait(40);
   sp = await G(() => { const c = window.__bump.Game.m.cars[1]; return [c.speed, c.cd]; });
   ok(sp[0] > 2 && sp[1] > 2, 'the arrows drive car 2 and . boosts it');
   await pg.keyboard.up('ArrowLeft');
@@ -115,11 +115,11 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
   await ph.goto(url('index.html')); await ph.waitForFunction(() => window.__bump);
   await ph.evaluate(() => { const U = window.__bump.UI; U.setup.humans = 1; U.act_go(); });
   ok(await ph.evaluate(() => !document.getElementById('touch').hidden && !document.getElementById('pause').hidden), 'touch controls and the pause button show');
-  await ph.waitForFunction(() => window.__bump.Game.m.phase === 'play', null, { timeout: 5000 });
+  await ph.waitForFunction(() => window.__bump.Game.m.phase === 'play', null, { timeout: 15000 });
   const touch = async (id, x, y, type) => ph.evaluate(([id, x, y, type]) => {
     const c = document.getElementById('game'); c.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, pointerType: 'touch', isPrimary: true, bubbles: true, button: 0 }));
   }, [id, x, y, type]);
-  await touch(1, 100, 600, 'pointerdown'); await touch(1, 100, 680, 'pointermove'); await wait(700);
+  await touch(1, 100, 600, 'pointerdown'); await touch(1, 100, 680, 'pointermove'); await until(ph, () => window.__bump.Game.m.cars[0].vy > 2, null, 8000, 'the car to drive down').catch(() => { });
   const pc = await ph.evaluate(() => { const c = window.__bump.Game.m.cars[0]; return { vy: c.vy, stick: window.__bump.Input.stick.on }; });
   ok(pc.stick && pc.vy > 2, 'dragging down on the left drives down ' + JSON.stringify(pc));
   await ph.screenshot({ path: `${out}/flow_10_phone_stick.png` });

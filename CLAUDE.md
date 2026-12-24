@@ -4,22 +4,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repo at a glance
 
-- `sevens-rush/`: a seven-a-side arcade football game in plain JavaScript on a 2D canvas: no framework, no runtime dependencies, no image or audio files (art is drawn in code, sound is synthesised with Web Audio).
+- `sevens-rush/`: a seven-a-side arcade football game in plain JavaScript on the resort's own 3D stage: no framework, no runtime dependencies, no image or audio files (shapes, textures and light are made in code, sound is synthesised with Web Audio).
 - `bowling/`: "Bowling", ten-pin bowling built the same way. One build output, `bowling/index.html`.
 - `courts/`: "Tennis" and "Badminton", two separate sports that share code. `?sport=tennis|badminton` alone says which one the page is, and no menu switches between them (owner's rule). One build output, `courts/index.html`. Local play only so far (vs CPU, two players, watch).
 - `golf/`: "Mini Golf", nine-hole mini golf for 1 to 4 players, built the same way. One build output, `golf/index.html`. No online play and no `shared/net.js` in its build.
-- `racing/`: "Racing", top-down track racing built the same way. One person against CPU drivers, two on one screen, or up to four online through `shared/net.js`. One build output, `racing/index.html`.
+- `racing/`: "Racing", old open racers on three hilly circuits, seen from behind the car, built the same way. One person against CPU drivers, two on one screen, or up to four online through `shared/net.js`. One build output, `racing/index.html`.
 - `airhockey/`: "Air Hockey", air hockey against the CPU or for two players on one device. One build output, `airhockey/index.html`. No online play.
 - `discgolf/`: "Disc Golf", nine-hole disc golf for 1 to 4 players with CPU throwers. One build output, `discgolf/index.html`. No online play.
 - `bumper/`: "Bumper Cars", a bumper car arena where the last car on the platform wins the round, 1 or 2 people plus CPU drivers. One build output, `bumper/index.html`. No online play.
-- `chess/`: "Chess", chess against a CPU player at three levels or two people on one device, with take-backs, hints and a saved game. One build output, `chess/index.html`. No online play.
+- `chess/`: "Chess", chess against a CPU player at four levels or two people on one device, with take-backs, hints and a saved game. One build output, `chess/index.html`. No online play.
 - `volleyball/`: "Volleyball", beach volleyball two against two, 1 or 2 people plus CPU players. One build output, `volleyball/index.html`. No online play.
 - `icehockey/`: "Ice Hockey", three skaters and a keeper a side, 1 or 2 people plus CPU players. One build output, `icehockey/index.html`. No online play.
 - `football/`: "American Football", six a side on a fifty-yard field with play cards, 1 or 2 people plus CPU players. One build output, `football/index.html`. No online play.
 - `frisbee/`: "Ultimate Frisbee", five a side in a park, 1 or 2 people plus CPU players. One build output, `frisbee/index.html`. No online play.
-- `basketball/`: "Basketball", three on three in an arena, 1 or 2 people plus CPU players. One build output, `basketball/index.html`. No online play.
+- `basketball/`: "Basketball", three on three on a painted court by the sea, 1 or 2 people plus CPU players. One build output, `basketball/index.html`. No online play.
 - `pool/`: "Pool", 8-ball and 9-ball for one person against the CPU, or two taking turns. One build output, `pool/index.html`. No online play.
-- `tabletennis/`: "Table Tennis", table tennis in a sports hall, 1 or 2 people. One build output, `tabletennis/index.html`. No online play.
+- `tabletennis/`: "Table Tennis", table tennis in a warehouse loft, 1 or 2 people. One build output, `tabletennis/index.html`. No online play.
 - `curling/`: "Curling", four stones a side, for one person against the CPU, or two taking turns. One build output, `curling/index.html`. No online play.
 - `sumo/`: "Sumo", best of a few bouts for one person against the CPU, or two against each other. One build output, `sumo/index.html`. No online play.
 - `dodgeball/`: "Dodgeball", four a side with four balls, for one person, two together or two against each other. One build output, `dodgeball/index.html`. No online play.
@@ -27,16 +27,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `athletics/`: "Athletics", sprint, hurdles, long jump and javelin with a medal table, four athletes at once, for one or two people. One build output, `athletics/index.html`. No online play.
 - `waterslides/`: "Water Slides", four riders in rubber rings race down a flume, three slides or a cup, split screen for two. One build output, `waterslides/index.html`. No online play.
 - `carfootball/`: "Car Football", buggies and a giant patchwork ball in a walled ground, one to three cars a side, for one or two people. One build output, `carfootball/index.html`. No online play.
-- `pinball/`: "Pinball", two painted tables with ramps, targets, a hole and multiball, one person against the house score or two in turns. One build output, `pinball/index.html`. No online play.
+- `pinball/`: "Pinball", two real machines with ramps, targets, a hole and multiball, one person against the house score or two in turns. One build output, `pinball/index.html`. No online play.
 - `wordbomb/`: "Word Bomb", type a word that holds the letters on the bomb before its fuse runs out, one person against one to three CPU players or two to four people in turns. One build output, `wordbomb/index.html`. No online play.
 - `wikirace/`: "Wiki Race", get from one article to another by its links alone, in the fewest clicks or the fastest time, one to four people in turns, with articles from Wikipedia's API or a bundled pocket book. One build output, `wikirace/index.html`. No online play.
 - `shared/sport.js`, `shared/sport.html`, `shared/sport-build.js`: the menus, two-button input, touch stick, scoreboard and loop for team games (Ice Hockey, American Football, Ultimate Frisbee). See "The team-game kit" below.
 - `shared/net.js`: online play between devices (WebRTC, one device hosts). Soccer, bowling and racing concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`), a static server (`serve.js`) that the other tests reuse and the performance test (`perf.js`).
 - `shared/core.js`: what canvas games have in common (input, audio synth, storage, loop, canvas sizing). Every game except Soccer and the courts game (tennis and badminton) concatenates it first. See "Shared core" below.
 - `shared/face.js`: a large face with moods for big figures (Word Bomb, Wiki Race), drawn over the head from `shared/figure.js`.
-- `shared/art.js` and `shared/figure.js`: the drawing kit (one global, `Art`) behind the look every game shares: light from the upper right, violet shadows, outlined jointed people, textured surfaces and HUD plates. Use it for all new art. A figure steps by how far it really moves, so give `Art.solve` its true `x`, `y` and `dt`, and `f.ex, f.ey` to watch the ball. See `handoff.md` → "The drawing kit and the art direction".
+- `shared/stage.js`: **the 3D stage every game and the island are drawn on**, our own WebGL2 renderer (materials, sun and lamps, soft shadows, reflections, bloom, quality steps). `shared/people.js` puts people on it (`Cast`), `shared/arena.js` has cameras (`Eye`), places (`Place`), marks and particles. The header of each file is its manual, `handoff.md` → "The 3D stage" the rest.
+- `shared/art.js` and `shared/figure.js`: the drawing kit (one global, `Art`) for textures and the HUD, and the jointed figure that `people.js` gives a body. A figure steps by how far it really moves, so give `Art.solve` its true `x`, `y` and `dt`, and `f.ex, f.ey` to watch the ball. See `handoff.md` → "The drawing kit".
 - `world/`: the island, the resort you walk around. Built like a game (`world/build.js` -> `world/index.html`) and copied to `site/world/`. All 27 games have a door on it.
-- `resort/`: the hub page (`resort/src/index.html`, the island panel on top, card pictures in `resort/src/art.js`) and `resort/build.js`, which assembles hub plus games into `site/` (generated, gitignored).
+- `resort/`: the hub page (`resort/src/index.html`), its photographs (`resort/pics/*.webp`, taken of our own games by `resort/photos.js`) and `resort/build.js`, which assembles hub plus games into `site/` (generated, gitignored).
+- `AUDIT.md`: what was wrong with the resort in December 2026, the bar every game is held to since, and where each one stands.
 - `handoff.md`: the detailed reference: architecture, ball/AI/keeper internals, tuning values, deploy procedure and known traps. Read the relevant section before changing game logic. Keep it up to date when behaviour changes.
 - `notes.md`: answers to the owner's "let me know my options" questions (surfaces, online play, more games).
 - `prompt.md`: the owner's roadmap. It covers soccer fixes, then growing this into a multi-sport "resort" with lazily loaded games behind a menu. It also says that when the owner asks to be told about further options, the answer goes in a root `notes.md`, not in chat.
@@ -49,12 +51,13 @@ Read these before changing anything. They keep twenty-seven games built by diffe
 
 1. **Orient first.** Read this file, `prompt.md` (the owner's roadmap), `notes.md` (options already given) and the `handoff.md` section of the game you are touching. Run `git log --oneline -10`: other sessions and the owner commit here too, sometimes as patches.
 2. **Controls follow `CONTROLS.md`.** Every action gets a role (a main, b second or back, x and y extras, hold, l / r pair). Build key maps with `stdKeys()`, so Space and J are always the main action, K always the second, Shift only ever sprint-style holding, Esc/P/Start pause, and two people on one keyboard split into W A S D + Space/F/G and arrows + . / Enter. Hints read the real binding, never a hard-coded key name. Add every new game to `shared/tests/controls.js`.
-3. **One look.** Draw with `Art` and follow the art direction in `notes.md` §7, which the owner approved for every game (December 2026). Bake still scenery, and never declare a global called `Art` in a game.
+3. **One quality, a place for each.** Every game is a different place in the same toy-like 3D world: its own building or landscape, hour, light, camera, lettering, menu colour and scoreboard, and the score is part of the place where it can be. Nothing is shared by default just because it is there: two games with the same light, boards or crowd are a fault. Draw on `Stage`; the 2D canvas over it is only for the HUD. The bar is in `AUDIT.md`. Never declare a global called `Art`, `Stage`, `Geo`, `X`, `Cast`, `Eye` or `Place` in a game.
 4. **Menus look and work alike.** Title screen, then main menu, then setup, then the game. Enter, Space or A confirms. Esc, Backspace or B goes back. Pause opens a menu with Resume, How to play, Settings, Restart and Quit. A result screen offers Play again. With `window.RESORT` set, show "← Resort" on the title and "Back to the resort" in the main menu and the pause menu. All go to `window.RESORT`, which is an address: the hub, or the door on the island the player came in by. Copy the HTML and CSS shell of an existing game rather than inventing new styles.
-5. **Low power on every device.** Build canvas games on `shared/core.js`: canvas scale capped at `DPR_CAP`, a fixed-step `Stepper`, and the idle-rate `Loop` with an honest `busy()`. Draw static scenery once into cached layers, and allocate nothing per frame. One self-contained `index.html` per game, ideally under about 150 KB, with no image or audio files and no runtime dependencies. Two exceptions: Word Bomb's word list takes it to about 280 KB, and the island is about 245 KB (80 KB zipped) because it holds the art of 28 places. Check with `shared/tests/perf.js`.
+5. **Low power on every device.** Build games on `shared/core.js`: canvas scale capped at `DPR_CAP`, a fixed-step `Stepper`, and the idle-rate `Loop` with an honest `busy()`. Things that never move go into `Stage.still` once, moving ones through `Stage.put`, and nothing is allocated per frame. The stage lowers its own quality when frames stay slow. One self-contained `index.html` per game, about 300 KB with the stage (100 KB zipped), with no image or audio files and no runtime dependencies. Word Bomb has its word list on top, and the island is about 430 KB (143 KB zipped) with its 28 places. The only image files are the hub's photographs. Check with `shared/tests/perf.js`.
 6. **A game is done when it is tested.** Each game needs a `tests/logic.js` (rules, physics and CPU, headless where possible) and a `tests/flows.js` (menus and a real keyboard game, a phone with touch, the resort link, no console errors). Run them, plus `shared/tests/controls.js` and `resort/tests/hub.js`, and look at the screenshots before committing. Try to break things: rapid presses, pause mid-action, phones in both orientations.
-   **Somebody new must be able to play it.** The first match is on Easy (a saved setup is kept). Whatever comes at a person leaves them time to see, choose and move: about 0.85 s on Easy, 0.65 on Medium, 0.5 on Hard. Put the person's numbers in `tests/person.js`, add the game to `shared/tests/play.js`, and run it before and after any change to speeds or CPU levels. A simulated person that sees everything at once hides exactly the faults a real one meets.
-7. **Adding a game.** Give it its own folder with `build.js` and `src/`, a card in `GAMES` in `resort/src/index.html` with a picture in `resort/src/art.js`, an entry in `ONE_FILE` in `resort/build.js`, a place on the island (`VENUES` in `world/src/map.js`, a painter in `world/src/places.js`, a line in `NEARBY`), and checks in `resort/tests/hub.js` and `shared/tests/controls.js`. Then add a section here and in `handoff.md`.
+   **Somebody new must be able to play it.** The first match is on Easy (a saved setup is kept). There are four levels everywhere: Easy, Medium, Hard and Expert, and Expert must beat a very good player more often than not without being perfect. Whatever comes at a person leaves them time to see, choose and move: about 0.85 s on Easy, 0.65 on Medium, 0.5 on Hard. Put the person's numbers in `tests/person.js`, add the game to `shared/tests/play.js`, and run it before and after any change to speeds or CPU levels. A simulated person that sees everything at once hides exactly the faults a real one meets.
+   **CPU players move like people.** They see late, commit to a plan and move with limited acceleration. `shared/tests/feel.js` measures turning back and forth and sudden kicks, and must say "feel ok" after any change to a CPU player.
+7. **Adding a game.** Give it its own folder with `build.js` and `src/`, a card in `GAMES` in `resort/src/index.html` with a photograph (`SHOTS` in `resort/photos.js`), an entry in `ONE_FILE` in `resort/build.js`, a place on the island (`VENUES` in `world/src/map.js`, a builder in `MAKE` in `world/src/places.js`, a line in `NEARBY`), and checks in `resort/tests/hub.js` and `shared/tests/controls.js`. Then add a section here and in `handoff.md`.
 8. **Builds are committed.** Edit `src/`, rebuild with `node resort/build.js`, and commit the sources and the rebuilt outputs together. The deployed site copies committed outputs only.
 9. **Write it down.** Update `handoff.md` (how it works, tuning values, traps) and this file when behaviour changes. When the owner asks for options, write them in `notes.md`, not in chat. Only ask the owner about permissions or outward-facing steps; make the other decisions and record them.
 10. **Deploy only when asked.** Follow "Deploying" below. Check the live files against the build afterwards.
@@ -100,6 +103,8 @@ node tests/online_modes.js OUTDIR  # online shoot-out, training, cup and a guest
 ```
 # the first-play card, checklist, medals, light and the sport split, all 27 games (about 90 s; name games to run some)
 node shared/tests/coach.js OUTDIR [GAME ...]
+# do CPU players move like people? Turning back and forth, sudden kicks, late eyes (expect "feel ok")
+node shared/tests/feel.js [GAME ...]
 # do people move like people? The rig alone in plain Node (1 s, "motion ok"), then everybody in 18 pages (60 s, "people ok")
 node shared/tests/motion.js && node shared/tests/people.js [GAME ...]
 node shared/tests/motion-sheet.js OUT.png   # gaits and stances frame by frame, to look at
@@ -140,6 +145,7 @@ node wikirace/build.js                   # shared/sport.js + wikirace/src -> wik
 node frisbee/build.js                    # shared/sport.js + frisbee/src -> frisbee/index.html
 node world/build.js                      # shared kit + world/src -> world/index.html
 node resort/build.js [--no-games]        # rebuilds every game (unless --no-games), then assembles site/
+node resort/photos.js [--try N OUT] [ID…] # new photographs for the hub, when a game changes its looks (about 15 s each, name a few at a time)
 node shared/tests/serve.js site 8080     # try the whole resort at http://127.0.0.1:8080/
 
 # run from the folder named in each comment
@@ -230,25 +236,25 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### Mini Golf (golf)
 
-- Same classic-script style. Build order is `../shared/core.js` → `../shared/art.js` → base → holes → sim → render → ui, and `ui.js` calls `boot()` last. `src/base.js` holds golf's storage prefix, settings, key map and `Sfx` on top of the shared core. There is no `shared/net.js`.
+- Same classic-script style. Build order is `../shared/core.js` → stage → art → figure → people → base → holes → sim → arena → render → ui, and `ui.js` calls `boot()` last. `src/base.js` holds golf's storage prefix, settings, key map and `Sfx` on top of the shared core. There is no `shared/net.js`.
 - `sim.js` holds the ball physics (`Ball`, step `1/240` s, metres, `y` down the page), `prepareHole`, scoring and the CPU (`Planner` tries shots on the real physics, `cpuShot` adds the level's error from `CPU_LEVELS`). `holes.js` holds the nine hole definitions.
 - A stroke is a plain `{angle, power}` applied only by `Game.shoot` (`applyShot` in `sim.js`), so an online mode can send it. Moving obstacles have whole-tick periods, and `h.cycle` is their common period, so a CPU plan repeats every cycle.
 - Debug hook `window.__golf`. localStorage keys start with `golf.`. Details and tuning are in `handoff.md`.
 
 ### Racing (racing)
 
-- Same classic-script style. Build order is `../shared/core.js` → `../shared/art.js` → base → sim → render → `../shared/net.js` → ui → online, and `online.js` calls `boot()` last.
+- Same classic-script style. Build order is `../shared/core.js` → stage → art → figure → people → base → sim → arena → render → `../shared/net.js` → ui → online, and `online.js` calls `boot()` last.
 - `base.js` builds racing's layer from the shared core: `store('racing.')`, `SETTINGS`, `Input` (the core's, plus analog gamepad steering, a Y reset and a second gamepad for player 2), `playerInput(out, who)`, `dirPr`/`dirRep`/`keyLab`, `Sfx` (engine and tyre voices), and the seeded `rng`, `gaussOf`, `hashStr`, `mod`, `wrapPI`. The core's `gauss` is unseeded, so the seeded one is `gaussOf`.
 - `sim.js` holds `TRACKS`, `Track` (closed spline, walls at `wallD`), `Car` (fixed step `1/120` s), `Race` (checkpoint laps through `cpAdvance`, CPU drivers, collisions, `humans` people on `HUMAN_SLOTS`) and `LEVELS`. Metres, `x` right, `y` down.
 - A car is driven by a small object `{st, th, br}` (`car.in`). `playerInput()` fills it for each person on the device, `Race.drive` for CPU cars, and on the host `Online.hostRecv` for each guest. `car.local` marks cars driven from this device.
-- Two on one device: W A S D are player 1 (reset R or T), the arrows are player 2 (reset ;), and one person uses both sets. `drawView(..., focus2)` frames both cars.
+- Two on one device: W A S D are player 1 (reset R or T), the arrows are player 2 (reset ;), and one person uses both sets.
 - Online: the host runs the Race, and guests send `in` and draw from `s` snapshots 80 ms behind. `Net.cfg.app` is `'racing'`. Messages are in `handoff.md`.
-- The ground is pre-rendered once per track (`makeArt`, one track kept in memory), then copied to sharp tiles near the camera (`Tiles`). Draw skid marks through `Tiles.mark`.
+- Each circuit is a 3D place with hills and banking. Skid marks are `marks3`. Two people get a view each, one over the other or side by side (`Stage.add`).
 - Debug hook `window.__race` (includes `Online` and `Net`). localStorage keys start with `racing.`.
 
 ### Air Hockey, Disc Golf and Bumper Cars
 
-- Same classic-script style on the shared core, with no `shared/net.js`. Build order is `../shared/core.js` → `../shared/art.js` → (Disc Golf: `../shared/figure.js`) → base → (Disc Golf: holes) → sim → render → ui, and `ui.js` calls `boot()` last.
+- Same classic-script style on the shared core, with no `shared/net.js`. Build order is `../shared/core.js` → stage → art → figure → people → base → (Disc Golf: holes) → sim → arena → render → ui, and `ui.js` calls `boot()` last.
 - Air Hockey (`airhockey/`): step `1/240` s with 4 substeps, `x` along the table. Each pointer drives the mallet of the half it lands in, so two people share one phone. Debug hook `window.__puck`, storage prefix `airhockey.`.
 - Disc Golf (`discgolf/`): step `1/240` s, `z` up. A throw is a plain `{angle, power, curve}` applied only by `Game.throw` (`applyThrow`). A person's keyboard throw is hold-to-wind-up and release at the mark (`aimInput`), and every human throw wobbles (`humanThrow`). The CPU `Planner` samples throws on the real flight. Debug hook `window.__disc`, storage prefix `discgolf.`.
 - Bumper Cars (`bumper/`): step `1/120` s. A car is driven by `car.in` `{x, y, b}` in world axes. A car whose centre leaves the platform is out, and the edge moves in after 30 s. Debug hook `window.__bump`, storage prefix `bumper.`.
@@ -256,7 +262,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### Chess (chess)
 
-- Same classic-script style on the shared core. Build order is `../shared/core.js` → `../shared/art.js` → base → engine → render → ui, and `ui.js` calls `boot()` last.
+- Same classic-script style on the shared core. Build order is `../shared/core.js` → stage → art → figure → people → base → engine → arena → render → ui, and `ui.js` calls `boot()` last.
 - `engine.js` is one function, `makeEngine()`, with no DOM and no globals: the rules (0x88 board, make/unmake, FEN, SAN, `status()`), the evaluation and the search (`think()`). The page uses it for the rules, a Web Worker made from `makeEngine.toString()` runs the CPU's search, and `tests/logic.js` runs it in Node. Keep it self-contained, or the worker breaks.
 - A move is made only by `Game.play(m)`. Undo rebuilds the position by replaying the move list. The game in progress is saved as UCI moves under `chess.game` after every move.
 - Pieces are the lichess "cburnett" set (GPLv2 or later), embedded as SVG strings in `render.js` at the owner's request. Keep the credit in the How to play screen and README.
@@ -271,7 +277,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### The team-game kit (`shared/sport.js`), Ice Hockey (icehockey), American Football (football) and Ultimate Frisbee (frisbee)
 
-- Build order (`shared/sport-build.js`): core → art → figure → the game's base → sim → `shared/sport.js` → render → ui, inside `shared/sport.html`. `ui.js` calls `boot({...})` last.
+- Build order (`shared/sport-build.js`): core → stage → art → figure → people → the game's base → sim → `shared/sport.js` → arena → render → ui, inside `shared/sport.html`. `ui.js` calls `boot({...})` last.
 - The kit owns the menus, `playerInput` (`{x, y, a, ap, ar, b, bp, br}`, y down the screen, presses held until a step sees them), the touch stick and buttons, `runMatch`, `scoreboard`, `marker`, `helmet` and `baked`. The game gives `GAME` (base.js), `Fx` (render.js) and `Game` (ui.js). The contract is at the top of `shared/sport.js`.
 - Shared browser checks are in `shared/tests/sport.js`. Each game's `tests/flows.js` calls it with its own extra checks.
 - Ice Hockey: `sim.js` has no DOM, step `1/120` s, metres, `y` down the screen. A match's rules, CPU and keeper are all in `Match`. A person's team-mates and keeper always play at Medium level. Rerun the `people` part of `tests/logic.js` after touching `LEVELS` or shooting.
@@ -281,7 +287,7 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### Bowling (bowling)
 
-- Same classic-script style. Build order is `../shared/core.js` → `../shared/art.js` → `../shared/figure.js` → base → sim → render → `../shared/net.js` → ui → online, and `online.js` calls `boot()` last. `base.js` builds the game's storage, key map, `Input` and `Sfx` from the shared core.
+- Same classic-script style. Build order is `../shared/core.js` → stage → art → figure → people → base → sim → arena → render → `../shared/net.js` → ui → online, and `online.js` calls `boot()` last. `base.js` builds the game's storage, key map, `Input` and `Sfx` from the shared core.
 - `sim.js` holds the lane physics (`Lane`, step `1/240` s, metres with `x` down the lane), `scoreCard`/`frameState`, `isSplit` and the CPU (`cpuPlan` picks a line, `cpuThrow` adds per-level error from `CPU_LEVELS`).
 - `Game` in `ui.js` runs the turn phases: `intro`, `pos`, `aim`, `spin`, `power` (the four aiming phases), `roll`, `settle`, `result`, `sweep`, `cpu`, `over`.
 - `Input` latches a key tap (`tap`) so a press shorter than one frame still counts.
@@ -309,13 +315,14 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - Copy pictures at their own size on whole pixels, from an opaque canvas when they cover the screen: in games with `shared/sport.js` use `baked(..., true)`, `layer()`, `stamp()` and `cropped()`. A scaled or half-pixel copy costs two to three times as much. Costs and traps: `handoff.md`, "What a full-screen copy costs".
 
 ### The light, first-play lessons and medals (`shared/pack.js`)
-- Every build.js calls `pack(id, shell, js)`, which adds these to the page. `sevens-rush/build-web.js` uses `pack.parts`. About 45 KB a game, counted in the `--max-kb` limits
-- `post.js`: the light, a WebGL canvas over the 2D one. How each game is lit is in `looks.js`. Off on software renderers, after 1.5 s of slow frames, or in Settings (`resort.light`). `?light=on|off` forces it. Headless tests run without it, so a perf run says nothing about its GPU cost. Light in the air (`AIR`) is worked out at a quarter of the size and laid over in `MIX`: put new soft effects there
-- Light always has a cause that can be seen in the place, and no two places share one: clouds over the ground, beams from a painted sun (`window.SUN_AT`), shafts through treetops, a window, lamps. Never put one ray effect over every game. After a change run `shared/tests/light.js` and look at pictures taken with `?light=on`
-- `coach.js` + `lessons.js`: the first-play card (goal, steps, controls) and the controls checklist. A new game needs an entry in `lessons.js` and `looks.js`. `Coach.first` gates the first match, `resort.coach` remembers it
-- `pass.js`: medals, `Pass.award(id, 1..3, why)`, stored in `resort.medals`, shown on the hub, in the passport and at the island's doors
+- Every build.js calls `pack(id, shell, js)`, which adds these to the page. `sevens-rush/build-web.js` uses `pack.parts`
+- `post.js`: the old light over 2D canvases. `pack.js` leaves it out of every page that has the stage, so no game carries it now
+- Light always has a cause that can be seen in the place, and no two places share one. After a change run `shared/tests/light.js` and look at pictures taken with `?light=on` (the stage's best quality)
+- `coach.js` + `lessons.js`: the first-play card (goal, steps, controls, and `Stage.shot`, the last sharp picture of the title) and the controls checklist. A new game needs an entry in `lessons.js` and `looks.js`. `Coach.first` gates the first match, `resort.coach` remembers it
+- `pass.js`: medals, `Pass.award(id, 1..4, why)` (4: the diamond, for Expert), stored in `resort.medals`, shown on the hub, in the passport and at the island's doors
 - `ui.css`: the look of logos, menus, keycaps and cards. No `filter` or animated gradient on the logo: it cost Basketball's title 50 of its 60 fps without a GPU
-- Levels are called Easy, Medium and Hard in every game
+- Levels are called Easy, Medium, Hard and Expert in every game
+- `looks.js` also has `TONE`, the hue of a game's menus. `pack.js` turns the violet of `ui.css` to it
 - A title screen plays a demo for 24 s after the last input (`Loop.attract`), then rests
 - Tests seed `resort.coach` as seen (`shared/tests/pw.js`). `FIRST=1` or `chromium.launch({ first: true })` turns that off
 
@@ -331,18 +338,18 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 
 ### The island (world)
 
-- Build order: shared core, art, figure, then map → sim → base → paint → places → fountain → scene → render → ui. `map.js` (data and maths) and `sim.js` (walking, guests, dog, balls) have no DOM.
-- Metres, `y` runs south. On the screen `x·K`, `y·K·TY − z·K·TZ` (`TY` .66, `TZ` .8).
-- Ground is painted into tiles and each building, tree and guest pose into one picture, at most one new one a frame just ahead of the walker (`ahead` in `render.js`). A frame only copies pictures. Put anything still into `ground` or a sprite, never into the frame.
-- `resort/build.js` also puts map, paint, places and scene into the hub, wrapped in `Isle`, to paint its top panel. Those four files must therefore not use `base.js`, `sim.js` or the DOM outside functions.
+- Build order: core, stage, art, figure, people, arena, then map → sim → base → kit → places → fountain → scene → render → ui. `map.js` (data and maths) and `sim.js` (walking, guests, dog, balls) have no DOM.
+- Metres, `y` runs south, so the stage's y is minus the island's. `puffs3` turns it round itself.
+- `places.js` has a builder for each place, `MAKE[id](k)`, made of the parts in `kit.js` (`Build`). What never moves goes into the kit's lists and is built once, a place at a time as the walker comes near (`Scene.grow`). What is alive there goes into `k.live(...)`.
+- `Scene.photo()` takes the map's picture from above. `Stage.peep` opens a hole in whatever hides the walker.
 - Rerun `world/tests/logic.js` after moving anything in `map.js`.
 - Debug hook `window.__world`. localStorage keys start with `world.`.
 
 ### Resort
 
 - Each game is a separate page. The hub links to `<game>/index.html` with no query string. `resort/build.js` adds a line to each page it copies into `site/` that sets `window.RESORT` to the way back: `../world/index.html#ID` when the address ends in `#world=ID` (the player walked in from the island), else `../index.html`. With it set (`FROM_RESORT`) each game shows "← Resort" on its title and "Back to the resort" in its menu and pause menu. Online games leave it out of the pause menu. The standalone builds have no flag and no resort link. Keep `index.html` in these links: `file://` has no folder index. The hub loads no game code, and leaving a game frees all of its memory.
-- The hub's art is drawn once per resize, with no animation loop. Gamepads are polled only while one is connected.
-- Add a game: append it to `GAMES` in `resort/src/index.html` (with an art function in `resort/src/art.js`. `href` overrides the link, as the Tennis and Badminton cards both open `courts/` with `?sport=`), add its folder to `ONE_FILE` in `resort/build.js`, and extend `resort/tests/hub.js`.
+- The hub is one page and photographs that load as they are scrolled to. Nothing animates. Gamepads are polled only while one is connected. What it says about a game (`sub`) must be the same in `world/src/map.js`; `hub.js` checks.
+- Add a game: append it to `GAMES` in `resort/src/index.html` (`href` overrides the link, as the Tennis and Badminton cards both open `courts/` with `?sport=`), add its folder to `ONE_FILE` in `resort/build.js`, and extend `resort/tests/hub.js`.
 - `sevens-rush/build-web.js` keeps dotfiles in `web/` (`.vercel/` links the Vercel project, `.gitignore`). `resort/build.js` does not copy them into `site/`.
 
 ## Build quirks
