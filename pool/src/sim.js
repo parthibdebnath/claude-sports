@@ -8,7 +8,7 @@ const VMAX = 6.2;
 const POCK = [[-L - 0.012, -B - 0.012], [0, -B - 0.036], [L + 0.012, -B - 0.012], [-L - 0.012, B + 0.012], [0, B + 0.036], [L + 0.012, B + 0.012]], PR = [0.064, 0.056, 0.064, 0.064, 0.056, 0.064];
 const JAWS = []; for (const s of [-1, 1]) for (const [x, y] of [[-L + CM, B], [-SM, B], [SM, B], [L - CM, B]]) JAWS.push([x, y * s]); for (const s of [-1, 1]) for (const y of [-B + CM, B - CM]) JAWS.push([s * L, y]);
 // aim: spread of the angle in radians, pow: of the power. look: shots tried before choosing. next: does it plan the following shot
-const LEVELS = [{ name: 'Easy', aim: 0.034, pow: 0.18, look: 4, next: 0 }, { name: 'Medium', aim: 0.0095, pow: 0.09, look: 12, next: 0.4 }, { name: 'Hard', aim: 0.0042, pow: 0.05, look: 26, next: 1 }, { name: 'Expert', aim: 0.0022, pow: 0.03, look: 44, next: 1.2 }];
+const LEVELS = [{ name: 'Easy', aim: 0.046, pow: 0.2, look: 4, next: 0 }, { name: 'Medium', aim: 0.0095, pow: 0.09, look: 12, next: 0.4 }, { name: 'Hard', aim: 0.0042, pow: 0.05, look: 26, next: 1 }, { name: 'Expert', aim: 0.0022, pow: 0.03, look: 44, next: 1.2 }];
 // the players walk round the table on a rectangle outside it. s: how far along it from the corner (-WX, -WY)
 const WX = L + 0.52, WY = B + 0.52, ROUND = 4 * (WX + WY), WALK = 1.7;
 function rimAt(s, o) { s = (s % ROUND + ROUND) % ROUND; const a = 2 * WX, b = 2 * WY; if (s < a) { o.x = s - WX; o.y = -WY; o.hx = 1; o.hy = 0; } else if ((s -= a) < b) { o.x = WX; o.y = s - WY; o.hx = 0; o.hy = 1; } else if ((s -= b) < a) { o.x = WX - s; o.y = WY; o.hx = -1; o.hy = 0; } else { s -= a; o.x = -WX; o.y = WY - s; o.hx = 0; o.hy = -1; } if (o.v < 0) { o.hx = -o.hx; o.hy = -o.hy; } }

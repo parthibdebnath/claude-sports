@@ -30,7 +30,7 @@ async function game(b, id) {
   return { id, bad, why: r.why, line: `${r.figs} people, ${r.n} poses, glides ${(gl * 100).toFixed(0)}%, slides ${(sl * 100).toFixed(0)}%, uneven ${(un * 100).toFixed(0)}%, snaps ${r.snap} (fastest joint ${r.worst.toFixed(0)} m/s), frozen ${r.frozen}, top speed ${r.fast.toFixed(1)}` };
 }
 (async () => {
-  const want = process.argv.slice(2), ids = want.length ? want : Object.keys(GAMES), b = await chromium.launch(); let fail = 0;
+  const want = process.argv.slice(2), ids = want.length ? want.filter(i => GAMES[i] || console.log('skip ' + i + ': not in this test')) : Object.keys(GAMES), b = await chromium.launch(); let fail = 0;
   await Promise.all([0, 1, 2].map(async () => { for (let id; (id = ids.shift());) { let r; try { r = await game(b, id); } catch (e) { r = { id, bad: [e.message.split('\n')[0]] }; } if (r.bad.length) fail++; if (process.env.WHY && r.why) console.log(r.id, JSON.stringify(r.why, null, 1)); console.log((r.bad.length ? 'FAIL ' : 'ok   ') + id.padEnd(12) + (r.line || '') + (r.bad.length ? '  <- ' + r.bad.join(', ') : '')); } }));
   await b.close(); console.log(fail ? `people FAILED (${fail})` : 'people ok'); process.exit(fail ? 1 : 0);
 })();

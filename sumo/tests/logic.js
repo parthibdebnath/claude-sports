@@ -18,7 +18,7 @@ const play = (o, drive) => { const M = new V.Match({ humans: [], need: 3, ...o }
 if (on('cpu')) {
   const a = play({ level: 1, seed: 9 }), b = play({ level: 1, seed: 9 }); ok(a.t === b.t && a.score.join() === b.score.join(), 'the same seed plays the same match');
   for (let l = 0; l < 4; l++) { let t = 0, n = 0, s = 0; const bad = new Set(), how = {}; for (let k = 0; k < N; k++) { const M = play({ level: l, seed: 100 + k }); if (M.bad) bad.add(M.bad); t += M.t; n += M.score[0] + M.score[1]; s += M.winner; for (const w of M.ways) for (const h in w) how[h] = (how[h] || 0) + w[h]; } const kinds = Object.keys(how).length; ok(!bad.size && t / n > 8 && t / n < 32 && kinds > 1, `${V.LEVELS[l].name}: ${(t / n - 4.3).toFixed(1)} s a bout, won by ${JSON.stringify(how)}, right side wins ${(s / N * 100).toFixed(0)}% ${[...bad]}`); }
-  for (const [x, y] of [[1, 0], [2, 1], [3, 2]]) { let w = 0; for (let k = 0; k < N * 2; k++) w += play({ levels: k & 1 ? [y, x] : [x, y], seed: 700 + k }).winner === (k & 1); ok(w / N / 2 > 0.6, `${V.LEVELS[x].name} beats ${V.LEVELS[y].name} ${(w / N / 2 * 100).toFixed(0)}%`); }
+  for (const [x, y] of [[1, 0], [2, 1], [3, 2]]) { let w = 0; const n = Math.max(300, N * 2); for (let k = 0; k < n; k++) w += play({ levels: k & 1 ? [y, x] : [x, y], seed: 700 + k }).winner === (k & 1); ok(w / n > 0.6, `${V.LEVELS[x].name} beats ${V.LEVELS[y].name} ${(w / n * 100).toFixed(0)}%`); }
 }
 const { bot, KINDS } = require('./person.js')(V);
 if (on('people')) {

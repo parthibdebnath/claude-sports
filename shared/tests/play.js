@@ -79,7 +79,7 @@ async function game(b, id) {
   return { bad, line: `wins ${(w * 100).toFixed(0).padStart(3)}% on level ${r.level}, ${r.score.map(v => v.toFixed(1)).join('-')}, ${len.toFixed(1)} min` + (T.length ? `, ${mid.toFixed(2)} s to answer (worst tenth ${low.toFixed(2)})` : '') };
 }
 if (require.main === module) (async () => {
-  const want = process.argv.slice(2), ids = want.length ? want : Object.keys(GAMES), b = await chromium.launch(); let fail = 0;
+  const want = process.argv.slice(2), ids = want.length ? want.filter(i => GAMES[i] || console.log('skip ' + i + ': not in this test')) : Object.keys(GAMES), b = await chromium.launch(); let fail = 0;
   await Promise.all([0, 1, 2].map(async () => { for (let id; (id = ids.shift());) { let r; try { r = await game(b, id); } catch (e) { r = { bad: [e.message.split('\n').slice(0, 2).join(' ')], line: '' }; } if (r.bad.length) fail++; console.log((r.bad.length ? 'FAIL ' : 'ok   ') + id.padEnd(14) + r.line + (r.bad.length ? '  <- ' + r.bad.join(', ') : '')); } }));
   await b.close(); console.log(fail ? `play FAILED (${fail})` : 'play ok'); process.exit(fail ? 1 : 0);
 })();
