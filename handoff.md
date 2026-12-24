@@ -1076,33 +1076,11 @@ Freezes were worse than frame times, and `perf.js` cannot see them because it st
 The limits below fit this container, whose speed drifts by up to 40% from run to run, so passing them proves little about small changes. Use `node shared/tests/compare.js REV GAME ...` for those. The light (WebGL) is off in all these tests: on a software renderer its pass got 15 to 25% cheaper. No real phone has been measured.
 
 Commands:
-- Bowling: `node shared/tests/perf.js bowling --p50-ms 51 --p95-ms 100 --js-ms 16 --max-steps 16 --idle-cpu 5 --heap-mb 40 --max-kb 215`
-- Soccer: `node shared/tests/perf.js sevens --p50-ms 34 --p95-ms 84 --js-ms 16 --idle-cpu 2 --heap-mb 20 --max-kb 370`
-- Golf: `node shared/tests/perf.js golf --p50-ms 17 --p95-ms 20 --js-ms 4 --idle-cpu 2 --heap-mb 10 --max-kb 165`
-- Racing: `node shared/tests/perf.js racing --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 215`
-- Air Hockey: `node shared/tests/perf.js airhockey --p50-ms 17 --p95-ms 20 --js-ms 3 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 145`
-- Disc Golf: `node shared/tests/perf.js discgolf --p50-ms 34 --p95-ms 84 --js-ms 12 --max-steps 16 --idle-cpu 2 --heap-mb 10 --max-kb 205` (30 fps in the test: the rotated hole art, see the Disc Golf section; script about 4.7 ms a frame, mostly the CPU planner's 6 ms slices)
+**On the 3D stage (December 2026) the budget is one for all:** `node shared/tests/perf.js GAME --js-ms 14 --heap-mb 40 --max-kb 500`. Without a graphics card the frame times say nothing about a phone, because the picture is painted by the processor, so read `scriptMsPerFrame`: 4 to 9 ms on the slowed phone, 12 for Disc Golf, Soccer and the island. Menus and pause take about 1% of the processor. Real frame rates have to be seen on a real phone. The stage goes down a quality step by itself when frames stay slow.
 
-- Chess: `node shared/tests/perf.js chess --p50-ms 17 --p95-ms 20 --js-ms 3 --idle-cpu 2 --heap-mb 16 --max-kb 180` (the gameplay window drags a piece round while Hard thinks in its worker)
-- Volleyball: `node shared/tests/perf.js volleyball --p50-ms 17 --p95-ms 34 --js-ms 6 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 195`
-- Ice Hockey: `node shared/tests/perf.js icehockey --p50-ms 34 --p95-ms 51 --js-ms 6 --max-steps 14 --idle-cpu 2 --heap-mb 10 --max-kb 195`
-- American Football: `node shared/tests/perf.js football --p50-ms 34 --p95-ms 50 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 205` (30 fps in the test: twelve jointed players, about 5 ms a frame without the slowdown)
-- Ultimate Frisbee: `node shared/tests/perf.js frisbee --p50-ms 34 --p95-ms 50 --js-ms 6 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Basketball: `node shared/tests/perf.js basketball --p50-ms 34 --p95-ms 51 --js-ms 7 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Pool: `node shared/tests/perf.js pool --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Table Tennis: `node shared/tests/perf.js tabletennis --p50-ms 34 --p95-ms 51 --js-ms 7 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Curling: `node shared/tests/perf.js curling --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Sumo: `node shared/tests/perf.js sumo --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Dodgeball: `node shared/tests/perf.js dodgeball --p50-ms 34 --p95-ms 51 --js-ms 16 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Skiing: `node shared/tests/perf.js skiing --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Athletics: `node shared/tests/perf.js athletics --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Water Slides: `node shared/tests/perf.js waterslides --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Car Football: `node shared/tests/perf.js carfootball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Pinball: `node shared/tests/perf.js pinball --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Word Bomb: `node shared/tests/perf.js wordbomb --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 16 --max-kb 370`
-- The island: `node shared/tests/perf.js world --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 310`
-- Wiki Race: `node shared/tests/perf.js wikirace --p50-ms 34 --p95-ms 51 --js-ms 8 --max-steps 14 --idle-cpu 2 --heap-mb 12 --max-kb 200`
-- Bumper Cars: `node shared/tests/perf.js bumper --p50-ms 17 --p95-ms 34 --js-ms 4 --max-steps 8 --idle-cpu 2 --heap-mb 10 --max-kb 160` (p95 is the shrinking phase, when the ground is drawn in full each frame)
+`stall.js` shows a pause of about half a second soon after the start in Pool, Sumo, Curling and Disc Golf. A profile puts nearly all of it in the software graphics driver, not in the games.
+
+**Tests and drawing.** `chromium.launch({ blind: true })` in `shared/tests/pw.js` draws only while a picture is taken, so that play runs at full speed. Wait for what a test checks (`until`), not for a fixed time.
 
 The `bowling` preset supplies the page, the gameplay start (two CPU bowlers), the two idle states (main menu, a human lining up) and the steps expression. Another game passes its built page plus `--start EXPR`, one or more `--idle EXPR`, optionally `--ready EXPR` and `--steps EXPR`.
 

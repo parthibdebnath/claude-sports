@@ -33,7 +33,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `shared/sport.js`, `shared/sport.html`, `shared/sport-build.js`: the menus, two-button input, touch stick, scoreboard and loop for team games (Ice Hockey, American Football, Ultimate Frisbee). See "The team-game kit" below.
 - `shared/net.js`: online play between devices (WebRTC, one device hosts). Soccer, bowling and racing concatenate it into their builds. `shared/tests/` holds its test, a Playwright finder (`pw.js`), a static server (`serve.js`) that the other tests reuse and the performance test (`perf.js`).
 - `shared/core.js`: what canvas games have in common (input, audio synth, storage, loop, canvas sizing). Every game except Soccer and the courts game (tennis and badminton) concatenates it first. See "Shared core" below.
-- `shared/face.js`: a large face with moods for big figures (Word Bomb, Wiki Race), drawn over the head from `shared/figure.js`.
 - `shared/stage.js`: **the 3D stage every game and the island are drawn on**, our own WebGL2 renderer (materials, sun and lamps, soft shadows, reflections, bloom, quality steps). `shared/people.js` puts people on it (`Cast`), `shared/arena.js` has cameras (`Eye`), places (`Place`), marks and particles. The header of each file is its manual, `handoff.md` → "The 3D stage" the rest.
 - `shared/art.js` and `shared/figure.js`: the drawing kit (one global, `Art`) for textures and the HUD, and the jointed figure that `people.js` gives a body. A figure steps by how far it really moves, so give `Art.solve` its true `x`, `y` and `dt`, and `f.ex, f.ey` to watch the ball. See `handoff.md` → "The drawing kit".
 - `world/`: the island, the resort you walk around. Built like a game (`world/build.js` -> `world/index.html`) and copied to `site/world/`. All 27 games have a door on it.
@@ -312,11 +311,10 @@ node tests/flows.js OUTDIR               # courts/: menus, keyboard serve and sw
 - Games do not load it unless they list it in their build. Soccer has its own `engine.js` and does not use it.
 - Games built on it are low power by default (bowling is the first): the backing store is capped at `DPR_CAP` (1.5), frames drop to the idle rate when `busy()` is false, a hidden page runs nothing, and per-frame gradients and `shadowBlur` are replaced by cached sprites. Budgets and the test are in `handoff.md` under "Performance budget".
 - Draw the moment between two steps, never whole steps: on a 100 or 144 Hz screen everybody shakes otherwise. Either blend `ox` to `x` with `stepper.alpha`, or name what moves in `GAME.moving` (`Blend` in `shared/core.js` does the rest). `people.js` runs at 100 Hz and reports it as "uneven"
-- Copy pictures at their own size on whole pixels, from an opaque canvas when they cover the screen: in games with `shared/sport.js` use `baked(..., true)`, `layer()`, `stamp()` and `cropped()`. A scaled or half-pixel copy costs two to three times as much. Costs and traps: `handoff.md`, "What a full-screen copy costs".
+- Text and arcs on the HUD are slow: a strip that seldom changes goes through `panel()` (`shared/sport.js`), a small picture through `baked()`.
 
 ### The light, first-play lessons and medals (`shared/pack.js`)
 - Every build.js calls `pack(id, shell, js)`, which adds these to the page. `sevens-rush/build-web.js` uses `pack.parts`
-- `post.js`: the old light over 2D canvases. `pack.js` leaves it out of every page that has the stage, so no game carries it now
 - Light always has a cause that can be seen in the place, and no two places share one. After a change run `shared/tests/light.js` and look at pictures taken with `?light=on` (the stage's best quality)
 - `coach.js` + `lessons.js`: the first-play card (goal, steps, controls, and `Stage.shot`, the last sharp picture of the title) and the controls checklist. A new game needs an entry in `lessons.js` and `looks.js`. `Coach.first` gates the first match, `resort.coach` remembers it
 - `pass.js`: medals, `Pass.award(id, 1..4, why)` (4: the diamond, for Expert), stored in `resort.medals`, shown on the hub, in the passport and at the island's doors
