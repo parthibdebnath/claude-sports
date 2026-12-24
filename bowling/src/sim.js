@@ -259,10 +259,11 @@ const CPU_LEVELS = [
   { name: 'Easy', aim: 0.0145, pow: 0.2, spin: 0.25, hook: 0.25 },
   { name: 'Medium', aim: 0.0055, pow: 0.09, spin: 0.14, hook: 0.55 },
   { name: 'Hard', aim: 0.0009, pow: 0.018, spin: 0.025, hook: 0.8 },
-  { name: 'Expert', aim: 0.0003, pow: 0.008, spin: 0.01, hook: 0.95, pocket: 0.08 },
+  { name: 'Expert', aim: 0.0003, pow: 0.008, spin: 0.01, hook: 0.6, pocket: 0.08, look: 2 },   // look: tries out lines at a split in its head
 ];
 // pick a line for the standing pins. Returns {y0, ang, spin, power} before the human-like error is added
-function cpuPlan(standing, level, hand) {
+let Head = null;
+function cpuPlan(standing, level, hand, at) {
   const lv = CPU_LEVELS[level], full = standing.every(Boolean);
   const spin = full ? lv.hook * hand : lv.hook * hand * 0.4;
   let ty;
@@ -274,13 +275,22 @@ function cpuPlan(standing, level, hand) {
     for (let i = 0; i < 10; i++) if (standing[i]) { const w = SPOTS[i][0] - front < 0.3 ? 2 : 1; sy += SPOTS[i][1] * w; n += w; }
     ty = n ? sy / n : 0;
   }
+  if (at !== undefined) ty = at;
   const power = 0.72;
   // start across the lane from the target (cross-lane spares), and on the outside of the curve
   const y0 = clamp(-ty * 0.5 - spin * 0.35, -0.4, 0.4);
   // solve the angle so the ball arrives at ty: where it ends up (or gutters) grows with the angle, so bisect
   let lo = -0.09, hi = 0.09;
   for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2, p = Lane.path(y0, m, spin, power, L.len, 9999); if (p.y > ty) hi = m; else lo = m; }
-  return { y0, ang: (lo + hi) / 2, spin, power };
+  const plan = { y0, ang: (lo + hi) / 2, spin, power }, left = standing.filter(Boolean).length; if (full || at !== undefined || !lv.look || left < 2) return plan;
+  // two pins or more: past each side of every pin and through the middle, whichever leaves the least standing
+  if (!Head) Head = new Lane(); let best = plan, bn = -1; const ys = [ty]; for (let i = 0; i < 10; i++) if (standing[i]) for (const o of [-0.09, 0.09]) { const y = SPOTS[i][1] + o; if (Math.abs(y) < 0.5 && ys.length < 9 && !ys.some(q => Math.abs(q - y) < 0.03)) ys.push(y); }
+  for (const y of ys) {
+    const q = y === ty ? plan : cpuPlan(standing, level, hand, y); let n = 0;
+    for (let k = 0; k < lv.look; k++) { Head.rack(standing); Head.throwBall(q.y0, q.ang, q.spin, q.power); while (!Head.settled() && Head.t < 10) Head.step(); Head.events.length = 0; const d = left - Head.standing().filter(Boolean).length; n += d + (d === left ? 1 : 0); }
+    if (n > bn) { bn = n; best = q; }
+  }
+  return best;
 }
 function cpuThrow(standing, level, hand) {
   const lv = CPU_LEVELS[level], pl = cpuPlan(standing, level, hand);

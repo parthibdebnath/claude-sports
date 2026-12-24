@@ -80,7 +80,7 @@ const N = +process.argv[2] || 300;
   // ---------- whole games: four CPU bowlers, fast-forwarded through the real game flow
   const games = await pg.evaluate(() => {
     const { Game, UI, scoreCard, frameState } = window.__bowl, out = [];
-    for (let g = 0; g < 8; g++) {
+    for (let g = 0; g < 60; g++) {
       Game.start([{ k: 1, i: 0 }, { k: 2, i: 1 }, { k: 3, i: 2 }, { k: 5, i: 3 }]); Game.fast = true; UI.show(null);
       let n = 0; while (Game.phase !== 'over' && n++ < 300000) Game.update(1 / 60);
       out.push(Game.players.map(p => ({ t: scoreCard(p.rolls).frames[9].total, done: frameState(p.rolls).done, n: p.rolls.length, bad: p.rolls.some(v => v < 0 || v > 10) })));

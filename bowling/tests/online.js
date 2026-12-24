@@ -9,7 +9,7 @@ const out = process.argv[2] || '.'; fs.mkdirSync(out, { recursive: true });
 const dbg = [];
 (async () => {
   const tr = await tracker();
-  const br = await chromium.launch({ blind: true, args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
+  const br = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const ok = checker(), errs = [];
   const open = async (name, opts) => {
     const pg = await br.newPage(opts);
